@@ -38,7 +38,7 @@ func test_progress_and_rewards_survive_relaunch() -> void:
 	first.save_all()
 
 	var second: Node = _new_state()  # « relancement »
-	assert_eq(second.progress.get_record("chapeau")["box"], 1)
+	assert_eq(int(second.progress.get_record("chapeau")["box"]), 1)  # JSON rend des nombres à virgule
 	assert_eq(second.progress.get_record("chapeau")["next_review"], "2026-12-17")
 	assert_eq(second.rewards, ["casquette"] as Array[String])
 
@@ -76,7 +76,7 @@ func test_finish_round_also_saves_progress() -> void:
 	state.progress.apply_results(results, "fix_label", "2026-12-14", "s1")
 	state.finish_round(SessionPlan.new(), "w", results, 1.0, 0.0)
 	assert_eq(_new_state().progress.get_record("chapeau")["stage"], "hear")
-	assert_eq(_new_state().progress.get_record("chapeau")["box"], 1)
+	assert_eq(int(_new_state().progress.get_record("chapeau")["box"]), 1)
 
 
 func test_corrupt_files_do_not_crash() -> void:
