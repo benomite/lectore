@@ -1,0 +1,5 @@
+{
+  "source": "cf727a10b394d3aaa3c786a331bcc2b7858586c4",
+  "screens": [],
+  "reason": "Aucun changement visible : le diff ajoute de la logique audio (speech.gd), un outil Python, des données JSON et des tests ; aucune scène ni shader n'est touché."
+}
