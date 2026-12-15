@@ -1,0 +1,31 @@
+{
+  "title": "Règle de grammaire (champs communs ; `items` dépend du domaine)",
+  "type": "object",
+  "required": ["version", "id", "title", "domain", "templates", "explanation", "items"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "title": { "type": "string", "minLength": 1 },
+    "domain": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "templates": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[a-z0-9_]+$" }
+    },
+    "explanation": { "type": "string", "minLength": 1 },
+    "items": { "type": "array", "minItems": 1, "items": { "type": "object" } },
+    "sentences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "slots"],
+        "additionalProperties": false,
+        "properties": {
+          "text": { "type": "string", "minLength": 1 },
+          "slots": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

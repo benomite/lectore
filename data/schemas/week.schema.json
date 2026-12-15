@@ -1,0 +1,42 @@
+{
+  "title": "Liste hebdo",
+  "type": "object",
+  "required": ["version", "week", "words"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "week": { "type": "string", "pattern": "^[0-9]{4}-W[0-9]{2}$" },
+    "created_at": { "type": "string", "minLength": 10 },
+    "rule_id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "words": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "syllables"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "text": { "type": "string", "minLength": 1 },
+          "display": { "type": "string", "minLength": 1 },
+          "syllables": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "tricky": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "integer", "minimum": 0 }
+          },
+          "distractors": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "audio": { "type": "string" }
+        }
+      }
+    }
+  }
+}
