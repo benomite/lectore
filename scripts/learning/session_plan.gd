@@ -1,0 +1,32 @@
+class_name SessionPlan
+extends RefCounted
+## Plan d'une tournée, produit par SessionPlanner (docs/02 « Composer une tournée »).
+## Sérialisable ; la même graine et les mêmes entrées redonnent le même plan.
+
+var seed: int = 0
+var role: String = ""
+var date: String = ""
+## Tri du matin : { "template": String, "items": Array[String] }, vide s'il n'y en a pas.
+var sort: Dictionary = {}
+## Livraisons : { "template": String, "items": Array[String], "help_level": int }.
+var deliveries: Array[Dictionary] = []
+
+
+## Les gabarits de la tournée, dans l'ordre de jeu (tri puis livraisons).
+func templates() -> PackedStringArray:
+	var out := PackedStringArray()
+	if not sort.is_empty():
+		out.append(sort["template"])
+	for delivery: Dictionary in deliveries:
+		out.append(delivery["template"])
+	return out
+
+
+func to_dict() -> Dictionary:
+	return {
+		"seed": seed,
+		"role": role,
+		"date": date,
+		"sort": sort.duplicate(true),
+		"deliveries": deliveries.duplicate(true),
+	}
