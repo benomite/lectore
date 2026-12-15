@@ -1,0 +1,5 @@
+{
+  "source": "c1547e01d937bd96db5fe907387118f0b8ed8bbd",
+  "screens": [],
+  "reason": "Ticket de CI et de tests : aucun fichier de scenes/ ni de shaders/ n'est touché, rien ne change à l'écran."
+}
