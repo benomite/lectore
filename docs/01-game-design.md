@@ -1,0 +1,78 @@
+# Game design
+
+## Univers
+
+Un village d'été au bord d'une rivière, dans le style carnet aquarelle façon *Dordogne* ([DA](03-direction-artistique.md)). Lieux du départ : bureau de poste, boulangerie, moulin, ferme, bibliothèque, ponton de pêche. Le village s'agrandit au fil des mois : nouveaux quartiers, lieux qui s'ouvrent.
+
+## Personnages
+
+- **Le facteur** (l'avatar) : un enfant du village, gai, enjoué et joueur, toujours positif, même quand il se trompe. À pied au début, puis à vélo, avec une sacoche qu'on personnalise. Genre et nom : *question ouverte* ([09](09-questions-ouvertes.md)).
+- **Les habitants** : une douzaine de personnages récurrents, chacun avec un caractère et un lieu. Ils envoient et reçoivent le courrier, réagissent aux erreurs avec humour (« Mais je n'ai pas commandé trois chats ! ») et donnent des petites quêtes.
+- **Le bureau de poste** : la base. On y trie le courrier en début de tournée, on y range timbres et cartes postales, on le décore avec ses récompenses.
+
+## Les mots dans le monde
+
+Étiquettes de colis, noms sur les boîtes aux lettres, panneaux de rue, enseignes, lettres et cartes postales. Tous sont nets, sur fond blanc, et se lisent à voix haute d'un bouton. Voir le rendu dans [la DA](03-direction-artistique.md#les-mots).
+
+## Boucle de jeu : la tournée
+
+Une session est une **tournée** : un tri, trois livraisons, un retour au bureau, puis du temps libre si on veut. 10 à 15 minutes.
+
+| Étape | Durée | Contenu |
+|---|---|---|
+| 1. Le tri du matin | ~2 min | Au bureau de poste, ranger colis et lettres dans les bons casiers. Échauffement : on découvre ou revoit les mots du jour. |
+| 2. La tournée | 3 livraisons × 2 à 4 min | Pour chaque livraison : trouver la bonne maison en lisant les adresses, puis vivre une petite scène chez l'habitant, avec un exercice au cœur de la scène. |
+| 3. Le retour | ~1 min | Tampon sur la carte de tournée, récompense (timbre, objet de déco, pièce pour le vélo), parfois une nouvelle lettre qui annonce la suite d'une histoire. |
+| 4. Le temps libre | optionnel | Se balader, explorer, chercher des cartes postales cachées. Illimité pour l'instant, plafond réglable prévu plus tard. |
+
+### L'erreur
+
+Une erreur ne fait jamais perdre. Séquence type :
+
+1. L'habitant réagit (réplique drôle, animation).
+2. Le mot visé est relu à voix haute.
+3. Un indice est donné (syllabes colorées, moins d'intrus, première lettre…), selon le niveau d'aide du mot.
+4. L'enfant réessaie. Au bout de N essais (réglable, 3 par défaut), la bonne réponse est montrée, lue, et l'enfant la valide lui-même : on termine toujours sur une réussite.
+
+L'erreur est enregistrée dans la progression du mot ([02](02-moteur-exercices.md#progression-par-mot)).
+
+## Jeu libre
+
+Le jeu libre est ce qui donne envie de revenir : un beau village où l'on se repère et où l'on trouve des choses. Il fait lire sans en avoir l'air.
+
+- **Se repérer** : une carte du village que l'enfant complète en livrant, des panneaux de rue à lire, des raccourcis à découvrir.
+- **Collectionner** : timbres, cartes postales cachées dans le décor (chacune avec une phrase courte à lire), pièces pour le vélo et la sacoche.
+- **Décorer** : le bureau de poste se remplit des récompenses gagnées.
+- **Le vélo** : débloqué après quelques tournées. Le plaisir de manette : vitesse, sonnette, petits sauts sur les bosses.
+- **Lire pour jouer, même en liberté** : panneaux en mots (pas de pictos), cartes postales trouvées grâce à une devinette écrite (« Je dors sous le vieux pont »), bulles courtes des habitants croisés avec de petites demandes, objets de la boutique de vélo étiquetés.
+
+## Contrôles
+
+Manette d'abord (profil Xbox / Switch Pro / DualSense via le mapping Godot). Clavier + souris en secours.
+
+| Action (InputMap) | Manette | Clavier | Disponible |
+|---|---|---|---|
+| `move` | Stick gauche | ZQSD / flèches | Dès le début |
+| `interact` | A / Croix (bas) | Espace / Entrée | Dès le début |
+| `read_aloud` | Y / Triangle (haut) | R | Dès le début, partout, tout le temps |
+| `cancel` | B / Rond (droite) | Échap | Introduit au besoin |
+| `bell` | X / Carré | B | Avec le vélo |
+| `map` | Select / − | Tab | Avec la carte |
+| `pause` | Start / + | Échap (long) | Toujours |
+
+Règles :
+
+- `read_aloud` lit le mot ou la phrase **visé** (sous le curseur, ou l'élément textuel le plus proche de la direction du regard). Sans cible, il relit la dernière consigne.
+- Chaque nouveau bouton est introduit en jeu par un habitant, une seule fois, avec le libellé du bouton lu à voix haute.
+- Glyphes de boutons adaptés à la manette détectée.
+
+## Caméra
+
+Guidée, avec des plans cadrés, cohérente avec le rendu aquarelle : l'enfant ne gère que son personnage. Pas de stick droit pour la caméra au départ. Caméra par zones (rails / points de vue fixes avec interpolation) plutôt qu'orbitale libre.
+
+## Récompenses et progression méta
+
+- Par tournée : un tampon sur la carte de tournée + une récompense.
+- Par semaine : la « grande livraison » réussie débloque un objet notable.
+- Par mois : un chapitre (histoire de fond, nouveau quartier), voir [02](02-moteur-exercices.md#rythme-du-mois).
+- Les récompenses ne dépendent jamais du nombre d'erreurs : on récompense le fait de finir la tournée.

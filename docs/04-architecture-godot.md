@@ -1,0 +1,126 @@
+# Architecture technique (Godot)
+
+Décision moteur : [ADR 0001](decisions/0001-moteur-godot.md).
+
+## Socle
+
+- **Godot 4.8.x**, renderer **Forward+** (desktop). Version épinglée : on ne change pas de version mineure sans ADR.
+- **GDScript typé** uniquement. Pas de C#, pas de GDExtension sans ADR.
+- Cibles d'export : Windows x86_64, macOS universel. Linux / Steam Deck en bonus.
+- Résolution de référence 1920×1080, `stretch_mode = canvas_items`, `aspect = expand`.
+- Langue : français (textes en données, pas en dur dans les scènes, pour permettre d'autres listes plus tard).
+
+## Arborescence cible
+
+```
+lectore/
+├── project.godot
+├── CLAUDE.md, AGENTS.md, README.md
+├── docs/                         # cette documentation
+├── addons/
+│   └── gut/                      # tests unitaires
+├── assets/
+│   ├── art/                      # images validées (post-traitées), par lieu / type
+│   │   ├── decors/ objets/ personnages/ ui/
+│   ├── audio/
+│   │   ├── voice/fixed/          # voix fixes du jeu (habitants, consignes), versionnées
+│   │   ├── sfx/ music/
+│   └── fonts/
+├── data/                         # données éditées par des humains (JSON)
+│   ├── rules/                    # catalogue de règles + banques de mots/phrases
+│   ├── contexts/                 # contextes de mission
+│   ├── characters/               # habitants
+│   ├── wordlists/                # listes fournies (Steam) et exemple de liste hebdo
+│   └── rewards.json
+├── scenes/
+│   ├── main/                     # Main, boot, transitions
+│   ├── world/                    # village, bâtiments, zones de caméra
+│   ├── player/                   # facteur, contrôleur, vélo
+│   ├── exercises/<id>/           # un dossier par gabarit
+│   ├── ui/                       # étiquettes de mots, bulles, HUD, menus
+│   └── parent/                   # espace parent
+├── scripts/
+│   ├── core/                     # autoloads, palette, utilitaires
+│   ├── learning/                 # logique pure : progression, planner, syllabes, intrus
+│   └── exercises/                # base Exercise, request/result
+├── shaders/                      # aquarelle, papier
+├── tests/                        # tests GUT (miroir de scripts/)
+└── tools/                        # scripts hors jeu (Python) : post-traitement images, voix
+```
+
+Les données **utilisateur** (liste hebdo saisie, progression, sauvegarde, cache audio généré) vivent dans `user://` (dossier utilisateur Godot), **jamais** dans `res://`.
+
+## Autoloads (singletons)
+
+| Autoload | Rôle |
+|---|---|
+| `GameState` | Sauvegarde / chargement, profil joueur, réglages. Seul à écrire dans `user://save/`. |
+| `WordBank` | Charge la liste hebdo active, les listes passées, le catalogue de règles. Expose des `WordItem` / `RuleItem`. |
+| `Progress` | Fiches de progression par mot (étape, boîte, aide, historique). Logique dans `scripts/learning/`. |
+| `SessionDirector` | Déroule une tournée : demande un `SessionPlan` au planner, enchaîne tri → livraisons → retour, collecte les résultats. |
+| `Speech` | Point d'entrée unique de l'audio parlé : `speak(text_or_id)`. Résout cache → fichier → TTS système en secours. |
+| `InputHints` | Détecte la manette, fournit les glyphes de boutons, gère l'introduction progressive des actions. |
+| `Events` | Bus de signaux globaux (`word_read`, `exercise_finished`, `delivery_done`…). |
+
+La logique d'apprentissage (`scripts/learning/`) est en **classes pures** (`RefCounted`), sans dépendance aux nœuds, pour être testée en headless.
+
+## Exercices
+
+```gdscript
+# scripts/exercises/exercise.gd
+class_name Exercise extends Node
+
+signal finished(results: Array[ExerciseResult])
+
+## Appelé par SessionDirector après instanciation de la scène du gabarit.
+func start(request: ExerciseRequest) -> void:
+    pass
+```
+
+- `ExerciseRequest` (`RefCounted`) : `template_id`, `items: Array[WordItem]` (ou `RuleItem`), `help_level: int`, `context: MissionContext`, `seed: int`.
+- `ExerciseResult` (`RefCounted`) : `item_id`, `success: bool`, `attempts: int`, `help_used: Array[String]`, `duration_s: float`.
+- Un gabarit = `scenes/exercises/<id>/<id>.tscn` + script qui étend `Exercise`. Enregistré dans `scripts/exercises/registry.gd` avec les étapes de mot qu'il couvre.
+- Les gabarits n'écrivent jamais dans `Progress` : ils renvoient des résultats, `SessionDirector` les transmet.
+
+## Texte et lecture à voix haute
+
+- Un seul composant pour tout texte lisible : `WordLabel` (mot) / `SentenceLabel` (phrase), dans `scenes/ui/`. Ils gèrent l'étiquette blanche, les syllabes colorées, la surbrillance, et s'enregistrent comme cibles de `read_aloud`.
+- Les textes « dans le monde » (boîtes aux lettres, panneaux) sont des `WorldText` (Node3D) qui **projettent** leur position à l'écran et affichent un `WordLabel` dans un `CanvasLayer` au-dessus du rendu 3D. Ainsi ils échappent au post-traitement aquarelle (invariant n°3). Pas de `Label3D` pour du texte à lire.
+- `read_aloud` : la cible est le `WordLabel` focalisé (UI) ou le `WorldText` visible le plus proche de l'axe de visée du facteur.
+
+## Rendu aquarelle
+
+Approche de départ, à valider par un spike ([08](08-feuille-de-route.md), tâche P0-03) :
+
+1. Géométrie low-poly, matériaux non éclairés ou toon (`shading_mode = unshaded` ou lumière en paliers) avec textures peintes.
+2. Ombres teintées bleu-violet (couleur d'ombre stylisée plutôt que noire).
+3. Post-traitement du rendu 3D via `CompositorEffect` (ou quad plein écran) : grain papier (texture), assombrissement des bords de formes (edge darkening), légère distorsion par bruit (bavures), quantification douce vers la palette.
+4. UI et textes dans des `CanvasLayer`, rendus après : jamais affectés.
+
+Critère du spike : une maison + le bureau de poste, lisibles et « peints » à 60 i/s sur une machine modeste (Mac Apple Silicon d'entrée de gamme, PC avec iGPU récent).
+
+## Caméra
+
+`CameraZone` (Area3D) posées dans le niveau : quand le facteur entre dans une zone, la caméra interpole vers le point de vue de la zone (position, cible, FOV) et suit le joueur dans des limites. Pas de contrôle caméra par le joueur au départ.
+
+## Sauvegarde
+
+- `user://save/profile.json` : profil, réglages, récompenses, carte découverte.
+- `user://save/progress.json` : fiches de progression par mot.
+- `user://save/history.jsonl` : une ligne par tournée jouée (plan + résultats) : sert au suivi parent et au débogage.
+- Écriture atomique (fichier temporaire puis renommage), versionnée (`"version": 1`) avec migrations.
+
+Formats détaillés : [05](05-donnees.md).
+
+## Tests
+
+- **GUT** pour `scripts/learning/` (planner, progression, syllabes, intrus) et les parseurs de données.
+- Commande : `godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`.
+- CI GitHub Actions (à poser en P0) : import du projet + tests headless + validation des JSON de `data/` contre leurs schémas.
+
+## Conventions de code
+
+- Fichiers et dossiers en `snake_case`, classes en `PascalCase` (`class_name`), signaux au passé (`delivery_done`).
+- Un script par scène, nommé comme la scène.
+- Pas de chemins `res://` en dur hors des registres et des autoloads : utiliser des `@export` ou des constantes centralisées.
+- Textes visibles par le joueur : toujours issus des données, jamais littéraux dans le code (sauf debug).

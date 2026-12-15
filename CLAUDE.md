@@ -1,0 +1,47 @@
+# CLAUDE.md – Lectore
+
+Instructions pour tout agent (Claude Code ou autre) qui travaille dans ce dépôt. `AGENTS.md` renvoie ici.
+
+## Le projet en 5 lignes
+
+- Jeu 3D Godot 4 (GDScript) pour un enfant de 8 ans en difficulté de lecture et d'orthographe.
+- Le joueur est le facteur d'un village aquarelle : **livrer = lire**. La lecture est la mécanique principale, pas une porte vers le jeu.
+- Sessions (« tournées ») de 10 à 15 min, ~3 par semaine, sur la liste de 10 mots de dictée de la semaine + une règle de grammaire.
+- Langue du jeu : **français**. Langue de la doc et des commentaires : français. Identifiants de code : anglais.
+- Lire d'abord : [docs/00-vision.md](docs/00-vision.md), puis le document lié à la tâche.
+
+## Invariants (ne jamais casser)
+
+1. **Aucune erreur n'est punitive** : pas de vie perdue, pas de chrono qui sanctionne, pas de son d'échec agressif. Une erreur déclenche une réaction drôle, une réécoute et un indice, puis on réessaie.
+2. **L'audio est partout** : tout texte lisible en jeu peut être lu à voix haute via l'action `read_aloud`. Un texte sans audio est un bug.
+3. **Les mots restent nets** : le texte n'est jamais rendu dans le pipeline aquarelle (pas de shader, pas de post-process, pas de grain). Il est affiché sur étiquette blanche `#FFFFFF`, couleur `#2E2520`, au-dessus du filtre.
+4. **Aucun texte dans les images** : les images générées n'ont jamais de lettres ; tout texte est ajouté par le moteur.
+5. **La syllabe est l'unité** : tout mot manipulé en jeu a un découpage syllabique (`syllables`), utilisé pour l'affichage coloré et les exercices.
+6. **Le parent ne touche jamais au code** : la liste hebdo passe par l'espace parent ou un fichier de données, jamais par une modification de script ou de scène.
+7. **Aucun secret dans le dépôt ni dans le build** : la clé ElevenLabs reste sur la machine du parent (variable d'environnement ou fichier hors dépôt). Voir [docs/07](docs/07-pipeline-assets-voix.md).
+8. **Contrôles minimalistes** : au début, stick + un bouton d'action + le bouton de lecture. Chaque nouveau bouton est introduit en jeu.
+
+## Conventions
+
+- Godot **4.8.x** (version épinglée dans `project.godot`, ne pas monter de version mineure sans décision).
+- GDScript typé statiquement (`var x: int`, fonctions typées). Pas de C#.
+- Arborescence, autoloads et conventions de nommage : [docs/04-architecture-godot.md](docs/04-architecture-godot.md).
+- Données de jeu en **JSON** lisible (pas de `.tres` pour les données éditées par un humain) : [docs/05-donnees.md](docs/05-donnees.md).
+- Tests : GUT (Godot Unit Test) pour la logique pure (moteur d'exercices, progression, découpage syllabique). Toute logique du moteur d'exercices a des tests.
+- Les scènes `.tscn` sont du texte : les garder petites et composables, une responsabilité par scène.
+- Pas d'asset binaire lourd non suivi : images et audio sous `assets/`, voir la doc pipeline.
+
+## Comment prendre une tâche
+
+1. Les tâches sont dans [docs/08-feuille-de-route.md](docs/08-feuille-de-route.md), chacune avec un identifiant (`P1-03`…), des dépendances et des critères d'acceptation.
+2. Une tâche = une branche = une PR. Ne pas déborder du périmètre de la tâche.
+3. Une PR est terminée quand les critères d'acceptation sont vérifiés et les tests passent (`godot --headless -s addons/gut/gut_cmdln.gd`).
+4. Si une tâche révèle un trou dans la doc, mettre à jour la doc dans la même PR, ou noter la question dans [docs/09-questions-ouvertes.md](docs/09-questions-ouvertes.md).
+5. Une décision structurante (dépendance, format, architecture) donne lieu à un ADR dans `docs/decisions/`.
+
+## Ce qu'il ne faut pas faire
+
+- Inventer du contenu pédagogique hors catalogue (règles, banques de mots) sans le signaler dans la PR.
+- Ajouter une mécanique de pression (temps limité, score qui baisse, classement).
+- Afficher une information importante uniquement par une icône : le jeu doit faire lire.
+- Appeler ElevenLabs depuis le jeu distribué, ou à chaque lancement : l'audio est généré une fois puis mis en cache.
