@@ -1,0 +1,17 @@
+# Godot
+.godot/
+*.import.tmp
+export/
+build/
+
+# Secrets : jamais dans le dépôt
+*.key
+.env
+.env.*
+
+# Images brutes avant post-traitement
+assets/_inbox/
+
+# Python (tools/)
+__pycache__/
+.venv/

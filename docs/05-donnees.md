@@ -1,0 +1,152 @@
+# Formats de données
+
+Principes :
+
+- **JSON** lisible, indenté, UTF-8, un champ `"version"` à la racine.
+- Données du jeu (éditées par nous) dans `res://data/`, versionnées dans le dépôt, avec un schéma JSON dans `data/schemas/`.
+- Données du joueur et du parent dans `user://`, jamais dans le dépôt.
+- Identifiants en `snake_case` ASCII ; textes affichés en français avec accents.
+
+## Liste hebdo
+
+C'est la seule donnée saisie chaque semaine. Écrite par l'espace parent ([06](06-espace-parent.md)) dans `user://weeks/<annee>-W<semaine>.json`. La liste active est la plus récente.
+
+### Saisie rapide (texte)
+
+Pour le prototype, et comme raccourci permanent, le jeu accepte un fichier texte `user://weeks/import.txt` (ou collé dans l'espace parent) :
+
+```
+# semaine du 14 décembre
+règle: pluriel_s_x
+chapeau
+gâteau
+cheval
+bateau
+oiseau
+le château
+beaucoup
+toujours
+il faut
+la maison
+```
+
+- Une ligne = un mot ou une courte expression (le déterminant est autorisé et conservé pour l'audio).
+- `règle:` (optionnel) = identifiant du catalogue.
+- Lignes vides et `#` ignorées. Le jeu convertit en JSON, découpe en syllabes et demande validation.
+
+### Format JSON
+
+```json
+{
+  "version": 1,
+  "week": "2026-W51",
+  "created_at": "2026-12-14T18:02:00+01:00",
+  "rule_id": "pluriel_s_x",
+  "words": [
+    {
+      "id": "chapeau",
+      "text": "chapeau",
+      "display": "le chapeau",
+      "syllables": ["cha", "peau"],
+      "tricky": [3, 6],
+      "distractors": ["chapo", "chapau"],
+      "audio": "user://voice/words/9f2c1a.ogg"
+    }
+  ]
+}
+```
+
+| Champ | Obligatoire | Description |
+|---|---|---|
+| `id` | oui | Identifiant stable du mot (sert de clé de progression, même si la liste change). Dérivé du texte sans accents ni espaces. |
+| `text` | oui | Le mot à apprendre, tel qu'écrit dans la dictée. |
+| `display` | non | Forme affichée/lue avec déterminant (« le chapeau »). Par défaut `text`. |
+| `syllables` | oui | Découpage syllabique écrit. Calculé automatiquement, corrigeable par le parent. La concaténation doit redonner `text` (hors espaces). |
+| `tricky` | non | Indices `[début, fin[` du passage difficile dans `text` (pour `tricky_part`). Calculé si absent. |
+| `distractors` | non | Intrus orthographiques imposés. Complétés automatiquement. |
+| `audio` | non | Chemin du fichier voix en cache. Rempli par le pipeline voix. |
+
+## Catalogue de règles
+
+`res://data/rules/<rule_id>.json`, calé sur le programme de CE2 en vigueur depuis la rentrée 2025 (liste à confirmer, voir [09](09-questions-ouvertes.md)).
+
+```json
+{
+  "version": 1,
+  "id": "pluriel_s_x",
+  "title": "Le pluriel des noms en -s et -x",
+  "domain": "accords_gn",
+  "templates": ["parcel_count", "odd_one_out", "wet_letter"],
+  "explanation": "Quand il y en a plusieurs, on ajoute un s. Les mots en -eau prennent un x.",
+  "items": [
+    { "singular": "un chat", "plural": "des chats" },
+    { "singular": "un bateau", "plural": "des bateaux" }
+  ],
+  "sentences": [
+    { "text": "Le facteur livre trois {plural}.", "slots": ["plural"] }
+  ]
+}
+```
+
+Domaines prévus (premier catalogue) : accords dans le groupe nominal (pluriel en -s et -x, féminin, adjectif), accord sujet-verbe, être et avoir, verbes du 1er groupe et verbes fréquents (faire, aller, dire, venir, pouvoir, voir, vouloir, prendre) au présent, à l'imparfait, au futur et au passé composé, types et formes de phrases.
+
+La structure de `items` dépend du domaine (pluriel, conjugaison, phrase) : chaque domaine a son sous-schéma dans `data/schemas/rules/`.
+
+## Contextes de mission
+
+`res://data/contexts/<context_id>.json`
+
+```json
+{
+  "version": 1,
+  "id": "boulangerie_gateau",
+  "place": "boulangerie",
+  "character": "mme_farine",
+  "templates": ["fix_label", "odd_one_out", "letter_stamps"],
+  "parcel": "carton_rond",
+  "lines": {
+    "intro": "Bonjour petit facteur ! Tu as mon colis ?",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": ["Oh ! Ce n'est pas mon colis, ça sent la chaussette !"],
+    "success": ["Merci ! Tiens, un croissant pour la route."]
+  }
+}
+```
+
+- Chaque réplique est une **voix fixe** générée une fois (voir [07](07-pipeline-assets-voix.md#voix)), sauf les emplacements `{word}`, `{plural}`… qui jouent l'audio du mot inséré.
+- Une bulle ≤ 10 mots, vocabulaire CE2.
+
+## Habitants
+
+`res://data/characters/<id>.json` : `id`, `name`, `place`, `personality` (une phrase), `voice_id` (ElevenLabs), `portrait`, `model`.
+
+## Progression
+
+`user://save/progress.json`
+
+```json
+{
+  "version": 1,
+  "words": {
+    "chapeau": {
+      "stage": "rebuild",
+      "box": 2,
+      "help_level": 1,
+      "next_review": "2026-12-18",
+      "first_seen": "2026-12-14",
+      "streak_first_try": 1,
+      "history": [
+        { "date": "2026-12-14", "template": "fix_label", "success": true, "attempts": 1 }
+      ]
+    }
+  }
+}
+```
+
+## Historique des tournées
+
+`user://save/history.jsonl` : une ligne JSON par tournée : `date`, `week`, `role`, `seed`, `plan` (gabarits, contextes, items), `results`, `duration_s`, `free_time_s`.
+
+## Listes fournies (Steam)
+
+`res://data/wordlists/<niveau>/<liste>.json`, même format que la liste hebdo, avec audio pré-généré dans `res://assets/audio/voice/wordlists/`. Utilisées quand aucun parent n'a saisi de liste.

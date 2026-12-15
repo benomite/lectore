@@ -1,0 +1,85 @@
+# Pipeline assets et voix
+
+## Images
+
+Outil : **Gemini, version web** (pas d'API pour l'instant). La génération est donc manuelle (Benoît) ; tout ce qui suit la génération est scripté.
+
+### Étapes
+
+1. **Ancres** : générer avec le prompt maître, choisir 6 à 10 images ancres. Rangées dans `assets/art/_anchors/` (référence, pas utilisées en jeu).
+2. **Style** : créer un style personnalisé **@lectore** dans Gemini à partir des ancres.
+3. **Génération** : chaque image = `@lectore` + prompt maître (+ sujet + cadrage). Fond transparent pour objets / UI / personnages.
+4. **Dépôt brut** : déposer les images dans `assets/_inbox/` (ignoré par Godot via un `.gdignore`).
+5. **Post-traitement** : `python tools/art/postprocess.py assets/_inbox/<fichier> --type decor|objet|perso|ui` applique le grain papier commun et l'étalonnage palette, redimensionne, et range le résultat dans `assets/art/<type>/`.
+6. **Validation** : check-list de la [DA](03-direction-artistique.md#génération-des-images), en comparant **aux ancres, jamais à la série précédente**.
+
+### Prompt maître
+
+```
+Watercolor painting of [SUJET], [CADRAGE], children's storybook illustration, traditional wet-on-wet watercolor on cold-press paper, visible paper grain, soft bleeding edges, pigment blooms, loose visible brush strokes, unpainted white paper in the highlights, sparse fine sepia ink lines, warm late-afternoon summer light from the left, cool blue-violet shadows, limited palette of warm ochre, linden green, river blue, terracotta and sepia, calm gentle mood, no text
+```
+
+À éviter (à ajouter au prompt) :
+
+```
+photorealistic, 3D render, CGI, glossy, plastic, digital airbrush, vector art, flat colors, smooth gradients, neon, oversaturated, black shadows, thick outlines, text, letters, watermark, signature, frame, cluttered background
+```
+
+### Cadrages
+
+| Type | Cadrage | Format |
+|---|---|---|
+| Décors | wide landscape view, horizon on lower third | 16:9, avec zone calme pour les mots |
+| Objets / textures | front view, isolated on plain paper | carré, fond transparent |
+| Personnages | character turnaround, front, side, back | fond transparent |
+| UI | flat top view, isolated | fond transparent, **textes toujours ajoutés dans le moteur** |
+
+### Conventions de fichiers
+
+`assets/art/<type>/<lieu_ou_sujet>_<variante>_v<n>.png`, ex. `decors/boulangerie_facade_v2.png`. PNG 8 bits/canal. Import Godot : compression VRAM pour la 3D, sans perte pour l'UI.
+
+### Usage en 3D
+
+Les images servent de textures peintes sur une géométrie simple (façades, sols, éléments découpés en cartes) et de fonds peints pour les plans fixes. La méthode exacte (projection, cartes, matériaux) est fixée par le spike de rendu (P0-03).
+
+## Voix
+
+Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie**). Godot n'appelle jamais ElevenLabs depuis un build distribué.
+
+### Deux familles d'audio
+
+| Famille | Contenu | Quand | Où |
+|---|---|---|---|
+| **Voix fixes** | Répliques des habitants, consignes, noms de boutons, textes du jeu libre | Une fois, quand le texte est écrit ou modifié | `res://assets/audio/voice/fixed/` (versionné, distribué) |
+| **Voix de la semaine** | Les 10 mots (avec et sans déterminant) + quelques phrases de la règle | Au moment de la saisie de la liste | `user://voice/` (machine du parent, jamais dans le dépôt) |
+
+### Cache
+
+- Clé de cache = `sha1(texte normalisé + voice_id + modèle + réglages)` → `<hash>.ogg`. Un même texte n'est **jamais** régénéré.
+- Un index `index.json` à côté des fichiers garde `hash → texte, voix, date`.
+- Format : OGG Vorbis mono, 44,1 kHz, normalisé en volume.
+
+### Génération
+
+- **Voix fixes** : `python tools/voices/generate_fixed.py` parcourt `data/contexts/`, `data/characters/`, les textes UI, et génère uniquement ce qui manque dans le cache. Option `--dry-run` qui liste ce qui serait généré et le nombre de caractères (coût).
+- **Voix de la semaine** : générées par l'espace parent (requête HTTP depuis le jeu) **uniquement si une clé est présente sur la machine**. Sinon, l'espace parent propose de lancer `python tools/voices/generate_week.py user://…/2026-W51.json`.
+
+### Clé API
+
+- Lue depuis la variable d'environnement `ELEVENLABS_API_KEY`, ou depuis un fichier `~/.config/lectore/elevenlabs.key` hors dépôt.
+- Jamais dans le dépôt, jamais dans `res://`, jamais dans un export, jamais dans les logs. `.gitignore` couvre `*.key` et `.env`.
+
+### Secours (pas d'audio en cache)
+
+`Speech` utilise la synthèse vocale du système (`DisplayServer.tts_speak`, voix française de l'OS) si aucun fichier n'existe. Qualité moindre mais l'invariant « l'audio est partout » est tenu. Un mot joué en secours est signalé dans le suivi parent.
+
+### Points d'attention
+
+- Prononciation des mots isolés (homographes, liaisons) : le parent écoute chaque mot à la validation et peut régénérer.
+- Lecture syllabe par syllabe : à étudier (générer chaque syllabe ou utiliser les timestamps d'alignement ElevenLabs).
+- Choix des voix (narrateur, habitants, voix du facteur) : à faire au premier spike voix (P0-04).
+- Steam : les voix générées par IA relèvent aussi de la divulgation IA.
+
+## Sons et musique
+
+Hors périmètre du prototype. Principe : ambiance douce (oiseaux, rivière), retours sonores positifs, **aucun son d'échec agressif**.
