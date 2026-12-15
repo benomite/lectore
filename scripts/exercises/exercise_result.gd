@@ -1,0 +1,23 @@
+class_name ExerciseResult
+extends RefCounted
+## Ce qu'un gabarit rend pour un item (docs/02, « Contrat d'un gabarit »).
+## Les gabarits n'écrivent jamais dans Progress : SessionDirector transmet ces résultats.
+
+var item_id: String = ""
+## Réussi par l'enfant lui-même (faux si la réponse a dû être montrée).
+var success: bool = false
+## Nombre d'essais, la validation de la réponse montrée non comprise.
+var attempts: int = 0
+## Aides données, dans l'ordre (`colored_syllables`, `first_letter`, `answer_shown`…).
+var help_used: Array[String] = []
+var duration_s: float = 0.0
+
+
+func to_dict() -> Dictionary:
+	return {
+		"item_id": item_id,
+		"success": success,
+		"attempts": attempts,
+		"help_used": help_used.duplicate(),
+		"duration_s": duration_s,
+	}
