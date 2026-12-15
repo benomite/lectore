@@ -1,3 +1,5 @@
+<a href="https://benomite.github.io/brigade/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://benomite.github.io/brigade/badge-cooked-by-brigade-sombre.svg"><source media="(prefers-color-scheme: light)" srcset="https://benomite.github.io/brigade/badge-cooked-by-brigade-clair.svg"><img alt="Cooked by Brigade" src="https://benomite.github.io/brigade/badge-cooked-by-brigade-clair.svg" height="28"></picture></a>
+
 # Lectore
 
 Jeu vidéo 3D (Godot 4) pour aider un enfant de 8 ans, en CE2, à lire et à apprendre ses mots de dictée de la semaine.
@@ -25,7 +27,7 @@ Phase de **documentation** : aucun code pour l'instant. Le premier jalon est un 
 | [docs/07-pipeline-assets-voix.md](docs/07-pipeline-assets-voix.md) | Images Gemini, post-traitement, voix ElevenLabs, cache audio |
 | [docs/08-feuille-de-route.md](docs/08-feuille-de-route.md) | Jalons et tâches découpées, avec critères d'acceptation |
 | [docs/09-questions-ouvertes.md](docs/09-questions-ouvertes.md) | Ce qui n'est pas encore tranché |
-| [docs/glossaire.md](docs/glossaire.md) | Vocabulaire du projet (tournée, gabarit, contexte…) |
+| [docs/glossary.md](docs/glossary.md) | Vocabulaire du projet (tournée, gabarit, contexte…) |
 | [docs/decisions/](docs/decisions/) | Décisions d'architecture (ADR) |
 
 ## Sources

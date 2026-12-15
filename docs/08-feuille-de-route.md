@@ -1,6 +1,6 @@
 # Feuille de route
 
-Chaque tâche est autonome, a un identifiant, ses dépendances et des critères d'acceptation vérifiables. Une tâche = une branche = une PR (voir [CLAUDE.md](../CLAUDE.md)).
+Chaque tâche est autonome, a un identifiant, ses dépendances et des critères d'acceptation vérifiables. Chaque tâche devient une issue GitHub, prise par la cuisine Brigade : une issue = une branche = une PR (voir [CLAUDE.md](../CLAUDE.md)).
 
 Légende : 🤖 faisable par un agent seul · 👤 demande Benoît (génération d'images, clé API, playtest, choix).
 

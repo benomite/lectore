@@ -33,11 +33,12 @@ Instructions pour tout agent (Claude Code ou autre) qui travaille dans ce dépô
 
 ## Comment prendre une tâche
 
-1. Les tâches sont dans [docs/08-feuille-de-route.md](docs/08-feuille-de-route.md), chacune avec un identifiant (`P1-03`…), des dépendances et des critères d'acceptation.
-2. Une tâche = une branche = une PR. Ne pas déborder du périmètre de la tâche.
-3. Une PR est terminée quand les critères d'acceptation sont vérifiés et les tests passent (`godot --headless -s addons/gut/gut_cmdln.gd`).
+1. Les tâches sont des **issues GitHub**, mises sur le rail et qualifiées par la cuisine Brigade (voir la section « Équipe multi-agents » en fin de fichier). [docs/08-feuille-de-route.md](docs/08-feuille-de-route.md) reste la vue d'ensemble des jalons ; chaque issue reprend l'identifiant de sa tâche (`P1-03`…), ses dépendances et ses critères d'acceptation.
+2. Une issue = une branche = une PR, qui ferme l'issue (`Closes #N`). Ne pas déborder du périmètre de l'issue.
+3. Une PR est terminée quand les critères d'acceptation sont vérifiés et que les gates passent (`.claude/brigade/gates.sh`, qui lance les tests GUT dès qu'ils existent).
 4. Si une tâche révèle un trou dans la doc, mettre à jour la doc dans la même PR, ou noter la question dans [docs/09-questions-ouvertes.md](docs/09-questions-ouvertes.md).
 5. Une décision structurante (dépendance, format, architecture) donne lieu à un ADR dans `docs/decisions/`.
+6. Vocabulaire : [docs/glossary.md](docs/glossary.md).
 
 ## Ce qu'il ne faut pas faire
 
@@ -45,3 +46,15 @@ Instructions pour tout agent (Claude Code ou autre) qui travaille dans ce dépô
 - Ajouter une mécanique de pression (temps limité, score qui baisse, classement).
 - Afficher une information importante uniquement par une icône : le jeu doit faire lire.
 - Appeler ElevenLabs depuis le jeu distribué, ou à chaque lancement : l'audio est généré une fois puis mis en cache.
+
+## Équipe multi-agents (plugin brigade)
+
+The bold labels of the bindings below stay in French: Brigade looks them up by these exact words.
+
+- **Branche d'intégration** : `main`
+- **Worktrees** : `<parent of the repo>/lectore-wt/<n>-<slug>` — a sibling of the repo, the parent is computed (`dirname "$(git rev-parse --show-toplevel)"`)
+- **Setup worktree** : `.claude/brigade/worktree-setup.sh <n> <WT>`
+- **Gates** : `.claude/brigade/gates.sh <WT>`
+- **Zones de fichiers** : scenes/ (world, player, exercises, ui, parent), scripts/ (core, learning, exercises), shaders/, data/ (JSON), assets/, tools/ (Python), tests/, docs/
+- **Dev local** : Open the project in Godot 4.8 (Godot.app) or run `godot --path .`; unit tests: `godot --headless -s addons/gut/gut_cmdln.gd -gexit`
+- **Doc vivante** : docs/00-vision.md
