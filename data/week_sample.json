@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "week": "2026-W51",
+  "words": [
+    { "id": "chapeau", "text": "chapeau", "display": "le chapeau", "syllables": ["cha", "peau"] },
+    { "id": "gateau", "text": "gâteau", "display": "le gâteau", "syllables": ["gâ", "teau"] },
+    { "id": "cheval", "text": "cheval", "display": "le cheval", "syllables": ["che", "val"] }
+  ]
+}
