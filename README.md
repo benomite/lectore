@@ -27,7 +27,7 @@ Phase de **documentation** : aucun code pour l'instant. Le premier jalon est un 
 | [docs/07-pipeline-assets-voix.md](docs/07-pipeline-assets-voix.md) | Images Gemini, post-traitement, voix ElevenLabs, cache audio |
 | [docs/08-feuille-de-route.md](docs/08-feuille-de-route.md) | Jalons et tâches découpées, avec critères d'acceptation |
 | [docs/09-questions-ouvertes.md](docs/09-questions-ouvertes.md) | Ce qui n'est pas encore tranché |
-| [docs/glossaire.md](docs/glossaire.md) | Vocabulaire du projet (tournée, gabarit, contexte…) |
+| [docs/glossary.md](docs/glossary.md) | Vocabulaire du projet (tournée, gabarit, contexte…) |
 | [docs/decisions/](docs/decisions/) | Décisions d'architecture (ADR) |
 
 ## Sources
