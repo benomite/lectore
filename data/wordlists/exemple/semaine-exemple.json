@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "week": "2026-W51",
+  "created_at": "2026-12-14T18:02:00+01:00",
+  "rule_id": "pluriel_s_x",
+  "words": [
+    {
+      "id": "chapeau",
+      "text": "chapeau",
+      "display": "le chapeau",
+      "syllables": ["cha", "peau"],
+      "tricky": [3, 7],
+      "distractors": ["chapo", "chapau"]
+    },
+    {
+      "id": "gateau",
+      "text": "gâteau",
+      "syllables": ["gâ", "teau"]
+    },
+    {
+      "id": "il_faut",
+      "text": "il faut",
+      "syllables": ["il", "faut"]
+    }
+  ]
+}

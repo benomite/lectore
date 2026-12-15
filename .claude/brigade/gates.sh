@@ -4,4 +4,8 @@
 set -euo pipefail
 WT="${1:-$(git rev-parse --show-toplevel)}"
 cd "$WT"
+# 1. Data: every JSON under data/ must match its schema.
+python3 tools/validate_data.py
+python3 -m unittest discover -s tools/tests
+# 2. Godot: unit tests (GUT) once installed, else a bare headless start.
 if [ -d addons/gut ]; then godot --headless -s addons/gut/gut_cmdln.gd -gexit; elif [ -f project.godot ]; then godot --headless --quit; else echo "no Godot project yet"; fi
