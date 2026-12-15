@@ -27,8 +27,16 @@ static func read_json(dir: String, file_name: String) -> Dictionary:
 	var path: String = dir.path_join(file_name)
 	if not FileAccess.file_exists(path):
 		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var parsed: Variant = _parse(FileAccess.get_file_as_string(path))
 	return parsed if parsed is Dictionary else {}
+
+
+## Analyse silencieuse : `JSON.parse_string` logue une erreur moteur sur un JSON invalide (et GUT la compte comme un échec).
+static func _parse(text: String) -> Variant:
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		return null
+	return json.data
 
 
 ## Ajoute une tournée (une ligne JSON) à l'historique.
@@ -52,7 +60,7 @@ static func read_history(dir: String) -> Array[Dictionary]:
 	if not FileAccess.file_exists(path):
 		return out
 	for line: String in FileAccess.get_file_as_string(path).split("\n", false):
-		var parsed: Variant = JSON.parse_string(line)
+		var parsed: Variant = _parse(line)
 		if parsed is Dictionary:
 			out.append(parsed)
 	return out
