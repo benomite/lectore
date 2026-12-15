@@ -61,6 +61,32 @@ func test_word_bank_loads_words_from_file() -> void:
 	DirAccess.remove_absolute(path)
 
 
+func test_second_import_does_not_overwrite_modified_file() -> void:
+	var dir: String = "user://test_import_once"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var txt: String = dir + "/import.txt"
+	var f := FileAccess.open(txt, FileAccess.WRITE)
+	f.store_string(SAMPLE)
+	f.close()
+	var out: String = WordBank.import_text_file(txt, "2026-W51")
+	assert_eq(out, dir + "/2026-W51.json")
+	assert_false(FileAccess.file_exists(txt), "import.txt est consommé")
+	# Le parent corrige le JSON, puis redépose un import.txt la même semaine.
+	var g := FileAccess.open(out, FileAccess.WRITE)
+	g.store_string('{"week":"2026-W51","words":[{"id":"corrige","text":"corrigé","syllables":["corrigé"]}]}')
+	g.close()
+	var again := FileAccess.open(txt, FileAccess.WRITE)
+	again.store_string(SAMPLE)
+	again.close()
+	assert_eq(WordBank.import_text_file(txt, "2026-W51"), "")
+	assert_true(WordBank.load_file(out))
+	assert_eq(WordBank.get_words().size(), 1)
+	assert_eq(WordBank.get_word("corrige")["text"], "corrigé")
+	for fname in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir + "/" + fname)
+	DirAccess.remove_absolute(dir)
+
+
 func test_word_bank_loads_example_list() -> void:
 	assert_true(WordBank.load_file(WordBank.FALLBACK_PATH))
 	assert_eq(WordBank.get_word("chapeau")["syllables"], ["cha", "peau"])

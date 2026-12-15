@@ -25,6 +25,8 @@ func load_file(path: String) -> bool:
 
 
 ## Convertit `import.txt` (s'il existe) en `user://weeks/<semaine>.json`.
+## N'écrase jamais un JSON existant (corrections du parent) et consomme `import.txt`
+## après succès (renommé en `import.done.txt`) : l'import ne se rejoue pas à chaque lancement.
 ## Retourne le chemin écrit, ou "" s'il n'y a rien à importer.
 func import_text_file(path: String = IMPORT_PATH, week_id: String = "") -> String:
 	if not FileAccess.file_exists(path):
@@ -36,13 +38,17 @@ func import_text_file(path: String = IMPORT_PATH, week_id: String = "") -> Strin
 	var data: Dictionary = WeekImport.parse(FileAccess.get_file_as_string(path), week_id, created)
 	if data["words"].is_empty():
 		return ""
-	DirAccess.make_dir_recursive_absolute(WEEKS_DIR)
-	var out_path: String = "%s/%s.json" % [WEEKS_DIR, week_id]
+	var out_dir: String = path.get_base_dir()
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	var out_path: String = "%s/%s.json" % [out_dir, week_id]
+	if FileAccess.file_exists(out_path):
+		return ""
 	var file: FileAccess = FileAccess.open(out_path, FileAccess.WRITE)
 	if file == null:
 		return ""
 	file.store_string(JSON.stringify(data, "  "))
 	file.close()
+	DirAccess.rename_absolute(path, path.get_basename() + ".done.txt")
 	return out_path
 
 
