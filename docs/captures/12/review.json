@@ -1,0 +1,5 @@
+{
+  "source": "6d8f2814140a056e123802cd579f57f6f9c330b8",
+  "screens": [],
+  "reason": "Logique pure du moteur d'exercices (scripts/exercises/ et tests GUT) : aucune scène ni aucun shader n'est touché, et aucun gabarit n'est encore enregistré, donc rien ne change à l'écran."
+}
