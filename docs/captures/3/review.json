@@ -1,0 +1,5 @@
+{
+  "source": "4d59326aadf28d8f9d31725348172f38f0612ade",
+  "screens": [],
+  "reason": "La scène Main ne contient qu'un nœud Node vide, sans aucun élément visuel : le jeu s'ouvre sur une fenêtre vide (fond gris par défaut de Godot). Aucune commande de capture n'est donnée par le CLAUDE.md et Godot n'est pas installé dans le sandbox, donc aucune image n'a été fabriquée."
+}
