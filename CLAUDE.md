@@ -45,3 +45,15 @@ Instructions pour tout agent (Claude Code ou autre) qui travaille dans ce dépô
 - Ajouter une mécanique de pression (temps limité, score qui baisse, classement).
 - Afficher une information importante uniquement par une icône : le jeu doit faire lire.
 - Appeler ElevenLabs depuis le jeu distribué, ou à chaque lancement : l'audio est généré une fois puis mis en cache.
+
+## Équipe multi-agents (plugin brigade)
+
+The bold labels of the bindings below stay in French: Brigade looks them up by these exact words.
+
+- **Branche d'intégration** : `main`
+- **Worktrees** : `<parent of the repo>/lectore-wt/<n>-<slug>` — a sibling of the repo, the parent is computed (`dirname "$(git rev-parse --show-toplevel)"`)
+- **Setup worktree** : `.claude/brigade/worktree-setup.sh <n> <WT>`
+- **Gates** : `.claude/brigade/gates.sh <WT>`
+- **Zones de fichiers** : scenes/ (world, player, exercises, ui, parent), scripts/ (core, learning, exercises), shaders/, data/ (JSON), assets/, tools/ (Python), tests/, docs/
+- **Dev local** : Open the project in Godot 4.8 (Godot.app) or run `godot --path .`; unit tests: `godot --headless -s addons/gut/gut_cmdln.gd -gexit`
+- **Doc vivante** : docs/00-vision.md

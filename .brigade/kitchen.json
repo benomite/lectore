@@ -1,0 +1,9 @@
+{
+  "ticketStore": "github",
+  "codeHost": "github",
+  "design": "chef",
+  "screens": [
+    "scenes/",
+    "shaders/"
+  ]
+}
