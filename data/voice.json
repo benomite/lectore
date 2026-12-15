@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "voice_id": "",
+  "model": "eleven_multilingual_v2",
+  "stability": 0.5,
+  "similarity": 0.75
+}

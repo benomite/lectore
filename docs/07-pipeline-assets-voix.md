@@ -55,7 +55,7 @@ Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie*
 
 ### Cache
 
-- Clé de cache = `sha1(texte normalisé + voice_id + modèle + réglages)` → `<hash>.ogg`. Un même texte n'est **jamais** régénéré.
+- Clé de cache = `sha1(texte normalisé + voice_id + modèle + réglages)` → `<hash>.mp3` (le MP3 d'ElevenLabs, lu tel quel par Godot ; texte normalisé = minuscules, espaces réduits ; formule : sha1 de `texte\nvoice_id\nmodèle\nstability=0.50;similarity=0.75`, réglages dans `data/voice.json`). Un même texte n'est **jamais** régénéré.
 - Un index `index.json` à côté des fichiers garde `hash → texte, voix, date`.
 - Format : OGG Vorbis mono, 44,1 kHz, normalisé en volume.
 
