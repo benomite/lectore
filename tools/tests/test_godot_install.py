@@ -15,7 +15,8 @@ SETUP = ROOT / ".claude" / "brigade" / "worktree-setup.sh"
 def fake_release(base: Path) -> Path:
     """Builds a fake godot-builds release for this platform; returns the archive path."""
     if platform.system() == "Darwin":
-        name, member = f"Godot_v{VERSION}_macos.universal.zip", "Godot.app/Contents/MacOS/Godot"
+        arch = "arm64" if platform.machine() == "arm64" else "x86_64"
+        name, member = f"Godot_v{VERSION}_macos.{arch}.zip", "Godot.app/Contents/MacOS/Godot"
     else:
         arch = "x86_64" if platform.machine() == "x86_64" else "arm64"
         name = f"Godot_v{VERSION}_linux.{arch}.zip"
