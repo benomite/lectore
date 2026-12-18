@@ -10,15 +10,14 @@ jobs:
   gates:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      GODOT_VERSION: "4.8-stable"
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install Godot ${{ env.GODOT_VERSION }}
+      - name: Install Godot (version from .godot-version)
         run: |
           set -euo pipefail
+          GODOT_VERSION="$(tr -d '[:space:]' < .godot-version)"
           curl -fsSL -o "$RUNNER_TEMP/godot.zip" \
             "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
