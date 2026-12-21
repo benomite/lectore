@@ -1,7 +1,7 @@
 class_name Postman
 extends CharacterBody3D
 ## Le facteur à pied, version minimale du village de test (P1-04) : le stick gauche (ou ZQSD /
-## flèches) le fait marcher, dans le sens de l'écran. P1-05 reprend le contrôle à la manette.
+## flèches) le fait marcher, dans le sens de l'écran. Xbox, Switch Pro et DualSense : voir InputHints.
 
 @export var speed: float = 3.5
 @export var turn_speed: float = 10.0
