@@ -12,6 +12,9 @@ build/
 # Images brutes avant post-traitement
 assets/_inbox/
 
+# Preuve de design faite par l'outil `capture` (jamais commitée)
+.brigade-proof/
+
 # Python (tools/)
 __pycache__/
 .venv/
