@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://shaders/watercolor_post.gdshader" id="1_post"]
+[ext_resource type="PackedScene" path="res://scenes/world/watercolor_world.tscn" id="2_world"]
+[ext_resource type="PackedScene" path="res://scenes/ui/word_label.tscn" id="3_label"]
+[ext_resource type="Script" path="res://scenes/world/watercolor_test.gd" id="4_script"]
+
+[sub_resource type="ShaderMaterial" id="Mat_post"]
+shader = ExtResource("1_post")
+
+[node name="WatercolorTest" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("4_script")
+
+[node name="WorldView" type="SubViewportContainer" parent="."]
+material = SubResource("Mat_post")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="World" type="SubViewport" parent="WorldView"]
+handle_input_locally = false
+msaa_3d = 2
+size = Vector2i(1920, 1080)
+render_target_update_mode = 4
+
+[node name="WatercolorWorld" parent="WorldView/World" instance=ExtResource("2_world")]
+
+[node name="TextLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="WorldTexts" type="Control" parent="TextLayer" groups=["world_text_layer"]]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ScreenWord" parent="TextLayer" instance=ExtResource("3_label")]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -120.0
+offset_top = -140.0
+offset_right = 120.0
+offset_bottom = -60.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "facteur"
+
+[node name="Fps" type="Label" parent="TextLayer"]
+offset_left = 16.0
+offset_top = 8.0
+offset_right = 200.0
+offset_bottom = 40.0
+text = "FPS"
