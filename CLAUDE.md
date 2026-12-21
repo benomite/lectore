@@ -58,3 +58,4 @@ The bold labels of the bindings below stay in French: Brigade looks them up by t
 - **Zones de fichiers** : scenes/ (world, player, exercises, ui, parent), scripts/ (core, learning, exercises), shaders/, data/ (JSON), assets/, tools/ (Python), tests/, docs/
 - **Dev local** : Open the project in Godot 4.8 (Godot.app) or run `godot --path .`; unit tests: `godot --headless -s addons/gut/gut_cmdln.gd -gexit`
 - **Doc vivante** : docs/00-vision.md
+- **Captures** : `godot --path . --resolution 1280x720 -s res://tools/capture_scene.gd -- <res://scène.tscn> <sortie.png>` — needs a real window (not `--headless`), so it does not run inside a sandbox that blocks the macOS window server.
