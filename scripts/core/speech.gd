@@ -69,6 +69,13 @@ func speak(text: String) -> String:
 	return last_mode
 
 
+## Vrai tant qu'une lecture est en cours (voix en cache ou synthèse du système).
+func is_speaking() -> bool:
+	if _player != null and _player.playing:
+		return true
+	return last_mode == "tts" and DisplayServer.tts_is_speaking()
+
+
 ## Lit un mot de la liste hebdo (entrée de `words` : voir docs/05).
 func speak_word(word: Dictionary) -> String:
 	return speak(str(word.get("display", word.get("text", ""))))

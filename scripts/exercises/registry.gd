@@ -5,7 +5,9 @@ extends RefCounted
 
 ## Les gabarits du jeu. Chaque gabarit ajoute ici sa ligne :
 ## "<id>": { "path": "res://scenes/exercises/<id>/<id>.tscn", "stages": [...] }
-const TEMPLATES: Dictionary = {}
+const TEMPLATES: Dictionary = {
+	"find_address": {"path": "res://scenes/exercises/find_address/find_address.tscn", "stages": ["hear", "recognize"]},
+}
 
 ## Étapes du mot (docs/02 « Progression par mot ») et cibles hors mot.
 const STAGES: PackedStringArray = ["hear", "recognize", "rebuild", "write", "mastered", "rule", "reading"]

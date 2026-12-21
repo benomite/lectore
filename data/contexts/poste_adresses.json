@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "poste_adresses",
+  "place": "poste",
+  "character": "facteur_chef",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "intro": "Trouve la maison de : {word}.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est la maison du chat !",
+      "Ding dong… Personne n'attend de lettre ici !",
+      "Raté ! Le chien aboie, mais il sourit."
+    ],
+    "success": [
+      "Bravo ! La lettre est livrée !",
+      "Super facteur ! C'est la bonne maison !"
+    ]
+  }
+}
