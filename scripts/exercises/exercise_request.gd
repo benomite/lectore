@@ -10,6 +10,8 @@ var template_id: String = ""
 var items: Array = []
 ## Niveau d'aide du mot, de 0 (aucune) à 3 (maximum).
 var help_level: int = 0
+## Intrus imposés (mêmes formes que `items`), pour les gabarits qui en montrent.
+var decoys: Array = []
 ## Contexte de mission (MissionContext plus tard) : habitant, lieu, répliques.
 var context: Variant = null
 ## Graine du tirage, pour rejouer un exercice à l'identique.

@@ -6,6 +6,7 @@ extends RefCounted
 ## Les gabarits du jeu. Chaque gabarit ajoute ici sa ligne :
 ## "<id>": { "path": "res://scenes/exercises/<id>/<id>.tscn", "stages": [...] }
 const TEMPLATES: Dictionary = {
+	"find_address": {"path": "res://scenes/exercises/find_address/find_address.tscn", "stages": ["hear", "recognize"]},
 	"parcel_count": {"path": "res://scenes/exercises/parcel_count/parcel_count.tscn", "stages": ["rule"]},
 }
 

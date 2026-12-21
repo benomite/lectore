@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/exercises/find_address/find_address.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/word_label.tscn" id="2_label"]
+
+[node name="FindAddress" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 48
+
+[node name="Instruction" parent="Layout" instance=ExtResource("2_label")]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Street" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 40
+
+[node name="Bubble" parent="Layout" instance=ExtResource("2_label")]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
