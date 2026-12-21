@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/player/postman.gd" id="1_script"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_body"]
+radius = 0.35
+height = 1.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_jacket"]
+albedo_color = Color(0.498039, 0.654902, 0.788235, 1)
+roughness = 1.0
+metallic_specular = 0.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_skin"]
+albedo_color = Color(0.94, 0.8, 0.68, 1)
+roughness = 1.0
+metallic_specular = 0.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_satchel"]
+albedo_color = Color(0.85098, 0.509804, 0.419608, 1)
+roughness = 1.0
+metallic_specular = 0.0
+
+[sub_resource type="CapsuleMesh" id="Mesh_body"]
+radius = 0.32
+height = 1.05
+
+[sub_resource type="SphereMesh" id="Mesh_head"]
+radius = 0.24
+height = 0.48
+
+[sub_resource type="CylinderMesh" id="Mesh_cap"]
+top_radius = 0.2
+bottom_radius = 0.25
+height = 0.14
+
+[sub_resource type="BoxMesh" id="Mesh_satchel"]
+size = Vector3(0.42, 0.32, 0.16)
+
+[node name="Postman" type="CharacterBody3D"]
+collision_layer = 2
+motion_mode = 1
+script = ExtResource("1_script")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.75, 0)
+shape = SubResource("Shape_body")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.55, 0)
+mesh = SubResource("Mesh_body")
+surface_material_override/0 = SubResource("Mat_jacket")
+
+[node name="Head" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 1.28, 0)
+mesh = SubResource("Mesh_head")
+surface_material_override/0 = SubResource("Mat_skin")
+
+[node name="Cap" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 1.47, 0.03)
+mesh = SubResource("Mesh_cap")
+surface_material_override/0 = SubResource("Mat_jacket")
+
+[node name="Satchel" type="MeshInstance3D" parent="Model"]
+position = Vector3(0.3, 0.55, 0.12)
+mesh = SubResource("Mesh_satchel")
+surface_material_override/0 = SubResource("Mat_satchel")

@@ -1,0 +1,17 @@
+{
+  "source": "6ee7d51545c1e7255f66332a4a7d97cf88cc3e11",
+  "screens": [
+    {
+      "name": "Village at launch, in front of the post office",
+      "note": "Rendered on the chef's Mac (Godot 4.8, 1920x1080, downscaled to 880 px). The postman stands in front of the post office with its postbox; the post office camera shot frames them. Two other buildings show at the edges.",
+      "before": null,
+      "after": "village-poste.png"
+    },
+    {
+      "name": "In front of a house (house A)",
+      "note": "The postman placed in house A's camera zone: the camera cuts to that house's framed shot, with the two other houses on each side. The facade paper backgrounds are still not cut out, as on the #5 spike.",
+      "before": null,
+      "after": "village-maison.png"
+    }
+  ]
+}
