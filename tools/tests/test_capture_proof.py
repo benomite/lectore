@@ -1,0 +1,155 @@
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import capture_proof  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class ToolDeclaration(unittest.TestCase):
+    """Format de `docs/tools.md` de Brigade : {"tools": [{name, command, hosts}]}."""
+
+    def setUp(self):
+        self.data = json.loads((ROOT / ".brigade" / "tools.json").read_text())
+
+    def test_shape(self):
+        self.assertEqual(set(self.data), {"tools"})
+        for tool in self.data["tools"]:
+            self.assertEqual(set(tool), {"name", "command", "hosts"})
+            self.assertRegex(tool["name"], r"^[a-z0-9._-]+$")
+            self.assertIsInstance(tool["hosts"], list)
+
+    def test_capture_is_a_repository_file_without_network(self):
+        (tool,) = [t for t in self.data["tools"] if t["name"] == "capture"]
+        self.assertEqual(tool["hosts"], [])
+        command = tool["command"]
+        self.assertNotIn(" ", command)  # le fichier seul, pas de shell
+        self.assertFalse(command.startswith("/"))
+        self.assertNotIn("..", command.split("/"))
+        path = ROOT / command
+        self.assertTrue(path.is_file())
+        self.assertTrue(path.stat().st_mode & stat.S_IXUSR, "the command must be executable")
+
+
+class ScreenNames(unittest.TestCase):
+    def test_lower_case_without_spaces(self):
+        self.assertEqual(capture_proof.screen_name("scenes/UI/Main Menu.tscn"), "scenes_ui_main_menu.png")
+        for scene in capture_proof.all_scenes(ROOT):
+            self.assertRegex(capture_proof.screen_name(scene), r"^[a-z0-9_-]+\.png$")
+
+    def test_scene_list_is_fixed_and_sorted(self):
+        scenes = capture_proof.all_scenes(ROOT)
+        self.assertEqual(scenes, sorted(scenes))
+
+
+class Gallery(unittest.TestCase):
+    def test_no_display_writes_one_line_reason_and_exits_zero(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(capture_proof, "has_display", return_value=False):
+            code = capture_proof.main(["--gallery", d])
+            self.assertEqual(code, 0)
+            self.assertEqual(os.listdir(d), ["no-display.txt"])
+            lines = (Path(d) / "no-display.txt").read_text().splitlines()
+            self.assertEqual(len(lines), 1)
+            self.assertTrue(lines[0])
+
+    def test_renders_with_fake_godot_only_pngs_and_same_bytes_twice(self):
+        def fake_render(godot, root, scene, png):
+            png.write_bytes(b"png:" + scene.encode())
+            return True
+
+        outs = []
+        for _ in range(2):
+            with tempfile.TemporaryDirectory() as d:
+                with mock.patch.object(capture_proof, "has_display", return_value=True), \
+                        mock.patch.object(capture_proof, "find_godot", return_value="godot"), \
+                        mock.patch.object(capture_proof, "import_project", return_value=True), \
+                        mock.patch.object(capture_proof, "render", side_effect=fake_render):
+                    self.assertEqual(capture_proof.main(["--gallery", d]), 0)
+                outs.append({f: (Path(d) / f).read_bytes() for f in os.listdir(d)})
+        self.assertEqual(outs[0], outs[1])
+        self.assertTrue(outs[0])
+        for name in outs[0]:
+            self.assertTrue(re.fullmatch(r"[a-z0-9_-]+\.png", name), name)
+
+    def test_one_scene_failing_is_a_non_zero_exit(self):
+        calls = []
+
+        def flaky(godot, root, scene, png):
+            calls.append(scene)
+            if len(calls) == 1:
+                return False
+            png.write_bytes(b"x")
+            return True
+
+        if len(capture_proof.all_scenes(ROOT)) < 2:
+            self.skipTest("needs two scenes")
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(capture_proof, "has_display", return_value=True), \
+                    mock.patch.object(capture_proof, "find_godot", return_value="godot"), \
+                    mock.patch.object(capture_proof, "import_project", return_value=True), \
+                    mock.patch.object(capture_proof, "render", side_effect=flaky):
+                self.assertEqual(capture_proof.main(["--gallery", d]), 1)
+
+    def test_import_runs_before_first_render(self):
+        order = []
+
+        def fake_import(godot, root):
+            order.append("import")
+            return True
+
+        def fake_render(godot, root, scene, png):
+            order.append("render")
+            png.write_bytes(b"x")
+            return True
+
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(capture_proof, "has_display", return_value=True), \
+                    mock.patch.object(capture_proof, "find_godot", return_value="godot"), \
+                    mock.patch.object(capture_proof, "import_project", side_effect=fake_import), \
+                    mock.patch.object(capture_proof, "render", side_effect=fake_render):
+                capture_proof.main(["--gallery", d])
+        self.assertEqual(order[0], "import")
+        self.assertEqual(order.count("import"), 1)
+        self.assertIn("render", order)
+
+    def test_import_failure_is_a_non_zero_exit_without_rendering(self):
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(capture_proof, "has_display", return_value=True), \
+                    mock.patch.object(capture_proof, "find_godot", return_value="godot"), \
+                    mock.patch.object(capture_proof, "import_project", return_value=False), \
+                    mock.patch.object(capture_proof, "render") as render:
+                self.assertNotEqual(capture_proof.main(["--gallery", d]), 0)
+                render.assert_not_called()
+
+    def test_import_command_is_headless_import(self):
+        with mock.patch.object(capture_proof.subprocess, "run") as run:
+            run.return_value = mock.Mock(returncode=0)
+            self.assertTrue(capture_proof.import_project("godot", ROOT))
+            cmd = run.call_args[0][0]
+            self.assertEqual(cmd[0], "godot")
+            self.assertIn("--headless", cmd)
+            self.assertIn("--import", cmd)
+            run.return_value = mock.Mock(returncode=1)
+            self.assertFalse(capture_proof.import_project("godot", ROOT))
+
+    def test_command_line_without_display_on_linux(self):
+        if sys.platform != "linux":
+            self.skipTest("the display variables only matter on Linux")
+        env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+        with tempfile.TemporaryDirectory() as d:
+            r = subprocess.run([str(ROOT / "tools" / "capture_proof.py"), "--gallery", d], env=env)
+            self.assertEqual(r.returncode, 0)
+            self.assertEqual(os.listdir(d), ["no-display.txt"])
+
+
+if __name__ == "__main__":
+    unittest.main()

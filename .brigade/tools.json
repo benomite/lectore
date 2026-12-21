@@ -1,0 +1,1 @@
+{ "tools": [ { "name": "capture", "command": "tools/capture_proof.py", "hosts": [] } ] }
