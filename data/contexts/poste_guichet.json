@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "poste_guichet",
+  "place": "bureau_de_poste",
+  "character": "mme_tampon",
+  "templates": ["parcel_count"],
+  "parcel": "carton",
+  "lines": {
+    "intro": "Compte les colis. Choisis la bonne étiquette.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Oups ! Mon tampon a fait un saut périlleux !",
+      "Hihi ! Ce colis a le hoquet !"
+    ],
+    "success": [
+      "Bravo ! C'est la bonne étiquette.",
+      "Parfait ! Les colis sont contents."
+    ]
+  }
+}

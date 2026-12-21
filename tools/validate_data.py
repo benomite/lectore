@@ -102,6 +102,20 @@ def validate_file(path, kind):
     errors = check_schema(data, schema)
     if kind == "week" and not errors:
         errors += check_week_semantics(data)
+    if kind == "rule" and not errors:
+        errors += check_rule_items(data)
+    return errors
+
+
+def check_rule_items(data):
+    """Les `items` d'une règle suivent le sous-schéma de leur domaine (data/schemas/rules/)."""
+    domain_schema = SCHEMAS / "rules" / f"{data['domain']}.schema.json"
+    if not domain_schema.exists():
+        return []
+    schema = json.loads(domain_schema.read_text(encoding="utf-8"))
+    errors = []
+    for i, item in enumerate(data["items"]):
+        errors += check_schema(item, schema, f"$.items[{i}]")
     return errors
 
 
