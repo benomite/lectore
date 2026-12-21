@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://shaders/watercolor_post.gdshader" id="1_post"]
+[ext_resource type="PackedScene" path="res://scenes/world/test_village_world.tscn" id="2_world"]
+
+[sub_resource type="ShaderMaterial" id="Mat_post"]
+shader = ExtResource("1_post")
+
+[node name="TestVillage" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="WorldView" type="SubViewportContainer" parent="."]
+material = SubResource("Mat_post")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="World" type="SubViewport" parent="WorldView"]
+handle_input_locally = false
+msaa_3d = 2
+size = Vector2i(1920, 1080)
+render_target_update_mode = 4
+
+[node name="TestVillageWorld" parent="WorldView/World" instance=ExtResource("2_world")]
+
+[node name="TextLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="WorldTexts" type="Control" parent="TextLayer" groups=["world_text_layer"]]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
