@@ -29,7 +29,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Lit la cible, ou la dernière consigne. Renvoie le texte lu ("" si rien à lire).
 func read_aloud() -> String:
 	var target: WordLabel = pick_target()
-	var text: String = target.text if target != null else last_instruction
+	var text: String = target.read_text() if target != null else last_instruction
 	if text.strip_edges().is_empty():
 		return ""
 	speaker.call(text)

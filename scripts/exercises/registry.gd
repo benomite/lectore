@@ -7,6 +7,7 @@ extends RefCounted
 ## "<id>": { "path": "res://scenes/exercises/<id>/<id>.tscn", "stages": [...] }
 const TEMPLATES: Dictionary = {
 	"find_address": {"path": "res://scenes/exercises/find_address/find_address.tscn", "stages": ["hear", "recognize"]},
+	"fix_label": {"path": "res://scenes/exercises/fix_label/fix_label.tscn", "stages": ["recognize", "rebuild"]},
 	"parcel_count": {"path": "res://scenes/exercises/parcel_count/parcel_count.tscn", "stages": ["rule"]},
 }
 
