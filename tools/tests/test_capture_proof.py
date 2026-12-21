@@ -71,6 +71,7 @@ class Gallery(unittest.TestCase):
             with tempfile.TemporaryDirectory() as d:
                 with mock.patch.object(capture_proof, "has_display", return_value=True), \
                         mock.patch.object(capture_proof, "find_godot", return_value="godot"), \
+                        mock.patch.object(capture_proof, "import_project", return_value=True), \
                         mock.patch.object(capture_proof, "render", side_effect=fake_render):
                     self.assertEqual(capture_proof.main(["--gallery", d]), 0)
                 outs.append({f: (Path(d) / f).read_bytes() for f in os.listdir(d)})
@@ -94,8 +95,51 @@ class Gallery(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             with mock.patch.object(capture_proof, "has_display", return_value=True), \
                     mock.patch.object(capture_proof, "find_godot", return_value="godot"), \
+                    mock.patch.object(capture_proof, "import_project", return_value=True), \
                     mock.patch.object(capture_proof, "render", side_effect=flaky):
                 self.assertEqual(capture_proof.main(["--gallery", d]), 1)
+
+    def test_import_runs_before_first_render(self):
+        order = []
+
+        def fake_import(godot, root):
+            order.append("import")
+            return True
+
+        def fake_render(godot, root, scene, png):
+            order.append("render")
+            png.write_bytes(b"x")
+            return True
+
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(capture_proof, "has_display", return_value=True), \
+                    mock.patch.object(capture_proof, "find_godot", return_value="godot"), \
+                    mock.patch.object(capture_proof, "import_project", side_effect=fake_import), \
+                    mock.patch.object(capture_proof, "render", side_effect=fake_render):
+                capture_proof.main(["--gallery", d])
+        self.assertEqual(order[0], "import")
+        self.assertEqual(order.count("import"), 1)
+        self.assertIn("render", order)
+
+    def test_import_failure_is_a_non_zero_exit_without_rendering(self):
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(capture_proof, "has_display", return_value=True), \
+                    mock.patch.object(capture_proof, "find_godot", return_value="godot"), \
+                    mock.patch.object(capture_proof, "import_project", return_value=False), \
+                    mock.patch.object(capture_proof, "render") as render:
+                self.assertNotEqual(capture_proof.main(["--gallery", d]), 0)
+                render.assert_not_called()
+
+    def test_import_command_is_headless_import(self):
+        with mock.patch.object(capture_proof.subprocess, "run") as run:
+            run.return_value = mock.Mock(returncode=0)
+            self.assertTrue(capture_proof.import_project("godot", ROOT))
+            cmd = run.call_args[0][0]
+            self.assertEqual(cmd[0], "godot")
+            self.assertIn("--headless", cmd)
+            self.assertIn("--import", cmd)
+            run.return_value = mock.Mock(returncode=1)
+            self.assertFalse(capture_proof.import_project("godot", ROOT))
 
     def test_command_line_without_display_on_linux(self):
         if sys.platform != "linux":

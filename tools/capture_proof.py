@@ -65,6 +65,16 @@ def no_display(out: Path, reason: str) -> int:
     return 0
 
 
+def import_project(godot: str, root: Path) -> bool:
+    """Importe le projet : une copie neuve n'a pas `.godot/` (scripts `class_name`, textures)."""
+    cmd = [godot, "--headless", "--path", str(root), "--import"]
+    try:
+        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=600)
+    except subprocess.TimeoutExpired:
+        return False
+    return r.returncode == 0
+
+
 def render(godot: str, root: Path, scene: str, png: Path) -> bool:
     cmd = [godot, "--path", str(root), "--resolution", SIZE, "-s", "res://tools/capture_scene.gd",
            "--", f"res://{scene}", str(png.resolve())]
@@ -86,6 +96,10 @@ def main(argv: list[str] | None = None) -> int:
     godot = find_godot()
     if godot is None:
         print("capture : Godot not found (set GODOT, or run .claude/brigade/worktree-setup.sh)", file=sys.stderr)
+        return 1
+
+    if not import_project(godot, ROOT):
+        print("capture : the project import failed", file=sys.stderr)
         return 1
 
     scenes = all_scenes(ROOT)
