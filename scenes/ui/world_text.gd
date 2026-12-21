@@ -1,0 +1,46 @@
+class_name WorldText
+extends Node3D
+## Texte « dans le monde » (enseigne, panneau). Pas de Label3D : le nœud projette sa position
+## à l'écran et affiche un WordLabel dans la couche UI (groupe `world_text_layer`), donc au-dessus
+## du post-traitement aquarelle (docs/04, invariant n°3).
+
+const LAYER_GROUP: StringName = &"world_text_layer"
+const WORD_LABEL: PackedScene = preload("res://scenes/ui/word_label.tscn")
+
+@export var text: String = "":
+	set(value):
+		text = value
+		if _label != null:
+			_label.text = value
+
+var _label: WordLabel
+var _layer: Control
+
+
+func _ready() -> void:
+	_layer = get_tree().get_first_node_in_group(LAYER_GROUP) as Control
+	if _layer == null:
+		push_warning("WorldText : aucune couche UI dans le groupe %s" % LAYER_GROUP)
+		return
+	_label = WORD_LABEL.instantiate() as WordLabel
+	_label.text = text
+	_layer.add_child(_label)
+
+
+func _exit_tree() -> void:
+	if _label != null and is_instance_valid(_label):
+		_label.queue_free()
+
+
+func _process(_delta: float) -> void:
+	if _label == null:
+		return
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null or camera.is_position_behind(global_position):
+		_label.visible = false
+		return
+	_label.visible = true
+	# Le SubViewport 3D et la couche UI peuvent avoir des tailles différentes : on passe par le ratio.
+	var ratio: Vector2 = _layer.size / Vector2(get_viewport().get_visible_rect().size)
+	var screen: Vector2 = camera.unproject_position(global_position) * ratio
+	_label.position = (screen - _label.size / 2.0).round()
