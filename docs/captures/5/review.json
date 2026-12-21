@@ -1,0 +1,17 @@
+{
+  "source": "adcdc1633558921d4c03c88ed6825df489408585",
+  "screens": [
+    {
+      "name": "Watercolor test scene",
+      "note": "The spike scene rendered on the chef's Mac (Godot 4.8, 1920x1080, downscaled to 880 px to stay under 1 MB). The world goes through the watercolor post-process; the two word labels sit above it. Visible on this frame: the paper background of both facade quads is not cut out (a pale pink and a blue-violet rectangle remain around the houses), the ground texture shows a seam down the middle, and the post-process posterizes the painting strongly.",
+      "before": null,
+      "after": "scene.png"
+    },
+    {
+      "name": "Crisp words, 1:1 crop",
+      "note": "A crop at native resolution around the 'Boulangerie' label: the white label and its dark text are sharp, with no grain, bleed or filter, while the facade behind is painted.",
+      "before": null,
+      "after": "mots-nets.png"
+    }
+  ]
+}
