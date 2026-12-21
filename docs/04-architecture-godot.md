@@ -88,6 +88,7 @@ func start(request: ExerciseRequest) -> void:
 - Un seul composant pour tout texte lisible : `WordLabel` (mot) / `SentenceLabel` (phrase), dans `scenes/ui/`. Ils gèrent l'étiquette blanche, les syllabes colorées, la surbrillance, et s'enregistrent comme cibles de `read_aloud`.
 - Les textes « dans le monde » (boîtes aux lettres, panneaux) sont des `WorldText` (Node3D) qui **projettent** leur position à l'écran et affichent un `WordLabel` dans un `CanvasLayer` au-dessus du rendu 3D. Ainsi ils échappent au post-traitement aquarelle (invariant n°3). Pas de `Label3D` pour du texte à lire.
 - `read_aloud` : la cible est le `WordLabel` focalisé (UI) ou le `WorldText` visible le plus proche de l'axe de visée du facteur.
+- Un `WordLabel` peut dire plus qu'il ne montre (`spoken_text`) : une consigne fait entendre le mot à recomposer sans l'écrire (`fix_label`).
 
 ## Rendu aquarelle
 

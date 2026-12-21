@@ -24,6 +24,10 @@ const TARGET_GROUP: StringName = &"read_aloud_targets"
 		colored_syllables = value
 		_refresh()
 
+## Ce que le bouton de lecture dit, s'il doit en dire plus que l'étiquette n'en montre
+## (une consigne qui fait entendre le mot à recomposer sans l'écrire). Vide : `text`.
+@export var spoken_text: String = ""
+
 ## Vrai pour l'étiquette d'un WorldText : visée par la direction du regard, pas par le curseur.
 var world_anchored: bool = false
 
@@ -35,6 +39,11 @@ func _ready() -> void:
 	add_to_group(TARGET_GROUP)
 	_label.add_theme_color_override("font_color", Palette.TEXT)
 	_refresh()
+
+
+## Le texte lu par le bouton de lecture.
+func read_text() -> String:
+	return spoken_text if not spoken_text.strip_edges().is_empty() else text
 
 
 ## Les syllabes affichées, mot par mot (une liste par mot du texte).
