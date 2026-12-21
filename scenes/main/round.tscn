@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/main/round.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/world/test_village.tscn" id="2_village"]
+[ext_resource type="PackedScene" path="res://scenes/ui/word_label.tscn" id="3_label"]
+[ext_resource type="PackedScene" path="res://scenes/ui/round_return.tscn" id="4_return"]
+
+[node name="Round" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Village" parent="." instance=ExtResource("2_village")]
+layout_mode = 1
+
+[node name="BackdropLayer" type="CanvasLayer" parent="."]
+layer = 9
+
+[node name="ExerciseBackdrop" type="ColorRect" parent="BackdropLayer"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HudLayer" type="CanvasLayer" parent="."]
+layer = 11
+
+[node name="Hud" type="VBoxContainer" parent="HudLayer"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 40.0
+offset_bottom = 240.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Instruction" parent="HudLayer/Hud" instance=ExtResource("3_label")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Bubble" parent="HudLayer/Hud" instance=ExtResource("3_label")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="ExerciseHost" type="Control" parent="HudLayer"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ReturnLayer" type="CanvasLayer" parent="."]
+layer = 12
+
+[node name="Return" parent="ReturnLayer" instance=ExtResource("4_return")]
+unique_name_in_owner = true

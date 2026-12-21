@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "rewards": [
+    { "id": "timbre_moulin", "text": "un timbre du moulin" },
+    { "id": "timbre_riviere", "text": "un timbre de la rivière" },
+    { "id": "plante_guichet", "text": "une plante pour le guichet" },
+    { "id": "sonnette_velo", "text": "une sonnette pour le vélo" },
+    { "id": "timbre_ferme", "text": "un timbre de la ferme" },
+    { "id": "drapeau_poste", "text": "un drapeau pour la poste" }
+  ]
+}

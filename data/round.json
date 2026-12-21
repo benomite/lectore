@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "lines": {
+    "go_sort": "Trie le courrier au bureau de poste.",
+    "go_delivery": {
+      "HouseA": "Livre le colis à la maison jaune.",
+      "HouseB": "Livre le colis à la maison orange.",
+      "HouseC": "Livre le colis à la maison verte."
+    },
+    "wrong_door": "Oups, pas ici ! Suis la flèche.",
+    "go_return": "Bravo ! Rentre au bureau de poste.",
+    "return_title": "Tournée finie !",
+    "stamp_one": "Un tampon sur ta carte !",
+    "stamp_many": "{n} tampons sur ta carte !",
+    "reward": "Tu gagnes {reward} !",
+    "continue": "Continuer",
+    "free": "Tu peux te promener dans le village."
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "week": "2026-W52",
+  "created_at": "2026-12-21T18:00:00+01:00",
+  "rule_id": "pluriel_s_x",
+  "words": [
+    { "id": "chapeau", "text": "chapeau", "syllables": ["cha", "peau"] },
+    { "id": "gateau", "text": "gâteau", "syllables": ["gâ", "teau"] },
+    { "id": "bateau", "text": "bateau", "syllables": ["ba", "teau"] },
+    { "id": "oiseau", "text": "oiseau", "syllables": ["oi", "seau"] },
+    { "id": "chateau", "text": "château", "syllables": ["châ", "teau"] },
+    { "id": "cadeau", "text": "cadeau", "syllables": ["ca", "deau"] },
+    { "id": "maison", "text": "maison", "syllables": ["mai", "son"] },
+    { "id": "jardin", "text": "jardin", "syllables": ["jar", "din"] },
+    { "id": "lapin", "text": "lapin", "syllables": ["la", "pin"] },
+    { "id": "il_faut", "text": "il faut", "syllables": ["il", "faut"] }
+  ]
+}

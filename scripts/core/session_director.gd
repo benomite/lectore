@@ -1,2 +1,151 @@
 extends Node
-## Autoload SessionDirector : squelette vide (docs/04-architecture-godot.md).
+## Autoload SessionDirector : déroule une tournée (docs/04) : demande un plan au planner,
+## enchaîne tri → 3 livraisons → retour, transmet les résultats à Progress et garde la tournée
+## dans l'historique (GameState). La scène de la tournée (scenes/main/round.tscn) joue les étapes.
+##
+## Rien ne bloque : chaque étape avance dès que son exercice rend ses résultats (un exercice finit
+## toujours, RetryFlow), et le retour donne un tampon et une récompense quel que soit le nombre
+## d'erreurs.
+
+signal step_started(step: Dictionary)
+signal round_finished(summary: Dictionary)
+
+const RULES_DIR: String = "res://data/rules"
+const REWARDS_PATH: String = "res://data/rewards.json"
+const HOUSES: PackedStringArray = ["HouseA", "HouseB", "HouseC"]
+
+## Dépendances : par défaut les autoloads ; les tests les remplacent.
+var word_bank: Node = null
+var progress: Node = null
+var game_state: Node = null
+var registry: ExerciseRegistry = null
+
+var plan: SessionPlan = null
+var steps: Array[Dictionary] = []
+var current: int = -1
+var results: Array[ExerciseResult] = []
+## Ce que montre le retour : { "stamps": int, "reward": { "id", "text" }, "errors": int }.
+var summary: Dictionary = {}
+var week: String = ""
+
+var _started_ms: int = 0
+
+
+## Compose la tournée et lance sa première étape. `seed` < 0 : tirée de l'horloge.
+func start_round(seed: int = -1, date: String = "") -> SessionPlan:
+	var bank: Node = _dep(word_bank, ^"/root/WordBank")
+	var words: Array = bank.get(&"words") if bank != null else []
+	week = str(bank.get(&"week")) if bank != null else ""
+	var rule_id: String = str(bank.get(&"rule_id")) if bank != null else ""
+	if date == "":
+		date = Time.get_date_string_from_system()
+	if seed < 0:
+		seed = int(Time.get_unix_time_from_system()) % 1000000
+	var words_progress: Dictionary = _progress_words()
+	var reg: ExerciseRegistry = _registry()
+	var role: String = SessionPlanner.role_for(_rounds_played_this_week())
+	plan = SessionPlanner.make_plan(seed, role, words, words_progress, reg, date, rule_id)
+	plan = SessionPlanner.fill_round(plan, words, words_progress, reg, RoundBuilder.ITEMS_PER_DELIVERY)
+	steps = RoundBuilder.steps(plan, words, _read_json("%s/%s.json" % [RULES_DIR, rule_id]) if rule_id != "" else {}, HOUSES)
+	results.clear()
+	summary = {}
+	current = 0
+	_started_ms = Time.get_ticks_msec()
+	step_started.emit(current_step())
+	return plan
+
+
+## L'étape en cours ; vide hors tournée ou une fois la tournée finie.
+func current_step() -> Dictionary:
+	return steps[current] if current >= 0 and current < steps.size() else {}
+
+
+func is_running() -> bool:
+	return not current_step().is_empty()
+
+
+## Crée l'exercice d'une étape ; null si le gabarit est inconnu.
+func instantiate(template_id: String) -> Exercise:
+	return _registry().instantiate(template_id)
+
+
+## L'exercice de l'étape en cours est fini : on garde ses résultats et on passe à l'étape suivante.
+func complete_step(step_results: Array) -> void:
+	var step: Dictionary = current_step()
+	if step.is_empty() or step["kind"] == RoundBuilder.KIND_RETURN:
+		return
+	var prog: Node = _dep(progress, ^"/root/Progress")
+	if prog != null:
+		prog.call(&"apply_results", step_results, step["template"], plan.date, session_id())
+	for result: Variant in step_results:
+		if result is ExerciseResult:
+			results.append(result)
+	current += 1
+	step_started.emit(current_step())
+
+
+## Le retour au bureau : tampon et récompense, quel que soit le nombre d'erreurs ; la tournée
+## entre dans l'historique. Rejouable sans effet : rend le même résumé.
+func finish_round() -> Dictionary:
+	if not summary.is_empty():
+		return summary
+	var state: Node = _dep(game_state, ^"/root/GameState")
+	var errors: int = 0
+	for result: ExerciseResult in results:
+		errors += maxi(0, result.attempts - (1 if result.success else 0))
+	var reward: Dictionary = {}
+	var stamps: int = 1
+	if state != null:
+		var rewards_data: Dictionary = _read_json(REWARDS_PATH)
+		var history: Array = state.call(&"history")
+		reward = RoundBuilder.reward_for(rewards_data.get("rewards", []), state.get(&"rewards"), history.size())
+		if reward.has("id"):
+			state.call(&"add_reward", str(reward["id"]))
+		state.call(&"finish_round", plan, week, results, (Time.get_ticks_msec() - _started_ms) / 1000.0, 0.0)
+		stamps = (state.call(&"history") as Array).size()
+	summary = {"stamps": maxi(1, stamps), "reward": reward, "errors": errors}
+	current = steps.size()
+	round_finished.emit(summary)
+	return summary
+
+
+func session_id() -> String:
+	return "%s-%d" % [plan.date, plan.seed] if plan != null else ""
+
+
+# --- Interne ---
+
+
+func _rounds_played_this_week() -> int:
+	var state: Node = _dep(game_state, ^"/root/GameState")
+	if state == null:
+		return 0
+	var n: int = 0
+	for entry: Dictionary in state.call(&"history"):
+		if str(entry.get("week", "")) == week:
+			n += 1
+	return n
+
+
+func _progress_words() -> Dictionary:
+	var prog: Node = _dep(progress, ^"/root/Progress")
+	return prog.get(&"words") if prog != null else {}
+
+
+func _registry() -> ExerciseRegistry:
+	if registry == null:
+		registry = ExerciseRegistry.create_default()
+	return registry
+
+
+func _dep(injected: Node, path: NodePath) -> Node:
+	if injected != null:
+		return injected
+	return get_node_or_null(path) if is_inside_tree() else null
+
+
+static func _read_json(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return data if data is Dictionary else {}

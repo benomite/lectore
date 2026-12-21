@@ -66,6 +66,90 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 	return plan
 
 
+## Complète un plan pour qu'il se joue comme une tournée entière (P1-11) : toujours
+## DELIVERIES livraisons, et jusqu'à `items_per_delivery` mots par livraison de mot.
+## make_plan raccourcit la tournée plutôt que de répéter un gabarit ; ici, quand les gabarits
+## manquent (le prototype n'en a que trois), une livraison reprend le gabarit le moins joué de
+## la tournée, avec d'autres mots : trois livraisons comptent plus que la variété. Jamais un
+## gabarit plus dur que l'étape du mot. Les mots restent ceux de make_plan, puis les autres
+## dans l'ordre du tirage ; un mot n'est livré qu'une fois (tri + 1 livraison au plus).
+static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, registry: ExerciseRegistry, items_per_delivery: int = 1) -> SessionPlan:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = plan.seed + 1
+	var out := SessionPlan.new()
+	out.seed = plan.seed
+	out.role = plan.role
+	out.date = plan.date
+	out.sort = plan.sort.duplicate(true)
+	for delivery: Dictionary in plan.deliveries:
+		out.deliveries.append(delivery.duplicate(true))
+	var uses: Dictionary = {}
+	for template: String in out.templates():
+		uses[template] = int(uses.get(template, 0)) + 1
+	var delivered: Dictionary = {}
+	for delivery: Dictionary in out.deliveries:
+		if registry.stages_of(delivery["template"]).has("rule"):
+			continue
+		for id: Variant in delivery["items"]:
+			delivered[str(id)] = true
+	var order: Array[String] = _word_order(rng, plan.role if plan.role != "" else "practice", words, progress, plan.date)
+
+	# Livraisons manquantes : le gabarit le moins joué parmi ceux de l'étape du mot (ou plus facile).
+	for id: String in order:
+		if out.deliveries.size() >= DELIVERIES:
+			break
+		if delivered.has(id):
+			continue
+		var record: Dictionary = progress.get(id, {})
+		var template: String = _least_used(rng, _templates_up_to(registry, record.get("stage", "hear")), uses)
+		if template == "":
+			continue
+		uses[template] = int(uses.get(template, 0)) + 1
+		delivered[id] = true
+		out.deliveries.append({"template": template, "items": [id], "help_level": int(record.get("help_level", 0))})
+
+	# Livraisons de mot plus fournies : d'autres mots que le même gabarit sait jouer.
+	for delivery: Dictionary in out.deliveries:
+		if registry.stages_of(delivery["template"]).has("rule"):
+			continue
+		for id: String in order:
+			if delivery["items"].size() >= items_per_delivery:
+				break
+			if delivered.has(id):
+				continue
+			var record: Dictionary = progress.get(id, {})
+			if _templates_up_to(registry, record.get("stage", "hear")).has(delivery["template"]):
+				delivered[id] = true
+				delivery["items"].append(id)
+	return out
+
+
+## Gabarits d'un mot à l'étape `stage` ou à une étape plus facile.
+static func _templates_up_to(registry: ExerciseRegistry, stage: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for rank in range(WordProgress.stage_rank(stage), -1, -1):
+		for id: String in _templates_for(registry, WordProgress.STAGES[rank]):
+			if not out.has(id):
+				out.append(id)
+	return out
+
+
+## Le gabarit le moins utilisé de la tournée (égalités départagées par le tirage) ; "" si aucun.
+static func _least_used(rng: RandomNumberGenerator, candidates: PackedStringArray, uses: Dictionary) -> String:
+	var best := PackedStringArray()
+	var best_uses: int = 1 << 30
+	for id: String in candidates:
+		var n: int = int(uses.get(id, 0))
+		if n < best_uses:
+			best_uses = n
+			best = PackedStringArray([id])
+		elif n == best_uses:
+			best.append(id)
+	if best.is_empty():
+		return ""
+	return best[rng.randi_range(0, best.size() - 1)]
+
+
 ## Ordre des mots : en découverte, tous mélangés ; sinon d'abord les révisions dues,
 ## puis les mots les moins avancés (égalités départagées par le tirage).
 static func _word_order(rng: RandomNumberGenerator, role: String, words: Array, progress: Dictionary, date: String) -> Array[String]:
