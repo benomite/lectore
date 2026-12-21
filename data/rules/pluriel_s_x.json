@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "pluriel_s_x",
+  "title": "Le pluriel des noms en -s et -x",
+  "domain": "accords_gn",
+  "templates": ["parcel_count"],
+  "explanation": "Quand il y en a plusieurs, on ajoute un s. Les mots en -eau prennent un x.",
+  "items": [
+    { "singular": "un chat", "plural": "des chats" },
+    { "singular": "une maison", "plural": "des maisons" },
+    { "singular": "une lettre", "plural": "des lettres" },
+    { "singular": "un timbre", "plural": "des timbres" },
+    { "singular": "une fleur", "plural": "des fleurs" },
+    { "singular": "un vélo", "plural": "des vélos" },
+    { "singular": "un bateau", "plural": "des bateaux" },
+    { "singular": "un chapeau", "plural": "des chapeaux" },
+    { "singular": "un gâteau", "plural": "des gâteaux" },
+    { "singular": "un oiseau", "plural": "des oiseaux" },
+    { "singular": "un château", "plural": "des châteaux" },
+    { "singular": "un cadeau", "plural": "des cadeaux" }
+  ],
+  "sentences": [
+    { "text": "Le facteur livre {nombre} {nom}.", "slots": ["nombre", "nom"] }
+  ]
+}

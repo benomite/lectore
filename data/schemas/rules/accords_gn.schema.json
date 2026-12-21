@@ -1,0 +1,10 @@
+{
+  "title": "Item d'une règle du domaine accords_gn (pluriel des noms) : un nom au singulier et au pluriel, avec leur déterminant",
+  "type": "object",
+  "required": ["singular", "plural"],
+  "additionalProperties": false,
+  "properties": {
+    "singular": { "type": "string", "pattern": "^(un|une) [^ ]+$" },
+    "plural": { "type": "string", "pattern": "^des [^ ]+$" }
+  }
+}

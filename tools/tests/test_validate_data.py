@@ -90,6 +90,14 @@ class ValidateData(unittest.TestCase):
         self.assertEqual(run("--kind", "rule", self.write(rule, "r.json")).returncode, 1)
         self.assertEqual(run("--kind", "context", self.write(ctx, "c.json")).returncode, 1)
 
+    def test_rule_items_follow_their_domain_schema(self):
+        rule = {"version": 1, "id": "pluriel_s_x", "title": "t", "domain": "accords_gn",
+                "templates": ["parcel_count"], "explanation": "e",
+                "items": [{"singular": "chat", "plural": "des chats"}]}
+        res = run("--kind", "rule", self.write(rule, "r.json"))
+        self.assertEqual(res.returncode, 1, res.stdout)
+        self.assertIn("$.items[0].singular", res.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
