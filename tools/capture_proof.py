@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
-"""Outil Brigade `capture` : rend avec Godot les scènes modifiées et écrit `review.json`.
+"""Outil Brigade `capture` : rend avec Godot les scènes du dépôt, une image PNG par écran.
 
-Usage : python3 tools/capture_proof.py [--out <dossier>] [--base <réf git>]
+Appel par la cuisine, depuis la racine d'une copie (base ou tête) :
+`tools/capture_proof.py --gallery .brigade-proof`
 
-- Sortie : `.brigade-proof/` (ou `$BRIGADE_PROOF_DIR`) : une image PNG par scène + `review.json`.
-- Scènes rendues : les `.tscn` modifiés depuis la base (`--base`, `$BRIGADE_BASE`, sinon
-  `origin/main` puis `main`), plus ceux qui référencent un fichier modifié sous `shaders/`.
-  Sans base lisible, toutes les scènes sous `scenes/`.
+- Même liste fixe de scènes (toutes les `.tscn` sous `scenes/`), même taille, même caméra des
+  deux côtés : la cuisine compare base et tête octet par octet, garde les écrans qui diffèrent
+  et écrit elle-même `review.json` et les images avant/après. Cet outil n'écrit pas `review.json`.
+- Sortie dans le dossier de `--gallery` : seulement des `<écran>.png` (minuscules, sans espace).
 - Sans affichage : une ligne de raison dans `no-display.txt`, code de sortie 0.
-- Aucun accès réseau. Le rendu passe par `tools/capture_scene.gd` (vraie fenêtre, pas --headless).
+- Autre échec : code de sortie non nul. Aucun accès réseau.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -26,37 +27,14 @@ ROOT = Path(__file__).resolve().parents[1]
 SIZE = "1280x720"
 
 
-def git_lines(*args: str, cwd: Path) -> list[str] | None:
-    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
-    if r.returncode != 0:
-        return None
-    return [line for line in r.stdout.splitlines() if line.strip()]
-
-
 def all_scenes(root: Path) -> list[str]:
     return sorted(p.relative_to(root).as_posix() for p in (root / "scenes").rglob("*.tscn"))
 
 
-def changed_files(root: Path, base: str | None) -> list[str] | None:
-    """Fichiers modifiés depuis la base, ou None si aucune base n'est lisible."""
-    for ref in [base] if base else ["origin/main", "main"]:
-        files = git_lines("diff", "--name-only", "--diff-filter=d", f"{ref}...HEAD", cwd=root)
-        if files is not None:
-            return files
-    return None
-
-
-def scenes_to_render(root: Path, changed: list[str] | None) -> list[str]:
-    scenes = all_scenes(root)
-    if changed is None:
-        return scenes
-    picked = {f for f in changed if f.startswith("scenes/") and f.endswith(".tscn")}
-    touched = [f for f in changed if f.startswith("shaders/")]
-    for scene in scenes:
-        text = (root / scene).read_text(errors="replace")
-        if any(f"res://{t}" in text for t in touched):
-            picked.add(scene)
-    return sorted(s for s in picked if (root / s).exists())
+def screen_name(scene: str) -> str:
+    """`scenes/ui/Menu.tscn` -> `scenes_ui_menu.png` (minuscules, sans espace)."""
+    base = scene.removesuffix(".tscn").lower().replace("/", "_")
+    return re.sub(r"[^a-z0-9_-]", "_", base) + ".png"
 
 
 def find_godot() -> str | None:
@@ -89,7 +67,7 @@ def no_display(out: Path, reason: str) -> int:
 
 def render(godot: str, root: Path, scene: str, png: Path) -> bool:
     cmd = [godot, "--path", str(root), "--resolution", SIZE, "-s", "res://tools/capture_scene.gd",
-           "--", f"res://{scene}", str(png)]
+           "--", f"res://{scene}", str(png.resolve())]
     try:
         r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=120)
     except subprocess.TimeoutExpired:
@@ -99,10 +77,9 @@ def render(godot: str, root: Path, scene: str, png: Path) -> bool:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=os.environ.get("BRIGADE_PROOF_DIR", str(ROOT / ".brigade-proof")))
-    ap.add_argument("--base", default=os.environ.get("BRIGADE_BASE"))
+    ap.add_argument("--gallery", required=True, help="dossier de sortie des PNG")
     args = ap.parse_args(argv)
-    out = Path(args.out)
+    out = Path(args.gallery)
 
     if not has_display():
         return no_display(out, "no display available (no DISPLAY or WAYLAND_DISPLAY)")
@@ -111,23 +88,17 @@ def main(argv: list[str] | None = None) -> int:
         print("capture : Godot not found (set GODOT, or run .claude/brigade/worktree-setup.sh)", file=sys.stderr)
         return 1
 
-    scenes = scenes_to_render(ROOT, changed_files(ROOT, args.base))
+    scenes = all_scenes(ROOT)
     out.mkdir(parents=True, exist_ok=True)
-    source = (git_lines("rev-parse", "HEAD", cwd=ROOT) or [""])[0]
-    screens, failed = [], []
-    for scene in scenes:
-        name = scene.removesuffix(".tscn").replace("/", "_") + ".png"
-        if render(godot, ROOT, scene, out / name):
-            screens.append({"name": scene, "note": f"Godot, {SIZE}", "before": None, "after": name})
-        else:
-            failed.append(scene)
-    if scenes and not screens:
+    failed = [s for s in scenes if not render(godot, ROOT, s, out / screen_name(s))]
+    if scenes and len(failed) == len(scenes):
+        for f in out.glob("*.png"):
+            f.unlink()
         return no_display(out, "the window could not be opened (no display for Godot)")
-    (out / "review.json").write_text(json.dumps({"source": source, "screens": screens}, indent=2) + "\n")
     for scene in failed:
-        print(f"capture : {scene} could not be rendered, skipped", file=sys.stderr)
-    print(f"capture : {len(screens)} scene(s) rendered in {out}")
-    return 0
+        print(f"capture : {scene} could not be rendered", file=sys.stderr)
+    print(f"capture : {len(scenes) - len(failed)} scene(s) rendered in {out}")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
