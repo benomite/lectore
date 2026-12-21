@@ -24,6 +24,7 @@ func _ready() -> void:
 		return
 	_label = WORD_LABEL.instantiate() as WordLabel
 	_label.text = text
+	_label.world_anchored = true
 	_layer.add_child(_label)
 
 
