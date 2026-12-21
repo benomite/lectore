@@ -39,9 +39,16 @@ class ToolDeclaration(unittest.TestCase):
         self.assertTrue(path.is_file())
         self.assertTrue(path.stat().st_mode & stat.S_IXUSR, "the command must be executable")
 
-    def test_godot_install_declares_the_download_hosts_of_the_worktree_setup(self):
-        """The pass lets the worktree setup reach only the hosts of a declared tool."""
-        (tool,) = [t for t in self.data["tools"] if t["name"] == "godot-install"]
+    def test_kitchen_links_scenes_to_the_capture_proof(self):
+        kitchen = json.loads((ROOT / ".brigade" / "kitchen.json").read_text())
+        reviews = [r for r in kitchen["reviews"] if r["proof"] == "capture"]
+        self.assertTrue(reviews)
+        self.assertIn("scenes/", reviews[0]["paths"])
+        self.assertEqual(reviews[0]["judge"], "chef")
+
+    def test_npm_install_declares_the_download_hosts_of_the_worktree_setup(self):
+        """The pass only opens the network for the setup through the tool named npm-install."""
+        (tool,) = [t for t in self.data["tools"] if t["name"] == "npm-install"]
         self.assertEqual(tool["command"], ".claude/brigade/worktree-setup.sh")
         setup = (ROOT / tool["command"]).read_text()
         self.assertIn("github.com/godotengine/godot-builds", setup)

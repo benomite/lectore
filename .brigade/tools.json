@@ -2,7 +2,7 @@
   "tools": [
     { "name": "capture", "command": "tools/capture_proof.py", "hosts": [] },
     {
-      "name": "godot-install",
+      "name": "npm-install",
       "command": ".claude/brigade/worktree-setup.sh",
       "hosts": ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"]
     }
