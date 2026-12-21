@@ -1,0 +1,17 @@
+{
+  "source": "fd025c3dba6332e1fe1eea03a2b1f11d5aead538",
+  "screens": [
+    {
+      "name": "Spike scene with colored syllables",
+      "note": "Rendered on the chef's Mac (Godot 4.8, 1920x1080, downscaled to 880 px). Same scene as #5; the 'facteur' label now has colored syllables switched on.",
+      "before": null,
+      "after": "scene.png"
+    },
+    {
+      "name": "Colored syllables, 1:1 crop",
+      "note": "'facteur' split as fac / teur, alternating the reserved green and rust of docs/03, on the white label, crisp at native resolution.",
+      "before": null,
+      "after": "syllabes.png"
+    }
+  ]
+}

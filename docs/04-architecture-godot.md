@@ -59,6 +59,7 @@ Les données **utilisateur** (liste hebdo saisie, progression, sauvegarde, cache
 | `Progress` | Fiches de progression par mot (étape, boîte, aide, historique). Logique dans `scripts/learning/`. |
 | `SessionDirector` | Déroule une tournée : demande un `SessionPlan` au planner, enchaîne tri → livraisons → retour, collecte les résultats. |
 | `Speech` | Point d'entrée unique de l'audio parlé : `speak(text_or_id)`. Résout cache → fichier → TTS système en secours. |
+| `ReadAloud` | Action `read_aloud` : lit le `WordLabel` visé (focalisé, sous le curseur, ou `WorldText` le plus proche de la visée) ; sans cible, relit la dernière consigne (`set_instruction`). |
 | `InputHints` | Détecte la manette, fournit les glyphes de boutons, gère l'introduction progressive des actions. |
 | `Events` | Bus de signaux globaux (`word_read`, `exercise_finished`, `delivery_done`…). |
 
