@@ -64,9 +64,9 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 			var record: Dictionary = progress.get(id, {})
 			var template: String = ""
 			var stage: String = record.get("stage", "hear")
-			# L'étape du mot, sinon une étape plus facile : jamais plus dure.
-			for rank in range(WordProgress.stage_rank(stage), -1, -1):
-				template = _pick(rng, _templates_for(registry, WordProgress.STAGES[rank]), used)
+			# Les gabarits permis par le rôle, du plus voulu au plus facile (jamais plus dur que l'étape).
+			for tier: PackedStringArray in _tiers(registry, role, stage):
+				template = _pick(rng, tier, used)
 				if template != "":
 					break
 			if template != "":
