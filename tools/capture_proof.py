@@ -25,6 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = "1280x720"
+MAX_BYTES = 1_000_000  # le contrat : 1 Mo au plus par PNG
 
 
 def all_scenes(root: Path) -> list[str]:
@@ -77,12 +78,12 @@ def import_project(godot: str, root: Path) -> bool:
 
 def render(godot: str, root: Path, scene: str, png: Path) -> bool:
     cmd = [godot, "--path", str(root), "--resolution", SIZE, "-s", "res://tools/capture_scene.gd",
-           "--", f"res://{scene}", str(png.resolve())]
+           "--", f"res://{scene}", str(png.resolve()), str(MAX_BYTES)]
     try:
         r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=120)
     except subprocess.TimeoutExpired:
         return False
-    return r.returncode == 0 and png.exists()
+    return r.returncode == 0 and png.exists() and png.stat().st_size <= MAX_BYTES
 
 
 def main(argv: list[str] | None = None) -> int:
