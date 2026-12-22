@@ -1,5 +1,8 @@
+import contextlib
 import hashlib
+import io
 import json
+import os
 import re
 import sys
 import tempfile
@@ -11,6 +14,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools/voices"))
 import voice_cache as vc  # noqa: E402
+import choose_voice as cv  # noqa: E402
 
 CFG = dict(json.loads((ROOT / "data/voice.json").read_text()), voice_id="voiceX")
 KEY = "sk_secretkey123"
@@ -83,6 +87,133 @@ class VoiceCacheTest(unittest.TestCase):
             with self.assertRaises(RuntimeError) as cm:
                 vc.fetch_elevenlabs("a", CFG, KEY)
         self.assertNotIn(KEY, str(cm.exception))
+
+
+WEEK = json.loads((ROOT / "data/week_sample.json").read_text())
+
+
+class RoundVoicesTest(unittest.TestCase):
+    """Une tournée entière se lit à la voix ElevenLabs : chaque clip qu'elle peut dire est généré."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.clips = set(vc.normalize(c) for c in vc.round_texts(ROOT, WEEK))
+
+    def assertSpoken(self, text):
+        for clip in vc.split_clips(text):
+            self.assertIn(vc.normalize(clip), self.clips, "clip jamais généré : %r (dans %r)" % (clip, text))
+
+    def test_split_clips_matches_the_shared_fixture_speech_gd_is_tested_on(self):
+        for case in json.loads((ROOT / "tests/fixtures/voice_clips.json").read_text()):
+            self.assertEqual(vc.split_clips(case["text"]), case["clips"], case["text"])
+
+    def test_every_round_line_is_covered_with_every_stamp_count_and_reward(self):
+        lines = json.loads((ROOT / "data/round.json").read_text())["lines"]
+        rewards = [r["text"] for r in json.loads((ROOT / "data/rewards.json").read_text())["rewards"]]
+        for line in vc._lines_of(lines):
+            for n in range(2, vc.MAX_STAMPS + 1):
+                for reward in rewards:
+                    self.assertSpoken(line.replace("{n}", str(n)).replace("{reward}", reward))
+        # Ce que RoundReturn lit d'un trait : titre, tampons, récompense.
+        self.assertSpoken(" ".join([lines["return_title"], lines["stamp_one"], lines["reward"].replace("{reward}", rewards[0])]))
+
+    def test_every_context_line_is_covered_with_every_week_word(self):
+        for path in (ROOT / "data/contexts").glob("*.json"):
+            for line in vc._lines_of(json.loads(path.read_text())["lines"]):
+                for w in WEEK["words"]:
+                    for form in (w["text"], w["display"]):
+                        self.assertSpoken(line.replace("{word}", form))
+
+    def test_parcel_count_sentences_and_hints_are_covered_for_every_count(self):
+        rule = json.loads((ROOT / "data/rules/pluriel_s_x.json").read_text())
+        self.assertSpoken(rule["explanation"])
+        self.assertSpoken("Le facteur livre un chapeau.")
+        self.assertSpoken("Le facteur livre 5 gâteaux.")
+        self.assertSpoken("Écoute bien : 3 oiseaux.")
+        # Ce que parcel_count lit d'un trait : consigne + phrase.
+        self.assertSpoken("Compte les colis. Choisis la bonne étiquette. Le facteur livre une maison.")
+
+    def test_fix_label_default_lines_are_covered(self):
+        self.assertSpoken("Recolle l'étiquette du colis : le gâteau.")
+        self.assertSpoken("Regarde, voilà le bon mot : le gâteau.")
+        self.assertSpoken("Je retire un morceau en trop. Je te donne le début.")
+        self.assertSpoken("Appuie pour recoller l'étiquette.")
+        self.assertSpoken("Oh ! Mon colis a un drôle de nom !")
+
+    def test_week_words_are_in_the_list(self):
+        for text in vc.week_texts(WEEK):
+            self.assertSpoken(text)
+
+
+class OneCommandTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.cfg = Path(self.tmp.name) / "voice.json"
+        self.cfg.write_text(json.dumps(CFG))
+        self.args = [str(ROOT / "data/week_sample.json"), "--config", str(self.cfg),
+                     "--cache-dir", str(Path(self.tmp.name) / "cache")]
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_main(self):
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {"ELEVENLABS_API_KEY": KEY}), \
+                mock.patch.object(vc, "fetch_elevenlabs", return_value=b"mp3") as fetch, \
+                contextlib.redirect_stdout(out):
+            code = vc.main(self.args)
+        return code, out.getvalue(), fetch.call_count
+
+    def test_first_run_generates_everything_and_says_how_many(self):
+        total = len(vc.round_texts(ROOT, WEEK))
+        code, out, calls = self.run_main()
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, total)
+        self.assertIn("%d clips générés" % total, out)
+        self.assertIn("0 venus du cache", out)
+
+    def test_second_run_generates_nothing(self):
+        total = len(vc.round_texts(ROOT, WEEK))
+        self.run_main()
+        code, out, calls = self.run_main()
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, 0)
+        self.assertIn("0 clips générés", out)
+        self.assertIn("%d venus du cache" % total, out)
+
+
+class ChooseVoiceTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_three_candidates_give_three_samples_to_listen_to(self):
+        voices = [{"voice_id": "v%d" % i, "name": "Voix %d" % i,
+                   "labels": {"language": "fr" if i >= 2 else "en"}} for i in range(5)]
+        picked = cv.pick_candidates(sorted(voices, key=lambda v: v["labels"]["language"] != "fr"))
+        self.assertEqual([v for v, _ in picked], ["v2", "v3", "v4"])
+        used = []
+
+        def fetch(text, cfg, key):
+            used.append(cfg["voice_id"])
+            return b"mp3-" + cfg["voice_id"].encode()
+
+        samples = cv.make_samples(picked, CFG, self.tmp.name, KEY, fetch=fetch)
+        self.assertEqual(used, ["v2", "v3", "v4"])
+        self.assertEqual(len(set(p for _, _, p in samples)), 3)
+        for _, _, path in samples:
+            self.assertTrue(path.is_file())
+
+    def test_choice_is_recorded_in_voice_json_and_nothing_else_changes(self):
+        path = Path(self.tmp.name) / "voice.json"
+        path.write_text((ROOT / "data/voice.json").read_text())
+        cv.choose("abc123", path)
+        saved = json.loads(path.read_text())
+        self.assertEqual(saved["voice_id"], "abc123")
+        self.assertEqual({k: v for k, v in saved.items() if k != "voice_id"},
+                         {k: v for k, v in json.loads((ROOT / "data/voice.json").read_text()).items() if k != "voice_id"})
 
 
 if __name__ == "__main__":

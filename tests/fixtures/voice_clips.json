@@ -1,0 +1,10 @@
+[
+  { "text": "chapeau", "clips": ["chapeau"] },
+  { "text": "le gâteau", "clips": ["le gâteau"] },
+  { "text": "Compte les colis. Choisis la bonne étiquette.", "clips": ["Compte les colis", "Choisis la bonne étiquette"] },
+  { "text": "Recolle l'étiquette du colis : le chapeau.", "clips": ["Recolle l'étiquette du colis :", "le chapeau"] },
+  { "text": "Tournée finie !  Un tampon sur ta carte ! Tu gagnes un timbre du moulin !", "clips": ["Tournée finie !", "Un tampon sur ta carte !", "Tu gagnes un timbre du moulin !"] },
+  { "text": "Ding dong… Personne n'attend de lettre ici !", "clips": ["Ding dong…", "Personne n'attend de lettre ici !"] },
+  { "text": "Écoute bien : 3 chapeaux.\nLe facteur livre 3 chapeaux.", "clips": ["Écoute bien :", "3 chapeaux", "Le facteur livre 3 chapeaux"] },
+  { "text": "  ", "clips": [] }
+]
