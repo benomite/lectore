@@ -140,6 +140,24 @@ class RoundVoicesTest(unittest.TestCase):
         self.assertSpoken("Appuie pour recoller l'étiquette.")
         self.assertSpoken("Oh ! Mon colis a un drôle de nom !")
 
+    def test_parcel_count_choice_labels_and_blank_sentence_are_covered(self):
+        for text in ("bateau", "bateaux", "bateaus", "chat", "chats", "chatx", "cadeaus"):
+            self.assertSpoken(text)
+        for text in ("Le facteur livre 3 ___.", "Le facteur livre un ___.", "Le facteur livre une ___.",
+                     "Le facteur livre 5 ___."):
+            self.assertSpoken(text)
+
+    def test_fix_label_pieces_and_decoys_are_covered_on_a_week_with_distractors(self):
+        week = json.loads((ROOT / "data/wordlists/exemple/semaine-exemple.json").read_text())
+        clips = set(vc.normalize(c) for c in vc.round_texts(ROOT, week))
+        for piece in ("cha", "peau", "gâ", "teau", "il", "faut",  # bons morceaux
+                      "po", "pau",  # distractors du parent : chapo, chapau
+                      "tau", "to"):  # intrus de graphie (teau -> tau / to)
+            self.assertIn(piece, clips, piece)
+        for w in week["words"]:
+            for piece in vc.fix_label_pieces(w):
+                self.assertIn(vc.normalize(piece), clips, piece)
+
     def test_week_words_are_in_the_list(self):
         for text in vc.week_texts(WEEK):
             self.assertSpoken(text)

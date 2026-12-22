@@ -69,6 +69,76 @@ def _lines_of(lines):
             yield from _lines_of(v)
 
 
+# Port de FixLabelPuzzle (scenes/exercises/fix_label/fix_label_puzzle.gd) : mêmes groupes de sons.
+SOUND_GROUPS = [["eau", "au", "o"], ["ain", "ein", "in"], ["an", "en"], ["é", "er", "ez"], ["ai", "è", "ê"],
+                ["ç", "ss"], ["ph", "f"], ["qu", "k"], ["om", "on"], ["am", "em"]]
+VOWELS = "aàâäeéèêëiîïoôöuùûüyÿœæ"
+
+
+def _same_sound_at(low, at, member):
+    after = at + len(member)
+    nxt = low[after] if after < len(low) else ""
+    nxt2 = low[after + 1] if after + 1 < len(low) else ""
+    if member[-1] not in VOWELS:
+        return True
+    if nxt and nxt in "nm" and (not nxt2 or nxt2 not in VOWELS):
+        return False
+    if member == "o" and nxt and nxt in "iu":
+        return False
+    return True
+
+
+def _sound_variants(syllable):
+    out, low = [], syllable.lower()
+    for group in SOUND_GROUPS:
+        for member in group:
+            at = low.find(member)
+            if at < 0:
+                continue
+            if not _same_sound_at(low, at, member):
+                break
+            for other in group:
+                variant = syllable[:at] + other + syllable[at + len(member):]
+                if other != member and variant != syllable and variant not in out:
+                    out.append(variant)
+            break
+    return out
+
+
+def _piece_from_distractor(syl, distractor):
+    word = distractor.replace(" ", "")
+    for k in range(len(syl)):
+        head, tail = "".join(syl[:k]), "".join(syl[k + 1:])
+        if len(word) <= len(head) + len(tail):
+            continue
+        if word.startswith(head) and word.endswith(tail):
+            middle = word[len(head):len(word) - len(tail)]
+            if middle != syl[k]:
+                return middle
+    return ""
+
+
+def fix_label_pieces(word):
+    """Tous les morceaux que fix_label peut poser pour un mot : bons morceaux et intrus possibles."""
+    syl = word.get("syllables") or []
+    out = list(syl)
+    for d in word.get("distractors", []):
+        piece = _piece_from_distractor(syl, d)
+        if piece:
+            out.append(piece)
+    for s in syl:
+        out += _sound_variants(s)
+    return out
+
+
+def _swapped_plural(noun):
+    if noun.endswith("x"):
+        return noun[:-1] + "s"
+    if noun.endswith("s"):
+        return noun[:-1] + "x"
+    return ""
+
+
 def _fixed_lines_of_fix_label(root):
     """Répliques par défaut de fix_label (constantes de son script)."""
     path = Path(root) / "scenes/exercises/fix_label/fix_label.gd"
@@ -104,6 +174,8 @@ def round_texts(root, week):
         else:
             spoken.append(line)
 
+    spoken += [p for w in week["words"] for p in fix_label_pieces(w)]
+
     phrases = []
     for rule_path in sorted((root / "data/rules").glob("*.json")):
         rule = json.loads(rule_path.read_text())
@@ -119,6 +191,11 @@ def round_texts(root, week):
                 answer = noun_s if count == 1 else noun_p
                 phrases.append("%s %s" % (number, answer))
                 spoken.append(sentence.format(nombre=number, nom=answer))
+                spoken.append(sentence.format(nombre=number, nom="___"))  # phrase à trou
+                # Étiquettes de choix (PluralChoice.build) : la bonne forme et ses intrus.
+                near = noun_p if count == 1 else _swapped_plural(noun_p)
+                far = _swapped_plural(noun_p) if count == 1 else noun_s
+                spoken += [answer, near, far]
         spoken += phrases
 
     for ctx_path in sorted((root / "data/contexts").glob("*.json")):
