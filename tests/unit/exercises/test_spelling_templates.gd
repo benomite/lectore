@@ -53,7 +53,10 @@ func test_the_three_templates_are_registered_for_their_stages() -> void:
 	assert_true(registry.ids_for_stage("rebuild").has("letter_stamps"))
 	assert_true(registry.ids_for_stage("write").has("letter_stamps"))
 	for id: String in CONTEXTS:
-		assert_not_null(registry.instantiate(id), id)
+		var instance: Node = registry.instantiate(id)
+		assert_not_null(instance, id)
+		if instance != null:
+			instance.free()
 
 
 # --- odd_one_out ---
