@@ -1,0 +1,12 @@
+{
+  "source": "dab44e666803c96081392a9e017aa21a0a1ddde6",
+  "screens": [
+    {
+      "name": "scenes_main_round",
+      "note": "first delivery of a round",
+      "before": "scenes_main_round-avant.png",
+      "after": "scenes_main_round-apres.png"
+    }
+  ],
+  "reason": "Captures taken by the second on the chef's Mac: the pass has no display."
+}
