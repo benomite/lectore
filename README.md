@@ -12,6 +12,10 @@ PC et Mac, manette d'abord, publiable sur Steam à terme.
 
 Phase de **documentation** : aucun code pour l'instant. Le premier jalon est un prototype d'une tournée jouable (voir [la feuille de route](docs/08-feuille-de-route.md)).
 
+## Exporter un build (Windows, Mac)
+
+Avec Godot 4.8 et ses modèles d'export installés : `bash tools/export.sh` (ou `windows` / `mac`). Les builds arrivent dans `build/` (ignoré par git) : `build/windows/Lectore.exe` (x86_64, un seul fichier) et `build/mac/Lectore.zip` (universel, non signé : au premier lancement, clic droit > Ouvrir). Aucun secret ni fichier de développement n'y entre. La manette est reconnue par la base SDL de Godot ; toutes les actions du prototype y sont liées.
+
 ## Documentation
 
 | Document | Contenu |
