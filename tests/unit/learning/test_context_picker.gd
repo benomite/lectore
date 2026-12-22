@@ -102,6 +102,33 @@ func test_no_context_repeats_within_three_rounds() -> void:
 			recent.push_front(ids)
 
 
+func test_a_real_round_of_hear_words_never_replays_a_context_within_three_rounds() -> void:
+	# Début de semaine : tous les mots sont à « hear », la tournée joue find_address deux fois
+	# (+ parcel_count) : il faut au moins six contextes find_address pour tenir trois tournées.
+	var fa: int = contexts.filter(func(c: Dictionary) -> bool: return (c["templates"] as Array).has("find_address")).size()
+	assert_gte(fa, 6, "six contextes jouables par find_address")
+	var registry: ExerciseRegistry = ExerciseRegistry.create_default()
+	var week: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(WEEK_PATH))
+	for start in 20:
+		var recent: Array = []
+		var rounds: Array[Array] = []
+		for r in 12:
+			var seed: int = start * 100 + r
+			var plan: SessionPlan = SessionPlanner.make_plan(seed, "discover", week["words"], {}, registry, "2026-12-21", week["rule_id"])
+			plan = SessionPlanner.fill_round(plan, week["words"], {}, registry, RoundBuilder.ITEMS_PER_DELIVERY)
+			var templates := PackedStringArray()
+			for delivery: Dictionary in plan.deliveries:
+				templates.append(str(delivery["template"]))
+			var ids: Array[String] = ContextPicker.ids_of(ContextPicker.pick(templates, contexts, recent, seed))
+			assert_eq(ids.size(), templates.size(), "un contexte par livraison")
+			for back in mini(2, rounds.size()):
+				for id: String in ids:
+					assert_false((rounds[rounds.size() - 1 - back] as Array).has(id),
+						"graine %d, tournée %d : « %s » déjà vu il y a %d tournée(s)" % [start, r, id, back + 1])
+			rounds.append(ids)
+			recent.push_front(ids)
+
+
 func test_a_template_without_context_gets_none_instead_of_blocking() -> void:
 	var picked: Array[Dictionary] = ContextPicker.pick(PackedStringArray(["inconnu", "find_address"]), contexts, [], 1)
 	assert_eq(picked[0], {})
