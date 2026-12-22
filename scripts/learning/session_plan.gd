@@ -33,4 +33,6 @@ func to_dict() -> Dictionary:
 		"date": date,
 		"sort": sort.duplicate(true),
 		"deliveries": deliveries.duplicate(true),
+		"big_delivery": big_delivery,
+		"big_items": big_items.duplicate(),
 	}

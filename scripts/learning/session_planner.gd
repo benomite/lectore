@@ -38,8 +38,11 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 	var used := {}
 	var order: Array[String] = _word_order(rng, role, words, progress, date)
 
-	# Tri du matin : un gabarit « entendre », 4 à 6 mots.
-	var sort_template: String = _pick(rng, registry.ids_for_stage("hear"), used)
+	# Tri du matin : un gabarit « entendre » (en découverte : entendre ou reconnaître), 4 à 6 mots.
+	var sort_candidates: PackedStringArray = registry.ids_for_stage("hear")
+	if role == "discover":
+		sort_candidates = _tiers(registry, role, "hear")[0]
+	var sort_template: String = _pick(rng, sort_candidates, used)
 	if sort_template != "" and not order.is_empty():
 		var count: int = mini(order.size(), rng.randi_range(SORT_MIN, SORT_MAX))
 		plan.sort = {"template": sort_template, "items": order.slice(0, count)}
