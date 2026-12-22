@@ -6,7 +6,7 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Bonjour facteur ! Mon four sent bon !",
+    "greeting": "Bonjour Roro ! Mon four sent bon !",
     "intro": "Cherche ma maison : {word}.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [

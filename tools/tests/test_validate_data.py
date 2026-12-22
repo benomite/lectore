@@ -124,6 +124,18 @@ class ValidateData(unittest.TestCase):
             self.assertGreaterEqual(sum(template in c["templates"] for c in houses), 3, template)
         self.assertGreaterEqual(len({c["character"] for c in houses}), 3)
 
+    def test_inhabitants_call_the_postman_roro_never_facteur(self):
+        # Décision du chef : le facteur est un garçon nommé Roro ; les habitants l'appellent par son nom.
+        lines = []
+        for path in (ROOT / "data" / "contexts").glob("*.json"):
+            ctx = json.loads(path.read_text(encoding="utf-8"))["lines"]
+            for value in ctx.values():
+                lines += [value] if isinstance(value, str) else value
+        self.assertEqual([l for l in lines if "facteur" in l.lower()], [])
+        self.assertGreaterEqual(sum("Roro" in l for l in lines), 5)
+        for path in (ROOT / "data" / "contexts").glob("maison_*_adresse.json"):
+            self.assertIn("Roro", json.loads(path.read_text(encoding="utf-8"))["lines"]["greeting"])
+
     def test_rule_items_follow_their_domain_schema(self):
         rule = {"version": 1, "id": "pluriel_s_x", "title": "t", "domain": "accords_gn",
                 "templates": ["parcel_count"], "explanation": "e",
