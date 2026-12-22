@@ -158,6 +158,20 @@ class RoundVoicesTest(unittest.TestCase):
             for piece in vc.fix_label_pieces(w):
                 self.assertIn(vc.normalize(piece), clips, piece)
 
+    def test_every_letter_stamp_is_read_as_its_letter(self):
+        # letter_stamps : les lettres du mot (accents compris) et tous les tampons intrus a-z.
+        week = {"words": [{"id": "gateau", "text": "gâteau", "display": "le gâteau", "syllables": ["gâ", "teau"]}]}
+        clips = set(vc.normalize(c) for c in vc.round_texts(ROOT, week))
+        for letter in "abcdefghijklmnopqrstuvwxyzâ":
+            self.assertIn(letter, clips, letter)
+
+    def test_the_new_spelling_templates_have_lines_for_every_week_word(self):
+        for name in ("poste_intrus", "poste_piege", "poste_tampons"):
+            lines = json.loads((ROOT / "data/contexts" / ("%s.json" % name)).read_text())["lines"]
+            for line in vc._lines_of(lines):
+                for w in WEEK["words"]:
+                    self.assertSpoken(line.replace("{word}", w["display"]))
+
     def test_week_words_are_in_the_list(self):
         for text in vc.week_texts(WEEK):
             self.assertSpoken(text)

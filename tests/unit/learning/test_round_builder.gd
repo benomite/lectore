@@ -55,8 +55,30 @@ func test_every_stage_gets_three_deliveries_never_harder_than_the_word() -> void
 			for d: Dictionary in plan.deliveries:
 				if d["template"] == "parcel_count":
 					continue
-				var allowed: PackedStringArray = SessionPlanner._templates_up_to(registry, stage)
+				# La tournée 2 (practice) vise une marche au-dessus de l'étape du mot (docs/02).
+				var allowed: PackedStringArray = SessionPlanner._templates_up_to(registry, SessionPlanner.target_stage("practice", stage))
 				assert_true(allowed.has(d["template"]), "%s pas plus dur que %s" % [d["template"], stage])
+
+
+func test_round_two_brings_in_the_three_spelling_templates() -> void:
+	# Mots reconnus : la tournée 2 les fait recomposer ; mots à peine entendus : reconnaître.
+	var seen := {}
+	for seed in 60:
+		for stage: String in ["hear", "recognize", "rebuild"]:
+			for d: Dictionary in _round(seed, "practice", _progress_at(stage)).deliveries:
+				seen[d["template"]] = true
+	for id: String in ["odd_one_out", "tricky_part", "letter_stamps"]:
+		assert_true(seen.has(id), "%s apparaît en tournée 2" % id)
+
+
+func test_round_one_does_not_stretch_the_words() -> void:
+	assert_eq(SessionPlanner.target_stage("discover", "hear"), "hear")
+	assert_eq(SessionPlanner.target_stage("practice", "hear"), "recognize")
+	assert_eq(SessionPlanner.target_stage("practice", "write"), "write")
+	assert_eq(SessionPlanner.target_stage("practice", "mastered"), "mastered")
+	for seed in 30:
+		for d: Dictionary in _round(seed, "discover", {}).deliveries:
+			assert_false(["tricky_part", "letter_stamps", "odd_one_out"].has(d["template"]), "la découverte reste facile")
 
 
 func test_fill_round_keeps_make_plan_deliveries_and_spreads_words() -> void:

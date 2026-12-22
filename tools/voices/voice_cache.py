@@ -175,6 +175,8 @@ def round_texts(root, week):
             spoken.append(line)
 
     spoken += [p for w in week["words"] for p in fix_label_pieces(w)]
+    # letter_stamps : un tampon se lit comme sa lettre (lettres des mots et tampons intrus a-z).
+    spoken += sorted({ch for w in week["words"] for ch in w["text"].lower() if ch.isalpha()} | set("abcdefghijklmnopqrstuvwxyz"))
 
     phrases = []
     for rule_path in sorted((root / "data/rules").glob("*.json")):

@@ -8,6 +8,9 @@ extends RefCounted
 const TEMPLATES: Dictionary = {
 	"find_address": {"path": "res://scenes/exercises/find_address/find_address.tscn", "stages": ["hear", "recognize"]},
 	"fix_label": {"path": "res://scenes/exercises/fix_label/fix_label.tscn", "stages": ["recognize", "rebuild"]},
+	"odd_one_out": {"path": "res://scenes/exercises/odd_one_out/odd_one_out.tscn", "stages": ["recognize"]},
+	"tricky_part": {"path": "res://scenes/exercises/tricky_part/tricky_part.tscn", "stages": ["rebuild"]},
+	"letter_stamps": {"path": "res://scenes/exercises/letter_stamps/letter_stamps.tscn", "stages": ["rebuild", "write"]},
 	"parcel_count": {"path": "res://scenes/exercises/parcel_count/parcel_count.tscn", "stages": ["rule"]},
 }
 
