@@ -120,7 +120,9 @@ func test_wrong_door_gets_a_gentle_line_and_the_walk_goes_on() -> void:
 func test_missing_template_is_skipped_not_blocking() -> void:
 	director.registry = ExerciseRegistry.new()
 	director.registry.register("find_address", "res://scenes/exercises/find_address/find_address.tscn", PackedStringArray(["hear", "recognize"]))
-	director.registry.register("fix_label", BROKEN, PackedStringArray(["recognize", "rebuild"]))
+	# Tour 1 (discover, mots à « hear ») : seuls les gabarits qui couvrent « hear » sont permis,
+	# donc le gabarit cassé doit en faire partie pour être tiré.
+	director.registry.register("fix_label", BROKEN, PackedStringArray(["hear", "recognize", "rebuild"]))
 	director.registry.register("parcel_count", BROKEN, PackedStringArray(["rule"]))
 	round_scene.start(5)
 	for action in MAX_ACTIONS:
