@@ -1,0 +1,127 @@
+class_name RoundReturn
+extends Control
+## Le retour au bureau de poste (docs/01 « Boucle de jeu ») : un tampon de plus sur la carte de
+## tournée et une récompense, toujours, quel que soit le nombre d'erreurs. Tout est écrit sur
+## des WordLabel (lus par le bouton de lecture) et dit à voix haute à l'ouverture.
+
+signal closed
+
+## Cases d'une carte de tournée ; la onzième tournée commence une carte neuve.
+const CARD_SLOTS: int = 10
+const STAMP_SIZE: Vector2 = Vector2(64, 64)
+
+## Lit un texte à voix haute. Par défaut `Speech.speak` ; les tests le remplacent.
+var speaker: Callable = _speak_with_speech
+## Délai avant que `Continuer` réponde : un appui de trop ne ferme pas l'écran sans qu'on l'ait vu.
+var min_show_s: float = 1.5
+## Tampons sur la carte (la tournée qui finit comprise).
+var stamps: int = 0
+var reward_text: String = ""
+
+var _opened_ms: int = 0
+
+@onready var _title: WordLabel = %Title
+@onready var _stamp_row: HBoxContainer = %Stamps
+@onready var _stamp_line: WordLabel = %StampLine
+@onready var _reward_line: WordLabel = %RewardLine
+@onready var _continue: WordLabel = %Continue
+@onready var _backdrop: ColorRect = %Backdrop
+
+
+func _ready() -> void:
+	_backdrop.color = Color(Palette.PAPER, 0.96)
+	_continue.focus_mode = Control.FOCUS_ALL
+	_continue.mouse_filter = Control.MOUSE_FILTER_STOP
+	_continue.gui_input.connect(_on_continue_input)
+
+
+## Montre le retour. `summary` vient de SessionDirector.finish_round(), `lines` de data/round.json.
+func open(summary: Dictionary, lines: Dictionary) -> void:
+	stamps = maxi(1, int(summary.get("stamps", 1)))
+	var reward: Dictionary = summary.get("reward", {})
+	reward_text = str(reward.get("text", ""))
+	_title.text = str(lines.get("return_title", ""))
+	_stamp_line.text = str(lines.get("stamp_one", "")) if stamps == 1 \
+		else str(lines.get("stamp_many", "")).replace("{n}", str(stamps))
+	_reward_line.text = str(lines.get("reward", "{reward}")).replace("{reward}", reward_text)
+	_reward_line.visible = reward_text != ""
+	_continue.text = str(lines.get("continue", ""))
+	_fill_card()
+	visible = true
+	_opened_ms = Time.get_ticks_msec()
+	var spoken: String = " ".join(PackedStringArray([_title.text, _stamp_line.text, _reward_line.text if _reward_line.visible else ""])).strip_edges()
+	var reader: Node = get_node_or_null(^"/root/ReadAloud")
+	if reader != null:
+		reader.call(&"set_instruction", spoken)
+	speaker.call(spoken)
+	if is_inside_tree():
+		_continue.grab_focus()
+
+
+## Tampons pleins sur la carte en cours.
+func filled_slots() -> int:
+	return ((stamps - 1) % CARD_SLOTS) + 1
+
+
+func title_text() -> String:
+	return _title.text
+
+
+func stamp_text() -> String:
+	return _stamp_line.text
+
+
+func reward_line_text() -> String:
+	return _reward_line.text if _reward_line.visible else ""
+
+
+## L'enfant continue (bouton d'action sur `Continuer`, clic, ou test).
+func close() -> void:
+	if not visible or (Time.get_ticks_msec() - _opened_ms) < min_show_s * 1000.0:
+		return
+	visible = false
+	closed.emit()
+
+
+func _fill_card() -> void:
+	for child: Node in _stamp_row.get_children():
+		child.free()
+	var filled: int = filled_slots()
+	for i: int in CARD_SLOTS:
+		var slot := Panel.new()
+		slot.custom_minimum_size = STAMP_SIZE
+		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var style := StyleBoxFlat.new()
+		style.set_corner_radius_all(int(STAMP_SIZE.x / 2.0))
+		style.set_border_width_all(3)
+		style.border_color = Palette.SEPIA
+		style.bg_color = Palette.TERRACOTTA if i < filled else Color(Palette.PAPER, 0.0)
+		slot.add_theme_stylebox_override(&"panel", style)
+		_stamp_row.add_child(slot)
+		if i == filled - 1:
+			_thump(slot)
+
+
+## Le nouveau tampon tombe sur la carte : il arrive gros puis se pose.
+func _thump(slot: Control) -> void:
+	if not is_inside_tree():
+		return
+	slot.pivot_offset = STAMP_SIZE / 2.0
+	slot.scale = Vector2.ONE * 2.2
+	var tween: Tween = create_tween()
+	tween.tween_interval(0.4)
+	tween.tween_property(slot, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _on_continue_input(event: InputEvent) -> void:
+	var clicked: bool = event is InputEventMouseButton and event.pressed \
+		and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
+	if clicked or event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
+		_continue.accept_event()
+		close()
+
+
+func _speak_with_speech(text: String) -> void:
+	var speech: Node = get_node_or_null(^"/root/Speech")
+	if speech != null:
+		speech.call(&"speak", text)

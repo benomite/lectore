@@ -1,0 +1,117 @@
+extends GutTest
+## P1-11 : une tournée entière se compose avec les gabarits du prototype : un tri, trois
+## livraisons, un retour ; elle est dimensionnée pour 10 à 15 minutes avec une liste de 10 mots.
+
+const WEEK_PATH: String = "res://tests/fixtures/week_ce2.json"
+const RULE_PATH: String = "res://data/rules/pluriel_s_x.json"
+const HOUSES: PackedStringArray = ["HouseA", "HouseB", "HouseC"]
+const DAY: String = "2026-12-21"
+
+var registry: ExerciseRegistry
+var week: Dictionary
+var rule: Dictionary
+
+
+func before_each() -> void:
+	registry = ExerciseRegistry.create_default()
+	week = JSON.parse_string(FileAccess.get_file_as_string(WEEK_PATH))
+	rule = JSON.parse_string(FileAccess.get_file_as_string(RULE_PATH))
+
+
+func _progress_at(stage: String) -> Dictionary:
+	var progress := {}
+	for w: Dictionary in week["words"]:
+		var rec: Dictionary = WordProgress.new_record(DAY)
+		rec["stage"] = stage
+		progress[w["id"]] = rec
+	return progress
+
+
+func _round(seed: int, role: String, progress: Dictionary) -> SessionPlan:
+	var plan: SessionPlan = SessionPlanner.make_plan(seed, role, week["words"], progress, registry, DAY, week["rule_id"])
+	return SessionPlanner.fill_round(plan, week["words"], progress, registry, RoundBuilder.ITEMS_PER_DELIVERY)
+
+
+func _steps(plan: SessionPlan) -> Array[Dictionary]:
+	return RoundBuilder.steps(plan, week["words"], rule, HOUSES)
+
+
+func test_fresh_week_gets_sort_three_deliveries_and_return() -> void:
+	# Semaine neuve : tous les mots à « hear ». make_plan seul n'aurait qu'une livraison.
+	for seed in 30:
+		var plan: SessionPlan = _round(seed, "discover", {})
+		assert_false(plan.sort.is_empty(), "graine %d : un tri" % seed)
+		assert_eq(plan.deliveries.size(), 3, "graine %d : trois livraisons" % seed)
+		var kinds: Array = _steps(plan).map(func(s: Dictionary) -> String: return s["kind"])
+		assert_eq(kinds, ["sort", "delivery", "delivery", "delivery", "return"])
+
+
+func test_every_stage_gets_three_deliveries_never_harder_than_the_word() -> void:
+	for stage: String in WordProgress.STAGES:
+		for seed in 20:
+			var progress: Dictionary = _progress_at(stage)
+			var plan: SessionPlan = _round(seed, "practice", progress)
+			assert_eq(plan.deliveries.size(), 3, "%s, graine %d" % [stage, seed])
+			for d: Dictionary in plan.deliveries:
+				if d["template"] == "parcel_count":
+					continue
+				var allowed: PackedStringArray = SessionPlanner._templates_up_to(registry, stage)
+				assert_true(allowed.has(d["template"]), "%s pas plus dur que %s" % [d["template"], stage])
+
+
+func test_fill_round_keeps_make_plan_deliveries_and_spreads_words() -> void:
+	var progress: Dictionary = _progress_at("recognize")
+	var plan: SessionPlan = SessionPlanner.make_plan(7, "practice", week["words"], progress, registry, DAY, week["rule_id"])
+	var full: SessionPlan = SessionPlanner.fill_round(plan, week["words"], progress, registry, 3)
+	for i: int in plan.deliveries.size():
+		assert_eq(full.deliveries[i]["template"], plan.deliveries[i]["template"])
+	var seen := {}
+	for d: Dictionary in full.deliveries:
+		if d["template"] == "parcel_count":
+			continue
+		assert_between(d["items"].size(), 1, 3)
+		for id: String in d["items"]:
+			assert_false(seen.has(id), "« %s » livré une seule fois" % id)
+			seen[id] = true
+
+
+func test_fill_round_is_deterministic() -> void:
+	for seed: int in [1, 42, 999]:
+		assert_eq(_round(seed, "discover", {}).to_dict(), _round(seed, "discover", {}).to_dict())
+
+
+func test_requests_carry_words_decoys_and_rule_items() -> void:
+	var plan: SessionPlan = _round(3, "discover", {})
+	for step: Dictionary in _steps(plan):
+		if step["kind"] == "return":
+			assert_null(step["request"])
+			assert_eq(step["place"], "PostOffice")
+			continue
+		var request: ExerciseRequest = step["request"]
+		assert_gt(request.items.size(), 0, "%s a des items" % step["template"])
+		for item: Variant in request.items:
+			assert_true(item is Dictionary, "un item est un mot ou un item de règle, pas un id nu")
+		if step["template"] == "parcel_count":
+			assert_eq(request.items[0]["rule_id"], "pluriel_s_x")
+		elif step["kind"] == "delivery" and step["template"] == "find_address":
+			assert_gt(request.decoys.size(), 0, "une rue avec d'autres maisons")
+	var places: Array = _steps(plan).filter(func(s: Dictionary) -> bool: return s["kind"] == "delivery").map(func(s: Dictionary) -> String: return s["place"])
+	places.sort()
+	assert_eq(places, Array(HOUSES), "une maison par livraison")
+
+
+func test_round_with_a_ten_word_week_lasts_10_to_15_minutes() -> void:
+	# Estimation (RoundBuilder.SECONDS_PER_ITEM) ; le vrai chrono est dans l'historique.
+	for stage: String in ["hear", "recognize", "rebuild", "write"]:
+		for role: String in SessionPlanner.ROLES:
+			for seed in 20:
+				var progress: Dictionary = {} if stage == "hear" else _progress_at(stage)
+				var minutes: float = RoundBuilder.estimate_seconds(_steps(_round(seed, role, progress))) / 60.0
+				assert_between(minutes, 10.0, 15.0, "%s, %s, graine %d : %.1f min" % [stage, role, seed, minutes])
+
+
+func test_reward_never_depends_on_results() -> void:
+	var rewards: Array = [{"id": "a", "text": "A"}, {"id": "b", "text": "B"}]
+	assert_eq(RoundBuilder.reward_for(rewards, [], 0)["id"], "a")
+	assert_eq(RoundBuilder.reward_for(rewards, ["a"], 1)["id"], "b")
+	assert_false(RoundBuilder.reward_for(rewards, ["a", "b"], 5).is_empty(), "tout gagné : on en redonne une")

@@ -145,7 +145,12 @@ La structure de `items` dépend du domaine (pluriel, conjugaison, phrase) : chaq
 
 ## Historique des tournées
 
-`user://save/history.jsonl` : une ligne JSON par tournée : `date`, `week`, `role`, `seed`, `plan` (gabarits, contextes, items), `results`, `duration_s`, `free_time_s`.
+`user://save/history.jsonl` : une ligne JSON par tournée : `date`, `week`, `role`, `seed`, `plan` (gabarits, contextes, items), `results`, `duration_s`, `free_time_s`. `duration_s` est le vrai chrono de la tournée (du tri au retour) : c'est lui qui dit, au playtest, si une tournée tient en 10 à 15 minutes.
+
+## Tournée et récompenses
+
+- `res://data/round.json` : les répliques de la tournée (`lines`) : aller trier (`go_sort`), aller livrer, une par maison (`go_delivery` : `HouseA`…), mauvaise porte (`wrong_door`), rentrer (`go_return`), écran du retour (`return_title`, `stamp_one`, `stamp_many` avec `{n}`, `reward` avec `{reward}`, `continue`) et temps libre (`free`).
+- `res://data/rewards.json` : `rewards`, une liste de `{ "id", "text" }` (`text` complète « Tu gagnes … ! »). Au retour, la première récompense pas encore gagnée, sinon une déjà vue, à tour de rôle ; jamais selon le nombre d'erreurs. Les ids gagnés vont dans `profile.json` (`rewards`).
 
 ## Listes fournies (Steam)
 

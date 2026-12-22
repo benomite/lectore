@@ -1,0 +1,134 @@
+extends GutTest
+## P1-11 : une tournée jouée de bout en bout dans le village, avec les vrais gabarits. Même en
+## ratant toutes les réponses, l'enfant n'est jamais bloqué : chaque trajet a sa consigne et sa
+## flèche, chaque exercice finit, et le retour montre un tampon et une récompense.
+
+const SCENE: PackedScene = preload("res://scenes/main/round.tscn")
+const DIRECTOR := preload("res://scripts/core/session_director.gd")
+const WORD_BANK := preload("res://scripts/core/word_bank.gd")
+const PROGRESS := preload("res://scripts/core/progress.gd")
+const GAME_STATE := preload("res://scripts/core/game_state.gd")
+const WEEK_PATH: String = "res://tests/fixtures/week_ce2.json"
+## Un gabarit cassé : son script n'étend pas Exercise.
+const BROKEN: String = "res://tests/fixtures/exercises/not_an_exercise.gd"
+## Garde-fou : une tournée finie bien avant ; au-delà, l'enfant serait bloqué.
+const MAX_ACTIONS: int = 60
+
+var round_scene: RoundScene
+var director: Node
+var state: Node
+var kinds: Array[String] = []
+var save_dir: String = ""
+
+
+func after_each() -> void:
+	if not DirAccess.dir_exists_absolute(save_dir):
+		return
+	for f: String in DirAccess.get_files_at(save_dir):
+		DirAccess.remove_absolute(save_dir.path_join(f))
+	DirAccess.remove_absolute(save_dir)
+
+
+func before_each() -> void:
+	# Sous .godot/ (ignoré par git) : inscriptible même dans le bac à sable d'un agent.
+	save_dir = ProjectSettings.globalize_path("res://.godot/test_saves/round_%d" % Time.get_ticks_usec())
+	var bank: Node = autofree(WORD_BANK.new())
+	bank.load_file(WEEK_PATH)
+	var progress: Node = autofree(PROGRESS.new())
+	state = autofree(GAME_STATE.new())
+	state.save_dir = save_dir
+	state.progress = progress
+	director = autofree(DIRECTOR.new())
+	director.word_bank = bank
+	director.progress = progress
+	director.game_state = state
+	kinds.clear()
+	director.step_started.connect(func(step: Dictionary) -> void:
+		if not step.is_empty():
+			kinds.append(step["kind"]))
+	round_scene = SCENE.instantiate() as RoundScene
+	round_scene.autostart = false
+	round_scene.director = director
+	round_scene.speaker = _mute
+	round_scene.wait_for_speech = false
+	round_scene.exercise_opened.connect(func(exercise: Exercise) -> void: exercise.set(&"speaker", _mute))
+	add_child_autofree(round_scene)
+	await wait_physics_frames(2)
+
+
+func _mute(_text: String) -> void:
+	pass
+
+
+## Pose le facteur devant la porte de `place` et laisse la scène le voir arriver.
+func _go_to(place: String) -> void:
+	round_scene.postman().global_position = round_scene.door_of(place) + Vector3(0, 0, 0.6)
+	await wait_physics_frames(3)
+
+
+## Joue l'exercice ouvert en ratant tout : 3 essais faux, puis la réponse montrée est validée.
+func _fail_everything(exercise: Exercise) -> void:
+	for id: String in exercise.request.item_ids():
+		for attempt in RetryFlow.DEFAULT_MAX_ATTEMPTS:
+			await exercise.answer(id, false)
+		await exercise.confirm_answer(id)
+	assert_true(exercise.is_finished(), "%s finit même tout raté" % exercise.request.template_id)
+	await wait_process_frames(3)
+
+
+func test_all_wrong_round_reaches_the_return_with_stamp_and_reward() -> void:
+	round_scene.start(5)
+	for action in MAX_ACTIONS:
+		match round_scene.phase:
+			RoundScene.Phase.WALK:
+				assert_ne(round_scene.instruction_text(), "", "une consigne écrite pour chaque trajet")
+				assert_ne(round_scene.marker_position(), Vector3.INF, "une flèche montre la porte")
+				await _go_to(round_scene.target)
+			RoundScene.Phase.EXERCISE:
+				await _fail_everything(round_scene.exercise)
+			RoundScene.Phase.RETURN:
+				break
+	assert_eq(round_scene.phase, RoundScene.Phase.RETURN, "la tournée arrive au retour")
+	assert_eq(kinds, ["sort", "delivery", "delivery", "delivery", "return"] as Array[String])
+	var screen: RoundReturn = round_scene.return_screen()
+	assert_true(screen.visible)
+	assert_eq(screen.filled_slots(), 1, "un tampon sur la carte")
+	assert_ne(screen.stamp_text(), "")
+	assert_string_contains(screen.reward_line_text(), str(director.summary["reward"]["text"]))
+	assert_ne(str(director.summary["reward"].get("text", "")), "", "une récompense, malgré les erreurs")
+	assert_eq(state.history().size(), 1, "la tournée est dans l'historique")
+	screen.min_show_s = 0.0
+	screen.close()
+	assert_eq(round_scene.phase, RoundScene.Phase.FREE, "puis le temps libre")
+	assert_true(round_scene.postman().controlled, "le facteur marche de nouveau")
+
+
+func test_wrong_door_gets_a_gentle_line_and_the_walk_goes_on() -> void:
+	round_scene.start(5)
+	await _fail_everything(round_scene.exercise)  # le tri, au bureau de poste
+	assert_eq(round_scene.phase, RoundScene.Phase.WALK)
+	assert_eq(round_scene.bubble_text(), "", "quitter le bureau n'est pas une erreur")
+	var target: String = round_scene.target
+	var wrong: String = "HouseA" if target != "HouseA" else "HouseB"
+	await _go_to(wrong)
+	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "une mauvaise porte n'ouvre rien")
+	assert_eq(round_scene.bubble_text(), round_scene.lines["wrong_door"])
+	await _go_to(target)
+	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE, "la bonne porte ouvre la livraison")
+
+
+func test_missing_template_is_skipped_not_blocking() -> void:
+	director.registry = ExerciseRegistry.new()
+	director.registry.register("find_address", "res://scenes/exercises/find_address/find_address.tscn", PackedStringArray(["hear", "recognize"]))
+	director.registry.register("fix_label", BROKEN, PackedStringArray(["recognize", "rebuild"]))
+	director.registry.register("parcel_count", BROKEN, PackedStringArray(["rule"]))
+	round_scene.start(5)
+	for action in MAX_ACTIONS:
+		if round_scene.phase == RoundScene.Phase.RETURN:
+			break
+		if round_scene.phase == RoundScene.Phase.WALK:
+			await _go_to(round_scene.target)
+		elif round_scene.exercise != null:
+			await _fail_everything(round_scene.exercise)
+	assert_eq(round_scene.phase, RoundScene.Phase.RETURN)
+	assert_push_error("ne mène pas à un Exercise")
