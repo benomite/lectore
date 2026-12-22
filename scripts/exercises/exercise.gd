@@ -10,6 +10,10 @@ extends Node
 ## Aucune pression de temps : la durée est mesurée, jamais utilisée pour sanctionner.
 
 signal finished(results: Array[ExerciseResult])
+## Une réponse fausse : l'habitant réagit (la scène de la tournée anime son portrait).
+signal item_missed(item_id: String)
+## Un item est fini, réussi ou réponse montrée puis validée : l'habitant remercie et se réjouit.
+signal item_succeeded(item_id: String)
 
 var request: ExerciseRequest
 var _flows: Dictionary = {}  # item_id -> RetryFlow
@@ -118,6 +122,7 @@ func _play(item_id: String, steps: Array[RetryFlow.Step]) -> void:
 	for step: RetryFlow.Step in steps:
 		match step:
 			RetryFlow.Step.REACT:
+				item_missed.emit(item_id)
 				await _react_to_error(item_id)
 			RetryFlow.Step.REREAD:
 				await _reread(item_id)
@@ -136,6 +141,7 @@ func _play(item_id: String, steps: Array[RetryFlow.Step]) -> void:
 				result.success = flow.solved
 				result.attempts = flow.attempts
 				result.duration_s = (Time.get_ticks_msec() - int(_item_started_ms[item_id])) / 1000.0
+				item_succeeded.emit(item_id)
 				await _on_item_done(item_id)
 				_finish_if_complete()
 

@@ -19,6 +19,7 @@
       "required": ["intro", "hint", "error", "success"],
       "additionalProperties": false,
       "properties": {
+        "greeting": { "type": "string", "minLength": 1 },
         "intro": { "type": "string", "minLength": 1 },
         "hint": { "type": "string", "minLength": 1 },
         "error": {

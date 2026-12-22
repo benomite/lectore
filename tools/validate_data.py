@@ -17,9 +17,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMAS = ROOT / "data" / "schemas"
-KINDS = {"week": "week.schema.json", "rule": "rule.schema.json", "context": "context.schema.json"}
+KINDS = {
+    "week": "week.schema.json",
+    "rule": "rule.schema.json",
+    "context": "context.schema.json",
+    "character": "character.schema.json",
+}
 # Dossier de data/ -> type de schéma.
-FOLDERS = {"weeks": "week", "wordlists": "week", "rules": "rule", "contexts": "context"}
+FOLDERS = {"weeks": "week", "wordlists": "week", "rules": "rule", "contexts": "context", "characters": "character"}
+# Une réplique d'habitant tient en une bulle (docs/05).
+MAX_LINE_WORDS = 10
+HOUSE_PLACE = "maison"
 
 TYPES = {
     "object": lambda v: isinstance(v, dict),
@@ -93,7 +101,24 @@ def check_week_semantics(data):
     return errors
 
 
-def validate_file(path, kind):
+def check_context_semantics(data, characters_dir):
+    """Contexte de livraison (place « maison ») : un habitant qui existe, un salut, des bulles ≤ 10 mots."""
+    errors = []
+    lines = data["lines"]
+    for key, value in lines.items():
+        for text in value if isinstance(value, list) else [value]:
+            # La ponctuation seule (le « ! » de « mot ! ») n'est pas un mot.
+            if sum(any(ch.isalnum() for ch in token) for token in text.split()) > MAX_LINE_WORDS:
+                errors.append(f"$.lines.{key}: « {text} » dépasse {MAX_LINE_WORDS} mots")
+    if data["place"] == HOUSE_PLACE:
+        if "greeting" not in lines:
+            errors.append("$.lines: un contexte de maison a besoin d'un salut (« greeting »)")
+        if not (characters_dir / f"{data['character']}.json").is_file():
+            errors.append(f"$.character: l'habitant « {data['character']} » n'existe pas dans data/characters/")
+    return errors
+
+
+def validate_file(path, kind, characters_dir=ROOT / "data" / "characters"):
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
@@ -104,6 +129,8 @@ def validate_file(path, kind):
         errors += check_week_semantics(data)
     if kind == "rule" and not errors:
         errors += check_rule_items(data)
+    if kind == "context" and not errors:
+        errors += check_context_semantics(data, characters_dir)
     return errors
 
 
@@ -141,7 +168,7 @@ def main(argv=None):
         targets = discover(args.data_dir)
     failed = 0
     for path, kind in targets:
-        errors = validate_file(path, kind)
+        errors = validate_file(path, kind, args.data_dir / "characters")
         if errors:
             failed += 1
             print(f"ERREUR {path} ({kind})")

@@ -33,6 +33,8 @@ var speaker: Callable = _speak_with_speech
 ## Attendre la fin des répliques entre deux étapes (les tests ne l'attendent pas).
 var wait_for_speech: bool = true
 var lines: Dictionary = {}
+## Les habitants du village (data/characters/), par id.
+var characters: Dictionary = {}
 var phase: Phase = Phase.IDLE
 var exercise: Exercise = null
 ## Le lieu à rejoindre (`PostOffice`, `HouseA`…), "" en temps libre.
@@ -49,11 +51,13 @@ var _time: float = 0.0
 @onready var _backdrop: ColorRect = %ExerciseBackdrop
 @onready var _host: Control = %ExerciseHost
 @onready var _return: RoundReturn = %Return
+@onready var _inhabitant: InhabitantCard = %Inhabitant
 
 
 func _ready() -> void:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(LINES_PATH))
 	lines = data.get("lines", {}) if data is Dictionary else {}
+	characters = ContextPicker.load_characters()
 	_backdrop.color = Color(Palette.PAPER, 0.92)
 	_backdrop.visible = false
 	_bubble.visible = false
@@ -103,6 +107,10 @@ func marker_position() -> Vector3:
 	return _marker.global_position if _marker.visible else Vector3.INF
 
 
+func inhabitant() -> InhabitantCard:
+	return _inhabitant
+
+
 func return_screen() -> RoundReturn:
 	return _return
 
@@ -134,6 +142,7 @@ func _on_step_started(step: Dictionary) -> void:
 	# La porte où l'on se tient déjà (celle qu'on vient de livrer) ne compte pas comme une erreur.
 	_wrong_door = door_near_postman()
 	_bubble.visible = false
+	_inhabitant.hide_card()
 	match str(step["kind"]):
 		RoundBuilder.KIND_SORT:
 			_show_instruction(str(lines.get("go_sort", "")))
@@ -177,8 +186,12 @@ func _open_exercise(step: Dictionary) -> void:
 		director.call(&"complete_step", [])
 		return
 	_instruction.visible = false
+	await _greet(step.get("context", {}))
+	_bubble.visible = false
 	_backdrop.visible = true
 	_host.add_child(exercise)
+	exercise.item_missed.connect(func(_item_id: String) -> void: _inhabitant.wobble())
+	exercise.item_succeeded.connect(func(_item_id: String) -> void: _inhabitant.celebrate())
 	exercise.finished.connect(_on_exercise_finished, CONNECT_ONE_SHOT)
 	exercise_opened.emit(exercise)
 	exercise.start(step["request"])
@@ -189,8 +202,25 @@ func _on_exercise_finished(results: Array[ExerciseResult]) -> void:
 	_close_exercise.call_deferred(results)
 
 
+## L'habitant ouvre la porte et salue le facteur (une phrase de 10 mots au plus, lue à voix haute)
+## avant que l'exercice ne commence. Sans contexte (le tri au bureau de poste), personne ne salue.
+func _greet(context: Dictionary) -> void:
+	var data: Dictionary = characters.get(str(context.get("character", "")), {})
+	_inhabitant.show_inhabitant(data)
+	var greeting: String = str((context.get("lines", {}) as Dictionary).get("greeting", ""))
+	if greeting == "":
+		return
+	var reader: Node = get_node_or_null(^"/root/ReadAloud")
+	if reader != null:
+		reader.call(&"set_instruction", greeting)
+	_say(greeting)
+	if wait_for_speech:
+		await _wait_speech()
+
+
 func _close_exercise(results: Array[ExerciseResult]) -> void:
 	await _wait_speech()
+	_inhabitant.hide_card()
 	if exercise != null:
 		exercise.queue_free()
 		exercise = null

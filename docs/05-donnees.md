@@ -115,10 +115,12 @@ La structure de `items` dépend du domaine (pluriel, conjugaison, phrase) : chaq
 
 - Chaque réplique est une **voix fixe** générée une fois (voir [07](07-pipeline-assets-voix.md#voix)), sauf les emplacements `{word}`, `{plural}`… qui jouent l'audio du mot inséré.
 - Une bulle ≤ 10 mots, vocabulaire CE2.
+- Un contexte de livraison (`"place": "maison"`) a en plus `lines.greeting` : le salut de l'habitant à la porte, lu avant l'exercice. `tools/validate_data.py` vérifie que l'habitant existe, que le salut est là et que chaque réplique tient en 10 mots.
+- Une tournée tire un contexte par livraison (`ContextPicker`) : celui du gabarit qui n'a pas servi depuis le plus longtemps, jamais deux fois le même dans une tournée. Il faut donc au moins trois contextes par gabarit pour qu'aucun ne revienne avant trois tournées. Les ids tirés sont gardés dans `plan.contexts` de l'historique.
 
 ## Habitants
 
-`res://data/characters/<id>.json` : `id`, `name`, `place`, `personality` (une phrase), `voice_id` (ElevenLabs), `portrait`, `model`.
+`res://data/characters/<id>.json` : `id`, `name`, `place`, `personality` (une phrase), `portrait` (`res://assets/art/perso/<id>_portrait_v1.png`), `color` (le rond qui remplace le portrait tant que l'image n'existe pas). `voice_id` et `model` viendront avec les voix par personnage.
 
 ## Progression
 

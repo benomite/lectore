@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_farine_adresse",
+  "place": "maison",
+  "character": "mme_farine",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Bonjour facteur ! Mon four sent bon !",
+    "intro": "Cherche ma maison : {word}.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est la maison des brioches !",
+      "Hihi ! Ce n'est pas mon adresse, gourmand !"
+    ],
+    "success": [
+      "Merci ! Tiens, une brioche pour la route !",
+      "Super ! Ma lettre est arrivée !"
+    ]
+  }
+}

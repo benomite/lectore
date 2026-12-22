@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "papi_gaston",
+  "name": "Papi Gaston",
+  "place": "maison",
+  "personality": "Vieux jardinier farceur qui parle à ses poules comme à des amies.",
+  "portrait": "res://assets/art/perso/papi_gaston_portrait_v1.png",
+  "color": "#A7C47A"
+}
