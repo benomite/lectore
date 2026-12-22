@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/main/round.tscn" id="1_round"]
+[ext_resource type="Script" path="res://scenes/main/main.gd" id="1_script"]
 
 [node name="Main" type="Node"]
-
-[node name="Round" parent="." instance=ExtResource("1_round")]
+script = ExtResource("1_script")
