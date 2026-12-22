@@ -5,6 +5,12 @@
 [ext_resource type="PackedScene" path="res://scenes/player/postman.tscn" id="3_postman"]
 [ext_resource type="Script" path="res://scenes/world/camera_zone.gd" id="4_zone"]
 [ext_resource type="Script" path="res://scenes/world/guided_camera.gd" id="5_camera"]
+[ext_resource type="Script" path="res://scenes/world/painted_sprite.gd" id="6_sprite"]
+[ext_resource type="Texture2D" path="res://assets/art/decors/poste_facade_v1.png" id="7_post"]
+[ext_resource type="Texture2D" path="res://assets/art/test/maison_facade_v1.png" id="8_stone"]
+[ext_resource type="Texture2D" path="res://assets/art/decors/maison_rose_facade_v1.png" id="9_pink"]
+[ext_resource type="Texture2D" path="res://assets/art/decors/maison_verte_facade_v1.png" id="10_green"]
+[ext_resource type="Texture2D" path="res://assets/art/objets/boite_aux_lettres_colis_v1.png" id="11_props"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -21,18 +27,8 @@ metallic_specular = 0.0
 uv1_scale = Vector3(4, 2, 1)
 texture_filter = 5
 
-[sub_resource type="StandardMaterial3D" id="Mat_postbox"]
-albedo_color = Color(0.85098, 0.509804, 0.419608, 1)
-roughness = 1.0
-metallic_specular = 0.0
-
 [sub_resource type="PlaneMesh" id="Mesh_ground"]
 size = Vector2(46, 22)
-
-[sub_resource type="CylinderMesh" id="Mesh_postbox"]
-top_radius = 0.25
-bottom_radius = 0.28
-height = 1.2
 
 [sub_resource type="BoxShape3D" id="Shape_long_edge"]
 size = Vector3(38, 2, 1)
@@ -83,29 +79,37 @@ shape = SubResource("Shape_short_edge")
 
 [node name="PostOffice" parent="." instance=ExtResource("2_building")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -13, 0, 0)
-wall_color = Color(0.498039, 0.654902, 0.788235, 1)
-facade_tint = Color(0.78, 0.88, 1, 1)
+painting = ExtResource("7_post")
 
 [node name="Postbox" type="MeshInstance3D" parent="PostOffice"]
-position = Vector3(-2.6, 0.6, 1.2)
-mesh = SubResource("Mesh_postbox")
-surface_material_override/0 = SubResource("Mat_postbox")
+position = Vector3(-2.6, 0, 1.2)
+script = ExtResource("6_sprite")
+painting = ExtResource("11_props")
+region = Rect2(0.11, 0.24, 0.38, 0.54)
+size = Vector2(0.92, 1.3)
+ground = 0.926
+
+[node name="Parcel" type="MeshInstance3D" parent="PostOffice"]
+position = Vector3(1.9, 0, 1.6)
+script = ExtResource("6_sprite")
+painting = ExtResource("11_props")
+region = Rect2(0.48, 0.4, 0.44, 0.36)
+size = Vector2(0.65, 0.53)
+ground = 0.93
 
 [node name="Houses" type="Node3D" parent="."]
 
 [node name="HouseA" parent="Houses" instance=ExtResource("2_building")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 0)
+painting = ExtResource("8_stone")
 
 [node name="HouseB" parent="Houses" instance=ExtResource("2_building")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 0)
-wall_color = Color(0.85098, 0.509804, 0.419608, 1)
-roof_color = Color(0.290196, 0.231373, 0.196078, 1)
-facade_tint = Color(1, 0.88, 0.84, 1)
+painting = ExtResource("9_pink")
 
 [node name="HouseC" parent="Houses" instance=ExtResource("2_building")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 0)
-wall_color = Color(0.654902, 0.768627, 0.478431, 1)
-facade_tint = Color(0.88, 1, 0.84, 1)
+painting = ExtResource("10_green")
 
 [node name="Postman" parent="." instance=ExtResource("3_postman")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 1.8)
