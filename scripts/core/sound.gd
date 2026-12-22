@@ -13,7 +13,7 @@ const BUS_MUSIC: StringName = &"Music"
 const BUS_EFFECTS: StringName = &"Effects"
 const BUS_AMBIENCE: StringName = &"Ambience"
 const EFFECT_VOICES: int = 4
-const LOG_SIZE: int = 32
+const LOG_SIZE: int = 1024
 
 ## Faux pour les tests : rien n'est fabriqué ni joué tant qu'ils ne le demandent pas.
 var autoload_assets: bool = true
