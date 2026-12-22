@@ -1,9 +1,9 @@
 class_name Main
 extends Node
-## Le jeu : l'écran-titre, puis la tournée du jour. « Partir en tournée » la lance ; le bouton
-## d'annulation (B de la manette, Échap : `ui_cancel`, hors des trois boutons du jeu) l'abandonne et revient au titre, d'où « Quitter » ferme le jeu.
-## Une tournée abandonnée n'entre pas dans l'historique : à la relance, la semaine reprend là où
-## elle en était (SessionDirector tire le rôle de la tournée du nombre de tournées jouées).
+## Le jeu : l'écran-titre, puis la tournée du jour. « Partir en tournée » la lance ; « Quitter » (au
+## titre) ferme le jeu. Aucun bouton ne sort d'une tournée en cours (invariant n°8 : trois boutons).
+## Une tournée interrompue (jeu fermé en route) n'entre pas dans l'historique : à la relance, la
+## semaine reprend là où elle en était (SessionDirector tire le rôle de la tournée du nombre de tournées jouées).
 
 signal parent_requested
 
@@ -38,20 +38,6 @@ func start_round() -> void:
 	round_scene = ROUND_SCENE.instantiate() as RoundScene
 	round_scene.autostart = autostart_round
 	add_child(round_scene)
-
-
-## Abandonne la tournée en cours et revient au titre.
-func back_to_title() -> void:
-	if round_scene != null:
-		round_scene.queue_free()
-		round_scene = null
-	_title.open()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel") and round_scene != null:
-		back_to_title()
-		get_viewport().set_input_as_handled()
 
 
 func _quit_game() -> void:

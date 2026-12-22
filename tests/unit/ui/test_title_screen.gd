@@ -100,13 +100,12 @@ func test_parent_entry_is_visible_but_discreet() -> void:
 	assert_null(main.round_scene, "l'espace parent ne lance pas de tournée")
 
 
-func test_cancel_in_a_round_goes_back_to_the_title() -> void:
+func test_no_button_leaves_a_round_in_progress() -> void:
 	main.start_round()
+	main.get_viewport().push_input(_action(&"ui_cancel"))
+	await wait_frames(2)
+	assert_not_null(main.round_scene, "un appui par mégarde ne jette pas la tournée")
 	assert_false(main.title().visible)
-	main._unhandled_input(_action(&"ui_cancel"))
-	assert_true(main.title().visible)
-	assert_null(main.round_scene)
-	assert_true(main.title().start_button().has_focus())
 
 
 func test_quitting_mid_round_resumes_the_week_where_it_was() -> void:
@@ -120,7 +119,7 @@ func test_quitting_mid_round_resumes_the_week_where_it_was() -> void:
 	var first: Node = _director(bank, progress, state)
 	first.start_round(1, "2026-12-21")
 	var role_first: String = first.plan.role
-	# Abandonnée en route : rien n'entre dans l'historique, la relance rejoue le même rôle.
+	# Jeu fermé en route : rien n'entre dans l'historique, la relance rejoue le même rôle.
 	assert_eq(state.history().size(), 0)
 	var relaunch: Node = _director(bank, progress, state)
 	relaunch.start_round(2, "2026-12-22")
