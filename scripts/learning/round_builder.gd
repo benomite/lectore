@@ -102,6 +102,15 @@ static func reward_for(rewards: Array, owned: Array, rounds_played: int) -> Dict
 	return rewards[rounds_played % rewards.size()]
 
 
+## L'objet notable de la grande livraison : le premier de la liste pas encore possédé, sinon
+## rien ({}) : un objet notable n'est jamais donné deux fois.
+static func notable_for(notable: Array, owned: Array) -> Dictionary:
+	for item: Variant in notable:
+		if item is Dictionary and not owned.has(str(item.get("id", ""))):
+			return item
+	return {}
+
+
 static func _word_items(ids: Array, by_id: Dictionary) -> Array:
 	var out: Array = []
 	for id: Variant in ids:

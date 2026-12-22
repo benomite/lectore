@@ -24,9 +24,12 @@ var plan: SessionPlan = null
 var steps: Array[Dictionary] = []
 var current: int = -1
 var results: Array[ExerciseResult] = []
-## Ce que montre le retour : { "stamps": int, "reward": { "id", "text" }, "errors": int }.
+## Ce que montre le retour : { "stamps": int, "reward": { "id", "text" }, "errors": int,
+## "big_delivery_success": bool, "notable": { "id", "text" } ou {} }.
 var summary: Dictionary = {}
 var week: String = ""
+## Posé à true par la grande livraison quand elle est réussie ; remis à false à chaque tournée.
+var big_delivery_success: bool = false
 
 var _started_ms: int = 0
 
@@ -49,6 +52,7 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	steps = RoundBuilder.steps(plan, words, _read_json("%s/%s.json" % [RULES_DIR, rule_id]) if rule_id != "" else {}, HOUSES)
 	results.clear()
 	summary = {}
+	big_delivery_success = false
 	current = 0
 	_started_ms = Time.get_ticks_msec()
 	step_started.emit(current_step())
@@ -94,6 +98,7 @@ func finish_round() -> Dictionary:
 	for result: ExerciseResult in results:
 		errors += maxi(0, result.attempts - (1 if result.success else 0))
 	var reward: Dictionary = {}
+	var notable: Dictionary = {}
 	var stamps: int = 1
 	if state != null:
 		var rewards_data: Dictionary = _read_json(REWARDS_PATH)
@@ -101,9 +106,14 @@ func finish_round() -> Dictionary:
 		reward = RoundBuilder.reward_for(rewards_data.get("rewards", []), state.get(&"rewards"), history.size())
 		if reward.has("id"):
 			state.call(&"add_reward", str(reward["id"]))
+		if big_delivery_success:
+			notable = RoundBuilder.notable_for(rewards_data.get("notable", []), state.get(&"rewards"))
+			if notable.has("id"):
+				state.call(&"add_reward", str(notable["id"]))
 		state.call(&"finish_round", plan, week, results, (Time.get_ticks_msec() - _started_ms) / 1000.0, 0.0)
 		stamps = (state.call(&"history") as Array).size()
-	summary = {"stamps": maxi(1, stamps), "reward": reward, "errors": errors}
+	summary = {"stamps": maxi(1, stamps), "reward": reward, "errors": errors,
+		"big_delivery_success": big_delivery_success, "notable": notable}
 	current = steps.size()
 	round_finished.emit(summary)
 	return summary

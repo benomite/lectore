@@ -109,11 +109,14 @@ class RoundVoicesTest(unittest.TestCase):
 
     def test_every_round_line_is_covered_with_every_stamp_count_and_reward(self):
         lines = json.loads((ROOT / "data/round.json").read_text())["lines"]
-        rewards = [r["text"] for r in json.loads((ROOT / "data/rewards.json").read_text())["rewards"]]
+        data = json.loads((ROOT / "data/rewards.json").read_text())
+        rewards = [r["text"] for r in data["rewards"]]
         for line in vc._lines_of(lines):
-            for n in range(2, vc.MAX_STAMPS + 1):
+            for n in range(2, vc.MAX_STAMPS + 1) if "{notable}" not in line else []:
                 for reward in rewards:
                     self.assertSpoken(line.replace("{n}", str(n)).replace("{reward}", reward))
+            for notable in data["notable"] if "{notable}" in line else []:
+                self.assertSpoken(line.replace("{notable}", notable["text"]))
         # Ce que RoundReturn lit d'un trait : titre, tampons, récompense.
         self.assertSpoken(" ".join([lines["return_title"], lines["stamp_one"], lines["reward"].replace("{reward}", rewards[0])]))
 

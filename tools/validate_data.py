@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMAS = ROOT / "data" / "schemas"
-KINDS = {"week": "week.schema.json", "rule": "rule.schema.json", "context": "context.schema.json"}
+KINDS = {"week": "week.schema.json", "rule": "rule.schema.json", "context": "context.schema.json", "rewards": "rewards.schema.json"}
 # Dossier de data/ -> type de schéma.
 FOLDERS = {"weeks": "week", "wordlists": "week", "rules": "rule", "contexts": "context"}
 
@@ -124,6 +124,8 @@ def discover(data_dir):
     for folder, kind in FOLDERS.items():
         for path in sorted((data_dir / folder).rglob("*.json")):
             found.append((path, kind))
+    if (data_dir / "rewards.json").is_file():
+        found.append((data_dir / "rewards.json", "rewards"))
     return found
 
 
