@@ -190,6 +190,44 @@ class Gallery(unittest.TestCase):
             run.return_value = mock.Mock(returncode=1)
             self.assertFalse(capture_proof.import_project("godot", ROOT))
 
+    def test_a_stalled_first_render_is_no_display_and_stops_at_once(self):
+        """#84: each render once waited 120 s, so the tool outlived the 600 s the kitchen gives it."""
+        calls = []
+
+        def stalled(godot, root, scene, png):
+            calls.append(scene)
+            raise capture_proof.RenderStalled(scene)
+
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(capture_proof, "has_display", return_value=True), \
+                    mock.patch.object(capture_proof, "find_godot", return_value="godot"), \
+                    mock.patch.object(capture_proof, "import_project", return_value=True), \
+                    mock.patch.object(capture_proof, "render", side_effect=stalled):
+                self.assertEqual(capture_proof.main(["--gallery", d]), 0)
+            self.assertEqual(os.listdir(d), ["no-display.txt"])
+        self.assertEqual(len(calls), 1)
+
+    def test_render_timeout_raises_stalled(self):
+        with mock.patch.object(capture_proof.subprocess, "run",
+                               side_effect=subprocess.TimeoutExpired("godot", 1)):
+            with self.assertRaises(capture_proof.RenderStalled):
+                capture_proof.render("godot", ROOT, "scenes/a.tscn", Path("/nonexistent/a.png"))
+
+    def test_the_steps_fit_in_the_600_seconds_of_the_contract(self):
+        self.assertLess(capture_proof.BUDGET + capture_proof.RENDER_TIMEOUT, 600)
+        self.assertLess(capture_proof.IMPORT_TIMEOUT + capture_proof.BUDGET, 600 + 1000)
+        self.assertLessEqual(capture_proof.IMPORT_TIMEOUT + capture_proof.RENDER_TIMEOUT, 600)
+
+    def test_out_of_budget_is_a_non_zero_exit(self):
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(capture_proof, "has_display", return_value=True), \
+                    mock.patch.object(capture_proof, "find_godot", return_value="godot"), \
+                    mock.patch.object(capture_proof, "import_project", return_value=True), \
+                    mock.patch.object(capture_proof, "BUDGET", -1), \
+                    mock.patch.object(capture_proof, "render") as render:
+                self.assertEqual(capture_proof.main(["--gallery", d]), 1)
+                render.assert_not_called()
+
     def test_command_line_without_display_on_linux(self):
         if sys.platform != "linux":
             self.skipTest("the display variables only matter on Linux")

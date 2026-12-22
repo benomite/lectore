@@ -21,11 +21,21 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = "1280x720"
 MAX_BYTES = 1_000_000  # le contrat : 1 Mo au plus par PNG
+# La cuisine arrête l'outil à 600 s (#84) : chaque étape a sa propre limite, et l'ensemble tient
+# sous un budget plus court, pour que l'outil se termine lui-même avec une raison claire.
+IMPORT_TIMEOUT = 240
+RENDER_TIMEOUT = 30
+BUDGET = 500
+
+
+class RenderStalled(Exception):
+    """Godot n'a pas rendu dans le temps : pas de fenêtre ou de GPU utilisable ici."""
 
 
 def all_scenes(root: Path) -> list[str]:
@@ -70,7 +80,7 @@ def import_project(godot: str, root: Path) -> bool:
     """Importe le projet : une copie neuve n'a pas `.godot/` (scripts `class_name`, textures)."""
     cmd = [godot, "--headless", "--path", str(root), "--import"]
     try:
-        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=600)
+        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=IMPORT_TIMEOUT)
     except subprocess.TimeoutExpired:
         return False
     return r.returncode == 0
@@ -80,9 +90,9 @@ def render(godot: str, root: Path, scene: str, png: Path) -> bool:
     cmd = [godot, "--path", str(root), "--resolution", SIZE, "-s", "res://tools/capture_scene.gd",
            "--", f"res://{scene}", str(png.resolve()), str(MAX_BYTES)]
     try:
-        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=120)
+        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=RENDER_TIMEOUT)
     except subprocess.TimeoutExpired:
-        return False
+        raise RenderStalled(scene) from None
     return r.returncode == 0 and png.exists() and png.stat().st_size <= MAX_BYTES
 
 
@@ -105,7 +115,22 @@ def main(argv: list[str] | None = None) -> int:
 
     scenes = all_scenes(ROOT)
     out.mkdir(parents=True, exist_ok=True)
-    failed = [s for s in scenes if not render(godot, ROOT, s, out / screen_name(s))]
+    started = time.monotonic()
+    failed: list[str] = []
+    for i, scene in enumerate(scenes):
+        if time.monotonic() - started > BUDGET:
+            print(f"capture : out of time after {i} scene(s) of {len(scenes)}", file=sys.stderr)
+            return 1
+        try:
+            if not render(godot, ROOT, scene, out / screen_name(scene)):
+                failed.append(scene)
+        except RenderStalled:
+            if len(failed) == i:  # rien n'a jamais été rendu : Godot n'a pas de fenêtre ici
+                for f in out.glob("*.png"):
+                    f.unlink()
+                return no_display(out, "the window could not be opened (Godot did not draw in time)")
+            print(f"capture : {scene} stalled", file=sys.stderr)
+            return 1
     if scenes and len(failed) == len(scenes):
         for f in out.glob("*.png"):
             f.unlink()
