@@ -5,6 +5,16 @@ extends Control
 ## des WordLabel (lus par le bouton de lecture) et dit à voix haute à l'ouverture.
 
 signal closed
+## Le tampon vient de se poser sur la carte (le carillon part à ce moment).
+signal stamp_landed
+
+## Couleur de l'icône de la récompense, selon son genre (rewards.json `kind`).
+const KIND_COLORS: Dictionary = {
+	"stamp": Palette.TERRACOTTA,
+	"decoration": Palette.LINDEN,
+	"bike_part": Palette.RIVER_BLUE,
+}
+const REWARD_NAME_FONT_SIZE: int = 60
 
 ## Cases d'une carte de tournée ; la onzième tournée commence une carte neuve.
 const CARD_SLOTS: int = 10
@@ -17,8 +27,12 @@ var min_show_s: float = 1.5
 ## Tampons sur la carte (la tournée qui finit comprise).
 var stamps: int = 0
 var reward_text: String = ""
+var reward_kind: String = ""
+## Fois où le carillon du tampon a joué (les tests le comptent).
+var chimes_played: int = 0
 
 var _opened_ms: int = 0
+var _chime: AudioStreamPlayer
 
 @onready var _title: WordLabel = %Title
 @onready var _stamp_row: HBoxContainer = %Stamps
@@ -26,6 +40,9 @@ var _opened_ms: int = 0
 @onready var _reward_line: WordLabel = %RewardLine
 @onready var _continue: WordLabel = %Continue
 @onready var _backdrop: ColorRect = %Backdrop
+@onready var _reward_box: VBoxContainer = %Reward
+@onready var _reward_icon: Panel = %Icon
+@onready var _reward_name: WordLabel = %RewardName
 
 
 func _ready() -> void:
@@ -33,6 +50,10 @@ func _ready() -> void:
 	_continue.focus_mode = Control.FOCUS_ALL
 	_continue.mouse_filter = Control.MOUSE_FILTER_STOP
 	_continue.gui_input.connect(_on_continue_input)
+	(_reward_name.get_node(^"Text") as Label).add_theme_font_size_override(&"font_size", REWARD_NAME_FONT_SIZE)
+	_chime = AudioStreamPlayer.new()
+	_chime.stream = Chime.make()
+	add_child(_chime)
 
 
 ## Montre le retour. `summary` vient de SessionDirector.finish_round(), `lines` de data/round.json.
@@ -40,12 +61,14 @@ func open(summary: Dictionary, lines: Dictionary) -> void:
 	stamps = maxi(1, int(summary.get("stamps", 1)))
 	var reward: Dictionary = summary.get("reward", {})
 	reward_text = str(reward.get("text", ""))
+	reward_kind = str(reward.get("kind", ""))
 	_title.text = str(lines.get("return_title", ""))
 	_stamp_line.text = str(lines.get("stamp_one", "")) if stamps == 1 \
 		else str(lines.get("stamp_many", "")).replace("{n}", str(stamps))
 	_reward_line.text = str(lines.get("reward", "{reward}")).replace("{reward}", reward_text)
 	_reward_line.visible = reward_text != ""
 	_continue.text = str(lines.get("continue", ""))
+	_fill_reward()
 	_fill_card()
 	visible = true
 	_opened_ms = Time.get_ticks_msec()
@@ -73,6 +96,32 @@ func stamp_text() -> String:
 
 func reward_line_text() -> String:
 	return _reward_line.text if _reward_line.visible else ""
+
+
+## Le nom de la récompense, écrit en grand sur son étiquette nette ; "" sans récompense.
+func reward_name_text() -> String:
+	return _reward_name.text if _reward_box.visible else ""
+
+
+## La récompense est montrée en grand : une icône du genre de l'objet et son nom.
+func _fill_reward() -> void:
+	_reward_box.visible = reward_text != ""
+	if not _reward_box.visible:
+		return
+	_reward_name.text = reward_text.left(1).to_upper() + reward_text.substr(1)
+	var style := StyleBoxFlat.new()
+	style.set_corner_radius_all(24)
+	style.set_border_width_all(5)
+	style.border_color = Palette.SEPIA
+	style.bg_color = KIND_COLORS.get(reward_kind, Palette.OCHRE)
+	_reward_icon.add_theme_stylebox_override(&"panel", style)
+	if is_inside_tree():
+		# Elle arrive après le tampon : petite explosion de taille, puis elle se pose.
+		_reward_box.pivot_offset = _reward_box.get_combined_minimum_size() / 2.0
+		_reward_box.scale = Vector2.ZERO
+		var tween: Tween = create_tween()
+		tween.tween_interval(0.9)
+		tween.tween_property(_reward_box, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## L'enfant continue (bouton d'action sur `Continuer`, clic, ou test).
@@ -111,6 +160,13 @@ func _thump(slot: Control) -> void:
 	var tween: Tween = create_tween()
 	tween.tween_interval(0.4)
 	tween.tween_property(slot, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(_land_stamp)
+
+
+func _land_stamp() -> void:
+	chimes_played += 1
+	_chime.play()
+	stamp_landed.emit()
 
 
 func _on_continue_input(event: InputEvent) -> void:

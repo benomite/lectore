@@ -150,7 +150,7 @@ La structure de `items` dépend du domaine (pluriel, conjugaison, phrase) : chaq
 ## Tournée et récompenses
 
 - `res://data/round.json` : les répliques de la tournée (`lines`) : aller trier (`go_sort`), aller livrer, une par maison (`go_delivery` : `HouseA`…), mauvaise porte (`wrong_door`), rentrer (`go_return`), écran du retour (`return_title`, `stamp_one`, `stamp_many` avec `{n}`, `reward` avec `{reward}`, `continue`) et temps libre (`free`).
-- `res://data/rewards.json` : `rewards`, une liste de `{ "id", "text" }` (`text` complète « Tu gagnes … ! »). Au retour, la première récompense pas encore gagnée, sinon une déjà vue, à tour de rôle ; jamais selon le nombre d'erreurs. Les ids gagnés vont dans `profile.json` (`rewards`).
+- `res://data/rewards.json` : `rewards`, une liste de `{ "id", "kind", "text" }` (`kind` : `stamp`, `decoration` ou `bike_part` ; `text` complète « Tu gagnes … ! » et sert, avec une majuscule, d'étiquette en grand au retour). Les récompenses `decoration` se posent autour du bureau de poste à la tournée suivante (`PostOfficeDecor.SPOTS` donne leur forme). Au retour, la première récompense pas encore gagnée, sinon une déjà vue, à tour de rôle ; jamais selon le nombre d'erreurs. Les ids gagnés vont dans `profile.json` (`rewards`).
 
 ## Listes fournies (Steam)
 

@@ -114,6 +114,9 @@ class RoundVoicesTest(unittest.TestCase):
             for n in range(2, vc.MAX_STAMPS + 1):
                 for reward in rewards:
                     self.assertSpoken(line.replace("{n}", str(n)).replace("{reward}", reward))
+        # L'étiquette de la récompense, lue seule par le bouton de lecture.
+        for reward in rewards:
+            self.assertSpoken(reward[0].upper() + reward[1:])
         # Ce que RoundReturn lit d'un trait : titre, tampons, récompense.
         self.assertSpoken(" ".join([lines["return_title"], lines["stamp_one"], lines["reward"].replace("{reward}", rewards[0])]))
 

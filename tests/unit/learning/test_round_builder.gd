@@ -110,6 +110,17 @@ func test_round_with_a_ten_word_week_lasts_10_to_15_minutes() -> void:
 				assert_between(minutes, 10.0, 15.0, "%s, %s, graine %d : %.1f min" % [stage, role, seed, minutes])
 
 
+func test_every_reward_has_an_id_a_text_and_a_known_kind() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rewards.json"))
+	var kinds: Array = []
+	for reward: Dictionary in data["rewards"]:
+		assert_ne(str(reward["id"]), "")
+		assert_ne(str(reward["text"]), "")
+		assert_true(["stamp", "decoration", "bike_part"].has(reward["kind"]), "%s : genre connu" % reward["id"])
+		kinds.append(reward["kind"])
+	assert_true(kinds.has("decoration"), "au moins une décoration pour le bureau")
+
+
 func test_reward_never_depends_on_results() -> void:
 	var rewards: Array = [{"id": "a", "text": "A"}, {"id": "b", "text": "B"}]
 	assert_eq(RoundBuilder.reward_for(rewards, [], 0)["id"], "a")
