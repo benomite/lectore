@@ -38,10 +38,8 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 	var used := {}
 	var order: Array[String] = _word_order(rng, role, words, progress, date)
 
-	# Tri du matin : un gabarit « entendre » (en découverte : entendre ou reconnaître), 4 à 6 mots.
+	# Tri du matin : un gabarit « entendre », 4 à 6 mots (quel que soit le rôle).
 	var sort_candidates: PackedStringArray = registry.ids_for_stage("hear")
-	if role == "discover":
-		sort_candidates = _tiers(registry, role, "hear")[0]
 	var sort_template: String = _pick(rng, sort_candidates, used)
 	if sort_template != "" and not order.is_empty():
 		var count: int = mini(order.size(), rng.randi_range(SORT_MIN, SORT_MAX))
@@ -137,20 +135,14 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 
 
 ## Les gabarits permis pour un mot, du plus voulu au plus facile, selon le rôle :
-## discover → un seul rang (entendre ou reconnaître) ; practice → reconstruire d'abord, puis plus facile
+## discover → au plus reconnaître, puis plus facile ; practice → reconstruire d'abord, puis plus facile
 ## seulement s'il n'y en a pas ; autres rôles → l'étape du mot puis plus facile.
 static func _tiers(registry: ExerciseRegistry, role: String, stage: String) -> Array[PackedStringArray]:
 	var out: Array[PackedStringArray] = []
-	if role == "discover":
-		var both := PackedStringArray()
-		for s: String in ["hear", "recognize"]:
-			for id: String in registry.ids_for_stage(s):
-				if not both.has(id):
-					both.append(id)
-		out.append(both)
-		return out
 	var top: int = WordProgress.stage_rank(stage)
-	if role == "practice":
+	if role == "discover":
+		top = mini(top, WordProgress.stage_rank("recognize"))
+	elif role == "practice":
 		top = mini(top, WordProgress.stage_rank("rebuild"))
 	for rank in range(top, -1, -1):
 		out.append(_templates_for(registry, WordProgress.STAGES[rank]))
