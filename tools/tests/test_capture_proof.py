@@ -215,7 +215,6 @@ class Gallery(unittest.TestCase):
 
     def test_the_steps_fit_in_the_600_seconds_of_the_contract(self):
         self.assertLess(capture_proof.BUDGET + capture_proof.RENDER_TIMEOUT, 600)
-        self.assertLess(capture_proof.IMPORT_TIMEOUT + capture_proof.BUDGET, 600 + 1000)
         self.assertLessEqual(capture_proof.IMPORT_TIMEOUT + capture_proof.RENDER_TIMEOUT, 600)
 
     def test_out_of_budget_is_a_non_zero_exit(self):
