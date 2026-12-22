@@ -69,6 +69,37 @@ class ScreenNames(unittest.TestCase):
         self.assertEqual(scenes, sorted(scenes))
 
 
+class RenderSize(unittest.TestCase):
+    """Le contrat d'un outil de preuve : un PNG fait 1 Mo au plus (#48)."""
+
+    def _render_writing(self, size):
+        def fake_run(cmd, **kw):
+            Path(cmd[-2]).write_bytes(b"x" * size)
+            return mock.Mock(returncode=0)
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(capture_proof.subprocess, "run", side_effect=fake_run):
+            return capture_proof.render("godot", ROOT, "scenes/a.tscn", Path(d) / "a.png"), fake_run
+
+    def test_png_over_one_megabyte_is_a_failure(self):
+        self.assertFalse(self._render_writing(1_048_577)[0])
+
+    def test_png_within_the_limit_passes(self):
+        self.assertTrue(self._render_writing(900_000)[0])
+
+    def test_the_limit_is_handed_to_godot_which_shrinks_the_image(self):
+        seen = []
+
+        def fake_run(cmd, **kw):
+            seen.append(cmd)
+            Path(cmd[-2]).write_bytes(b"x")
+            return mock.Mock(returncode=0)
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(capture_proof.subprocess, "run", side_effect=fake_run):
+            capture_proof.render("godot", ROOT, "scenes/a.tscn", Path(d) / "a.png")
+        self.assertEqual(seen[0][-1], str(capture_proof.MAX_BYTES))
+        self.assertLessEqual(capture_proof.MAX_BYTES, 1_048_576)
+
+
 class Gallery(unittest.TestCase):
     def test_no_display_writes_one_line_reason_and_exits_zero(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(capture_proof, "has_display", return_value=False):
