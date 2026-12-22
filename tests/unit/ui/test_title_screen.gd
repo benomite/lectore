@@ -100,10 +100,10 @@ func test_parent_entry_is_visible_but_discreet() -> void:
 	assert_null(main.round_scene, "l'espace parent ne lance pas de tournée")
 
 
-func test_pause_in_a_round_goes_back_to_the_title() -> void:
+func test_cancel_in_a_round_goes_back_to_the_title() -> void:
 	main.start_round()
 	assert_false(main.title().visible)
-	main._unhandled_input(_action(&"pause"))
+	main._unhandled_input(_action(&"ui_cancel"))
 	assert_true(main.title().visible)
 	assert_null(main.round_scene)
 	assert_true(main.title().start_button().has_focus())

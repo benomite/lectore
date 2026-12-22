@@ -1,7 +1,7 @@
 class_name Main
 extends Node
-## Le jeu : l'écran-titre, puis la tournée du jour. « Partir en tournée » la lance ; la touche
-## pause (Start de la manette) l'abandonne et revient au titre, d'où « Quitter » ferme le jeu.
+## Le jeu : l'écran-titre, puis la tournée du jour. « Partir en tournée » la lance ; le bouton
+## d'annulation (B de la manette, Échap : `ui_cancel`, hors des trois boutons du jeu) l'abandonne et revient au titre, d'où « Quitter » ferme le jeu.
 ## Une tournée abandonnée n'entre pas dans l'historique : à la relance, la semaine reprend là où
 ## elle en était (SessionDirector tire le rôle de la tournée du nombre de tournées jouées).
 
@@ -49,7 +49,7 @@ func back_to_title() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"pause") and round_scene != null:
+	if event.is_action_pressed(&"ui_cancel") and round_scene != null:
 		back_to_title()
 		get_viewport().set_input_as_handled()
 
