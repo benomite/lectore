@@ -149,7 +149,9 @@ static func _tiers(registry: ExerciseRegistry, role: String, stage: String) -> A
 					both.append(id)
 		out.append(both)
 		return out
-	var top: int = WordProgress.stage_rank("rebuild") if role == "practice" else WordProgress.stage_rank(stage)
+	var top: int = WordProgress.stage_rank(stage)
+	if role == "practice":
+		top = mini(top, WordProgress.stage_rank("rebuild"))
 	for rank in range(top, -1, -1):
 		out.append(_templates_for(registry, WordProgress.STAGES[rank]))
 	return out

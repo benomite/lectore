@@ -151,7 +151,7 @@ func test_discover_uses_only_hear_or_recognize_without_rule() -> void:
 
 func test_practice_prefers_rebuild_and_has_a_rule_delivery() -> void:
 	for seed in 50:
-		var plan: SessionPlan = _plan(seed, "practice", _all_at("hear"))
+		var plan: SessionPlan = _plan(seed, "practice", _all_at("rebuild"))
 		var rules: int = 0
 		var rebuilds: int = 0
 		for d: Dictionary in plan.deliveries:
@@ -167,17 +167,25 @@ func test_practice_falls_back_to_easier_stage_without_rebuild_template() -> void
 	var small := ExerciseRegistry.new()
 	small.register("find_address", FAKE, PackedStringArray(["hear", "recognize"]))
 	small.register("odd_one_out", FAKE, PackedStringArray(["recognize"]))
-	var plan: SessionPlan = SessionPlanner.make_plan(4, "practice", words, {}, small, DAY)
+	var plan: SessionPlan = SessionPlanner.make_plan(4, "practice", words, _all_at("rebuild"), small, DAY)
 	assert_eq(plan.deliveries.size(), 1, "find_address est pris par le tri ; odd_one_out sert en repli")
 	assert_eq(plan.deliveries[0]["template"], "odd_one_out")
 
 
 func test_practice_fill_round_keeps_rebuild_and_rule() -> void:
-	var plan: SessionPlan = SessionPlanner.fill_round(_plan(8, "practice", _all_at("hear")), words, _all_at("hear"), registry)
+	var plan: SessionPlan = SessionPlanner.fill_round(_plan(8, "practice", _all_at("rebuild")), words, _all_at("rebuild"), registry)
 	assert_eq(plan.deliveries.size(), 3)
 	for d: Dictionary in plan.deliveries:
 		var stages: PackedStringArray = registry.stages_of(d["template"])
 		assert_true(stages.has("rebuild") or stages.has("rule"))
+
+
+func test_practice_never_gives_a_word_a_template_harder_than_its_stage() -> void:
+	for seed in 30:
+		var plan: SessionPlan = SessionPlanner.fill_round(_plan(seed, "practice", _all_at("hear")), words, _all_at("hear"), registry)
+		for d: Dictionary in plan.deliveries:
+			if not registry.stages_of(d["template"]).has("rule"):
+				assert_true(registry.stages_of(d["template"]).has("hear"), "%s pour un mot à hear" % d["template"])
 
 
 func test_succeed_is_marked_big_delivery_with_week_words() -> void:
