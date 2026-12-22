@@ -6,6 +6,7 @@ sha1("\n".join([texte normalisé, voice_id, modèle, "stability=0.50;similarity=
 import hashlib
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -26,6 +27,21 @@ def cache_key(text, cfg):
     return hashlib.sha1(payload.encode("utf-8")).hexdigest()
 
 
+def split_clips(text):
+    """Découpe un texte lu en clips : une phrase (ou un « … : ») par clip, point final retiré.
+
+    DOIT rester identique à Speech.split_clips (scripts/core/speech.gd) ; les deux sont
+    testés sur tests/fixtures/voice_clips.json."""
+    out = []
+    for part in re.split(r"(?<=[.!?\u2026:])\s+", " ".join(text.split())):
+        part = part.strip()
+        if part.endswith("."):
+            part = part[:-1].rstrip()
+        if part:
+            out.append(part)
+    return out
+
+
 def week_texts(week):
     """Textes à dire pour une liste hebdo : mot seul et avec déterminant."""
     seen, out = set(), []
@@ -34,6 +50,169 @@ def week_texts(week):
             if t and normalize(t) not in seen:
                 seen.add(normalize(t))
                 out.append(t)
+    return out
+
+
+MAX_STAMPS = 20  # « {n} tampons » : une voix par nombre de tampons possible
+MAX_COUNT = 5  # PluralChoice.MAX_COUNT
+
+
+def _lines_of(lines):
+    """Toutes les répliques d'un dictionnaire `lines` (chaînes, listes, sous-dictionnaires)."""
+    if isinstance(lines, str):
+        yield lines
+    elif isinstance(lines, list):
+        for v in lines:
+            yield from _lines_of(v)
+    elif isinstance(lines, dict):
+        for v in lines.values():
+            yield from _lines_of(v)
+
+
+# Port de FixLabelPuzzle (scenes/exercises/fix_label/fix_label_puzzle.gd) : mêmes groupes de sons.
+SOUND_GROUPS = [["eau", "au", "o"], ["ain", "ein", "in"], ["an", "en"], ["é", "er", "ez"], ["ai", "è", "ê"],
+                ["ç", "ss"], ["ph", "f"], ["qu", "k"], ["om", "on"], ["am", "em"]]
+VOWELS = "aàâäeéèêëiîïoôöuùûüyÿœæ"
+
+
+def _same_sound_at(low, at, member):
+    after = at + len(member)
+    nxt = low[after] if after < len(low) else ""
+    nxt2 = low[after + 1] if after + 1 < len(low) else ""
+    if member[-1] not in VOWELS:
+        return True
+    if nxt and nxt in "nm" and (not nxt2 or nxt2 not in VOWELS):
+        return False
+    if member == "o" and nxt and nxt in "iu":
+        return False
+    return True
+
+
+def _sound_variants(syllable):
+    out, low = [], syllable.lower()
+    for group in SOUND_GROUPS:
+        for member in group:
+            at = low.find(member)
+            if at < 0:
+                continue
+            if not _same_sound_at(low, at, member):
+                break
+            for other in group:
+                variant = syllable[:at] + other + syllable[at + len(member):]
+                if other != member and variant != syllable and variant not in out:
+                    out.append(variant)
+            break
+    return out
+
+
+def _piece_from_distractor(syl, distractor):
+    word = distractor.replace(" ", "")
+    for k in range(len(syl)):
+        head, tail = "".join(syl[:k]), "".join(syl[k + 1:])
+        if len(word) <= len(head) + len(tail):
+            continue
+        if word.startswith(head) and word.endswith(tail):
+            middle = word[len(head):len(word) - len(tail)]
+            if middle != syl[k]:
+                return middle
+    return ""
+
+
+def fix_label_pieces(word):
+    """Tous les morceaux que fix_label peut poser pour un mot : bons morceaux et intrus possibles."""
+    syl = word.get("syllables") or []
+    out = list(syl)
+    for d in word.get("distractors", []):
+        piece = _piece_from_distractor(syl, d)
+        if piece:
+            out.append(piece)
+    for s in syl:
+        out += _sound_variants(s)
+    return out
+
+
+def _swapped_plural(noun):
+    if noun.endswith("x"):
+        return noun[:-1] + "s"
+    if noun.endswith("s"):
+        return noun[:-1] + "x"
+    return ""
+
+
+def _fixed_lines_of_fix_label(root):
+    """Répliques par défaut de fix_label (constantes de son script)."""
+    path = Path(root) / "scenes/exercises/fix_label/fix_label.gd"
+    if not path.is_file():
+        return []
+    src = path.read_text()
+    out = re.findall(r'^const \w+_LINE: String = "([^"]*)"', src, re.M)
+    # La consigne est lue « Consigne : mot. » (fix_label._present) : le clip garde son « : ».
+    out += [m.rstrip(".") + " :" for m in re.findall(r'^const INSTRUCTION: String = "([^"]*)"', src, re.M)]
+    block = re.search(r"const HINT_LINES: Dictionary = \{(.*?)\n\}", src, re.S)
+    if block:
+        out += re.findall(r':\s*"([^"]*)"', block.group(1))
+    return out
+
+
+def round_texts(root, week):
+    """Tous les clips qu'une tournée sur `week` peut faire dire (docs/07), sans doublon.
+
+    Sources : mots de la semaine, répliques de data/round.json (nombres de tampons et
+    récompenses), répliques des contextes (avec chaque mot), phrases des règles
+    (parcel_count) et répliques par défaut de fix_label."""
+    root = Path(root)
+    spoken = list(week_texts(week))
+    words = list(spoken)
+
+    round_lines = json.loads((root / "data/round.json").read_text())["lines"]
+    rewards = [r["text"] for r in json.loads((root / "data/rewards.json").read_text())["rewards"]]
+    for line in _lines_of(round_lines):
+        if "{n}" in line:
+            spoken += [line.replace("{n}", str(n)) for n in range(2, MAX_STAMPS + 1)]
+        elif "{reward}" in line:
+            spoken += [line.replace("{reward}", r) for r in rewards]
+        else:
+            spoken.append(line)
+
+    spoken += [p for w in week["words"] for p in fix_label_pieces(w)]
+
+    phrases = []
+    for rule_path in sorted((root / "data/rules").glob("*.json")):
+        rule = json.loads(rule_path.read_text())
+        if "parcel_count" not in rule.get("templates", []):
+            continue
+        spoken.append(rule.get("explanation", ""))
+        sentence = (rule.get("sentences") or [{"text": "{nombre} {nom}"}])[0]["text"]
+        for item in rule.get("items", []):
+            singular, plural = item["singular"].split(None, 1), item["plural"].split(None, 1)
+            noun_s, noun_p = singular[-1], plural[-1]
+            for count in range(1, MAX_COUNT + 1):
+                number = singular[0] if count == 1 and len(singular) > 1 else str(count)
+                answer = noun_s if count == 1 else noun_p
+                phrases.append("%s %s" % (number, answer))
+                spoken.append(sentence.format(nombre=number, nom=answer))
+                spoken.append(sentence.format(nombre=number, nom="___"))  # phrase à trou
+                # Étiquettes de choix (PluralChoice.build) : la bonne forme et ses intrus.
+                near = noun_p if count == 1 else _swapped_plural(noun_p)
+                far = _swapped_plural(noun_p) if count == 1 else noun_s
+                spoken += [answer, near, far]
+        spoken += phrases
+
+    for ctx_path in sorted((root / "data/contexts").glob("*.json")):
+        for line in _lines_of(json.loads(ctx_path.read_text()).get("lines", {})):
+            if "{word}" in line:
+                spoken += [line.replace("{word}", w) for w in words + phrases]
+            else:
+                spoken.append(line)
+
+    spoken += _fixed_lines_of_fix_label(root)
+
+    seen, out = set(), []
+    for text in spoken:
+        for clip in split_clips(text):
+            if normalize(clip) not in seen:
+                seen.add(normalize(clip))
+                out.append(clip)
     return out
 
 
@@ -107,26 +286,31 @@ def generate(texts, cfg, cache_dir, dry_run=False, fetch=None, key=""):
 
 def main(argv=None):
     import argparse
-    p = argparse.ArgumentParser(description="Génère les voix de la semaine (cache, jamais deux fois).")
+    p = argparse.ArgumentParser(description="Génère toutes les voix d'une tournée sur la liste hebdo (cache, jamais deux fois).")
     p.add_argument("week", help="fichier JSON de la liste hebdo")
     p.add_argument("--config", default="data/voice.json")
     p.add_argument("--cache-dir", default=None)
     p.add_argument("--dry-run", action="store_true", help="liste ce qui serait généré et son coût")
     a = p.parse_args(argv)
     cfg = json.loads(Path(a.config).read_text())
-    texts = week_texts(json.loads(Path(a.week).read_text()))
+    root = Path(__file__).resolve().parent.parent.parent
+    texts = round_texts(root, json.loads(Path(a.week).read_text()))
     cache_dir = a.cache_dir or default_cache_dir()
     try:
         missing, cached = generate(texts, cfg, cache_dir, a.dry_run, key=read_key())
     except RuntimeError as e:
         print("Erreur : %s" % e, file=sys.stderr)
         return 1
-    verb = "à générer" if a.dry_run else "générés"
-    print("%d déjà en cache, %d %s (%d caractères)" % (
-        len(cached), len(missing), verb, sum(len(t) for t in missing)))
+    print(summary(missing, cached, a.dry_run))
     for t in missing:
         print("  - %s" % t)
     return 0
+
+
+def summary(missing, cached, dry_run=False):
+    verb = "à générer" if dry_run else "générés"
+    return "%d clips %s (%d caractères), %d venus du cache" % (
+        len(missing), verb, sum(len(t) for t in missing), len(cached))
 
 
 if __name__ == "__main__":

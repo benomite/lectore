@@ -13,11 +13,14 @@ var cache_dir: String = CACHE_DIR
 var last_mode: String = "none"
 
 var _player: AudioStreamPlayer
+## Clips (chemins) qui restent à jouer après celui en cours.
+var _queue: Array[String] = []
 
 
 func _ready() -> void:
 	_player = AudioStreamPlayer.new()
 	add_child(_player)
+	_player.finished.connect(_play_next)
 	config = load_config(VOICE_CONFIG)
 
 
@@ -48,15 +51,51 @@ func has_cached(text: String) -> bool:
 	return FileAccess.file_exists(cache_path(text))
 
 
+## Découpe un texte lu en clips : une phrase (ou un « … : ») par clip, point final retiré.
+## Identique à `split_clips` de tools/voices/voice_cache.py (tests/fixtures/voice_clips.json).
+static func split_clips(text: String) -> PackedStringArray:
+	var flat: String = " ".join(text.replace("\t", " ").replace("\n", " ").split(" ", false))
+	var out := PackedStringArray()
+	var start: int = 0
+	for i: int in flat.length():
+		var next_is_space: bool = i + 1 < flat.length() and flat[i + 1] == " "
+		if next_is_space and flat[i] in [".", "!", "?", "\u2026", ":"]:
+			_add_clip(out, flat.substr(start, i + 1 - start))
+			start = i + 2
+	_add_clip(out, flat.substr(start))
+	return out
+
+
+static func _add_clip(out: PackedStringArray, raw: String) -> void:
+	var clip: String = raw.strip_edges()
+	if clip.ends_with("."):
+		clip = clip.left(-1).strip_edges()
+	if not clip.is_empty():
+		out.append(clip)
+
+
+## Les fichiers à jouer pour `text`, dans l'ordre : le texte entier s'il est en cache, sinon un
+## fichier par clip. Vide si un seul manque (alors tout le texte part en secours : pas de demi-voix).
+func clip_paths(text: String) -> Array[String]:
+	var paths: Array[String] = []
+	if has_cached(text):
+		paths.append(cache_path(text))
+		return paths
+	for clip: String in split_clips(text):
+		if not has_cached(clip):
+			return []
+		paths.append(cache_path(clip))
+	return paths
+
+
 ## Lit `text`. Renvoie le mode utilisé ("cache", "tts" ou "none").
 func speak(text: String) -> String:
-	if has_cached(text):
-		var f: FileAccess = FileAccess.open(cache_path(text), FileAccess.READ)
-		if f != null:
-			var stream: AudioStreamMP3 = AudioStreamMP3.new()
-			stream.data = f.get_buffer(f.get_length())
-			_player.stream = stream
-			_player.play()
+	_queue.clear()
+	var paths: Array[String] = clip_paths(text)
+	if not paths.is_empty():
+		DisplayServer.tts_stop()
+		_queue = paths
+		if _play_next():
 			last_mode = "cache"
 			return last_mode
 	var voices: PackedStringArray = DisplayServer.tts_get_voices_for_language("fr")
@@ -69,9 +108,24 @@ func speak(text: String) -> String:
 	return last_mode
 
 
+## Joue le clip suivant de la file. Renvoie faux si rien n'a pu être joué.
+func _play_next() -> bool:
+	while not _queue.is_empty():
+		var path: String = _queue.pop_front()
+		var f: FileAccess = FileAccess.open(path, FileAccess.READ)
+		if f == null:
+			continue
+		var stream: AudioStreamMP3 = AudioStreamMP3.new()
+		stream.data = f.get_buffer(f.get_length())
+		_player.stream = stream
+		_player.play()
+		return true
+	return false
+
+
 ## Vrai tant qu'une lecture est en cours (voix en cache ou synthèse du système).
 func is_speaking() -> bool:
-	if _player != null and _player.playing:
+	if _player != null and (_player.playing or not _queue.is_empty()):
 		return true
 	return last_mode == "tts" and DisplayServer.tts_is_speaking()
 
