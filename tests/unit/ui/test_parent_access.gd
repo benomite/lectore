@@ -1,0 +1,40 @@
+extends GutTest
+## #64 : le parent atteint le réglage du son depuis le jeu (F10), sans bouton visible pour l'enfant.
+
+const SCENE: PackedScene = preload("res://scenes/main/main.tscn")
+
+var main: Main
+
+
+func before_each() -> void:
+	main = SCENE.instantiate() as Main
+	(main.get_node("Round") as RoundScene).autostart = false
+	add_child_autofree(main)
+
+
+func _press(keycode: Key) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = keycode
+	event.pressed = true
+	main._unhandled_key_input(event)
+
+
+func _sliders() -> Array:
+	return main.parent_panel.find_children("*", "HSlider", true, false) if main.is_parent_open() else []
+
+
+func test_f10_opens_the_volume_settings_and_closes_them() -> void:
+	assert_false(main.is_parent_open(), "fermé au départ : l'enfant ne voit rien")
+	_press(KEY_F10)
+	assert_true(main.is_parent_open())
+	assert_eq(_sliders().size(), 2, "musique et effets")
+	_press(KEY_F10)
+	assert_false(main.is_parent_open())
+
+
+func test_escape_closes_the_settings_only_when_open() -> void:
+	_press(KEY_ESCAPE)
+	assert_false(main.is_parent_open(), "Échap ne fait rien tout seul")
+	_press(KEY_F10)
+	_press(KEY_ESCAPE)
+	assert_false(main.is_parent_open())
