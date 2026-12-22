@@ -62,8 +62,17 @@ func _ready() -> void:
 	_marker = _make_marker()
 	_marker.visible = false
 	_world.add_child(_marker)
+	var sound: Node = get_node_or_null(^"/root/Sound")
+	if sound != null:
+		sound.call(&"start_ambience")  # oiseaux, et la rivière quand on s'en approche
 	if autostart:
 		start.call_deferred()
+
+
+func _exit_tree() -> void:
+	var sound: Node = get_node_or_null(^"/root/Sound")
+	if sound != null:
+		sound.call(&"stop_ambience")
 
 
 ## Lance une tournée. `seed` < 0 : tirée par le directeur.
@@ -117,6 +126,9 @@ func _physics_process(delta: float) -> void:
 		var door: Vector3 = door_of(target)
 		_marker.global_position = door + Vector3.UP * (MARKER_HEIGHT + sin(_time * 3.0) * MARKER_BOB)
 		_marker.rotate_y(delta * 1.5)
+	var sound: Node = get_node_or_null(^"/root/Sound")
+	if sound != null:
+		sound.call(&"set_river_gain", AudioMix.river_gain(_postman.global_position))
 	if phase == Phase.WALK:
 		_check_arrival()
 
@@ -166,6 +178,8 @@ func _arrive() -> void:
 		_instruction.visible = false
 		_return.open(director.call(&"finish_round"), lines)
 		return
+	if step["kind"] == RoundBuilder.KIND_SORT:
+		_play_sfx(&"pickup")  # les colis sont ramassés au bureau de poste
 	_open_exercise(step)
 
 
@@ -196,6 +210,9 @@ func _close_exercise(results: Array[ExerciseResult]) -> void:
 		exercise = null
 	_backdrop.visible = false
 	_instruction.visible = true
+	var step: Dictionary = director.call(&"current_step")
+	if step.get("kind", "") == RoundBuilder.KIND_DELIVERY:
+		_play_sfx(&"delivered")
 	director.call(&"complete_step", results)
 
 
@@ -266,6 +283,12 @@ func _make_marker() -> Node3D:
 	arrow.material_override = material
 	arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return arrow
+
+
+func _play_sfx(sound: StringName) -> void:
+	var player: Node = get_node_or_null(^"/root/Sound")
+	if player != null:
+		player.call(&"play_sfx", sound)
 
 
 func _speak_with_speech(text: String) -> void:
