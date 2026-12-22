@@ -165,12 +165,16 @@ def round_texts(root, week):
     words = list(spoken)
 
     round_lines = json.loads((root / "data/round.json").read_text())["lines"]
-    rewards = [r["text"] for r in json.loads((root / "data/rewards.json").read_text())["rewards"]]
+    rewards_data = json.loads((root / "data/rewards.json").read_text())
+    rewards = [r["text"] for r in rewards_data["rewards"]]
+    notables = [r["text"] for r in rewards_data.get("notable", [])]
     for line in _lines_of(round_lines):
         if "{n}" in line:
             spoken += [line.replace("{n}", str(n)) for n in range(2, MAX_STAMPS + 1)]
         elif "{reward}" in line:
             spoken += [line.replace("{reward}", r) for r in rewards]
+        elif "{notable}" in line:
+            spoken += [line.replace("{notable}", r) for r in notables]
         else:
             spoken.append(line)
 

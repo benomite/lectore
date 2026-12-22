@@ -7,5 +7,11 @@
     { "id": "sonnette_velo", "text": "une sonnette pour le vélo" },
     { "id": "timbre_ferme", "text": "un timbre de la ferme" },
     { "id": "drapeau_poste", "text": "un drapeau pour la poste" }
+  ],
+  "notable": [
+    { "id": "casquette_doree", "text": "une casquette dorée de facteur" },
+    { "id": "sacoche_brodee", "text": "une sacoche brodée" },
+    { "id": "cloche_bureau", "text": "la grande cloche du bureau de poste" },
+    { "id": "velo_fleuri", "text": "un vélo couvert de fleurs" }
   ]
 }

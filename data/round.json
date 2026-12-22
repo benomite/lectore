@@ -13,6 +13,7 @@
     "stamp_one": "Un tampon sur ta carte !",
     "stamp_many": "{n} tampons sur ta carte !",
     "reward": "Tu gagnes {reward} !",
+    "notable": "Grande livraison réussie ! Tu reçois un objet rare : {notable} !",
     "continue": "Continuer",
     "free": "Tu peux te promener dans le village."
   }

@@ -17,6 +17,7 @@ var min_show_s: float = 1.5
 ## Tampons sur la carte (la tournée qui finit comprise).
 var stamps: int = 0
 var reward_text: String = ""
+var notable_text: String = ""
 
 var _opened_ms: int = 0
 
@@ -24,6 +25,7 @@ var _opened_ms: int = 0
 @onready var _stamp_row: HBoxContainer = %Stamps
 @onready var _stamp_line: WordLabel = %StampLine
 @onready var _reward_line: WordLabel = %RewardLine
+@onready var _notable_line: WordLabel = %NotableLine
 @onready var _continue: WordLabel = %Continue
 @onready var _backdrop: ColorRect = %Backdrop
 
@@ -45,11 +47,15 @@ func open(summary: Dictionary, lines: Dictionary) -> void:
 		else str(lines.get("stamp_many", "")).replace("{n}", str(stamps))
 	_reward_line.text = str(lines.get("reward", "{reward}")).replace("{reward}", reward_text)
 	_reward_line.visible = reward_text != ""
+	var notable: Dictionary = summary.get("notable", {})
+	notable_text = str(notable.get("text", ""))
+	_notable_line.text = str(lines.get("notable", "{notable}")).replace("{notable}", notable_text)
+	_notable_line.visible = notable_text != ""
 	_continue.text = str(lines.get("continue", ""))
 	_fill_card()
 	visible = true
 	_opened_ms = Time.get_ticks_msec()
-	var spoken: String = " ".join(PackedStringArray([_title.text, _stamp_line.text, _reward_line.text if _reward_line.visible else ""])).strip_edges()
+	var spoken: String = " ".join(PackedStringArray([_title.text, _stamp_line.text, _reward_line.text if _reward_line.visible else "", _notable_line.text if _notable_line.visible else ""])).strip_edges()
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")
 	if reader != null:
 		reader.call(&"set_instruction", spoken)
@@ -61,6 +67,10 @@ func open(summary: Dictionary, lines: Dictionary) -> void:
 ## Tampons pleins sur la carte en cours.
 func filled_slots() -> int:
 	return ((stamps - 1) % CARD_SLOTS) + 1
+
+
+func notable_line_text() -> String:
+	return _notable_line.text if _notable_line.visible else ""
 
 
 func title_text() -> String:
