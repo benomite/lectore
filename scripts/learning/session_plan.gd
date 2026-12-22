@@ -10,6 +10,10 @@ var date: String = ""
 var sort: Dictionary = {}
 ## Livraisons : { "template": String, "items": Array[String], "help_level": int }.
 var deliveries: Array[Dictionary] = []
+## Rôle « succeed » (3e tournée) : la grosse livraison, avec les mots de la semaine comme éléments.
+## Tant que sa scène n'existe pas, le plan garde aussi tri + livraisons normales (jouables).
+var big_delivery: bool = false
+var big_items: Array[String] = []
 
 
 ## Les gabarits de la tournée, dans l'ordre de jeu (tri puis livraisons).
@@ -29,4 +33,6 @@ func to_dict() -> Dictionary:
 		"date": date,
 		"sort": sort.duplicate(true),
 		"deliveries": deliveries.duplicate(true),
+		"big_delivery": big_delivery,
+		"big_items": big_items.duplicate(),
 	}

@@ -110,8 +110,20 @@ func test_too_few_templates_shortens_round_instead_of_repeating() -> void:
 	var small := ExerciseRegistry.new()
 	small.register("find_address", FAKE, PackedStringArray(["hear", "recognize"]))
 	small.register("fix_label", FAKE, PackedStringArray(["recognize", "rebuild"]))
-	var plan: SessionPlan = SessionPlanner.make_plan(5, "discover", words, {}, small, DAY)
-	assert_eq(plan.templates(), PackedStringArray(["find_address"]), "les mots à « hear » n'ont qu'un gabarit")
+	# Mots à « reconnaître » : le tri prend find_address (entendre), la livraison fix_label (jamais plus dur que le mot).
+	var progress := {}
+	for w: Dictionary in words:
+		var rec: Dictionary = WordProgress.new_record(DAY)
+		rec["stage"] = "recognize"
+		progress[w["id"]] = rec
+	var plan: SessionPlan = SessionPlanner.make_plan(5, "discover", words, progress, small, DAY)
+	assert_eq(plan.templates().size(), 2, "deux gabarits, jamais répétés")
+	assert_eq(plan.deliveries.size(), 1)
+	# Des mots à « entendre » n'ont que find_address, déjà pris par le tri : pas de livraison plus dure.
+	assert_eq(SessionPlanner.make_plan(5, "discover", words, {}, small, DAY).deliveries.size(), 0)
+	var tiny := ExerciseRegistry.new()
+	tiny.register("find_address", FAKE, PackedStringArray(["hear"]))
+	assert_eq(SessionPlanner.make_plan(5, "discover", words, {}, tiny, DAY).templates(), PackedStringArray(["find_address"]))
 
 
 func test_role_for_rounds_played() -> void:
@@ -119,3 +131,99 @@ func test_role_for_rounds_played() -> void:
 	assert_eq(SessionPlanner.role_for(1), "practice")
 	assert_eq(SessionPlanner.role_for(2), "succeed")
 	assert_eq(SessionPlanner.role_for(5), "review")
+
+
+func _all_at(stage: String) -> Dictionary:
+	var progress := {}
+	for w: Dictionary in words:
+		var rec: Dictionary = WordProgress.new_record(DAY)
+		rec["stage"] = stage
+		progress[w["id"]] = rec
+	return progress
+
+
+func test_discover_uses_only_hear_or_recognize_without_rule() -> void:
+	for stage: String in ["hear", "rebuild", "write"]:
+		for seed in 30:
+			var plan: SessionPlan = _plan(seed, "discover", _all_at(stage))
+			assert_true(plan.templates().size() > 1)
+			for t: String in plan.templates():
+				var stages: PackedStringArray = registry.stages_of(t)
+				assert_true(stages.has("hear") or stages.has("recognize"), "%s à %s" % [t, stage])
+				assert_false(stages.has("rule"))
+			var filled: SessionPlan = SessionPlanner.fill_round(plan, words, _all_at(stage), registry)
+			for t: String in filled.templates():
+				assert_false(registry.stages_of(t).has("rule"), "fill_round : pas de règle en découverte")
+				assert_false(t == "tricky_part", "fill_round : jamais plus dur")
+
+
+func test_practice_prefers_rebuild_and_has_a_rule_delivery() -> void:
+	for seed in 50:
+		var plan: SessionPlan = _plan(seed, "practice", _all_at("rebuild"))
+		var rules: int = 0
+		var rebuilds: int = 0
+		for d: Dictionary in plan.deliveries:
+			if registry.stages_of(d["template"]).has("rule"):
+				rules += 1
+			elif registry.stages_of(d["template"]).has("rebuild"):
+				rebuilds += 1
+		assert_gte(rules, 1, "au moins une livraison de règle")
+		assert_eq(rebuilds, 2, "les autres reconstruisent (fix_label, tricky_part)")
+
+
+func test_practice_falls_back_to_easier_stage_without_rebuild_template() -> void:
+	var small := ExerciseRegistry.new()
+	small.register("find_address", FAKE, PackedStringArray(["hear", "recognize"]))
+	small.register("odd_one_out", FAKE, PackedStringArray(["recognize"]))
+	var plan: SessionPlan = SessionPlanner.make_plan(4, "practice", words, _all_at("rebuild"), small, DAY)
+	assert_eq(plan.deliveries.size(), 1, "find_address est pris par le tri ; odd_one_out sert en repli")
+	assert_eq(plan.deliveries[0]["template"], "odd_one_out")
+
+
+func test_practice_fill_round_keeps_rebuild_and_rule() -> void:
+	var plan: SessionPlan = SessionPlanner.fill_round(_plan(8, "practice", _all_at("rebuild")), words, _all_at("rebuild"), registry)
+	assert_eq(plan.deliveries.size(), 3)
+	for d: Dictionary in plan.deliveries:
+		var stages: PackedStringArray = registry.stages_of(d["template"])
+		assert_true(stages.has("rebuild") or stages.has("rule"))
+
+
+func test_practice_never_gives_a_word_a_template_harder_than_its_stage() -> void:
+	for seed in 30:
+		var plan: SessionPlan = SessionPlanner.fill_round(_plan(seed, "practice", _all_at("hear")), words, _all_at("hear"), registry)
+		for d: Dictionary in plan.deliveries:
+			if not registry.stages_of(d["template"]).has("rule"):
+				assert_true(registry.stages_of(d["template"]).has("hear"), "%s pour un mot à hear" % d["template"])
+
+
+func test_succeed_is_marked_big_delivery_with_week_words() -> void:
+	var plan: SessionPlan = _plan(3, "succeed")
+	assert_true(plan.big_delivery)
+	assert_eq(plan.big_items.size(), 10)
+	assert_eq(plan.to_dict()["big_delivery"], true)
+	assert_eq(SessionPlanner.fill_round(plan, words, {}, registry).big_delivery, true, "fill_round garde la marque")
+	assert_false(_plan(3, "practice").big_delivery)
+	assert_false(_plan(3, "review").big_delivery)
+
+
+func test_review_orders_words_by_due_date_and_allows_any_template_up_to_stage() -> void:
+	var progress := _all_at("recognize")
+	progress["lapin"]["next_review"] = "2026-12-01"
+	progress["jardin"]["next_review"] = "2026-12-05"
+	progress["maison"]["next_review"] = "2026-12-03"
+	for id: String in progress:
+		if not id in ["lapin", "jardin", "maison"]:
+			progress[id]["next_review"] = "2027-01-30"
+	var plan: SessionPlan = _plan(2, "review", progress)
+	assert_eq(plan.sort["items"].slice(0, 3), ["lapin", "maison", "jardin"])
+	for seed in 30:
+		for d: Dictionary in _plan(seed, "review", progress).deliveries:
+			assert_false(registry.stages_of(d["template"]).has("rebuild") and not registry.stages_of(d["template"]).has("recognize"), "jamais plus dur que l'étape du mot")
+
+
+func test_role_depends_on_rounds_played_only_and_new_list_restarts() -> void:
+	assert_eq(SessionPlanner.role_for(0), "discover", "une nouvelle liste repart à la tournée 1")
+	assert_eq(SessionPlanner.role_for(3), "review")
+	var a: SessionPlan = SessionPlanner.make_plan(9, "practice", words, {}, registry, "2026-12-14")
+	var b: SessionPlan = SessionPlanner.make_plan(9, "practice", words, {}, registry, "2026-12-20")
+	assert_eq(a.templates(), b.templates(), "la date ne change pas le plan")
