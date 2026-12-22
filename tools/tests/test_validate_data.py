@@ -35,6 +35,16 @@ class ValidateData(unittest.TestCase):
         res = run()
         self.assertEqual(res.returncode, 0, res.stdout)
 
+    def test_rewards_file_is_checked_with_its_notable_section(self):
+        res = run()
+        self.assertIn("rewards.json", res.stdout)
+        rewards = json.loads((ROOT / "data" / "rewards.json").read_text(encoding="utf-8"))
+        self.assertEqual(run("--kind", "rewards", self.write(rewards, "r.json")).returncode, 0)
+        del rewards["notable"]
+        res = run("--kind", "rewards", self.write(rewards, "r2.json"))
+        self.assertEqual(res.returncode, 1, res.stdout)
+        self.assertIn("notable", res.stdout)
+
     def test_valid_week_passes(self):
         self.assertEqual(run("--kind", "week", self.write(self.week)).returncode, 0)
 
