@@ -210,6 +210,21 @@ static func _sound_variants(syllable: String) -> PackedStringArray:
 	return out
 
 
+## [début, fin[ de la première graphie ambiguë (« eau » dans « peau »), ou (-1, -1) s'il n'y en a pas :
+## le passage où un intrus du même son existe (même repérage que _sound_variants).
+static func ambiguous_span(syllable: String) -> Vector2i:
+	var low: String = syllable.to_lower()
+	for group: Array in SOUND_GROUPS:
+		for member: String in group:
+			var at: int = low.find(member)
+			if at < 0:
+				continue
+			if not _same_sound_at(low, at, member):
+				break
+			return Vector2i(at, at + member.length())
+	return Vector2i(-1, -1)
+
+
 ## Faux quand la graphie trouvée fait partie d'un autre son : voyelle nasale (« bon »,
 ## « pain »), « ou » ou « oi » (« roi »). Remplacer là donnerait un intrus qui ne sonne pas pareil.
 static func _same_sound_at(low: String, at: int, member: String) -> bool:
