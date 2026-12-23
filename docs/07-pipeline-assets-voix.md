@@ -85,4 +85,12 @@ Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie*
 
 ## Sons et musique
 
-Hors périmètre du prototype. Principe : ambiance douce (oiseaux, rivière), retours sonores positifs, **aucun son d'échec agressif**.
+Principe : ambiance douce (oiseaux, rivière), retours sonores positifs, **aucun son d'échec agressif**.
+
+Les sons du village sont **synthétisés par le code** au lancement (`scripts/core/sound_synth.gd`, graines fixes, donc toujours les mêmes) : aucun fichier audio à suivre ni à importer. L'autoload `Sound` les joue :
+
+- musique douce en boucle dès le lancement (écran titre et village), sur le bus `Music` ; elle baisse seule (à 25 %, en 0,4 s) tant que `Speech.is_speaking()` ;
+- ambiances sur le bus `Ambience` : oiseaux partout dans le village, rivière qui s'entend près de l'eau (`AudioMix.river_gain`, bord ouest) ;
+- effets sur le bus `Effects` : `step` (pas du facteur), `pickup` (colis ramassé au tri), `delivered` (livraison finie), `right` (bonne réponse, joyeux), `wrong` (mauvaise réponse : un « boing » drôle qui monte, doux ; jamais de buzzer ni de note grave).
+
+Deux réglages du parent (volume de la musique ; volume des effets, qui règle aussi les ambiances), gardés dans `profile.json` par `GameState`, via `scenes/parent/audio_settings.tscn`. Remplacer un son par un vrai fichier plus tard : changer `SoundSynth.sfx/ambience/music`, rien d'autre.
