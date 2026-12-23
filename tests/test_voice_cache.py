@@ -147,6 +147,17 @@ class RoundVoicesTest(unittest.TestCase):
         for text in ("Réécouter", "Accents", "Lettres", "Effacer", "a", "z", "é", "ç", "Écoute le mot, puis écris-le sur la machine."):
             self.assertSpoken(text)
 
+    def test_every_letter_sentence_of_the_big_delivery_is_covered_with_every_week_word(self):
+        letter = json.loads((ROOT / "data/letters/lettre.json").read_text())
+        for key in ("greeting", "closing", "done"):
+            self.assertSpoken(letter[key])
+        for template in [letter["first"], letter["last"]] + letter["frames"]:
+            for w in WEEK["words"]:
+                self.assertSpoken(template.replace("{word}", w["text"]))
+        for text in ("Cher facteur, aide-moi à écrire ma lettre.", "Le premier mot est chapeau.",
+                     "Un habitant va te dicter une grande lettre. Va à la maison jaune."):
+            self.assertSpoken(text)
+
     def test_parcel_count_choice_labels_and_blank_sentence_are_covered(self):
         for text in ("bateau", "bateaux", "bateaus", "chat", "chats", "chatx", "cadeaus"):
             self.assertSpoken(text)

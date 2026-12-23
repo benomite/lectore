@@ -226,3 +226,90 @@ func test_letters_are_ignored_once_the_word_is_full_and_between_words() -> void:
 	assert_false(exercise.type_letter("ab"), "un seul caractère à la fois")
 	await _type("chapeau")
 	assert_false(exercise.type_letter("x"), "plus de mot en cours")
+
+
+# --- La lettre de la grande livraison (#71) ---
+
+const IL_FAUT: Dictionary = {"id": "il_faut", "text": "il faut", "syllables": ["il", "faut"]}
+
+
+func _letter_request(items: Array) -> ExerciseRequest:
+	var letter: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/letters/lettre.json"))
+	var context := {"lines": LINES, "letter": LetterBuilder.sentences(letter, items), "done": letter["done"]}
+	return ExerciseRequest.new("typewriter", items, 0, context, 7)
+
+
+func _start_letter(items: Array) -> void:
+	exercise.start(_letter_request(items))
+	await wait_process_frames(1)
+	spoken.clear()
+
+
+func test_the_letter_shows_blanks_then_each_written_word_in_place() -> void:
+	await _start_letter([CHAPEAU, GATEAU])
+	assert_string_contains(exercise.letter_text(), "Cher facteur")
+	assert_string_contains(exercise.letter_text(), "Le premier mot est _ _ _ _ _ _ _.", "le mot en cours est un blanc par lettre")
+	assert_false(exercise.letter_text().contains("chapeau"), "la réponse n'est jamais montrée d'avance")
+	await _type("cha")
+	assert_string_contains(exercise.letter_text(), "c h a _ _ _ _")
+	await _type("peau")
+	assert_string_contains(exercise.letter_text(), "Le premier mot est chapeau.", "le mot écrit prend sa place")
+	assert_false(exercise.letter_text().contains("gâteau"), "le mot suivant n'est pas encore écrit")
+
+
+func test_every_word_can_be_heard_again_while_writing_the_letter() -> void:
+	await _start_letter([CHAPEAU, GATEAU])
+	await _type("chapeau")
+	spoken.clear()
+	await exercise.replay()
+	await exercise.replay()
+	assert_eq(spoken, ["gâteau", "gâteau"] as Array[String], "le mot en cours se réécoute à volonté")
+	assert_eq(exercise.get_node("%Replay").read_text(), "gâteau")
+
+
+func test_the_finished_letter_is_shown_and_read_aloud_sentence_by_sentence() -> void:
+	await _start_letter([CHAPEAU, GATEAU])
+	await _type("chapeau")
+	await _type("g")
+	exercise.toggle_accents()
+	exercise.select(exercise.ring_symbols().find("â"))
+	_press(&"interact")
+	exercise.toggle_accents()
+	spoken.clear()
+	await _type("teau")
+	await wait_process_frames(2)
+	assert_signal_emitted(exercise, "finished")
+	assert_string_contains(exercise.letter_text(), "Le dernier mot est gâteau.")
+	assert_string_contains(exercise.letter_text(), "chapeau")
+	assert_true(spoken.has("Ta lettre est écrite. Écoute-la."))
+	assert_true(spoken.has("Le premier mot est chapeau."), "la lettre finie est lue")
+	assert_eq(spoken[-1], "Merci beaucoup, facteur ! À bientôt.")
+	var label: WordLabel = exercise.get_node("%LetterText")
+	assert_string_contains(label.read_text(), "Le dernier mot est gâteau.", "le bouton de lecture lit la lettre")
+
+
+func test_a_shown_answer_leaves_a_blank_until_the_child_copies_it() -> void:
+	await _start_letter([CHAPEAU])
+	for i: int in 3:
+		await _type("chapoix")
+	assert_false(exercise.letter_text().contains("chapeau"), "montré sur le modèle, pas encore dans la lettre")
+	await _type("chapeau")
+	assert_string_contains(exercise.letter_text(), "chapeau")
+	assert_false(exercise.results()[0].success)
+
+
+func test_a_two_word_item_takes_its_space_alone() -> void:
+	await _start_letter([IL_FAUT])
+	await _type("il")
+	assert_eq(exercise.typed, "il ", "pas de touche espace sur le cadran")
+	_press(&"cancel")
+	assert_eq(exercise.typed, "i", "effacer reprend la lettre d'avant l'espace")
+	await _type("l")
+	await _type("faut")
+	assert_signal_emitted(exercise, "finished")
+	assert_true(exercise.results()[0].success)
+
+
+func test_without_a_letter_nothing_changes() -> void:
+	await _start([CHAPEAU])
+	assert_eq(exercise.letter_text(), "")

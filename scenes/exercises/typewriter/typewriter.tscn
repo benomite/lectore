@@ -42,6 +42,13 @@ mouse_filter = 2
 alignment = 1
 theme_override_constants/separation = 32
 
+[node name="LetterText" parent="Layout/Letter" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 2
+
 [node name="Instruction" parent="Layout/Letter" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2

@@ -168,6 +168,23 @@ def _fixed_lines_of_typewriter(root):
     return out
 
 
+def letter_texts(root, week):
+    """Les phrases de la lettre de la grande livraison (data/letters/*.json), avec chaque mot de la
+    semaine à la place du blanc : l'appel, la fin et la consigne « lettre écrite » en plus.
+    Le jeu lit la lettre phrase après phrase (Typewriter._read_finished_letter)."""
+    out = []
+    for path in sorted((Path(root) / "data/letters").glob("*.json")):
+        letter = json.loads(path.read_text())
+        out += [letter.get(k, "") for k in ("greeting", "closing", "done")]
+        templates = [letter.get(k, "") for k in ("first", "last")] + list(letter.get("frames", []))
+        for template in templates:
+            if "{word}" in template:
+                out += [template.replace("{word}", w["text"]) for w in week["words"]]
+            else:
+                out.append(template)
+    return [t for t in out if t]
+
+
 def round_texts(root, week):
     """Tous les clips qu'une tournée sur `week` peut faire dire (docs/07), sans doublon.
 
@@ -223,6 +240,7 @@ def round_texts(root, week):
             else:
                 spoken.append(line)
 
+    spoken += letter_texts(root, week)
     spoken += _fixed_lines_of_fix_label(root)
     spoken += _fixed_lines_of_typewriter(root)
 

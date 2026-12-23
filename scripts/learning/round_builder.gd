@@ -4,11 +4,15 @@ extends RefCounted
 ## bureau de poste, trois livraisons (une maison chacune), le retour au bureau.
 ## Logique pure : construit les ExerciseRequest, estime la durée, choisit la récompense.
 ##
-## Une étape : { "kind": "sort" | "delivery" | "return", "index": int, "place": String,
+## Une étape : { "kind": "sort" | "delivery" | "big" | "return", "index": int, "place": String,
 ## "template": String, "request": ExerciseRequest (null au retour) }.
+## Au rôle `succeed`, la tournée est la grande livraison : une seule étape `big` (la lettre dictée,
+## mot après mot sur le gabarit `typewriter`), puis le retour.
 
 const KIND_SORT: String = "sort"
 const KIND_DELIVERY: String = "delivery"
+const KIND_BIG: String = "big"
+const BIG_TEMPLATE: String = "typewriter"
 const KIND_RETURN: String = "return"
 ## Le lieu du tri et du retour.
 const POST_OFFICE: String = "PostOffice"
@@ -35,13 +39,22 @@ const RETURN_S: int = 60
 ## - `words` : les mots de la semaine (WordBank.words) ; les items des demandes en sont tirés.
 ## - `rule` : la règle de la semaine (JSON du catalogue), pour les livraisons de règle.
 ## - `houses` : les maisons du village, une par livraison.
-static func steps(plan: SessionPlan, words: Array, rule: Dictionary, houses: PackedStringArray) -> Array[Dictionary]:
+## - `letter` : le JSON de la lettre (data/letters) ; sans lui, la grande livraison se joue en tournée normale.
+static func steps(plan: SessionPlan, words: Array, rule: Dictionary, houses: PackedStringArray, letter: Dictionary = {}) -> Array[Dictionary]:
 	var by_id: Dictionary = {}
 	for w: Variant in words:
 		by_id[ExerciseRequest.item_id_of(w)] = w
 	var rng := RandomNumberGenerator.new()
 	rng.seed = plan.seed + 2
 	var out: Array[Dictionary] = []
+	if plan.big_delivery and not letter.is_empty() and not plan.big_items.is_empty():
+		var items: Array = _word_items(plan.big_items, by_id)
+		var context := {"letter": LetterBuilder.sentences(letter, items), "done": str(letter.get("done", ""))}
+		var request := ExerciseRequest.new(BIG_TEMPLATE, items, 0, context, plan.seed * 10 + 1)
+		var place: String = str(houses[0]) if not houses.is_empty() else POST_OFFICE
+		out.append({"kind": KIND_BIG, "index": 0, "place": place, "template": BIG_TEMPLATE, "request": request})
+		out.append({"kind": KIND_RETURN, "index": 0, "place": POST_OFFICE, "template": "", "request": null})
+		return out
 	if not plan.sort.is_empty():
 		var sort_request := ExerciseRequest.new(plan.sort["template"], _word_items(plan.sort["items"], by_id), 0, null, plan.seed * 10)
 		out.append({"kind": KIND_SORT, "index": 0, "place": POST_OFFICE, "template": plan.sort["template"], "request": sort_request})
@@ -84,7 +97,7 @@ static func estimate_seconds(round_steps: Array[Dictionary]) -> int:
 		if step["kind"] == KIND_RETURN:
 			total += WALK_S + RETURN_S
 			continue
-		if step["kind"] == KIND_DELIVERY:
+		if step["kind"] == KIND_DELIVERY or step["kind"] == KIND_BIG:
 			total += WALK_S
 		var request: ExerciseRequest = step["request"]
 		total += STEP_INTRO_S + request.items.size() * int(SECONDS_PER_ITEM.get(step["template"], DEFAULT_SECONDS_PER_ITEM))
@@ -100,6 +113,17 @@ static func reward_for(rewards: Array, owned: Array, rounds_played: int) -> Dict
 	if rewards.is_empty():
 		return {}
 	return rewards[rounds_played % rewards.size()]
+
+
+## La grande livraison est réussie : chaque mot écrit (`expected` mots), par l'enfant lui-même,
+## sans que la réponse ait jamais été montrée.
+static func big_delivery_succeeded(step_results: Array, expected: int) -> bool:
+	if expected <= 0 or step_results.size() != expected:
+		return false
+	for result: Variant in step_results:
+		if not (result is ExerciseResult) or not result.success or result.help_used.has(RetryFlow.ANSWER_SHOWN):
+			return false
+	return true
 
 
 ## L'objet notable de la grande livraison : le premier de la liste pas encore possédé, sinon
