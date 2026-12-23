@@ -178,10 +178,10 @@ class RoundVoicesTest(unittest.TestCase):
             self.assertSpoken(w["syllables"][0])
         # Les répliques du tri : consignes, indice, case montrée, fin du tri.
         for text in ("Range chaque colis dans la case qui commence comme lui.",
-                     "Range chaque colis dans la case du son qu'on entend dans son nom.",
+                     "Range chaque colis dans la case du bon son.",
                      "Choisis une case.", "Écoute le début : chapeau.", "Écoute bien le son : gâteau.",
                      "Regarde, il va dans cette case : cheval.",
-                     "Tout le courrier est trié ! Le facteur part en tournée."):
+                     "Tout le courrier est trié ! Roro part en tournée."):
             self.assertSpoken(text)
 
     def test_week_words_are_in_the_list(self):

@@ -47,7 +47,7 @@ class ToolDeclaration(unittest.TestCase):
         reviews = [r for r in kitchen["reviews"] if r["proof"] == "capture"]
         self.assertTrue(reviews)
         self.assertIn("scenes/", reviews[0]["paths"])
-        self.assertEqual(reviews[0]["judge"], "chef")
+        self.assertEqual(reviews[0]["judge"], "pass")
 
     def test_npm_install_declares_the_download_hosts_of_the_worktree_setup(self):
         """The pass only opens the network for the setup through the tool named npm-install."""
