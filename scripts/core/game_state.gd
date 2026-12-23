@@ -7,6 +7,8 @@ var save_dir: String = "user://save"
 var progress: Node = null
 ## Profil : récompenses obtenues (ids), etc.
 var rewards: Array[String] = []
+## Nombre de tournées de l'historique au moment où le parent a validé la semaine en cours.
+var week_offset: int = 0
 
 
 func _ready() -> void:
@@ -22,6 +24,7 @@ func _progress() -> Node:
 ## Charge profil et progression ; sans sauvegarde, on repart de zéro.
 func load_all() -> void:
 	var profile: Dictionary = SaveStore.read_json(save_dir, SaveStore.PROFILE_FILE)
+	week_offset = int(profile.get("week_offset", 0))
 	rewards.clear()
 	for id: Variant in profile.get("rewards", []):
 		rewards.append(str(id))
@@ -31,11 +34,28 @@ func load_all() -> void:
 
 
 func save_all() -> bool:
-	var ok: bool = SaveStore.write_json(save_dir, SaveStore.PROFILE_FILE, {"version": 1, "rewards": rewards})
+	var ok: bool = SaveStore.write_json(save_dir, SaveStore.PROFILE_FILE, {"version": 1, "rewards": rewards, "week_offset": week_offset})
 	var prog: Node = _progress()
 	if prog != null:
 		ok = SaveStore.write_json(save_dir, SaveStore.PROGRESS_FILE, prog.to_dict()) and ok
 	return ok
+
+
+## Le parent valide une nouvelle semaine : elle repart en tournée 1. Les tournées déjà
+## jouées restent dans l'historique, mais ne comptent plus pour la semaine.
+func start_new_week() -> void:
+	week_offset = history().size()
+	save_all()
+
+
+## Combien de tournées de la semaine `week` sont jouées depuis la dernière validation du parent.
+func rounds_in_week(week: String) -> int:
+	var n: int = 0
+	var played: Array[Dictionary] = history()
+	for index: int in range(week_offset, played.size()):
+		if str(played[index].get("week", "")) == week:
+			n += 1
+	return n
 
 
 func add_reward(id: String) -> void:
