@@ -127,6 +127,18 @@ class RoundVoicesTest(unittest.TestCase):
                     for form in (w["text"], w["display"]):
                         self.assertSpoken(line.replace("{word}", form))
 
+    def test_every_inhabitant_greeting_name_and_reaction_is_covered(self):
+        for path in (ROOT / "data/characters").glob("*.json"):
+            self.assertSpoken(json.loads(path.read_text())["name"])
+        greetings = 0
+        for path in (ROOT / "data/contexts").glob("maison_*.json"):
+            lines = json.loads(path.read_text())["lines"]
+            self.assertSpoken(lines["greeting"])
+            greetings += 1
+            for line in lines["error"] + lines["success"]:
+                self.assertSpoken(line)
+        self.assertGreaterEqual(greetings, 6)
+
     def test_parcel_count_sentences_and_hints_are_covered_for_every_count(self):
         rule = json.loads((ROOT / "data/rules/pluriel_s_x.json").read_text())
         self.assertSpoken(rule["explanation"])
@@ -199,10 +211,10 @@ class RoundVoicesTest(unittest.TestCase):
             self.assertSpoken(w["syllables"][0])
         # Les répliques du tri : consignes, indice, case montrée, fin du tri.
         for text in ("Range chaque colis dans la case qui commence comme lui.",
-                     "Range chaque colis dans la case du son qu'on entend dans son nom.",
+                     "Range chaque colis dans la case du bon son.",
                      "Choisis une case.", "Écoute le début : chapeau.", "Écoute bien le son : gâteau.",
                      "Regarde, il va dans cette case : cheval.",
-                     "Tout le courrier est trié ! Le facteur part en tournée."):
+                     "Tout le courrier est trié ! Roro part en tournée."):
             self.assertSpoken(text)
 
     def test_week_words_are_in_the_list(self):

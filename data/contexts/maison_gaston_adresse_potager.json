@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_gaston_adresse_potager",
+  "place": "maison",
+  "character": "papi_gaston",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Ohé Roro ! Mes carottes dansent !",
+    "intro": "Cherche mon potager : {word}.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est la cabane à outils !",
+      "Ha ha ! Même mon épouvantail a ri !"
+    ],
+    "success": [
+      "Merci ! Mes poules te saluent !",
+      "Bravo ! Une belle lettre pour Gaston !"
+    ]
+  }
+}

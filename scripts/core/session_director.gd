@@ -13,6 +13,8 @@ signal round_finished(summary: Dictionary)
 const RULES_DIR: String = "res://data/rules"
 const REWARDS_PATH: String = "res://data/rewards.json"
 const HOUSES: PackedStringArray = ["HouseA", "HouseB", "HouseC"]
+## Tournées passées dont on évite les habitants.
+const RECENT_ROUNDS: int = 6
 ## Mots des semaines passées repris dans une tournée (la semaine en cours reste l'essentiel).
 const REVISION_PER_ROUND: int = 2
 
@@ -49,7 +51,12 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	words = words + _revision_words(bank, role, words_progress, date)
 	plan = SessionPlanner.make_plan(seed, role, words, words_progress, reg, date, rule_id)
 	plan = SessionPlanner.fill_round(plan, words, words_progress, reg, RoundBuilder.ITEMS_PER_DELIVERY)
-	steps = RoundBuilder.steps(plan, words, _read_json("%s/%s.json" % [RULES_DIR, rule_id]) if rule_id != "" else {}, HOUSES)
+	var templates := PackedStringArray()
+	for delivery: Dictionary in plan.deliveries:
+		templates.append(str(delivery["template"]))
+	var picked: Array[Dictionary] = ContextPicker.pick(templates, ContextPicker.load_contexts(), _recent_contexts(), seed)
+	plan.contexts = ContextPicker.ids_of(picked)
+	steps = RoundBuilder.steps(plan, words, _read_json("%s/%s.json" % [RULES_DIR, rule_id]) if rule_id != "" else {}, HOUSES, picked)
 	results.clear()
 	summary = {}
 	current = 0
@@ -152,6 +159,19 @@ func _revision_words(bank: Node, role: String, words_progress: Dictionary, date:
 		var record: Dictionary = words_progress.get(str((word as Dictionary)["id"]), {})
 		if not record.is_empty() and WordProgress.is_due(record, date):
 			out.append(word)
+	return out
+
+
+## Les contextes des dernières tournées jouées, la plus récente d'abord (ContextPicker.pick).
+func _recent_contexts() -> Array:
+	var state: Node = _dep(game_state, ^"/root/GameState")
+	var out: Array = []
+	if state == null:
+		return out
+	var history: Array = state.call(&"history")
+	for i: int in range(history.size() - 1, maxi(-1, history.size() - 1 - RECENT_ROUNDS), -1):
+		var plan_data: Variant = (history[i] as Dictionary).get("plan", {})
+		out.append(plan_data.get("contexts", []) if plan_data is Dictionary else [])
 	return out
 
 

@@ -90,6 +90,52 @@ class ValidateData(unittest.TestCase):
         self.assertEqual(run("--kind", "rule", self.write(rule, "r.json")).returncode, 1)
         self.assertEqual(run("--kind", "context", self.write(ctx, "c.json")).returncode, 1)
 
+    def house_context(self, **changes):
+        ctx = {"version": 1, "id": "maison_test", "place": "maison", "character": "mme_farine",
+               "templates": ["find_address"], "parcel": "lettre",
+               "lines": {"greeting": "Bonjour facteur !", "intro": "a", "hint": "b", "error": ["c"], "success": ["d"]}}
+        ctx.update(changes)
+        return ctx
+
+    def test_house_context_needs_a_known_inhabitant_a_greeting_and_short_lines(self):
+        ok = run("--kind", "context", self.write(self.house_context(), "c.json"))
+        self.assertEqual(ok.returncode, 0, ok.stdout)
+        unknown = run("--kind", "context", self.write(self.house_context(character="personne"), "c.json"))
+        self.assertEqual(unknown.returncode, 1)
+        self.assertIn("n'existe pas", unknown.stdout)
+        no_greeting = self.house_context()
+        del no_greeting["lines"]["greeting"]
+        res = run("--kind", "context", self.write(no_greeting, "c.json"))
+        self.assertEqual(res.returncode, 1)
+        self.assertIn("salut", res.stdout)
+        long_line = self.house_context()
+        long_line["lines"]["greeting"] = "un deux trois quatre cinq six sept huit neuf dix onze"
+        res = run("--kind", "context", self.write(long_line, "c.json"))
+        self.assertEqual(res.returncode, 1)
+        self.assertIn("dépasse 10 mots", res.stdout)
+
+    def test_the_repository_has_three_inhabitants_and_enough_house_contexts(self):
+        characters = list((ROOT / "data" / "characters").glob("*.json"))
+        self.assertGreaterEqual(len(characters), 3)
+        contexts = [json.loads(p.read_text(encoding="utf-8")) for p in (ROOT / "data" / "contexts").glob("*.json")]
+        houses = [c for c in contexts if c["place"] == "maison"]
+        self.assertGreaterEqual(len(houses), 6)
+        for template in ("find_address", "parcel_count", "fix_label"):
+            self.assertGreaterEqual(sum(template in c["templates"] for c in houses), 3, template)
+        self.assertGreaterEqual(len({c["character"] for c in houses}), 3)
+
+    def test_inhabitants_call_the_postman_roro_never_facteur(self):
+        # Décision du chef : le facteur est un garçon nommé Roro ; les habitants l'appellent par son nom.
+        lines = []
+        for path in (ROOT / "data" / "contexts").glob("*.json"):
+            ctx = json.loads(path.read_text(encoding="utf-8"))["lines"]
+            for value in ctx.values():
+                lines += [value] if isinstance(value, str) else value
+        self.assertEqual([l for l in lines if "facteur" in l.lower()], [])
+        self.assertGreaterEqual(sum("Roro" in l for l in lines), 5)
+        for path in (ROOT / "data" / "contexts").glob("maison_*_adresse.json"):
+            self.assertIn("Roro", json.loads(path.read_text(encoding="utf-8"))["lines"]["greeting"])
+
     def test_rule_items_follow_their_domain_schema(self):
         rule = {"version": 1, "id": "pluriel_s_x", "title": "t", "domain": "accords_gn",
                 "templates": ["parcel_count"], "explanation": "e",

@@ -265,6 +265,10 @@ def round_texts(root, week):
     spoken += _fixed_lines_of_fix_label(root)
     spoken += _fixed_lines_of_syllable_typewriter(root, week)
 
+    # Le nom de chaque habitant, sur son étiquette (cible du bouton de lecture).
+    for char_path in sorted((root / "data/characters").glob("*.json")):
+        spoken.append(json.loads(char_path.read_text())["name"])
+
     seen, out = set(), []
     for text in spoken:
         for clip in split_clips(text):

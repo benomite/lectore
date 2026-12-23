@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_gaston_colis",
+  "place": "maison",
+  "character": "papi_gaston",
+  "templates": ["parcel_count"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Roro, un colis pour moi ? Quelle chance !",
+    "intro": "Compte les colis. Choisis la bonne étiquette.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Mais je n'ai pas commandé trois chats !",
+      "Oh ! Mes poules n'en veulent pas autant !"
+    ],
+    "success": [
+      "Merci ! Mes poules vont être ravies !",
+      "Parfait ! Le compte est bon !"
+    ]
+  }
+}

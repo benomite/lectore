@@ -10,6 +10,9 @@ var date: String = ""
 var sort: Dictionary = {}
 ## Livraisons : { "template": String, "items": Array[String], "help_level": int }.
 var deliveries: Array[Dictionary] = []
+## Les contextes de mission (habitants) des livraisons, dans l'ordre : ContextPicker les choisit
+## une fois la tournée composée ; l'historique s'en sert pour ne pas les répéter.
+var contexts: Array[String] = []
 
 
 ## Les gabarits de la tournée, dans l'ordre de jeu (tri puis livraisons).
@@ -29,4 +32,5 @@ func to_dict() -> Dictionary:
 		"date": date,
 		"sort": sort.duplicate(true),
 		"deliveries": deliveries.duplicate(true),
+		"contexts": contexts.duplicate(),
 	}

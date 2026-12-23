@@ -1,0 +1,15 @@
+{
+  "title": "Habitant",
+  "type": "object",
+  "required": ["version", "id", "name", "place", "personality", "portrait", "color"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "place": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "personality": { "type": "string", "minLength": 1 },
+    "portrait": { "type": "string", "pattern": "^res://assets/art/perso/[a-z0-9_]+\\.png$" },
+    "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+  }
+}

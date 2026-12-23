@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_farine_etiquette",
+  "place": "maison",
+  "character": "mme_farine",
+  "templates": ["fix_label"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Zut ! Mon colis a perdu son étiquette !",
+    "intro": "Aide-moi à réparer l'étiquette.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oh ! Mon colis s'appelle comme un fromage !",
+      "Hihi ! Cette étiquette a des idées bizarres !"
+    ],
+    "success": [
+      "Merci ! Mon étiquette est comme neuve !",
+      "Bravo ! Mon colis a retrouvé son nom !"
+    ]
+  }
+}
