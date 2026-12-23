@@ -5,7 +5,8 @@ extends RefCounted
 ## Logique pure : construit les ExerciseRequest, estime la durée, choisit la récompense.
 ##
 ## Une étape : { "kind": "sort" | "delivery" | "big" | "return", "index": int, "place": String,
-## "template": String, "request": ExerciseRequest (null au retour) }.
+## "template": String, "request": ExerciseRequest (null au retour) }. Une livraison porte aussi
+## son "context" (le contexte de mission, {} sans habitant).
 ## Au rôle `succeed`, la tournée est la grande livraison : une seule étape `big` (la lettre dictée,
 ## mot après mot sur le gabarit `typewriter`), puis le retour.
 
@@ -25,7 +26,7 @@ const DELIVERY_DECOYS: int = 2
 ## Durées estimées (secondes) d'un enfant de 8 ans qui lit lentement, réessais compris en moyenne.
 ## Elles dimensionnent la tournée pour 10 à 15 minutes (docs/01) ; le vrai chrono est dans
 ## l'historique (`duration_s`) et se vérifie au playtest.
-const SECONDS_PER_ITEM: Dictionary = {"find_address": 30, "fix_label": 50, "parcel_count": 40}
+const SECONDS_PER_ITEM: Dictionary = {"find_address": 30, "fix_label": 50, "parcel_count": 40, "sort_mail": 30, "odd_one_out": 30, "tricky_part": 35, "letter_stamps": 60, "syllable_typewriter": 40}
 const DEFAULT_SECONDS_PER_ITEM: int = 45
 ## Consigne lue au début de chaque exercice.
 const STEP_INTRO_S: int = 15
@@ -39,8 +40,12 @@ const RETURN_S: int = 60
 ## - `words` : les mots de la semaine (WordBank.words) ; les items des demandes en sont tirés.
 ## - `rule` : la règle de la semaine (JSON du catalogue), pour les livraisons de règle.
 ## - `houses` : les maisons du village, une par livraison.
+## - `contexts` : le contexte de mission (ContextPicker) de chaque livraison, dans l'ordre ; il
+##   donne l'habitant et les répliques de la demande. Vide : les répliques par défaut du gabarit.
 ## - `letter` : le JSON de la lettre (data/letters) ; sans lui, la grande livraison se joue en tournée normale.
-static func steps(plan: SessionPlan, words: Array, rule: Dictionary, houses: PackedStringArray, letter: Dictionary = {}) -> Array[Dictionary]:
+static func steps(
+	plan: SessionPlan, words: Array, rule: Dictionary, houses: PackedStringArray, contexts: Array = [], letter: Dictionary = {}
+) -> Array[Dictionary]:
 	var by_id: Dictionary = {}
 	for w: Variant in words:
 		by_id[ExerciseRequest.item_id_of(w)] = w
@@ -56,14 +61,19 @@ static func steps(plan: SessionPlan, words: Array, rule: Dictionary, houses: Pac
 		out.append({"kind": KIND_RETURN, "index": 0, "place": POST_OFFICE, "template": "", "request": null})
 		return out
 	if not plan.sort.is_empty():
-		var sort_request := ExerciseRequest.new(plan.sort["template"], _word_items(plan.sort["items"], by_id), 0, null, plan.seed * 10)
+		var sort_items: Array = _word_items(plan.sort["items"], by_id)
+		if plan.sort["template"] == SessionPlanner.SORT_TEMPLATE:
+			# Le tri range par syllabe ou par son : les colis sont choisis pour entrer dans 2 ou 3 cases.
+			sort_items = SortMailPlan.select(words, plan.sort["items"], plan.seed)
+		var sort_request := ExerciseRequest.new(plan.sort["template"], sort_items, 0, null, plan.seed * 10)
 		out.append({"kind": KIND_SORT, "index": 0, "place": POST_OFFICE, "template": plan.sort["template"], "request": sort_request})
 	var order: Array = Array(houses)
 	_shuffle(rng, order)
 	for i: int in plan.deliveries.size():
 		var delivery: Dictionary = plan.deliveries[i]
 		var template: String = delivery["template"]
-		var request := ExerciseRequest.new(template, [], int(delivery.get("help_level", 0)), null, plan.seed * 10 + i + 1)
+		var context: Dictionary = contexts[i] if i < contexts.size() and contexts[i] is Dictionary else {}
+		var request := ExerciseRequest.new(template, [], int(delivery.get("help_level", 0)), context if not context.is_empty() else null, plan.seed * 10 + i + 1)
 		if rule.has("id") and delivery["items"].has(rule["id"]):
 			request.items = rule_items(rule, words, rng)
 		else:
@@ -71,7 +81,7 @@ static func steps(plan: SessionPlan, words: Array, rule: Dictionary, houses: Pac
 			if template == "find_address":
 				request.decoys = _decoys(words, delivery["items"], rng)
 		var place: String = str(order[i % order.size()]) if not order.is_empty() else POST_OFFICE
-		out.append({"kind": KIND_DELIVERY, "index": i, "place": place, "template": template, "request": request})
+		out.append({"kind": KIND_DELIVERY, "index": i, "place": place, "template": template, "request": request, "context": context})
 	out.append({"kind": KIND_RETURN, "index": 0, "place": POST_OFFICE, "template": "", "request": null})
 	return out
 

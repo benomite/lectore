@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_zoe_adresse",
+  "place": "maison",
+  "character": "zoe_peintre",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Salut Roro ! Regarde mes couleurs !",
+    "intro": "Choisis ma maison : {word}.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est une maison toute bleue !",
+      "Hihi ! Même mon pinceau a rigolé !"
+    ],
+    "success": [
+      "Merci ! Ma lettre arrive juste à temps !",
+      "Bravo ! Tu vas ravir mes pinceaux !"
+    ]
+  }
+}

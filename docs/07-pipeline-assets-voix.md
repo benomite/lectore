@@ -63,7 +63,7 @@ Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie*
 
 - **Voix fixes** : `python tools/voices/generate_fixed.py` parcourt `data/contexts/`, `data/characters/`, les textes UI, et génère uniquement ce qui manque dans le cache. Option `--dry-run` qui liste ce qui serait généré et le nombre de caractères (coût).
 - **Choisir la voix** (une fois, sur la machine du parent) : `python tools/voices/choose_voice.py` génère 3 extraits de voix candidates (dossier `voice_samples/` à côté du cache) ; après écoute, `python tools/voices/choose_voice.py --choose <voice_id>` écrit le choix dans `data/voice.json`.
-- **Une tournée entière** : `python tools/voices/generate_week.py data/week_sample.json` (une seule commande, sur la machine du parent) génère tout ce qui manque pour une semaine : mots (avec et sans déterminant), consignes et répliques des contextes (avec chaque mot), retour de tournée (nombres de tampons, récompenses), phrases du gabarit `parcel_count`, répliques de `fix_label`. Elle affiche « N clips générés, M venus du cache » ; relancée, elle ne génère rien.
+- **Une tournée entière** : `python tools/voices/generate_week.py data/week_sample.json` (une seule commande, sur la machine du parent) génère tout ce qui manque pour une semaine : mots (avec et sans déterminant), consignes et répliques des contextes (avec chaque mot), retour de tournée (nombres de tampons, récompenses), phrases du gabarit `parcel_count`, répliques de `fix_label`, étiquettes des cases de `sort_mail` (première syllabe de chaque mot, sons de `SortMailPlan.SOUNDS`). Elle affiche « N clips générés, M venus du cache » ; relancée, elle ne génère rien.
 - **Clips** : `Speech` découpe tout texte lu en phrases (après `. ! ? … :`, le point final est retiré) et joue les clips en file. Si un seul clip manque, tout le texte part en secours (jamais une demi-voix). Le découpage est le même en Python et en GDScript (`tests/fixtures/voice_clips.json`). Un nouveau texte lu en jeu doit venir d'un fichier de `data/` ou d'une constante de `fix_label.gd` que `round_texts` (`tools/voices/voice_cache.py`) lit déjà ; sinon, l'ajouter à `round_texts`.
 - **Voix de la semaine** : générées par l'espace parent (requête HTTP depuis le jeu) **uniquement si une clé est présente sur la machine**. Sinon, l'espace parent propose de lancer `python tools/voices/generate_week.py user://…/2026-W51.json`.
 
@@ -85,4 +85,12 @@ Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie*
 
 ## Sons et musique
 
-Hors périmètre du prototype. Principe : ambiance douce (oiseaux, rivière), retours sonores positifs, **aucun son d'échec agressif**.
+Principe : ambiance douce (oiseaux, rivière), retours sonores positifs, **aucun son d'échec agressif**.
+
+Les sons du village sont **synthétisés par le code** au lancement (`scripts/core/sound_synth.gd`, graines fixes, donc toujours les mêmes) : aucun fichier audio à suivre ni à importer. L'autoload `Sound` les joue :
+
+- musique douce en boucle dès le lancement (écran titre et village), sur le bus `Music` ; elle baisse seule (à 25 %, en 0,4 s) tant que `Speech.is_speaking()` ;
+- ambiances sur le bus `Ambience` : oiseaux partout dans le village, rivière qui s'entend près de l'eau (`AudioMix.river_gain`, bord ouest) ;
+- effets sur le bus `Effects` : `step` (pas du facteur), `pickup` (colis ramassé au tri), `delivered` (livraison finie), `right` (bonne réponse, joyeux), `wrong` (mauvaise réponse : un « boing » drôle qui monte, doux ; jamais de buzzer ni de note grave).
+
+Deux réglages du parent (volume de la musique ; volume des effets, qui règle aussi les ambiances), gardés dans `profile.json` par `GameState`, via `scenes/parent/audio_settings.tscn`. Remplacer un son par un vrai fichier plus tard : changer `SoundSynth.sfx/ambience/music`, rien d'autre.

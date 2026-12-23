@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "poste_tampons",
+  "place": "bureau_de_poste",
+  "character": "mme_tampon",
+  "templates": ["letter_stamps"],
+  "parcel": "carton",
+  "lines": {
+    "intro": "Tamponne le mot, lettre après lettre.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ce tampon ne veut pas marquer !",
+      "Hihi ! Ce tampon-là est timide !"
+    ],
+    "success": [
+      "Bravo ! Le bordereau est tamponné.",
+      "Parfait ! Quel beau mot tamponné !"
+    ]
+  }
+}

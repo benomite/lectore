@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_farine_adresse_marche",
+  "place": "maison",
+  "character": "mme_farine",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Bonjour Roro ! Mes brioches t'attendent !",
+    "intro": "Trouve mon étal du marché : {word}.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est la boutique des fromages !",
+      "Hihi ! Ma brioche a failli répondre !"
+    ],
+    "success": [
+      "Merci ! Mon étal sent bon la fête !",
+      "Bravo ! Voilà une lettre bien dorée !"
+    ]
+  }
+}

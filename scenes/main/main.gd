@@ -4,10 +4,15 @@ extends Node
 ## titre) ferme le jeu. Aucun bouton ne sort d'une tournée en cours (invariant n°8 : trois boutons).
 ## Une tournée interrompue (jeu fermé en route) n'entre pas dans l'historique : à la relance, la
 ## semaine reprend là où elle en était (SessionDirector tire le rôle de la tournée du nombre de tournées jouées).
+## Elle porte aussi l'accès à l'espace parent (docs/06) : le petit lien du titre ou la touche F10
+## ouvre le réglage du son ; F10 ou Échap le referme.
 
 signal parent_requested
 
+const AUDIO_SETTINGS: PackedScene = preload("res://scenes/parent/audio_settings.tscn")
+const PARENT_KEY: Key = KEY_F10
 const ROUND_SCENE: PackedScene = preload("res://scenes/main/round.tscn")
+const PARENT_SPACE_SCENE: PackedScene = preload("res://scenes/parent/parent_space.tscn")
 
 ## Lancer vraiment la tournée à l'ouverture de sa scène (les tests s'en passent).
 var autostart_round: bool = true
@@ -15,6 +20,10 @@ var autostart_round: bool = true
 var quitter: Callable = _quit_game
 
 var round_scene: RoundScene = null
+## Le réglage du son ouvert (touche F10), ou null.
+var parent_panel: CanvasLayer = null
+## L'espace parent, tant qu'il est ouvert par-dessus l'écran-titre (derrière son petit verrou).
+var parent_space: ParentSpace = null
 
 @onready var _title: TitleScreen = %Title
 
@@ -22,7 +31,7 @@ var round_scene: RoundScene = null
 func _ready() -> void:
 	_title.start_requested.connect(start_round)
 	_title.quit_requested.connect(func() -> void: quitter.call())
-	_title.parent_requested.connect(func() -> void: parent_requested.emit())
+	_title.parent_requested.connect(open_parent_space)
 	_title.open()
 
 
@@ -38,6 +47,59 @@ func start_round() -> void:
 	round_scene = ROUND_SCENE.instantiate() as RoundScene
 	round_scene.autostart = autostart_round
 	add_child(round_scene)
+
+
+func is_parent_open() -> bool:
+	return parent_panel != null
+
+
+func toggle_parent() -> void:
+	if parent_panel != null:
+		parent_panel.queue_free()
+		parent_panel = null
+		return
+	parent_panel = CanvasLayer.new()
+	parent_panel.layer = 50
+	var frame := PanelContainer.new()
+	frame.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	frame.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	frame.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var margin := MarginContainer.new()
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 32)
+	frame.add_child(margin)
+	margin.add_child(AUDIO_SETTINGS.instantiate())
+	parent_panel.add_child(frame)
+	add_child(parent_panel)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.physical_keycode == PARENT_KEY or (key.physical_keycode == KEY_ESCAPE and is_parent_open()):
+		toggle_parent()
+		get_viewport().set_input_as_handled()
+
+
+## Ouvre l'espace parent depuis le titre ; « Retour » ramène au titre.
+func open_parent_space() -> void:
+	if parent_space != null or round_scene != null:
+		return
+	parent_requested.emit()
+	_title.visible = false
+	parent_space = PARENT_SPACE_SCENE.instantiate() as ParentSpace
+	parent_space.closed.connect(close_parent_space)
+	add_child(parent_space)
+
+
+func close_parent_space() -> void:
+	if parent_space == null:
+		return
+	remove_child(parent_space)
+	parent_space.queue_free()
+	parent_space = null
+	_title.open()
 
 
 func _quit_game() -> void:

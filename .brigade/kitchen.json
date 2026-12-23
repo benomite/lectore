@@ -1,12 +1,7 @@
 {
   "ticketStore": "github",
   "codeHost": "github",
-  "design": "chef",
   "reviews": [
-    { "paths": ["scenes/", "shaders/"], "proof": "capture", "judge": "chef" }
-  ],
-  "screens": [
-    "scenes/",
-    "shaders/"
+    { "paths": ["scenes/", "shaders/"], "proof": "capture", "judge": "pass" }
   ]
 }

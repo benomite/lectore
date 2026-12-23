@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_gaston_adresse_poulailler",
+  "place": "maison",
+  "character": "papi_gaston",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Cot cot, Roro ! Mes poules piaillent !",
+    "intro": "Cherche mon poulailler : {word}.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est la niche du chien !",
+      "Ha ha ! Une poule a picoré l'adresse !"
+    ],
+    "success": [
+      "Merci ! Mes poules font la fête !",
+      "Bravo ! Même le coq applaudit !"
+    ]
+  }
+}

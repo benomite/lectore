@@ -103,6 +103,20 @@ func test_all_wrong_round_reaches_the_return_with_stamp_and_reward() -> void:
 	assert_true(round_scene.postman().controlled, "le facteur marche de nouveau")
 
 
+func test_sorted_mail_sends_the_postman_on_his_round() -> void:
+	round_scene.start(5)
+	var sort: SortMail = round_scene.exercise as SortMail
+	assert_not_null(sort, "le tri du matin au bureau de poste est le gabarit sort_mail")
+	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
+	for id: String in sort.waiting_ids():
+		sort.take(id)
+		await sort.drop_in(sort.right_hole_of(id))
+	await wait_process_frames(3)
+	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "tout est trié : le facteur part")
+	assert_true(["HouseA", "HouseB", "HouseC"].has(round_scene.target), "vers la première maison")
+	assert_eq(kinds, ["sort", "delivery"] as Array[String])
+
+
 func test_wrong_door_gets_a_gentle_line_and_the_walk_goes_on() -> void:
 	round_scene.start(5)
 	await _fail_everything(round_scene.exercise)  # le tri, au bureau de poste
@@ -115,6 +129,85 @@ func test_wrong_door_gets_a_gentle_line_and_the_walk_goes_on() -> void:
 	assert_eq(round_scene.bubble_text(), round_scene.lines["wrong_door"])
 	await _go_to(target)
 	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE, "la bonne porte ouvre la livraison")
+
+
+func _says(spoken: Array[String], line: String) -> bool:
+	return spoken.any(func(text: String) -> bool: return text.contains(line))
+
+
+func test_each_house_has_an_inhabitant_who_greets_laughs_kindly_and_thanks() -> void:
+	var spoken: Array[String] = []
+	var record: Callable = func(text: String) -> void: spoken.append(text)
+	round_scene.speaker = record
+	round_scene.exercise_opened.connect(func(exercise: Exercise) -> void: exercise.set(&"speaker", record))
+	round_scene.start(5)
+	assert_false(round_scene.inhabitant().visible, "personne ne salue au bureau de poste")
+	await _fail_everything(round_scene.exercise)  # le tri
+	var houses: int = 0
+	for action in MAX_ACTIONS:
+		if round_scene.phase == RoundScene.Phase.RETURN:
+			break
+		if round_scene.phase != RoundScene.Phase.WALK:
+			await wait_physics_frames(1)
+			continue
+		var step: Dictionary = director.current_step()
+		if step["kind"] != RoundBuilder.KIND_DELIVERY:
+			await _go_to(round_scene.target)
+			continue
+		var context: Dictionary = step["context"]
+		var lines: Dictionary = context["lines"]
+		var character: Dictionary = round_scene.characters[context["character"]]
+		spoken.clear()
+		await _go_to(round_scene.target)
+		houses += 1
+		var card: InhabitantCard = round_scene.inhabitant()
+		assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
+		assert_true(card.visible, "un habitant à la porte de %s" % step["place"])
+		assert_eq(card.name_text(), character["name"], "son nom sur une étiquette")
+		assert_true(ContextPicker.word_count(lines["greeting"]) <= 10, "un salut de 10 mots au plus")
+		assert_eq(spoken[0], lines["greeting"], "il salue le facteur, lu à voix haute, avant l'exercice")
+		var exercise: Exercise = round_scene.exercise
+		var items: int = exercise.request.item_ids().size()
+		await _fail_everything(exercise)
+		assert_eq(card.puzzled_count, items * (RetryFlow.DEFAULT_MAX_ATTEMPTS), "il réagit à chaque erreur")
+		assert_eq(card.happy_count, items, "et se réjouit à chaque mot fini : la scène finit sur un succès")
+		assert_true(Array(lines["error"]).any(func(line: String) -> bool: return _says(spoken, line)), "une réplique drôle")
+		assert_true(Array(lines["success"]).any(func(line: String) -> bool: return _says(spoken, line)), "un merci")
+		assert_false(card.visible, "il referme sa porte quand la livraison est finie")
+	assert_eq(houses, 3, "un habitant à chacune des trois maisons")
+
+
+## #64 : le colis est ramassé au tri (une fois), puis un « livré » sonne à chaque livraison ;
+## même tout raté, jamais d'autre bruit d'échec que le « boing » drôle.
+func test_parcel_sounds_on_pickup_and_each_delivery() -> void:
+	var sound: Node = get_node("/root/Sound")
+	sound.played.clear()
+	round_scene.start(5)
+	for action in MAX_ACTIONS:
+		match round_scene.phase:
+			RoundScene.Phase.WALK:
+				await _go_to(round_scene.target)
+			RoundScene.Phase.EXERCISE:
+				await _fail_everything(round_scene.exercise)
+			RoundScene.Phase.RETURN:
+				break
+	assert_eq(sound.played.count(&"pickup"), 1, "le colis est ramassé au bureau, une fois")
+	assert_eq(sound.played.count(&"delivered"), 3, "un « livré » par livraison")
+	assert_eq(sound.played.count(&"right"), 0, "rien n'a été réussi : pas de fanfare")
+	for played: StringName in sound.played:
+		assert_true(played in [&"pickup", &"delivered", &"wrong", &"step"], "« %s » n'est pas un bruit d'échec" % played)
+
+
+func test_village_ambience_runs_and_the_river_follows_the_postman() -> void:
+	var sound: Node = get_node("/root/Sound")
+	assert_true(sound._ambience_wanted, "les ambiances du village sont demandées à l'ouverture")
+	var postman: Postman = round_scene.postman()
+	postman.global_position = Vector3(AudioMix.RIVER_X, 0, 3)
+	await wait_physics_frames(2)
+	assert_almost_eq(sound._river.volume_db, 0.0, 0.5, "au bord de l'eau, la rivière est pleine")
+	postman.global_position = Vector3(6, 0, 3)
+	await wait_physics_frames(2)
+	assert_eq(sound._river.volume_db, AudioMix.MUTE_DB, "au milieu du village, plus de rivière")
 
 
 func test_missing_template_is_skipped_not_blocking() -> void:

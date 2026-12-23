@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/world/test_village.tscn" id="2_village"]
 [ext_resource type="PackedScene" path="res://scenes/ui/word_label.tscn" id="3_label"]
 [ext_resource type="PackedScene" path="res://scenes/ui/round_return.tscn" id="4_return"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inhabitant_card.tscn" id="5_inhabitant"]
 
 [node name="Round" type="Control"]
 layout_mode = 3
@@ -51,6 +52,17 @@ size_flags_horizontal = 4
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
+
+[node name="Inhabitant" parent="HudLayer" instance=ExtResource("5_inhabitant")]
+unique_name_in_owner = true
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -330.0
+offset_right = 300.0
+offset_bottom = -40.0
+grow_vertical = 0
 
 [node name="ExerciseHost" type="Control" parent="HudLayer"]
 unique_name_in_owner = true

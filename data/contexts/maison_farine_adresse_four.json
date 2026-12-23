@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_farine_adresse_four",
+  "place": "maison",
+  "character": "mme_farine",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Coucou Roro ! Ma pâte lève !",
+    "intro": "Trouve ma boulangerie : {word}.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est le garde-manger !",
+      "Hihi ! Même mes croissants se sont trompés !"
+    ],
+    "success": [
+      "Merci ! Mon four chante de joie !",
+      "Bravo ! Voilà une lettre toute chaude !"
+    ]
+  }
+}

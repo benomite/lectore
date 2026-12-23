@@ -115,10 +115,12 @@ La structure de `items` dépend du domaine (pluriel, conjugaison, phrase) : chaq
 
 - Chaque réplique est une **voix fixe** générée une fois (voir [07](07-pipeline-assets-voix.md#voix)), sauf les emplacements `{word}`, `{plural}`… qui jouent l'audio du mot inséré.
 - Une bulle ≤ 10 mots, vocabulaire CE2.
+- Un contexte de livraison (`"place": "maison"`) a en plus `lines.greeting` : le salut de l'habitant à la porte, lu avant l'exercice. `tools/validate_data.py` vérifie que l'habitant existe, que le salut est là et que chaque réplique tient en 10 mots.
+- Une tournée tire un contexte par livraison (`ContextPicker`) : celui du gabarit qui n'a pas servi depuis le plus longtemps, jamais deux fois le même dans une tournée. Il faut donc au moins trois contextes par gabarit pour qu'aucun ne revienne avant trois tournées. Les ids tirés sont gardés dans `plan.contexts` de l'historique.
 
 ## Habitants
 
-`res://data/characters/<id>.json` : `id`, `name`, `place`, `personality` (une phrase), `voice_id` (ElevenLabs), `portrait`, `model`.
+`res://data/characters/<id>.json` : `id`, `name`, `place`, `personality` (une phrase), `portrait` (`res://assets/art/perso/<id>_portrait_v1.png`), `color` (le rond qui remplace le portrait tant que l'image n'existe pas). `voice_id` et `model` viendront avec les voix par personnage.
 
 ## Progression
 
@@ -150,7 +152,7 @@ La structure de `items` dépend du domaine (pluriel, conjugaison, phrase) : chaq
 ## Tournée et récompenses
 
 - `res://data/round.json` : les répliques de la tournée (`lines`) : aller trier (`go_sort`), aller livrer, une par maison (`go_delivery` : `HouseA`…), mauvaise porte (`wrong_door`), rentrer (`go_return`), écran du retour (`return_title`, `stamp_one`, `stamp_many` avec `{n}`, `reward` avec `{reward}`, `continue`) et temps libre (`free`).
-- `res://data/rewards.json` : `rewards`, une liste de `{ "id", "text" }` (`text` complète « Tu gagnes … ! »). Au retour, la première récompense pas encore gagnée, sinon une déjà vue, à tour de rôle ; jamais selon le nombre d'erreurs. Les ids gagnés vont dans `profile.json` (`rewards`).
+- `res://data/rewards.json` : `rewards`, une liste de `{ "id", "kind", "text" }` (`kind` : `stamp`, `decoration` ou `bike_part` ; `text` complète « Tu gagnes … ! » et sert, avec une majuscule, d'étiquette en grand au retour). Les récompenses `decoration` se posent autour du bureau de poste à la tournée suivante (`PostOfficeDecor.SPOTS` donne leur forme). Au retour, la première récompense pas encore gagnée, sinon une déjà vue, à tour de rôle ; jamais selon le nombre d'erreurs. Les ids gagnés vont dans `profile.json` (`rewards`).
 
 ## Listes fournies (Steam)
 

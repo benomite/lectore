@@ -117,6 +117,9 @@ class RoundVoicesTest(unittest.TestCase):
                     self.assertSpoken(line.replace("{n}", str(n)).replace("{reward}", reward))
             for notable in data["notable"] if "{notable}" in line else []:
                 self.assertSpoken(line.replace("{notable}", notable["text"]))
+        # L'étiquette de la récompense, lue seule par le bouton de lecture.
+        for reward in rewards:
+            self.assertSpoken(reward[0].upper() + reward[1:])
         # Ce que RoundReturn lit d'un trait : titre, tampons, récompense.
         self.assertSpoken(" ".join([lines["return_title"], lines["stamp_one"], lines["reward"].replace("{reward}", rewards[0])]))
 
@@ -126,6 +129,18 @@ class RoundVoicesTest(unittest.TestCase):
                 for w in WEEK["words"]:
                     for form in (w["text"], w["display"]):
                         self.assertSpoken(line.replace("{word}", form))
+
+    def test_every_inhabitant_greeting_name_and_reaction_is_covered(self):
+        for path in (ROOT / "data/characters").glob("*.json"):
+            self.assertSpoken(json.loads(path.read_text())["name"])
+        greetings = 0
+        for path in (ROOT / "data/contexts").glob("maison_*.json"):
+            lines = json.loads(path.read_text())["lines"]
+            self.assertSpoken(lines["greeting"])
+            greetings += 1
+            for line in lines["error"] + lines["success"]:
+                self.assertSpoken(line)
+        self.assertGreaterEqual(greetings, 6)
 
     def test_parcel_count_sentences_and_hints_are_covered_for_every_count(self):
         rule = json.loads((ROOT / "data/rules/pluriel_s_x.json").read_text())
@@ -175,6 +190,50 @@ class RoundVoicesTest(unittest.TestCase):
         for w in week["words"]:
             for piece in vc.fix_label_pieces(w):
                 self.assertIn(vc.normalize(piece), clips, piece)
+
+    def test_syllable_typewriter_lines_pieces_and_letters_are_covered(self):
+        self.assertSpoken("Complète la lettre. Cher facteur, apporte-moi le gâteau.")
+        self.assertSpoken("Oh ! Ma machine a éternué !")
+        self.assertSpoken("Merci ! Ma lettre est parfaite.")
+        self.assertSpoken("Appuie pour finir la lettre.")
+        self.assertSpoken("Je retire une touche en trop.")
+        for piece in ("teau", "to", "tô", "tau"):  # les puces de « teau »
+            self.assertIn(vc.normalize(piece), self.clips, piece)
+        for letter in vc.LETTER_DECOYS:
+            self.assertIn(letter, self.clips, letter)
+        petit = {"text": "petit", "syllables": ["pe", "tit"]}
+        for piece in vc.syllable_typewriter_pieces(petit):
+            self.assertTrue(piece)
+        self.assertIn("ti", vc.syllable_typewriter_pieces(petit))
+        self.assertIn("t", vc.syllable_typewriter_pieces(petit))
+
+    def test_every_letter_stamp_is_read_as_its_letter(self):
+        # letter_stamps : les lettres du mot (accents compris) et tous les tampons intrus a-z.
+        week = {"words": [{"id": "gateau", "text": "gâteau", "display": "le gâteau", "syllables": ["gâ", "teau"]}]}
+        clips = set(vc.normalize(c) for c in vc.round_texts(ROOT, week))
+        for letter in "abcdefghijklmnopqrstuvwxyzâ":
+            self.assertIn(letter, clips, letter)
+
+    def test_the_new_spelling_templates_have_lines_for_every_week_word(self):
+        for name in ("poste_intrus", "poste_piege", "poste_tampons"):
+            lines = json.loads((ROOT / "data/contexts" / ("%s.json" % name)).read_text())["lines"]
+            for line in vc._lines_of(lines):
+                for w in WEEK["words"]:
+                    self.assertSpoken(line.replace("{word}", w["display"]))
+
+    def test_sort_mail_pigeonhole_labels_and_lines_are_covered(self):
+        # Une case porte la première syllabe d'un mot de la semaine, ou un son (SortMailPlan.SOUNDS).
+        for text in ("cha", "gâ", "che", "on", "an", "in", "ou", "oi", "ch"):
+            self.assertSpoken(text)
+        for w in WEEK["words"]:
+            self.assertSpoken(w["syllables"][0])
+        # Les répliques du tri : consignes, indice, case montrée, fin du tri.
+        for text in ("Range chaque colis dans la case qui commence comme lui.",
+                     "Range chaque colis dans la case du bon son.",
+                     "Choisis une case.", "Écoute le début : chapeau.", "Écoute bien le son : gâteau.",
+                     "Regarde, il va dans cette case : cheval.",
+                     "Tout le courrier est trié ! Roro part en tournée."):
+            self.assertSpoken(text)
 
     def test_week_words_are_in_the_list(self):
         for text in vc.week_texts(WEEK):

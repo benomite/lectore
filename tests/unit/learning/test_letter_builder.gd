@@ -56,7 +56,7 @@ func test_render_puts_the_word_in_the_blank() -> void:
 func test_big_delivery_round_is_one_typewriter_step_with_every_word_then_return() -> void:
 	var registry := ExerciseRegistry.create_default()
 	var plan: SessionPlan = SessionPlanner.make_plan(3, "succeed", week["words"], {}, registry, DAY, week["rule_id"])
-	var steps: Array[Dictionary] = RoundBuilder.steps(plan, week["words"], {}, HOUSES, letter)
+	var steps: Array[Dictionary] = RoundBuilder.steps(plan, week["words"], {}, HOUSES, [], letter)
 	assert_eq(steps.map(func(s: Dictionary) -> String: return s["kind"]), ["big", "return"])
 	var request: ExerciseRequest = steps[0]["request"]
 	assert_eq(steps[0]["template"], "typewriter")
