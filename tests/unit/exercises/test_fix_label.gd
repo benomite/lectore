@@ -222,16 +222,18 @@ func test_several_words_follow_one_another() -> void:
 func test_the_result_is_recorded_in_the_word_progress() -> void:
 	_start()
 	await _pick("cha")
-	await _pick(_a_wrong_piece())
+	var wrong_piece: String = _a_wrong_piece()
+	await _pick(wrong_piece)
 	await _pick("cha")
 	await _pick("peau")
 	var results: Array = get_signal_parameters(exercise, "finished")[0]
+	assert_eq((results[0] as ExerciseResult).wrong, ["cha" + wrong_piece] as Array[String], "l'assemblage raté, d'un seul mot")
 	var progress: Node = load("res://scripts/core/progress.gd").new()
 	add_child_autofree(progress)
 	progress.apply_results(results, FixLabel.TEMPLATE_ID, "2026-12-21", "42")
 	var record: Dictionary = progress.get_record("chapeau")
 	assert_eq(record["history"], [
-		{"date": "2026-12-21", "template": "fix_label", "success": true, "attempts": 2},
+		{"date": "2026-12-21", "template": "fix_label", "success": true, "attempts": 2, "wrong": ["cha" + wrong_piece]},
 	])
 
 

@@ -138,7 +138,7 @@ func activate() -> void:
 				if puzzle().place(_col):
 					_render()
 					if puzzle().is_full():
-						await answer(item, puzzle().is_correct())
+						await answer(item, puzzle().is_correct(), "".join(puzzle().placed))
 			Row.SLOTS:
 				if puzzle().take_back(_col):
 					_render()

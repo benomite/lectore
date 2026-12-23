@@ -122,11 +122,13 @@ func test_after_the_last_try_the_answer_is_shown_and_validated_by_the_child() ->
 
 func test_result_is_recorded_in_the_word_progress() -> void:
 	var q: Dictionary = _start("bateau")
-	await exercise.call(&"choose", _wrong(q))
+	var wrong_text: String = _wrong(q)
+	await exercise.call(&"choose", wrong_text)
 	await exercise.call(&"choose", q["answer"])
 	var results: Array = get_signal_parameters(exercise, "finished")[0]
+	assert_eq((results[0] as ExerciseResult).wrong, [wrong_text] as Array[String])
 	var progress: Node = ProgressScript.new()
 	add_child_autofree(progress)
 	progress.call(&"apply_results", results, "parcel_count", "2026-12-21", "42")
 	var record: Dictionary = progress.call(&"get_record", "bateau")
-	assert_eq(record["history"], [{"date": "2026-12-21", "template": "parcel_count", "success": true, "attempts": 2}])
+	assert_eq(record["history"], [{"date": "2026-12-21", "template": "parcel_count", "success": true, "attempts": 2, "wrong": [wrong_text]}])
