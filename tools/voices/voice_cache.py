@@ -154,6 +154,18 @@ def _fixed_lines_of_fix_label(root):
     return out
 
 
+def sort_mail_labels(root, week):
+    """Les étiquettes des cases du tri (sort_mail) : la première syllabe de chaque mot de la semaine,
+    et les sons proposés (constante SOUNDS de SortMailPlan). Les colis portent les mots, déjà lus."""
+    out = [(w.get("syllables") or [""])[0].lower() for w in week["words"]]
+    path = Path(root) / "scripts/learning/sort_mail_plan.gd"
+    if path.is_file():
+        block = re.search(r"const SOUNDS: PackedStringArray = \[(.*?)\]", path.read_text(), re.S)
+        if block:
+            out += re.findall(r'"([^"]+)"', block.group(1))
+    return [t for t in out if t]
+
+
 def round_texts(root, week):
     """Tous les clips qu'une tournée sur `week` peut faire dire (docs/07), sans doublon.
 
@@ -175,6 +187,7 @@ def round_texts(root, week):
             spoken.append(line)
 
     spoken += [p for w in week["words"] for p in fix_label_pieces(w)]
+    spoken += sort_mail_labels(root, week)
 
     phrases = []
     for rule_path in sorted((root / "data/rules").glob("*.json")):
