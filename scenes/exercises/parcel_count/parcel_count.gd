@@ -54,7 +54,7 @@ func choose(text: String) -> void:
 			_confirming = false
 			await confirm_answer(id)
 	else:
-		await answer(id, text == question["answer"])
+		await answer(id, text == question["answer"], text)
 	_busy = false
 
 

@@ -136,7 +136,7 @@ func test_the_result_is_recorded_in_the_word_progress() -> void:
 	progress.apply_results(exercise.results(), "find_address", "2026-12-21", "42")
 	var record: Dictionary = progress.get_record("chapeau")
 	assert_eq(record["history"].size(), 1, "la manche est écrite dans la fiche du mot visé (son id)")
-	assert_eq(record["history"][0], {"date": "2026-12-21", "template": "find_address", "success": true, "attempts": 2})
+	assert_eq(record["history"][0], {"date": "2026-12-21", "template": "find_address", "success": true, "attempts": 2, "wrong": ["gâteau"]})
 	assert_true(progress.get_record("gateau").is_empty(), "l'intrus choisi par erreur n'a pas de fiche")
 
 

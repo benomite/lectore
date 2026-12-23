@@ -10,6 +10,9 @@ var success: bool = false
 var attempts: int = 0
 ## Aides données, dans l'ordre (`colored_syllables`, `first_letter`, `answer_shown`…).
 var help_used: Array[String] = []
+## Chaque mauvaise réponse choisie ou construite par l'enfant, dans l'ordre, telle qu'elle
+## lui était montrée (« chapo »). Vide pour une réussite du premier coup.
+var wrong: Array[String] = []
 var duration_s: float = 0.0
 
 
@@ -19,5 +22,6 @@ func to_dict() -> Dictionary:
 		"success": success,
 		"attempts": attempts,
 		"help_used": help_used.duplicate(),
+		"wrong": wrong.duplicate(),
 		"duration_s": duration_s,
 	}
