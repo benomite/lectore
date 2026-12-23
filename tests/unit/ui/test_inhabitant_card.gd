@@ -23,6 +23,15 @@ func test_hidden_until_an_inhabitant_is_shown() -> void:
 	assert_eq(card.happy_count, 0, "personne à réjouir")
 
 
+func test_opened_alone_as_the_root_scene_it_previews_an_inhabitant() -> void:
+	var alone := SCENE.instantiate() as InhabitantCard
+	get_tree().root.add_child(alone)
+	await wait_process_frames(1)
+	assert_true(alone.visible, "seule, la carte montre un habitant (aperçu, capture)")
+	assert_ne(alone.name_text(), "")
+	alone.queue_free()
+
+
 func test_shows_the_name_on_a_read_aloud_label_and_a_placeholder_without_art() -> void:
 	card.show_inhabitant(CHARACTER)
 	assert_true(card.visible)

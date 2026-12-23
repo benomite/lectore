@@ -32,6 +32,14 @@ func _ready() -> void:
 	visible = false
 	_frame.custom_minimum_size = Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE)
 	_body.pivot_offset = Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE) / 2.0
+	# Ouverte seule (la scène est la racine : aperçu, capture), la carte montre un habitant au lieu
+	# d'une image vide ; dans une manche, c'est la manche qui la montre.
+	if get_parent() == get_tree().root:
+		var villagers: Dictionary = ContextPicker.load_characters()
+		var ids: Array = villagers.keys()
+		ids.sort()
+		if not ids.is_empty():
+			show_inhabitant(villagers[ids[0]])
 
 
 ## Montre `data` (un habitant de data/characters/) ; un dictionnaire vide cache la carte.
