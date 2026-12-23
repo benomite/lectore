@@ -1,0 +1,49 @@
+name: Playtest build
+
+# V0 = the build handed to the child for the first playtest.
+# Run it by hand (Actions > Playtest build > Run workflow) or push a tag `v*`:
+# the Mac build is attached to the run as an artifact, and to a GitHub release on a tag.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and its export templates (version from .godot-version)
+        run: |
+          set -euo pipefail
+          V="$(tr -d '[:space:]' < .godot-version)"
+          BASE="https://github.com/godotengine/godot-builds/releases/download/${V}"
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "$BASE/Godot_v${V}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          mkdir -p "$HOME/bin"
+          ln -s "$RUNNER_TEMP/godot/Godot_v${V}_linux.x86_64" "$HOME/bin/godot"
+          curl -fsSL -o "$RUNNER_TEMP/templates.tpz" "$BASE/Godot_v${V}_export_templates.tpz"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/templates"
+          T="$HOME/.local/share/godot/export_templates/${V/-/.}"
+          mkdir -p "$T"
+          mv "$RUNNER_TEMP"/templates/templates/* "$T/"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Import project resources
+        run: godot --headless --import || true
+      - name: Export the Mac build
+        run: bash tools/export.sh mac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lectore-mac
+          path: build/mac/Lectore.zip
+          if-no-files-found: error
+      - name: Attach to the release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" build/mac/Lectore.zip --title "Lectore $GITHUB_REF_NAME (playtest)" --notes "Mac build (universal, unsigned): unzip, then right-click > Open the first time."
