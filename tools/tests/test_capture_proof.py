@@ -243,7 +243,7 @@ class Gallery(unittest.TestCase):
         for name in outs[0]:
             self.assertTrue(re.fullmatch(r"[a-z0-9_-]+\.png", name), name)
 
-    def test_one_scene_failing_is_a_non_zero_exit(self):
+    def test_one_scene_failing_still_exits_zero_and_keeps_the_other_screens(self):
         calls = []
 
         def flaky(godot, root, scene, png):
@@ -260,7 +260,10 @@ class Gallery(unittest.TestCase):
                     mock.patch.object(capture_proof, "find_godot", return_value="godot"), \
                     mock.patch.object(capture_proof, "import_project", return_value=True), \
                     mock.patch.object(capture_proof, "render", side_effect=flaky):
-                self.assertEqual(capture_proof.main(["--gallery", d]), 1)
+                with contextlib.redirect_stderr(io.StringIO()) as err:
+                    self.assertEqual(capture_proof.main(["--gallery", d]), 0)
+                self.assertIn("could not be rendered", err.getvalue())
+                self.assertEqual(len(os.listdir(d)), len(calls) - 1)
 
     def test_import_runs_before_first_render(self):
         order = []

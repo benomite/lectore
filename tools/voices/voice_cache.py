@@ -131,6 +131,44 @@ def fix_label_pieces(word):
     return out
 
 
+SILENT_ENDINGS = "stxdzp"
+LETTER_DECOYS = ["s", "t", "x", "d", "z", "p"]
+
+
+def syllable_typewriter_pieces(word):
+    """Toutes les puces que syllable_typewriter peut proposer pour un mot (port de SyllableTypewriterPuzzle) :
+    les pièces de fix_label, leurs formes en « ô » et sans lettre muette, et les lettres seules."""
+    out = []
+    for piece in fix_label_pieces(word):
+        out.append(piece)
+        if piece.endswith("o"):
+            out.append(piece[:-1] + "ô")
+        if len(piece) > 1 and piece[-1] in SILENT_ENDINGS and piece[-2] in VOWELS:
+            out.append(piece[:-1])
+    syl = word.get("syllables") or []
+    if syl and len(syl[-1]) > 1 and syl[-1][-1] in SILENT_ENDINGS and syl[-1][-2] in VOWELS:
+        out += [syl[-1][:-1], syl[-1][-1]]
+    return out + LETTER_DECOYS
+
+
+def _fixed_lines_of_syllable_typewriter(root, week):
+    """Répliques par défaut de syllable_typewriter : consigne, phrase de la lettre avec chaque mot, indice."""
+    path = Path(root) / "scenes/exercises/syllable_typewriter/syllable_typewriter.gd"
+    if not path.is_file():
+        return []
+    src = path.read_text()
+    out = re.findall(r'^const (?!LETTER_LEAD)\w+_LINE: String = "([^"]*)"', src, re.M)
+    out += re.findall(r'^const INSTRUCTION: String = "([^"]*)"', src, re.M)
+    block = re.search(r"const HINT_LINES: Dictionary = \{(.*?)\n\}", src, re.S)
+    if block:
+        out += re.findall(r':\s*"([^"]*)"', block.group(1))
+    lead = re.search(r'^const LETTER_LEAD: String = "([^"]*)"', src, re.M)
+    if lead:
+        # « Complète la lettre. Cher facteur, apporte-moi le gâteau. » : la phrase porte le mot affiché.
+        out += ["%s %s." % (lead.group(1), w.get("display") or w["text"]) for w in week["words"]]
+    return out
+
+
 def _swapped_plural(noun):
     if noun.endswith("x"):
         return noun[:-1] + "s"
@@ -225,6 +263,7 @@ def round_texts(root, week):
     spoken += rewards
 
     spoken += [p for w in week["words"] for p in fix_label_pieces(w)]
+    spoken += [p for w in week["words"] for p in syllable_typewriter_pieces(w)]
     # letter_stamps : un tampon se lit comme sa lettre (lettres des mots et tampons intrus a-z).
     spoken += sorted({ch for w in week["words"] for ch in w["text"].lower() if ch.isalpha()} | set("abcdefghijklmnopqrstuvwxyz"))
     spoken += sort_mail_labels(root, week)
@@ -261,6 +300,7 @@ def round_texts(root, week):
     spoken += letter_texts(root, week)
     spoken += _fixed_lines_of_fix_label(root)
     spoken += _fixed_lines_of_typewriter(root)
+    spoken += _fixed_lines_of_syllable_typewriter(root, week)
 
     seen, out = set(), []
     for text in spoken:

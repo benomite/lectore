@@ -14,6 +14,7 @@ const TEMPLATES: Dictionary = {
 	"sort_mail": {"path": "res://scenes/exercises/sort_mail/sort_mail.tscn", "stages": ["hear"]},
 	"parcel_count": {"path": "res://scenes/exercises/parcel_count/parcel_count.tscn", "stages": ["rule"]},
 	"typewriter": {"path": "res://scenes/exercises/typewriter/typewriter.tscn", "stages": ["write"]},
+	"syllable_typewriter": {"path": "res://scenes/exercises/syllable_typewriter/syllable_typewriter.tscn", "stages": ["rebuild", "write"]},
 }
 
 ## Étapes du mot (docs/02 « Progression par mot ») et cibles hors mot.
