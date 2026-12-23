@@ -6,8 +6,8 @@ extends Node3D
 ## Récompenses de genre `decoration` connues du monde : id → { position locale, constructeur }.
 ## Une décoration gagnée sans forme ici n'est pas dessinée (le jeu continue).
 const SPOTS: Dictionary = {
-	"plante_guichet": Vector3(1.3, 0.0, 1.9),
-	"drapeau_poste": Vector3(2.1, 0.0, 1.0),
+	"plante_guichet": Vector3(-1.2, 0.0, 1.9),
+	"drapeau_poste": Vector3(3.1, 0.0, 1.2),
 }
 
 var shown: Array[String] = []
