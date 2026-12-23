@@ -50,7 +50,7 @@ mouse_filter = 2
 [node name="Column" type="VBoxContainer" parent="Center"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 36
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="Title" parent="Center/Column" instance=ExtResource("2_label")]
@@ -77,6 +77,30 @@ layout_mode = 2
 size_flags_horizontal = 4
 
 [node name="RewardLine" parent="Center/Column" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Reward" type="VBoxContainer" parent="Center/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" type="Panel" parent="Center/Column/Reward"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 112)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+
+[node name="RewardName" parent="Center/Column/Reward" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="NotableLine" parent="Center/Column" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_farine_colis",
+  "place": "maison",
+  "character": "mme_farine",
+  "templates": ["parcel_count"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Roro ! Mes colis de farine sont arrivés ?",
+    "intro": "Compte les colis. Choisis la bonne étiquette.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Oh là là ! J'ai compté des gâteaux de travers !",
+      "Hihi ! Mes colis dansent la farandole !"
+    ],
+    "success": [
+      "Merci ! Quel beau paquet bien étiqueté !",
+      "Bravo ! Mes colis sont rangés !"
+    ]
+  }
+}

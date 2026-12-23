@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "poste_machine",
+  "place": "bureau_de_poste",
+  "character": "mme_tampon",
+  "templates": ["typewriter"],
+  "parcel": "lettre",
+  "lines": {
+    "intro": "Écoute le mot, puis écris-le sur la machine.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Oups ! La machine a hoqueté !",
+      "Hihi ! Une lettre a sauté du clavier !"
+    ],
+    "success": [
+      "Bravo ! La lettre est écrite !",
+      "Super ! Mme Tampon applaudit !"
+    ]
+  }
+}

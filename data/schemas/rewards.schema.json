@@ -1,0 +1,36 @@
+{
+  "title": "Récompenses",
+  "type": "object",
+  "required": ["version", "rewards", "notable"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "rewards": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "kind": { "type": "string", "pattern": "^[a-z_]+$" },
+          "text": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "notable": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "text": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

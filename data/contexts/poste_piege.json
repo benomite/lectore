@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "poste_piege",
+  "place": "bureau_de_poste",
+  "character": "mme_tampon",
+  "templates": ["tricky_part"],
+  "parcel": "carton",
+  "lines": {
+    "intro": "Complète le mot. Choisis le bon morceau.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Mon tampon a perdu un morceau !",
+      "Hihi ! Ce morceau ne va pas du tout !"
+    ],
+    "success": [
+      "Bravo ! Le mot est complet.",
+      "Parfait ! Le bon morceau !"
+    ]
+  }
+}

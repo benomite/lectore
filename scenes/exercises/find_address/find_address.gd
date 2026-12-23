@@ -39,6 +39,17 @@ var _busy: bool = false
 @onready var _bubble: WordLabel = $Layout/Bubble
 
 
+func _ready() -> void:
+	# Ouvert seul (sans tournée), l'écran montre la rue et trois adresses d'exemple.
+	if SampleWeek.is_standalone(self):
+		_start_sample.call_deferred()
+
+
+func _start_sample() -> void:
+	if request == null:
+		start(SampleWeek.request_for("find_address", 3))
+
+
 func _on_start() -> void:
 	lines = _load_lines(request.context)
 	_words.clear()

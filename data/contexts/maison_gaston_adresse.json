@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_gaston_adresse",
+  "place": "maison",
+  "character": "papi_gaston",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Cot cot ! Salut, Roro !",
+    "intro": "Trouve ma maison : {word}.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Pas de chance ! Ici, c'est le poulailler !",
+      "Ha ha ! Mes poules disent non !"
+    ],
+    "success": [
+      "Merci mon grand ! Mes poules applaudissent !",
+      "Bravo ! Une lettre pour Gaston !"
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "zoe_peintre",
+  "name": "Zoé",
+  "place": "maison",
+  "personality": "Peintre rêveuse, tachée de couleurs, qui rit de tout avec un grand sourire.",
+  "portrait": "res://assets/art/perso/zoe_peintre_portrait_v1.png",
+  "color": "#7FA7C9"
+}

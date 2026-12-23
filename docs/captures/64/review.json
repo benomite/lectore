@@ -1,0 +1,12 @@
+{
+  "source": "9e401a8f634df3e47469c744ffb368d824826a08",
+  "screens": [
+    {
+      "name": "scenes_parent_audio_settings",
+      "note": "music and effects volume",
+      "before": null,
+      "after": "scenes_parent_audio_settings-apres.png"
+    }
+  ],
+  "reason": "Captures taken by the second on the chef's Mac: the pass has no display."
+}

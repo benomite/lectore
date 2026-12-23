@@ -1,6 +1,6 @@
 extends Node
 ## Autoload SessionDirector : déroule une tournée (docs/04) : demande un plan au planner,
-## enchaîne tri → 3 livraisons → retour, transmet les résultats à Progress et garde la tournée
+## enchaîne tri → 3 livraisons → retour (au rôle `succeed` : la grande livraison, la lettre dictée → retour),transmet les résultats à Progress et garde la tournée
 ## dans l'historique (GameState). La scène de la tournée (scenes/main/round.tscn) joue les étapes.
 ##
 ## Rien ne bloque : chaque étape avance dès que son exercice rend ses résultats (un exercice finit
@@ -12,7 +12,12 @@ signal round_finished(summary: Dictionary)
 
 const RULES_DIR: String = "res://data/rules"
 const REWARDS_PATH: String = "res://data/rewards.json"
+const LETTER_PATH: String = "res://data/letters/lettre.json"
 const HOUSES: PackedStringArray = ["HouseA", "HouseB", "HouseC"]
+## Tournées passées dont on évite les habitants.
+const RECENT_ROUNDS: int = 6
+## Mots des semaines passées repris dans une tournée (la semaine en cours reste l'essentiel).
+const REVISION_PER_ROUND: int = 2
 
 ## Dépendances : par défaut les autoloads ; les tests les remplacent.
 var word_bank: Node = null
@@ -24,9 +29,12 @@ var plan: SessionPlan = null
 var steps: Array[Dictionary] = []
 var current: int = -1
 var results: Array[ExerciseResult] = []
-## Ce que montre le retour : { "stamps": int, "reward": { "id", "text" }, "errors": int }.
+## Ce que montre le retour : { "stamps": int, "reward": { "id", "text" }, "errors": int,
+## "big_delivery_success": bool, "notable": { "id", "text" } ou {} }.
 var summary: Dictionary = {}
 var week: String = ""
+## Posé à true par la grande livraison quand elle est réussie ; remis à false à chaque tournée.
+var big_delivery_success: bool = false
 
 var _started_ms: int = 0
 
@@ -44,11 +52,18 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	var words_progress: Dictionary = _progress_words()
 	var reg: ExerciseRegistry = _registry()
 	var role: String = SessionPlanner.role_for(_rounds_played_this_week())
+	words = words + _revision_words(bank, role, words_progress, date)
 	plan = SessionPlanner.make_plan(seed, role, words, words_progress, reg, date, rule_id)
 	plan = SessionPlanner.fill_round(plan, words, words_progress, reg, RoundBuilder.ITEMS_PER_DELIVERY)
-	steps = RoundBuilder.steps(plan, words, _read_json("%s/%s.json" % [RULES_DIR, rule_id]) if rule_id != "" else {}, HOUSES)
+	var templates := PackedStringArray()
+	for delivery: Dictionary in plan.deliveries:
+		templates.append(str(delivery["template"]))
+	var picked: Array[Dictionary] = ContextPicker.pick(templates, ContextPicker.load_contexts(), _recent_contexts(), seed)
+	plan.contexts = ContextPicker.ids_of(picked)
+	steps = RoundBuilder.steps(plan, words, _read_json("%s/%s.json" % [RULES_DIR, rule_id]) if rule_id != "" else {}, HOUSES, picked, _read_json(LETTER_PATH) if plan.big_delivery else {})
 	results.clear()
 	summary = {}
+	big_delivery_success = false
 	current = 0
 	_started_ms = Time.get_ticks_msec()
 	step_started.emit(current_step())
@@ -80,6 +95,9 @@ func complete_step(step_results: Array) -> void:
 	for result: Variant in step_results:
 		if result is ExerciseResult:
 			results.append(result)
+	if step["kind"] == RoundBuilder.KIND_BIG:
+		var request: ExerciseRequest = step["request"]
+		big_delivery_success = RoundBuilder.big_delivery_succeeded(step_results, request.items.size())
 	current += 1
 	step_started.emit(current_step())
 
@@ -94,6 +112,7 @@ func finish_round() -> Dictionary:
 	for result: ExerciseResult in results:
 		errors += maxi(0, result.attempts - (1 if result.success else 0))
 	var reward: Dictionary = {}
+	var notable: Dictionary = {}
 	var stamps: int = 1
 	if state != null:
 		var rewards_data: Dictionary = _read_json(REWARDS_PATH)
@@ -101,12 +120,28 @@ func finish_round() -> Dictionary:
 		reward = RoundBuilder.reward_for(rewards_data.get("rewards", []), state.get(&"rewards"), history.size())
 		if reward.has("id"):
 			state.call(&"add_reward", str(reward["id"]))
+		if big_delivery_success:
+			notable = RoundBuilder.notable_for(rewards_data.get("notable", []), state.get(&"rewards"))
+			if notable.has("id"):
+				state.call(&"add_reward", str(notable["id"]))
 		state.call(&"finish_round", plan, week, results, (Time.get_ticks_msec() - _started_ms) / 1000.0, 0.0)
 		stamps = (state.call(&"history") as Array).size()
-	summary = {"stamps": maxi(1, stamps), "reward": reward, "errors": errors}
+	summary = {"stamps": maxi(1, stamps), "reward": reward, "errors": errors,
+		"big_delivery_success": big_delivery_success, "notable": notable}
 	current = steps.size()
 	round_finished.emit(summary)
 	return summary
+
+
+## Les récompenses déjà gagnées (ids).
+func owned_rewards() -> Array:
+	var state: Node = _dep(game_state, ^"/root/GameState")
+	return (state.get(&"rewards") as Array).duplicate() if state != null else []
+
+
+## Toutes les récompenses du jeu (data/rewards.json).
+func all_rewards() -> Array:
+	return _read_json(REWARDS_PATH).get("rewards", [])
 
 
 func session_id() -> String:
@@ -120,11 +155,38 @@ func _rounds_played_this_week() -> int:
 	var state: Node = _dep(game_state, ^"/root/GameState")
 	if state == null:
 		return 0
-	var n: int = 0
-	for entry: Dictionary in state.call(&"history"):
-		if str(entry.get("week", "")) == week:
-			n += 1
-	return n
+	return int(state.call(&"rounds_in_week", week))
+
+
+## Les mots des semaines passées à remettre dans la tournée : ceux que le parent a remplacés
+## et dont la révision est due, au plus REVISION_PER_ROUND. Jamais le jour de la découverte.
+func _revision_words(bank: Node, role: String, words_progress: Dictionary, date: String) -> Array:
+	var out: Array = []
+	if bank == null or role == "discover":
+		return out
+	var pool: Variant = bank.get(&"revision_words")
+	if not pool is Array:
+		return out
+	for word: Variant in pool:
+		if out.size() >= REVISION_PER_ROUND:
+			break
+		var record: Dictionary = words_progress.get(str((word as Dictionary)["id"]), {})
+		if not record.is_empty() and WordProgress.is_due(record, date):
+			out.append(word)
+	return out
+
+
+## Les contextes des dernières tournées jouées, la plus récente d'abord (ContextPicker.pick).
+func _recent_contexts() -> Array:
+	var state: Node = _dep(game_state, ^"/root/GameState")
+	var out: Array = []
+	if state == null:
+		return out
+	var history: Array = state.call(&"history")
+	for i: int in range(history.size() - 1, maxi(-1, history.size() - 1 - RECENT_ROUNDS), -1):
+		var plan_data: Variant = (history[i] as Dictionary).get("plan", {})
+		out.append(plan_data.get("contexts", []) if plan_data is Dictionary else [])
+	return out
 
 
 func _progress_words() -> Dictionary:

@@ -26,6 +26,7 @@ Objectif : le lundi, **moins de 2 minutes** pour saisir la semaine, sans toucher
 
 - Nombre d'essais avant de montrer la réponse (défaut 3).
 - Plafond du temps libre (désactivé pour l'instant).
+- Son : volume de la musique et volume des effets (curseurs, `scenes/parent/audio_settings.tscn`, gardés par `GameState`). Accès provisoire, en attendant l'espace parent complet : la touche **F10** dans le jeu (F10 ou Échap pour refermer), sans bouton visible pour l'enfant (`scenes/main/main.gd`).
 - Syllabes colorées : auto / toujours / jamais.
 - Police (si plusieurs proposées), taille du texte.
 - Clé ElevenLabs : **pas saisie dans le jeu** pour l'instant, lue depuis l'environnement (voir [07](07-pipeline-assets-voix.md#clé-api)).
