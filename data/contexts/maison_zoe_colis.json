@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_zoe_colis",
+  "place": "maison",
+  "character": "zoe_peintre",
+  "templates": ["parcel_count"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Mon colis de pinceaux ! Enfin !",
+    "intro": "Compte les colis. Choisis la bonne étiquette.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Oh ! J'ai peint un zèbre à pois !",
+      "Hihi ! Mes pinceaux se sont mélangés !"
+    ],
+    "success": [
+      "Merci ! Ma toile sera magnifique !",
+      "Super ! Tout est bien rangé !"
+    ]
+  }
+}

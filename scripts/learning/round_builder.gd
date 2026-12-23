@@ -5,7 +5,8 @@ extends RefCounted
 ## Logique pure : construit les ExerciseRequest, estime la durée, choisit la récompense.
 ##
 ## Une étape : { "kind": "sort" | "delivery" | "big" | "return", "index": int, "place": String,
-## "template": String, "request": ExerciseRequest (null au retour) }.
+## "template": String, "request": ExerciseRequest (null au retour) }. Une livraison porte aussi
+## son "context" (le contexte de mission, {} sans habitant).
 ## Au rôle `succeed`, la tournée est la grande livraison : une seule étape `big` (la lettre dictée,
 ## mot après mot sur le gabarit `typewriter`), puis le retour.
 
@@ -39,8 +40,12 @@ const RETURN_S: int = 60
 ## - `words` : les mots de la semaine (WordBank.words) ; les items des demandes en sont tirés.
 ## - `rule` : la règle de la semaine (JSON du catalogue), pour les livraisons de règle.
 ## - `houses` : les maisons du village, une par livraison.
+## - `contexts` : le contexte de mission (ContextPicker) de chaque livraison, dans l'ordre ; il
+##   donne l'habitant et les répliques de la demande. Vide : les répliques par défaut du gabarit.
 ## - `letter` : le JSON de la lettre (data/letters) ; sans lui, la grande livraison se joue en tournée normale.
-static func steps(plan: SessionPlan, words: Array, rule: Dictionary, houses: PackedStringArray, letter: Dictionary = {}) -> Array[Dictionary]:
+static func steps(
+	plan: SessionPlan, words: Array, rule: Dictionary, houses: PackedStringArray, contexts: Array = [], letter: Dictionary = {}
+) -> Array[Dictionary]:
 	var by_id: Dictionary = {}
 	for w: Variant in words:
 		by_id[ExerciseRequest.item_id_of(w)] = w
@@ -67,7 +72,8 @@ static func steps(plan: SessionPlan, words: Array, rule: Dictionary, houses: Pac
 	for i: int in plan.deliveries.size():
 		var delivery: Dictionary = plan.deliveries[i]
 		var template: String = delivery["template"]
-		var request := ExerciseRequest.new(template, [], int(delivery.get("help_level", 0)), null, plan.seed * 10 + i + 1)
+		var context: Dictionary = contexts[i] if i < contexts.size() and contexts[i] is Dictionary else {}
+		var request := ExerciseRequest.new(template, [], int(delivery.get("help_level", 0)), context if not context.is_empty() else null, plan.seed * 10 + i + 1)
 		if rule.has("id") and delivery["items"].has(rule["id"]):
 			request.items = rule_items(rule, words, rng)
 		else:
@@ -75,7 +81,7 @@ static func steps(plan: SessionPlan, words: Array, rule: Dictionary, houses: Pac
 			if template == "find_address":
 				request.decoys = _decoys(words, delivery["items"], rng)
 		var place: String = str(order[i % order.size()]) if not order.is_empty() else POST_OFFICE
-		out.append({"kind": KIND_DELIVERY, "index": i, "place": place, "template": template, "request": request})
+		out.append({"kind": KIND_DELIVERY, "index": i, "place": place, "template": template, "request": request, "context": context})
 	out.append({"kind": KIND_RETURN, "index": 0, "place": POST_OFFICE, "template": "", "request": null})
 	return out
 

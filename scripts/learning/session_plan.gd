@@ -14,6 +14,9 @@ var deliveries: Array[Dictionary] = []
 ## Tant que sa scène n'existe pas, le plan garde aussi tri + livraisons normales (jouables).
 var big_delivery: bool = false
 var big_items: Array[String] = []
+## Les contextes de mission (habitants) des livraisons, dans l'ordre : ContextPicker les choisit
+## une fois la tournée composée ; l'historique s'en sert pour ne pas les répéter.
+var contexts: Array[String] = []
 
 
 ## Les gabarits de la tournée, dans l'ordre de jeu (tri puis livraisons).
@@ -35,4 +38,5 @@ func to_dict() -> Dictionary:
 		"deliveries": deliveries.duplicate(true),
 		"big_delivery": big_delivery,
 		"big_items": big_items.duplicate(),
+		"contexts": contexts.duplicate(),
 	}

@@ -131,6 +131,52 @@ func test_wrong_door_gets_a_gentle_line_and_the_walk_goes_on() -> void:
 	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE, "la bonne porte ouvre la livraison")
 
 
+func _says(spoken: Array[String], line: String) -> bool:
+	return spoken.any(func(text: String) -> bool: return text.contains(line))
+
+
+func test_each_house_has_an_inhabitant_who_greets_laughs_kindly_and_thanks() -> void:
+	var spoken: Array[String] = []
+	var record: Callable = func(text: String) -> void: spoken.append(text)
+	round_scene.speaker = record
+	round_scene.exercise_opened.connect(func(exercise: Exercise) -> void: exercise.set(&"speaker", record))
+	round_scene.start(5)
+	assert_false(round_scene.inhabitant().visible, "personne ne salue au bureau de poste")
+	await _fail_everything(round_scene.exercise)  # le tri
+	var houses: int = 0
+	for action in MAX_ACTIONS:
+		if round_scene.phase == RoundScene.Phase.RETURN:
+			break
+		if round_scene.phase != RoundScene.Phase.WALK:
+			await wait_physics_frames(1)
+			continue
+		var step: Dictionary = director.current_step()
+		if step["kind"] != RoundBuilder.KIND_DELIVERY:
+			await _go_to(round_scene.target)
+			continue
+		var context: Dictionary = step["context"]
+		var lines: Dictionary = context["lines"]
+		var character: Dictionary = round_scene.characters[context["character"]]
+		spoken.clear()
+		await _go_to(round_scene.target)
+		houses += 1
+		var card: InhabitantCard = round_scene.inhabitant()
+		assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
+		assert_true(card.visible, "un habitant à la porte de %s" % step["place"])
+		assert_eq(card.name_text(), character["name"], "son nom sur une étiquette")
+		assert_true(ContextPicker.word_count(lines["greeting"]) <= 10, "un salut de 10 mots au plus")
+		assert_eq(spoken[0], lines["greeting"], "il salue le facteur, lu à voix haute, avant l'exercice")
+		var exercise: Exercise = round_scene.exercise
+		var items: int = exercise.request.item_ids().size()
+		await _fail_everything(exercise)
+		assert_eq(card.puzzled_count, items * (RetryFlow.DEFAULT_MAX_ATTEMPTS), "il réagit à chaque erreur")
+		assert_eq(card.happy_count, items, "et se réjouit à chaque mot fini : la scène finit sur un succès")
+		assert_true(Array(lines["error"]).any(func(line: String) -> bool: return _says(spoken, line)), "une réplique drôle")
+		assert_true(Array(lines["success"]).any(func(line: String) -> bool: return _says(spoken, line)), "un merci")
+		assert_false(card.visible, "il referme sa porte quand la livraison est finie")
+	assert_eq(houses, 3, "un habitant à chacune des trois maisons")
+
+
 ## #64 : le colis est ramassé au tri (une fois), puis un « livré » sonne à chaque livraison ;
 ## même tout raté, jamais d'autre bruit d'échec que le « boing » drôle.
 func test_parcel_sounds_on_pickup_and_each_delivery() -> void:
