@@ -154,6 +154,20 @@ def _fixed_lines_of_fix_label(root):
     return out
 
 
+def _fixed_lines_of_typewriter(root):
+    """Textes fixes du typewriter : boutons (constantes `*_LABEL`) et touches des deux cadrans."""
+    base = Path(root) / "scenes/exercises/typewriter"
+    out = []
+    script = base / "typewriter.gd"
+    if script.is_file():
+        out += re.findall(r'^const \w+_LABEL: String = "([^"]*)"', script.read_text(), re.M)
+    logic = base / "typewriter_logic.gd"
+    if logic.is_file():
+        for block in re.findall(r"^const (?:LETTERS|ACCENTS): PackedStringArray = \[(.*?)\]", logic.read_text(), re.M | re.S):
+            out += [k for k in re.findall(r'"([^"]+)"', block) if k.isalpha()]
+    return out
+
+
 def round_texts(root, week):
     """Tous les clips qu'une tournée sur `week` peut faire dire (docs/07), sans doublon.
 
@@ -210,6 +224,7 @@ def round_texts(root, week):
                 spoken.append(line)
 
     spoken += _fixed_lines_of_fix_label(root)
+    spoken += _fixed_lines_of_typewriter(root)
 
     seen, out = set(), []
     for text in spoken:

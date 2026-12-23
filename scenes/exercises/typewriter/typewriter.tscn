@@ -1,0 +1,120 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/exercises/typewriter/typewriter.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/word_label.tscn" id="2_label"]
+
+[node name="Typewriter" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.968627, 0.941176, 0.882353, 1)
+
+[node name="Layout" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 96
+
+[node name="Letter" type="VBoxContainer" parent="Layout"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 32
+
+[node name="Instruction" parent="Layout/Letter" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Paper" parent="Layout/Letter" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 2
+
+[node name="Hint" parent="Layout/Letter" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 2
+
+[node name="Model" parent="Layout/Letter" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 2
+
+[node name="Bubble" parent="Layout/Letter" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Replay" parent="Layout/Letter" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 2
+
+[node name="Machine" type="VBoxContainer" parent="Layout"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 24
+
+[node name="Ring" type="Control" parent="Layout/Machine"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 560)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CenterLetter" parent="Layout/Machine/Ring" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(2.2, 2.2)
+
+[node name="Buttons" type="HBoxContainer" parent="Layout/Machine"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 32
+
+[node name="AccentsButton" parent="Layout/Machine/Buttons" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 2
+
+[node name="Erase" parent="Layout/Machine/Buttons" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 2
