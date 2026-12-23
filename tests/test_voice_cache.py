@@ -143,6 +143,10 @@ class RoundVoicesTest(unittest.TestCase):
         self.assertSpoken("Appuie pour recoller l'étiquette.")
         self.assertSpoken("Oh ! Mon colis a un drôle de nom !")
 
+    def test_typewriter_buttons_and_dial_keys_are_covered(self):
+        for text in ("Réécouter", "Accents", "Lettres", "Effacer", "a", "z", "é", "ç", "Écoute le mot, puis écris-le sur la machine."):
+            self.assertSpoken(text)
+
     def test_parcel_count_choice_labels_and_blank_sentence_are_covered(self):
         for text in ("bateau", "bateaux", "bateaus", "chat", "chats", "chatx", "cadeaus"):
             self.assertSpoken(text)
