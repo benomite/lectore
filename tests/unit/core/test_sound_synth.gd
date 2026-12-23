@@ -79,3 +79,12 @@ func test_sounds_are_the_same_every_time() -> void:
 	assert_eq(SoundSynth.sfx(&"step").data, SoundSynth.sfx(&"step").data)
 	assert_eq(SoundSynth.ambience(&"birds").data, SoundSynth.ambience(&"birds").data)
 	assert_eq(SoundSynth.music(4.0).data, SoundSynth.music(4.0).data)
+
+
+## La fermeture du jeu (ou d une scène seule, pour la capture) ne doit pas attendre la musique.
+func test_cancelled_music_stops_early_and_is_quiet_after_reset() -> void:
+	SoundSynth.cancelled = true
+	var cut: AudioStreamWAV = SoundSynth.music()
+	SoundSynth.cancelled = false
+	assert_lt(_peak(cut), 0.01, "annulée avant la première note : rien n est fabriqué")
+	assert_gt(_peak(SoundSynth.music(4.0)), 0.1, "la fabrication normale reprend après la remise à faux")

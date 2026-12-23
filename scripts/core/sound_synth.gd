@@ -21,6 +21,10 @@ const AMBIENCES: Array[StringName] = [&"river", &"birds"]
 ## Durée de la musique du village (8 mesures à 60 battements par minute).
 const MUSIC_SECONDS: float = 32.0
 
+## Levé par `Sound` quand le jeu se ferme pendant la fabrication : les boucles lourdes s'arrêtent
+## à la note suivante (un résultat incomplet est alors jeté), et la fermeture n'attend pas.
+static var cancelled: bool = false
+
 
 ## Un effet par son nom ; `null` si le nom est inconnu.
 static func sfx(sound: StringName) -> AudioStreamWAV:
@@ -179,9 +183,13 @@ static func _music(seconds: float) -> PackedFloat32Array:
 		var start: float = b * bar
 		if start >= seconds:
 			break
+		if cancelled:
+			break
 		for note: String in chords[b % 4]:
 			_mix(track, start, _pad(NOTES[note], bar + 0.4), 0.16)
 		for hit: Array in melody[b]:
+			if cancelled:
+				break
 			_mix(track, start + float(hit[0]) * beat, _pluck(NOTES[hit[1]], float(hit[2]) * beat + 0.6), 0.28)
 	return _normalize(_fade_edges(track, 0.006), 0.5)
 

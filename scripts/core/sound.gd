@@ -52,12 +52,15 @@ func _ready() -> void:
 		sfx_volume = AudioMix.sanitize(state.get(&"sfx_volume"), sfx_volume)
 	_apply_volumes()
 	if autoload_assets:
+		SoundSynth.cancelled = false
 		_thread = Thread.new()
 		_thread.start(_build_all)
 
 
 func _exit_tree() -> void:
+	# Fermer le jeu (ou une scène seule, pour la capture) n'attend jamais la fin de la fabrication.
 	if _thread != null and _thread.is_started():
+		SoundSynth.cancelled = true
 		_thread.wait_to_finish()
 
 
@@ -144,10 +147,16 @@ func install_assets(streams: Dictionary) -> void:
 
 
 func _build_all() -> void:
-	var streams: Dictionary = {&"music": SoundSynth.music()}
+	var streams: Dictionary = {}
+	var music: AudioStreamWAV = SoundSynth.music()
+	if SoundSynth.cancelled:
+		return
+	streams[&"music"] = music
 	for id: StringName in SoundSynth.AMBIENCES:
 		streams[id] = SoundSynth.ambience(id)
 	for id: StringName in SoundSynth.SFX:
+		if SoundSynth.cancelled:
+			return
 		streams[id] = SoundSynth.sfx(id)
 	install_assets.call_deferred(streams)
 
