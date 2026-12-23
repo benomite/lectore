@@ -5,6 +5,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -73,11 +74,11 @@ class RenderSize(unittest.TestCase):
     """Le contrat d'un outil de preuve : un PNG fait 1 Mo au plus (#48)."""
 
     def _render_writing(self, size):
-        def fake_run(cmd, **kw):
+        def fake_run(cmd, *a, **kw):
             Path(cmd[-2]).write_bytes(b"x" * size)
             return mock.Mock(returncode=0)
 
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(capture_proof.subprocess, "run", side_effect=fake_run):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(capture_proof, "run_bounded", side_effect=fake_run):
             return capture_proof.render("godot", ROOT, "scenes/a.tscn", Path(d) / "a.png"), fake_run
 
     def test_png_over_one_megabyte_is_a_failure(self):
@@ -89,15 +90,56 @@ class RenderSize(unittest.TestCase):
     def test_the_limit_is_handed_to_godot_which_shrinks_the_image(self):
         seen = []
 
-        def fake_run(cmd, **kw):
+        def fake_run(cmd, *a, **kw):
             seen.append(cmd)
             Path(cmd[-2]).write_bytes(b"x")
             return mock.Mock(returncode=0)
 
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(capture_proof.subprocess, "run", side_effect=fake_run):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(capture_proof, "run_bounded", side_effect=fake_run):
             capture_proof.render("godot", ROOT, "scenes/a.tscn", Path(d) / "a.png")
         self.assertEqual(seen[0][-1], str(capture_proof.MAX_BYTES))
         self.assertLessEqual(capture_proof.MAX_BYTES, 1_048_576)
+
+
+class Hang(unittest.TestCase):
+    """#86 : un Godot qui se bloque ne doit pas faire dépasser les 600 s de la cuisine."""
+
+    def test_a_hung_process_is_killed_after_its_timeout(self):
+        start = time.monotonic()
+        with self.assertRaises(capture_proof.Hung):
+            capture_proof.run_bounded(["sleep", "30"], ROOT, 1)
+        self.assertLess(time.monotonic() - start, 10)
+
+    def test_the_budget_stays_under_the_contract(self):
+        self.assertLess(capture_proof.IMPORT_TIMEOUT_S + capture_proof.BUDGET_S + capture_proof.RENDER_TIMEOUT_S, 600)
+
+    def test_first_render_hanging_means_no_display_and_exit_zero(self):
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(capture_proof, "has_display", return_value=True), \
+                mock.patch.object(capture_proof, "find_godot", return_value="godot"), \
+                mock.patch.object(capture_proof, "import_project", return_value=True), \
+                mock.patch.object(capture_proof, "render", side_effect=capture_proof.Hung("x")) as render:
+            self.assertEqual(capture_proof.main(["--gallery", d]), 0)
+            self.assertEqual(os.listdir(d), ["no-display.txt"])
+            self.assertEqual(render.call_count, 1)  # no 14 x timeout
+
+    def test_a_hang_after_some_renders_is_a_failure(self):
+        calls = []
+
+        def render(godot, root, scene, png):
+            calls.append(scene)
+            if len(calls) == 2:
+                raise capture_proof.Hung("x")
+            png.write_bytes(b"x")
+            return True
+
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(capture_proof, "has_display", return_value=True), \
+                mock.patch.object(capture_proof, "find_godot", return_value="godot"), \
+                mock.patch.object(capture_proof, "import_project", return_value=True), \
+                mock.patch.object(capture_proof, "render", side_effect=render):
+            self.assertEqual(capture_proof.main(["--gallery", d]), 1)
+        self.assertEqual(len(calls), 2)
 
 
 class Gallery(unittest.TestCase):
@@ -180,7 +222,7 @@ class Gallery(unittest.TestCase):
                 render.assert_not_called()
 
     def test_import_command_is_headless_import(self):
-        with mock.patch.object(capture_proof.subprocess, "run") as run:
+        with mock.patch.object(capture_proof, "run_bounded") as run:
             run.return_value = mock.Mock(returncode=0)
             self.assertTrue(capture_proof.import_project("godot", ROOT))
             cmd = run.call_args[0][0]
