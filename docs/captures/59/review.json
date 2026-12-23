@@ -1,5 +1,5 @@
 {
-  "source": "003f2636986199e4d465a6e4459fcfbfea50d6ad",
+  "source": "cf30f9f7ab6a8538988468b861b00f4f7a1fd716",
   "screens": [
     {
       "name": "scenes_main_main",
@@ -8,10 +8,10 @@
       "after": "scenes_main_main-apres.png"
     },
     {
-      "name": "scenes_parent_parent_space",
-      "note": "parent space, lock screen",
+      "name": "scenes_ui_title_screen",
+      "note": "new title screen",
       "before": null,
-      "after": "scenes_parent_parent_space-apres.png"
+      "after": "scenes_ui_title_screen-apres.png"
     }
   ],
   "reason": "Captures taken by the second on the chef's Mac: the pass has no display."

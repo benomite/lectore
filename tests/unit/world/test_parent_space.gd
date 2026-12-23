@@ -4,7 +4,7 @@ extends GutTest
 ## les mots d'avant partent en révision.
 
 const SPACE: PackedScene = preload("res://scenes/parent/parent_space.tscn")
-const TITLE: PackedScene = preload("res://scenes/main/title.tscn")
+const MAIN: PackedScene = preload("res://scenes/main/main.tscn")
 const WORD_BANK := preload("res://scripts/core/word_bank.gd")
 const PROGRESS := preload("res://scripts/core/progress.gd")
 const GAME_STATE := preload("res://scripts/core/game_state.gd")
@@ -55,19 +55,31 @@ func _open() -> void:
 
 
 func test_title_screen_has_a_discreet_parent_entry() -> void:
-	var title: TitleScreen = TITLE.instantiate() as TitleScreen
-	add_child_autofree(title)
-	await wait_process_frames(1)
-	var play: Button = title.play_button()
-	var entry: Button = title.parent_button()
+	var main: Main = MAIN.instantiate() as Main
+	main.autostart_round = false
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var title: TitleScreen = main.title()
+	var play: WordLabel = title.start_button()
+	var entry: WordLabel = title.parent_button()
 	assert_eq(entry.text, "Espace parent")
-	assert_true(entry.flat, "pas de cadre : discrète")
-	assert_lt(entry.get_theme_font_size("font_size"), play.get_theme_font_size("font_size") / 2)
-	watch_signals(title)
-	entry.pressed.emit()
-	assert_signal_emitted(title, "parent_requested")
-	play.pressed.emit()
-	assert_signal_emitted(title, "play_requested")
+	assert_lt(entry.modulate.a, 1.0, "grisée : discrète")
+	assert_lt(entry.size.y, play.size.y / 2.0)
+	entry.gui_input.emit(_click())
+	assert_not_null(main.parent_space, "l'entrée ouvre l'espace parent")
+	assert_false(title.visible)
+	assert_eq(main.parent_space.page, ParentSpace.Page.LOCK, "derrière le verrou")
+	main.parent_space.closed.emit()
+	assert_null(main.parent_space)
+	assert_true(title.visible, "Retour ramène au titre")
+	assert_null(main.round_scene)
+
+
+static func _click() -> InputEventMouseButton:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	return event
 
 
 func test_the_space_opens_only_behind_the_lock() -> void:
