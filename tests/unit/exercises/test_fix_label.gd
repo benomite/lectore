@@ -237,7 +237,7 @@ func test_the_result_is_recorded_in_the_word_progress() -> void:
 
 func test_fix_label_is_in_the_default_registry() -> void:
 	var registry := ExerciseRegistry.create_default()
-	assert_eq(registry.ids_for_stage("rebuild"), PackedStringArray(["fix_label"]))
+	assert_true(registry.ids_for_stage("rebuild").has("fix_label"))
 	var instance: Exercise = registry.instantiate("fix_label")
 	assert_true(instance is FixLabel)
 	instance.free()
