@@ -141,6 +141,20 @@ class BrokenScenes(unittest.TestCase):
             capture_proof.import_project("godot", ROOT)
         self.assertLessEqual(run.call_args.kwargs["timeout"], 100)
 
+    def test_godot_child_holding_the_output_does_not_outlive_the_timeout(self):
+        """#108: with piped output, a Godot child that outlives the killed Godot kept `run` waiting
+        past the kitchen's 600 s. Fake Godot: spawns a sleeping child and sleeps itself."""
+        with tempfile.TemporaryDirectory() as d:
+            fake = Path(d) / "godot"
+            fake.write_text("#!/bin/sh\\nsleep 30 &\\nsleep 30\\n".replace("\\n", "\n"))
+            fake.chmod(0o755)
+            capture_proof._deadline = time.monotonic() + 100
+            start = time.monotonic()
+            with mock.patch.object(capture_proof, "SCENE_TIMEOUT", 1), contextlib.redirect_stderr(io.StringIO()):
+                ok = capture_proof.render(str(fake), ROOT, "scenes/hang.tscn", Path(d) / "a.png")
+            self.assertFalse(ok)
+            self.assertLess(time.monotonic() - start, 10)
+
     def test_scene_script_quits_at_once_on_load_failure_and_has_a_watchdog(self):
         gd = (ROOT / "tools" / "capture_scene.gd").read_text()
         self.assertIn("create_timer(WATCHDOG_SECONDS)", gd)

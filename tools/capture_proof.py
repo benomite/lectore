@@ -30,6 +30,10 @@ MAX_BYTES = 1_000_000  # le contrat : 1 Mo au plus par PNG
 SCENE_TIMEOUT = 20  # secondes par scène : une scène qui ne rend pas est signalée, pas attendue
 IMPORT_TIMEOUT = 300
 TOTAL_BUDGET = 480  # secondes, import compris : la cuisine arrête l'outil à 600 s
+# Never `capture_output`: on a timeout, `subprocess.run` kills Godot then waits for its pipes to
+# close, and a Godot child that outlives it keeps them open, so the wait never ends (the kitchen
+# stopped the tool at 600 s). Without pipes, a timeout returns at once.
+QUIET = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
 _deadline: float | None = None  # instant (time.monotonic) où l'outil cesse de lancer Godot
 
 
@@ -79,8 +83,7 @@ def import_project(godot: str, root: Path) -> bool:
     """Importe le projet : une copie neuve n'a pas `.godot/` (scripts `class_name`, textures)."""
     cmd = [godot, "--headless", "--path", str(root), "--import"]
     try:
-        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True,
-                           timeout=max(1, min(IMPORT_TIMEOUT, remaining())))
+        r = subprocess.run(cmd, cwd=root, **QUIET, timeout=max(1, min(IMPORT_TIMEOUT, remaining())))
     except subprocess.TimeoutExpired:
         return False
     return r.returncode == 0
@@ -94,7 +97,7 @@ def render(godot: str, root: Path, scene: str, png: Path) -> bool:
         print(f"capture : {scene} skipped, the overall time budget is spent", file=sys.stderr)
         return False
     try:
-        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=min(SCENE_TIMEOUT, budget))
+        r = subprocess.run(cmd, cwd=root, **QUIET, timeout=min(SCENE_TIMEOUT, budget))
     except subprocess.TimeoutExpired:
         print(f"capture : {scene} timed out", file=sys.stderr)
         return False
