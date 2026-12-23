@@ -1,0 +1,24 @@
+{
+  "source": "47b5efda1880c7292e0a1770c48b936088d43396",
+  "screens": [
+    {
+      "name": "scenes_exercises_letter_stamps_letter_stamps",
+      "note": "letter stamps template",
+      "before": null,
+      "after": "scenes_exercises_letter_stamps_letter_stamps-apres.png"
+    },
+    {
+      "name": "scenes_exercises_odd_one_out_odd_one_out",
+      "note": "odd one out template",
+      "before": null,
+      "after": "scenes_exercises_odd_one_out_odd_one_out-apres.png"
+    },
+    {
+      "name": "scenes_exercises_tricky_part_tricky_part",
+      "note": "tricky part template",
+      "before": null,
+      "after": "scenes_exercises_tricky_part_tricky_part-apres.png"
+    }
+  ],
+  "reason": "Captures taken by the second on the chef's Mac: the pass has no display."
+}
