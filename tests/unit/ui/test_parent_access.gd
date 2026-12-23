@@ -38,3 +38,15 @@ func test_escape_closes_the_settings_only_when_open() -> void:
 	_press(KEY_F10)
 	_press(KEY_ESCAPE)
 	assert_false(main.is_parent_open())
+
+
+func test_parent_space_offers_the_volume_sliders_behind_the_lock() -> void:
+	main.open_parent_space()
+	var space: ParentSpace = main.parent_space
+	space.lock_number = 47
+	assert_true(space.answer_lock("47"))
+	var buttons: Array = space.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Son")
+	assert_eq(buttons.size(), 1, "un bouton Son sur l'écran des mots")
+	(buttons[0] as Button).pressed.emit()
+	assert_eq(space.page, ParentSpace.Page.SOUND)
+	assert_eq(space.find_children("*", "HSlider", true, false).size(), 2, "musique et effets")
