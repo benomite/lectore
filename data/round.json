@@ -7,12 +7,18 @@
       "HouseB": "Livre le colis à la maison orange.",
       "HouseC": "Livre le colis à la maison verte."
     },
+    "go_big": {
+      "HouseA": "Un habitant va te dicter une grande lettre. Va à la maison jaune.",
+      "HouseB": "Un habitant va te dicter une grande lettre. Va à la maison orange.",
+      "HouseC": "Un habitant va te dicter une grande lettre. Va à la maison verte."
+    },
     "wrong_door": "Oups, pas ici ! Suis la flèche.",
     "go_return": "Bravo ! Rentre au bureau de poste.",
     "return_title": "Tournée finie !",
     "stamp_one": "Un tampon sur ta carte !",
     "stamp_many": "{n} tampons sur ta carte !",
     "reward": "Tu gagnes {reward} !",
+    "notable": "Grande livraison réussie ! Tu reçois un objet rare : {notable} !",
     "continue": "Continuer",
     "free": "Tu peux te promener dans le village.",
     "title_start": "Partir en tournée",

@@ -109,11 +109,14 @@ class RoundVoicesTest(unittest.TestCase):
 
     def test_every_round_line_is_covered_with_every_stamp_count_and_reward(self):
         lines = json.loads((ROOT / "data/round.json").read_text())["lines"]
-        rewards = [r["text"] for r in json.loads((ROOT / "data/rewards.json").read_text())["rewards"]]
+        data = json.loads((ROOT / "data/rewards.json").read_text())
+        rewards = [r["text"] for r in data["rewards"]]
         for line in vc._lines_of(lines):
-            for n in range(2, vc.MAX_STAMPS + 1):
+            for n in range(2, vc.MAX_STAMPS + 1) if "{notable}" not in line else []:
                 for reward in rewards:
                     self.assertSpoken(line.replace("{n}", str(n)).replace("{reward}", reward))
+            for notable in data["notable"] if "{notable}" in line else []:
+                self.assertSpoken(line.replace("{notable}", notable["text"]))
         # L'étiquette de la récompense, lue seule par le bouton de lecture.
         for reward in rewards:
             self.assertSpoken(reward[0].upper() + reward[1:])
@@ -154,6 +157,21 @@ class RoundVoicesTest(unittest.TestCase):
         self.assertSpoken("Je retire un morceau en trop. Je te donne le début.")
         self.assertSpoken("Appuie pour recoller l'étiquette.")
         self.assertSpoken("Oh ! Mon colis a un drôle de nom !")
+
+    def test_typewriter_buttons_and_dial_keys_are_covered(self):
+        for text in ("Réécouter", "Accents", "Lettres", "Effacer", "a", "z", "é", "ç", "Écoute le mot, puis écris-le sur la machine."):
+            self.assertSpoken(text)
+
+    def test_every_letter_sentence_of_the_big_delivery_is_covered_with_every_week_word(self):
+        letter = json.loads((ROOT / "data/letters/lettre.json").read_text())
+        for key in ("greeting", "closing", "done"):
+            self.assertSpoken(letter[key])
+        for template in [letter["first"], letter["last"]] + letter["frames"]:
+            for w in WEEK["words"]:
+                self.assertSpoken(template.replace("{word}", w["text"]))
+        for text in ("Cher facteur, aide-moi à écrire ma lettre.", "Le premier mot est chapeau.",
+                     "Un habitant va te dicter une grande lettre. Va à la maison jaune."):
+            self.assertSpoken(text)
 
     def test_parcel_count_choice_labels_and_blank_sentence_are_covered(self):
         for text in ("bateau", "bateaux", "bateaus", "chat", "chats", "chatx", "cadeaus"):

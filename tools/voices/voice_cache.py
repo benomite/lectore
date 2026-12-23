@@ -192,6 +192,37 @@ def _fixed_lines_of_fix_label(root):
     return out
 
 
+def _fixed_lines_of_typewriter(root):
+    """Textes fixes du typewriter : boutons (constantes `*_LABEL`) et touches des deux cadrans."""
+    base = Path(root) / "scenes/exercises/typewriter"
+    out = []
+    script = base / "typewriter.gd"
+    if script.is_file():
+        out += re.findall(r'^const \w+_LABEL: String = "([^"]*)"', script.read_text(), re.M)
+    logic = base / "typewriter_logic.gd"
+    if logic.is_file():
+        for block in re.findall(r"^const (?:LETTERS|ACCENTS): PackedStringArray = \[(.*?)\]", logic.read_text(), re.M | re.S):
+            out += [k for k in re.findall(r'"([^"]+)"', block) if k.isalpha()]
+    return out
+
+
+def letter_texts(root, week):
+    """Les phrases de la lettre de la grande livraison (data/letters/*.json), avec chaque mot de la
+    semaine à la place du blanc : l'appel, la fin et la consigne « lettre écrite » en plus.
+    Le jeu lit la lettre phrase après phrase (Typewriter._read_finished_letter)."""
+    out = []
+    for path in sorted((Path(root) / "data/letters").glob("*.json")):
+        letter = json.loads(path.read_text())
+        out += [letter.get(k, "") for k in ("greeting", "closing", "done")]
+        templates = [letter.get(k, "") for k in ("first", "last")] + list(letter.get("frames", []))
+        for template in templates:
+            if "{word}" in template:
+                out += [template.replace("{word}", w["text"]) for w in week["words"]]
+            else:
+                out.append(template)
+    return [t for t in out if t]
+
+
 def sort_mail_labels(root, week):
     """Les étiquettes des cases du tri (sort_mail) : la première syllabe de chaque mot de la semaine,
     et les sons proposés (constante SOUNDS de SortMailPlan). Les colis portent les mots, déjà lus."""
@@ -215,12 +246,16 @@ def round_texts(root, week):
     words = list(spoken)
 
     round_lines = json.loads((root / "data/round.json").read_text())["lines"]
-    rewards = [r["text"] for r in json.loads((root / "data/rewards.json").read_text())["rewards"]]
+    rewards_data = json.loads((root / "data/rewards.json").read_text())
+    rewards = [r["text"] for r in rewards_data["rewards"]]
+    notables = [r["text"] for r in rewards_data.get("notable", [])]
     for line in _lines_of(round_lines):
         if "{n}" in line:
             spoken += [line.replace("{n}", str(n)) for n in range(2, MAX_STAMPS + 1)]
         elif "{reward}" in line:
             spoken += [line.replace("{reward}", r) for r in rewards]
+        elif "{notable}" in line:
+            spoken += [line.replace("{notable}", r) for r in notables]
         else:
             spoken.append(line)
 
@@ -262,7 +297,9 @@ def round_texts(root, week):
             else:
                 spoken.append(line)
 
+    spoken += letter_texts(root, week)
     spoken += _fixed_lines_of_fix_label(root)
+    spoken += _fixed_lines_of_typewriter(root)
     spoken += _fixed_lines_of_syllable_typewriter(root, week)
 
     # Le nom de chaque habitant, sur son étiquette (cible du bouton de lecture).

@@ -213,7 +213,9 @@ func test_village_ambience_runs_and_the_river_follows_the_postman() -> void:
 func test_missing_template_is_skipped_not_blocking() -> void:
 	director.registry = ExerciseRegistry.new()
 	director.registry.register("find_address", "res://scenes/exercises/find_address/find_address.tscn", PackedStringArray(["hear", "recognize"]))
-	director.registry.register("fix_label", BROKEN, PackedStringArray(["recognize", "rebuild"]))
+	# Tour 1 (discover, mots à « hear ») : seuls les gabarits qui couvrent « hear » sont permis,
+	# donc le gabarit cassé doit en faire partie pour être tiré.
+	director.registry.register("fix_label", BROKEN, PackedStringArray(["hear", "recognize", "rebuild"]))
 	director.registry.register("parcel_count", BROKEN, PackedStringArray(["rule"]))
 	round_scene.start(5)
 	for action in MAX_ACTIONS:
@@ -224,4 +226,5 @@ func test_missing_template_is_skipped_not_blocking() -> void:
 		elif round_scene.exercise != null:
 			await _fail_everything(round_scene.exercise)
 	assert_eq(round_scene.phase, RoundScene.Phase.RETURN)
-	assert_push_error("ne mène pas à un Exercise")
+	# Le gabarit cassé couvre « hear » : à la graine 5 il est tiré deux fois (une erreur chacune), jamais bloquant.
+	assert_push_error(2)
