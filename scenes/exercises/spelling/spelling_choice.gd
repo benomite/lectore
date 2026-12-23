@@ -298,6 +298,8 @@ func _start_demo() -> void:
 		return
 	var words: Array = week["words"]
 	_backdrop.visible = true
+	# Ouverte seule (démo, capture), la scène ne parle pas : pas d'appel à la synthèse du système.
+	speaker = func(_text: String) -> void: pass
 	start(ExerciseRequest.new(_template_id(), [words[clampi(demo_item_index, 0, words.size() - 1)]], 0, null, demo_seed))
 
 

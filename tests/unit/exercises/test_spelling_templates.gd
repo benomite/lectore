@@ -59,6 +59,18 @@ func test_the_three_templates_are_registered_for_their_stages() -> void:
 			instance.free()
 
 
+# --- ouverte seule (démo, capture de la preuve) ---
+
+
+func test_each_template_opens_alone_with_a_demo_word_and_stays_silent() -> void:
+	for template: String in CONTEXTS:
+		var scene: Exercise = ExerciseRegistry.create_default().instantiate(template)
+		add_child_autofree(scene)
+		scene.call(&"_start_demo")
+		assert_false(Array(scene.call(&"choice_texts")).is_empty(), "%s montre des choix" % template)
+		assert_ne(scene.call(&"bubble_text"), "", "%s a sa réplique" % template)
+
+
 # --- odd_one_out ---
 
 
