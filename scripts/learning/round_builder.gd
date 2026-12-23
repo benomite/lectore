@@ -21,7 +21,7 @@ const DELIVERY_DECOYS: int = 2
 ## Durées estimées (secondes) d'un enfant de 8 ans qui lit lentement, réessais compris en moyenne.
 ## Elles dimensionnent la tournée pour 10 à 15 minutes (docs/01) ; le vrai chrono est dans
 ## l'historique (`duration_s`) et se vérifie au playtest.
-const SECONDS_PER_ITEM: Dictionary = {"find_address": 30, "fix_label": 50, "parcel_count": 40, "syllable_typewriter": 40}
+const SECONDS_PER_ITEM: Dictionary = {"find_address": 30, "fix_label": 50, "parcel_count": 40, "sort_mail": 30, "syllable_typewriter": 40}
 const DEFAULT_SECONDS_PER_ITEM: int = 45
 ## Consigne lue au début de chaque exercice.
 const STEP_INTRO_S: int = 15
@@ -43,7 +43,11 @@ static func steps(plan: SessionPlan, words: Array, rule: Dictionary, houses: Pac
 	rng.seed = plan.seed + 2
 	var out: Array[Dictionary] = []
 	if not plan.sort.is_empty():
-		var sort_request := ExerciseRequest.new(plan.sort["template"], _word_items(plan.sort["items"], by_id), 0, null, plan.seed * 10)
+		var sort_items: Array = _word_items(plan.sort["items"], by_id)
+		if plan.sort["template"] == SessionPlanner.SORT_TEMPLATE:
+			# Le tri range par syllabe ou par son : les colis sont choisis pour entrer dans 2 ou 3 cases.
+			sort_items = SortMailPlan.select(words, plan.sort["items"], plan.seed)
+		var sort_request := ExerciseRequest.new(plan.sort["template"], sort_items, 0, null, plan.seed * 10)
 		out.append({"kind": KIND_SORT, "index": 0, "place": POST_OFFICE, "template": plan.sort["template"], "request": sort_request})
 	var order: Array = Array(houses)
 	_shuffle(rng, order)
