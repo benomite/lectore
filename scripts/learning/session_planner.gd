@@ -21,6 +21,15 @@ static func role_for(rounds_played: int) -> String:
 	return ROLES[clampi(rounds_played, 0, ROLES.size() - 1)]
 
 
+## L'étape que la tournée vise pour un mot à l'étape `stage` : celle du mot, sauf en tournée 2
+## (`practice`, « recomposer les mots », docs/02) où elle monte d'une marche, jusqu'à `write` :
+## c'est là que `tricky_part` et `letter_stamps` entrent dans la semaine. Un mot acquis reste acquis.
+static func target_stage(role: String, stage: String) -> String:
+	if role != "practice" or stage == "mastered":
+		return stage
+	return WordProgress.STAGES[mini(WordProgress.stage_rank(stage) + 1, WordProgress.stage_rank("write"))]
+
+
 ## Compose le plan.
 ## - `words` : les mots de la semaine (Dictionary avec `id`, comme WordBank.words).
 ## - `progress` : fiches par id de mot (WordProgress) ; un mot sans fiche est à `hear`.
@@ -67,8 +76,8 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 			next_word += 1
 			var record: Dictionary = progress.get(id, {})
 			var template: String = ""
-			var stage: String = record.get("stage", "hear")
-			# Les gabarits permis par le rôle, du plus voulu au plus facile (jamais plus dur que l'étape).
+			var stage: String = target_stage(role, record.get("stage", "hear"))
+			# Les gabarits permis par le rôle, du plus voulu au plus facile (jamais plus dur que l'étape visée).
 			for tier: PackedStringArray in _tiers(registry, role, stage):
 				template = _pick(rng, tier, used)
 				if template != "":
@@ -117,7 +126,7 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 		if delivered.has(id):
 			continue
 		var record: Dictionary = progress.get(id, {})
-		var template: String = _least_used(rng, _candidates(registry, role, record.get("stage", "hear")), uses)
+		var template: String = _least_used(rng, _candidates(registry, role, target_stage(role, record.get("stage", "hear"))), uses)
 		if template == "":
 			continue
 		uses[template] = int(uses.get(template, 0)) + 1
@@ -134,7 +143,7 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 			if delivered.has(id):
 				continue
 			var record: Dictionary = progress.get(id, {})
-			if _candidates(registry, role, record.get("stage", "hear")).has(delivery["template"]):
+			if _candidates(registry, role, target_stage(role, record.get("stage", "hear"))).has(delivery["template"]):
 				delivered[id] = true
 				delivery["items"].append(id)
 	return out

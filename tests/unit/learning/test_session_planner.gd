@@ -198,12 +198,15 @@ func test_practice_fill_round_keeps_rebuild_and_rule() -> void:
 		assert_true(stages.has("rebuild") or stages.has("rule"))
 
 
-func test_practice_never_gives_a_word_a_template_harder_than_its_stage() -> void:
+func test_practice_never_gives_a_word_a_template_harder_than_its_target_stage() -> void:
 	for seed in 30:
 		var plan: SessionPlan = SessionPlanner.fill_round(_plan(seed, "practice", _all_at("hear")), words, _all_at("hear"), registry)
 		for d: Dictionary in plan.deliveries:
 			if not registry.stages_of(d["template"]).has("rule"):
-				assert_true(registry.stages_of(d["template"]).has("hear"), "%s pour un mot à hear" % d["template"])
+				# La tournée 2 vise une marche au-dessus (#62) : reconnaître au plus, jamais reconstruire.
+				var stages: PackedStringArray = registry.stages_of(d["template"])
+				assert_true(stages.has("hear") or stages.has("recognize"), "%s pour un mot à hear" % d["template"])
+				assert_false(stages.has("rebuild") and not stages.has("recognize"), "%s trop dur pour un mot à hear" % d["template"])
 
 
 func test_succeed_is_marked_big_delivery_with_week_words() -> void:
