@@ -123,6 +123,7 @@ func _play(item_id: String, steps: Array[RetryFlow.Step]) -> void:
 		match step:
 			RetryFlow.Step.REACT:
 				item_missed.emit(item_id)
+				_play_sfx(&"wrong")  # un « boing » drôle, jamais un son d'échec
 				await _react_to_error(item_id)
 			RetryFlow.Step.REREAD:
 				await _reread(item_id)
@@ -142,8 +143,16 @@ func _play(item_id: String, steps: Array[RetryFlow.Step]) -> void:
 				result.attempts = flow.attempts
 				result.duration_s = (Time.get_ticks_msec() - int(_item_started_ms[item_id])) / 1000.0
 				item_succeeded.emit(item_id)
+				if flow.solved:
+					_play_sfx(&"right")
 				await _on_item_done(item_id)
 				_finish_if_complete()
+
+
+func _play_sfx(sound: StringName) -> void:
+	var player: Node = get_node_or_null(^"/root/Sound")
+	if player != null:
+		player.call(&"play_sfx", sound)
 
 
 func _finish_if_complete() -> void:

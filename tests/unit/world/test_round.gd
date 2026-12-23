@@ -177,6 +177,39 @@ func test_each_house_has_an_inhabitant_who_greets_laughs_kindly_and_thanks() -> 
 	assert_eq(houses, 3, "un habitant à chacune des trois maisons")
 
 
+## #64 : le colis est ramassé au tri (une fois), puis un « livré » sonne à chaque livraison ;
+## même tout raté, jamais d'autre bruit d'échec que le « boing » drôle.
+func test_parcel_sounds_on_pickup_and_each_delivery() -> void:
+	var sound: Node = get_node("/root/Sound")
+	sound.played.clear()
+	round_scene.start(5)
+	for action in MAX_ACTIONS:
+		match round_scene.phase:
+			RoundScene.Phase.WALK:
+				await _go_to(round_scene.target)
+			RoundScene.Phase.EXERCISE:
+				await _fail_everything(round_scene.exercise)
+			RoundScene.Phase.RETURN:
+				break
+	assert_eq(sound.played.count(&"pickup"), 1, "le colis est ramassé au bureau, une fois")
+	assert_eq(sound.played.count(&"delivered"), 3, "un « livré » par livraison")
+	assert_eq(sound.played.count(&"right"), 0, "rien n'a été réussi : pas de fanfare")
+	for played: StringName in sound.played:
+		assert_true(played in [&"pickup", &"delivered", &"wrong", &"step"], "« %s » n'est pas un bruit d'échec" % played)
+
+
+func test_village_ambience_runs_and_the_river_follows_the_postman() -> void:
+	var sound: Node = get_node("/root/Sound")
+	assert_true(sound._ambience_wanted, "les ambiances du village sont demandées à l'ouverture")
+	var postman: Postman = round_scene.postman()
+	postman.global_position = Vector3(AudioMix.RIVER_X, 0, 3)
+	await wait_physics_frames(2)
+	assert_almost_eq(sound._river.volume_db, 0.0, 0.5, "au bord de l'eau, la rivière est pleine")
+	postman.global_position = Vector3(6, 0, 3)
+	await wait_physics_frames(2)
+	assert_eq(sound._river.volume_db, AudioMix.MUTE_DB, "au milieu du village, plus de rivière")
+
+
 func test_missing_template_is_skipped_not_blocking() -> void:
 	director.registry = ExerciseRegistry.new()
 	director.registry.register("find_address", "res://scenes/exercises/find_address/find_address.tscn", PackedStringArray(["hear", "recognize"]))
