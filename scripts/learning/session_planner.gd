@@ -51,9 +51,11 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 
 	# Tri du matin : un gabarit « entendre », 4 à 6 mots (quel que soit le rôle).
 	var sort_template: String = _pick(rng, registry.ids_for_stage("hear"), used)
-	# Le tri se joue avec `sort_mail` quand il existe. Le gabarit tiré reste réservé : les livraisons
-	# se composent comme avant, `sort_mail` ne leur est jamais proposé (voir _templates_for).
+	# Le tri se joue avec `sort_mail` quand il existe : `sort_mail` ne sert jamais à une livraison
+	# (voir _templates_for) et le gabarit tiré, qui ne sert pas au tri, est rendu aux livraisons
+	# (sinon une tournée « découverte » n'aurait parfois plus qu'un seul gabarit).
 	if sort_template != "" and registry.stages_of(SORT_TEMPLATE).has("hear"):
+		used.erase(sort_template)
 		used[SORT_TEMPLATE] = true
 		sort_template = SORT_TEMPLATE
 	if sort_template != "" and not order.is_empty():
