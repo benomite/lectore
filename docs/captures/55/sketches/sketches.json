@@ -1,0 +1,8 @@
+{
+  "question": "Quel clavier pour la grande livraison : la machine AZERTY, la machine à cadran, ou la machine à syllabes ?",
+  "sketches": [
+    { "letter": "A", "name": "La machine à écrire AZERTY", "image": "a-machine-azerty.png", "reason": "Le vrai clavier, habillé en machine de la poste. Familier pour un adulte, mais au stick il faut traverser une grille de 30 touches pour chaque lettre, et un enfant de 8 ans ne connaît pas l'AZERTY.", "recommended": false },
+    { "letter": "B", "name": "La machine à cadran", "image": "b-machine-cadran.png", "reason": "Les lettres en cercle, dans l'ordre de l'alphabet. On pousse le stick vers la lettre et une aiguille la montre : un seul geste par lettre, sans parcourir de grille. Les accents sont à part, sur un bouton. Le plus naturel à la manette.", "recommended": true },
+    { "letter": "C", "name": "La machine à syllabes", "image": "c-machine-syllabes.png", "reason": "On tape d'abord le mot syllabe par syllabe, en choisissant parmi des pièges (teau, to, tô, tau), puis quelques lettres seules. Proche des tampons déjà faits : plus facile, mais l'enfant n'écrit pas vraiment le mot lettre à lettre.", "recommended": false }
+  ]
+}
