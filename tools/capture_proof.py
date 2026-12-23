@@ -103,8 +103,14 @@ def run_bounded(cmd: list[str], cwd: Path, timeout: float) -> int | None:
         return None
 
 
+def progress(message: str) -> None:
+    """A line on stderr, flushed at once: if the kitchen stops the tool, its stderr says where."""
+    print(f"capture : {message}", file=sys.stderr, flush=True)
+
+
 def import_project(godot: str, root: Path) -> bool:
     """Importe le projet : une copie neuve n'a pas `.godot/` (scripts `class_name`, textures)."""
+    progress("importing the project")
     cmd = [godot, "--headless", "--path", str(root), "--import"]
     return run_bounded(cmd, root, min(IMPORT_TIMEOUT, remaining())) == 0
 
@@ -116,6 +122,7 @@ def render(godot: str, root: Path, scene: str, png: Path) -> bool:
     if budget <= 1:
         print(f"capture : {scene} skipped, the overall time budget is spent", file=sys.stderr)
         return False
+    progress(f"rendering {scene}")
     code = run_bounded(cmd, root, min(SCENE_TIMEOUT, budget))
     if code is None:
         print(f"capture : {scene} timed out", file=sys.stderr)
