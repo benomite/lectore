@@ -11,6 +11,7 @@ const TEMPLATES: Dictionary = {
 	"odd_one_out": {"path": "res://scenes/exercises/odd_one_out/odd_one_out.tscn", "stages": ["recognize"]},
 	"tricky_part": {"path": "res://scenes/exercises/tricky_part/tricky_part.tscn", "stages": ["rebuild"]},
 	"letter_stamps": {"path": "res://scenes/exercises/letter_stamps/letter_stamps.tscn", "stages": ["rebuild", "write"]},
+	"sort_mail": {"path": "res://scenes/exercises/sort_mail/sort_mail.tscn", "stages": ["hear"]},
 	"parcel_count": {"path": "res://scenes/exercises/parcel_count/parcel_count.tscn", "stages": ["rule"]},
 }
 

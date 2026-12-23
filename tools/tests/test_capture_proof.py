@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import os
 import re
@@ -5,6 +7,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -98,6 +101,52 @@ class RenderSize(unittest.TestCase):
             capture_proof.render("godot", ROOT, "scenes/a.tscn", Path(d) / "a.png")
         self.assertEqual(seen[0][-1], str(capture_proof.MAX_BYTES))
         self.assertLessEqual(capture_proof.MAX_BYTES, 1_048_576)
+
+
+class BrokenScenes(unittest.TestCase):
+    """#95: a scene that hangs or does not load is named and costs seconds, not the 600 s budget."""
+
+    def tearDown(self):
+        capture_proof._deadline = None
+
+    def test_timeout_is_short_and_the_scene_is_named_on_stderr(self):
+        seen = {}
+
+        def hang(cmd, **kw):
+            seen.update(kw)
+            raise subprocess.TimeoutExpired(cmd, kw["timeout"])
+
+        err = io.StringIO()
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(capture_proof.subprocess, "run", side_effect=hang), \
+                contextlib.redirect_stderr(err):
+            self.assertFalse(capture_proof.render("godot", ROOT, "scenes/broken.tscn", Path(d) / "a.png"))
+        self.assertLessEqual(seen["timeout"], 20)
+        self.assertIn("scenes/broken.tscn", err.getvalue())
+
+    def test_overall_deadline_skips_remaining_scenes_and_names_them(self):
+        capture_proof._deadline = time.monotonic() - 1
+        err = io.StringIO()
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(capture_proof.subprocess, "run") as run, \
+                contextlib.redirect_stderr(err):
+            self.assertFalse(capture_proof.render("godot", ROOT, "scenes/late.tscn", Path(d) / "a.png"))
+            run.assert_not_called()
+        self.assertIn("scenes/late.tscn", err.getvalue())
+
+    def test_budget_is_well_under_the_kitchen_limit_and_covers_the_import(self):
+        self.assertLessEqual(capture_proof.TOTAL_BUDGET, 480)
+        self.assertLessEqual(capture_proof.IMPORT_TIMEOUT, capture_proof.TOTAL_BUDGET)
+        capture_proof._deadline = time.monotonic() + 100
+        with mock.patch.object(capture_proof.subprocess, "run") as run:
+            run.return_value = mock.Mock(returncode=0)
+            capture_proof.import_project("godot", ROOT)
+        self.assertLessEqual(run.call_args.kwargs["timeout"], 100)
+
+    def test_scene_script_quits_at_once_on_load_failure_and_has_a_watchdog(self):
+        gd = (ROOT / "tools" / "capture_scene.gd").read_text()
+        self.assertIn("create_timer(WATCHDOG_SECONDS)", gd)
+        self.assertIn("WATCHDOG_SECONDS := 10", gd)
+        self.assertRegex(gd, r"if scene == null:\n[^\n]*\n\s*quit\(1\)")
+        self.assertRegex(gd, r"if instance == null:\n[^\n]*\n\s*quit\(1\)")
 
 
 class Gallery(unittest.TestCase):

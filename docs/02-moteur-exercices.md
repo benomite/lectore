@@ -15,7 +15,7 @@ Chaque session, le jeu tire une combinaison nouvelle, sans que le parent écrive
 | ID | Gabarit | Compétence | Étapes du mot visées | Exemple en mission | Prototype |
 |---|---|---|---|---|---|
 | `find_address` | Trouver l'adresse | Déchiffrage | entendre, reconnaître | Lire les noms sur les boîtes aux lettres pour trouver « M. Chapuis » | ✅ |
-| `sort_mail` | Trier au bureau | Déchiffrage, sons | entendre, reconnaître | Ranger les colis par syllabe de départ ou par son (« on », « an ») | |
+| `sort_mail` | Trier au bureau | Déchiffrage, sons | entendre, reconnaître | Ranger les colis par syllabe de départ ou par son (« on », « an ») | ✅ |
 | `fix_label` | Recoller l'étiquette | Syllabes | reconnaître, recomposer | L'étiquette s'est déchirée sous la pluie : remettre « cha » et « peau » dans l'ordre | ✅ |
 | `odd_one_out` | Le bon mot parmi les intrus | Orthographe | reconnaître | Le bon colis porte « chapeau », pas « chapo » ni « chapaux » | ✅ |
 | `tricky_part` | Le piège seul | Orthographe | recomposer | chap _ _ _ : choisir le bon morceau parmi 3 (eau, o, aux) | ✅ |

@@ -46,6 +46,22 @@ func test_fresh_week_gets_sort_three_deliveries_and_return() -> void:
 		assert_eq(kinds, ["sort", "delivery", "delivery", "delivery", "return"])
 
 
+func test_morning_sort_hands_over_four_to_six_parcels_that_fit_two_or_three_holes() -> void:
+	for seed in 30:
+		var steps: Array[Dictionary] = _steps(_round(seed, "discover", {}))
+		var sort_step: Dictionary = steps[0]
+		assert_eq(sort_step["kind"], "sort")
+		assert_eq(sort_step["template"], "sort_mail")
+		var request: ExerciseRequest = sort_step["request"]
+		assert_between(request.items.size(), 4, 6, "graine %d : 4 à 6 colis" % seed)
+		var built: Dictionary = SortMailPlan.build(request.items, request.seed)
+		assert_between(built["holes"].size(), 2, 3, "graine %d : 2 ou 3 cases" % seed)
+		assert_eq(built["unplaced"].size(), 0, "graine %d : chaque colis a sa case" % seed)
+		for step: Dictionary in steps:
+			if step["kind"] == "delivery":
+				assert_ne(step["template"], "sort_mail")
+
+
 func test_every_stage_gets_three_deliveries_never_harder_than_the_word() -> void:
 	for stage: String in WordProgress.STAGES:
 		for seed in 20:

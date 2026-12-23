@@ -172,6 +172,20 @@ class RoundVoicesTest(unittest.TestCase):
                 for w in WEEK["words"]:
                     self.assertSpoken(line.replace("{word}", w["display"]))
 
+    def test_sort_mail_pigeonhole_labels_and_lines_are_covered(self):
+        # Une case porte la première syllabe d'un mot de la semaine, ou un son (SortMailPlan.SOUNDS).
+        for text in ("cha", "gâ", "che", "on", "an", "in", "ou", "oi", "ch"):
+            self.assertSpoken(text)
+        for w in WEEK["words"]:
+            self.assertSpoken(w["syllables"][0])
+        # Les répliques du tri : consignes, indice, case montrée, fin du tri.
+        for text in ("Range chaque colis dans la case qui commence comme lui.",
+                     "Range chaque colis dans la case du son qu'on entend dans son nom.",
+                     "Choisis une case.", "Écoute le début : chapeau.", "Écoute bien le son : gâteau.",
+                     "Regarde, il va dans cette case : cheval.",
+                     "Tout le courrier est trié ! Le facteur part en tournée."):
+            self.assertSpoken(text)
+
     def test_week_words_are_in_the_list(self):
         for text in vc.week_texts(WEEK):
             self.assertSpoken(text)
