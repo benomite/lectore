@@ -1,6 +1,6 @@
 extends Node
 ## Autoload SessionDirector : déroule une tournée (docs/04) : demande un plan au planner,
-## enchaîne tri → 3 livraisons → retour, transmet les résultats à Progress et garde la tournée
+## enchaîne tri → 3 livraisons → retour (au rôle `succeed` : la grande livraison, la lettre dictée → retour),transmet les résultats à Progress et garde la tournée
 ## dans l'historique (GameState). La scène de la tournée (scenes/main/round.tscn) joue les étapes.
 ##
 ## Rien ne bloque : chaque étape avance dès que son exercice rend ses résultats (un exercice finit
@@ -12,6 +12,7 @@ signal round_finished(summary: Dictionary)
 
 const RULES_DIR: String = "res://data/rules"
 const REWARDS_PATH: String = "res://data/rewards.json"
+const LETTER_PATH: String = "res://data/letters/lettre.json"
 const HOUSES: PackedStringArray = ["HouseA", "HouseB", "HouseC"]
 
 ## Dépendances : par défaut les autoloads ; les tests les remplacent.
@@ -49,7 +50,7 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	var role: String = SessionPlanner.role_for(_rounds_played_this_week())
 	plan = SessionPlanner.make_plan(seed, role, words, words_progress, reg, date, rule_id)
 	plan = SessionPlanner.fill_round(plan, words, words_progress, reg, RoundBuilder.ITEMS_PER_DELIVERY)
-	steps = RoundBuilder.steps(plan, words, _read_json("%s/%s.json" % [RULES_DIR, rule_id]) if rule_id != "" else {}, HOUSES)
+	steps = RoundBuilder.steps(plan, words, _read_json("%s/%s.json" % [RULES_DIR, rule_id]) if rule_id != "" else {}, HOUSES, _read_json(LETTER_PATH) if plan.big_delivery else {})
 	results.clear()
 	summary = {}
 	big_delivery_success = false
@@ -84,6 +85,9 @@ func complete_step(step_results: Array) -> void:
 	for result: Variant in step_results:
 		if result is ExerciseResult:
 			results.append(result)
+	if step["kind"] == RoundBuilder.KIND_BIG:
+		var request: ExerciseRequest = step["request"]
+		big_delivery_success = RoundBuilder.big_delivery_succeeded(step_results, request.items.size())
 	current += 1
 	step_started.emit(current_step())
 

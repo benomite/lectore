@@ -139,6 +139,8 @@ func _on_step_started(step: Dictionary) -> void:
 			_show_instruction(str(lines.get("go_sort", "")))
 		RoundBuilder.KIND_DELIVERY:
 			_show_instruction(str((lines.get("go_delivery", {}) as Dictionary).get(target, "")))
+		RoundBuilder.KIND_BIG:
+			_show_instruction(str((lines.get("go_big", {}) as Dictionary).get(target, "")))
 		_:
 			_show_instruction(str(lines.get("go_return", "")))
 	_check_arrival()

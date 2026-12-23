@@ -43,6 +43,11 @@ var accents_mode: bool = false
 ## La case du cadran que l'aiguille montre.
 var selected: int = 0
 
+## La lettre dictée (grande livraison, docs/02) : les phrases de LetterBuilder, dont les blancs sont
+## les mots à écrire. Vide hors grande livraison : le gabarit écrit alors un mot seul.
+var letter: Array = []
+var _letter_done_line: String = ""
+
 var _words: Dictionary = {}  # item_id -> { "text": String, "syllables": PackedStringArray }
 var _order: PackedStringArray = []
 var _symbols: Array[WordLabel] = []
@@ -52,6 +57,7 @@ var _revealed: int = 0
 var _busy: bool = false
 
 @onready var _instruction: WordLabel = %Instruction
+@onready var _letter: WordLabel = %LetterText
 @onready var _paper: WordLabel = %Paper
 @onready var _model: WordLabel = %Model
 @onready var _hint: WordLabel = %Hint
@@ -82,6 +88,12 @@ func _on_start() -> void:
 	for i: int in request.items.size():
 		_words[_order[i]] = _word_of(request.items[i])
 	accents_mode = false
+	letter = []
+	_letter_done_line = ""
+	if request.context is Dictionary and (request.context as Dictionary).get("letter") is Array:
+		letter = request.context["letter"]
+		_letter_done_line = str(request.context.get("done", ""))
+	_letter.visible = not letter.is_empty()
 	_rebuild_ring()
 	_next_item()
 
@@ -97,6 +109,10 @@ func type_letter(letter: String) -> bool:
 	if typed.length() >= limit:
 		return false
 	typed += letter
+	# Le cadran n'a pas de touche espace : un mot de deux mots (« il faut ») prend son espace seul.
+	var expected: String = _text(current_id).strip_edges()
+	while typed.length() < limit and expected[typed.length()] == " ":
+		typed += " "
 	_refresh_paper()
 	letter_typed.emit(letter)
 	if typed.length() == limit:
@@ -108,7 +124,10 @@ func type_letter(letter: String) -> bool:
 func erase() -> void:
 	if current_id == "" or _busy or typed.is_empty():
 		return
+	var spaced: bool = typed.ends_with(" ")
 	typed = typed.substr(0, typed.length() - 1)
+	if spaced:  # l'espace entre deux mots se tape seul : il s'efface avec la lettre d'avant
+		typed = typed.substr(0, typed.length() - 1)
 	_refresh_paper()
 
 
@@ -158,6 +177,12 @@ func ring_symbols() -> PackedStringArray:
 
 func instruction_text() -> String:
 	return _instruction.text
+
+
+## La lettre telle qu'elle est écrite pour l'instant : mots finis en clair, mot en cours en
+## lettres tapées, les autres en blancs. "" hors grande livraison.
+func letter_text() -> String:
+	return _letter.text if _letter.visible else ""
 
 
 func paper_text() -> String:
@@ -219,6 +244,7 @@ func _on_item_done(item_id: String) -> void:
 	if not cheers.is_empty():
 		_line_index += 1
 		await _say(_fill(str(cheers[(_line_index - 1) % cheers.size()]), item_id))
+	_refresh_letter()
 	await _next_item()
 
 
@@ -247,6 +273,7 @@ func _next_item() -> void:
 			current_id = id
 			break
 	if current_id == "":
+		await _read_finished_letter()
 		return
 	_model.visible = false
 	_model.colored_syllables = false
@@ -274,6 +301,72 @@ func _refresh_paper() -> void:
 		return
 	_paper.text = TypewriterLogic.slots_text(typed, _text(current_id))
 	_paper.spoken_text = _text(current_id)
+	_refresh_letter()
+
+
+## Redessine la lettre : le mot en cours s'écrit à sa place, les mots finis restent en clair.
+## Un mot dont la réponse a été montrée n'apparaît qu'une fois recopié (flow fini).
+func _refresh_letter() -> void:
+	if letter.is_empty():
+		return
+	_letter.text = _compose_letter(false)
+	_letter.spoken_text = _compose_spoken_letter()
+
+
+func _compose_letter(finished: bool) -> String:
+	var lines := PackedStringArray()
+	for sentence: Dictionary in letter:
+		var id: String = str(sentence["word_id"])
+		var shown: String = ""
+		if id != "":
+			var flow: RetryFlow = _flows.get(id)
+			if finished or (flow != null and flow.done):
+				shown = _text(id)
+			elif id == current_id:
+				shown = TypewriterLogic.slots_text(typed, _text(id))
+			else:
+				shown = TypewriterLogic.slots_text("", _text(id))
+		lines.append(LetterBuilder.render(sentence, shown))
+	return "\n".join(lines)
+
+
+## Ce que le bouton de lecture dit de la lettre : seulement les phrases dont le mot est écrit
+## (lire un blanc ferait entendre « souligné »).
+func _compose_spoken_letter() -> String:
+	var parts := PackedStringArray()
+	for sentence: Dictionary in letter:
+		var id: String = str(sentence["word_id"])
+		if id == "":
+			parts.append(LetterBuilder.render(sentence, ""))
+		else:
+			var flow: RetryFlow = _flows.get(id)
+			if flow != null and flow.done:
+				parts.append(LetterBuilder.render(sentence, _text(id)))
+	return " ".join(parts)
+
+
+## Tous les mots sont écrits : la lettre finie est montrée en entier puis lue, phrase après phrase.
+func _read_finished_letter() -> void:
+	if letter.is_empty() or _order.is_empty():
+		return
+	_busy = true
+	_hint.visible = false
+	_model.visible = false
+	_bubble.visible = false
+	_paper.visible = false
+	_replay.spoken_text = ""
+	_letter.text = _compose_letter(true)
+	var sentences := PackedStringArray()
+	for sentence: Dictionary in letter:
+		sentences.append(LetterBuilder.render(sentence, _text(str(sentence["word_id"])) if str(sentence["word_id"]) != "" else ""))
+	_letter.spoken_text = " ".join(sentences)
+	_set_read_aloud_instruction(_letter.spoken_text)
+	if _letter_done_line != "":
+		_instruction.text = _letter_done_line
+		await _speak(_letter_done_line)
+	for line: String in sentences:
+		await _speak(line)
+	_busy = false
 
 
 func _reveal(count: int) -> void:
