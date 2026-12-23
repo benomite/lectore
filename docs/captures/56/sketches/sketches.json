@@ -1,0 +1,8 @@
+{
+  "question": "Quelle mise en page pour l'écran Suivi de l'espace parent ?",
+  "sketches": [
+    { "letter": "A", "name": "Trois colonnes", "image": "a-trois-colonnes.png", "reason": "Acquis, en cours, résistent en trois colonnes de cartes : on voit les groupes d'un coup d'œil, mais l'étape et les dernières fois tiennent mal sur une carte.", "recommended": false },
+    { "letter": "B", "name": "Le carnet de la semaine", "image": "b-carnet.png", "reason": "Un tableau d'un mot par ligne, les mots qui résistent en haut, avec état, étape, dernières fois et erreurs typiques ; les semaines passées à gauche avec leur temps et leurs tournées. Tout se lit sans cliquer, au clavier et à la souris.", "recommended": true },
+    { "letter": "C", "name": "La grille et sa fiche", "image": "c-grille-fiche.png", "reason": "Une grille de mots colorés et la fiche du mot choisi, avec le temps joué en graphique. Joli, mais il faut cliquer mot par mot pour voir les erreurs.", "recommended": false }
+  ]
+}
