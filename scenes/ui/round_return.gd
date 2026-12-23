@@ -54,6 +54,14 @@ func _ready() -> void:
 	_chime = AudioStreamPlayer.new()
 	_chime.stream = Chime.make()
 	add_child(_chime)
+	# Ouvert seul (sans tournée), l'écran montre un tampon et une récompense d'exemple.
+	if SampleWeek.is_standalone(self):
+		_open_sample.call_deferred()
+
+
+func _open_sample() -> void:
+	if stamps == 0:
+		open(SampleWeek.round_summary(), SampleWeek.round_lines())
 
 
 ## Montre le retour. `summary` vient de SessionDirector.finish_round(), `lines` de data/round.json.

@@ -56,6 +56,17 @@ var _speech: PackedStringArray = []
 @onready var _pieces: HBoxContainer = %Pieces
 
 
+func _ready() -> void:
+	# Ouvert seul (sans tournée), l'écran montre une étiquette déchirée d'exemple.
+	if SampleWeek.is_standalone(self):
+		_start_sample.call_deferred()
+
+
+func _start_sample() -> void:
+	if request == null:
+		start(SampleWeek.request_for(TEMPLATE_ID, 1))
+
+
 func puzzle() -> FixLabelPuzzle:
 	return puzzles[current] if current < puzzles.size() else null
 
