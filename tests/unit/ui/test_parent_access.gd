@@ -8,7 +8,7 @@ var main: Main
 
 func before_each() -> void:
 	main = SCENE.instantiate() as Main
-	(main.get_node("Round") as RoundScene).autostart = false
+	main.autostart_round = false
 	add_child_autofree(main)
 
 

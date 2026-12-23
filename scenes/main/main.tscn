@@ -1,9 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/main/main.gd" id="1_main"]
-[ext_resource type="PackedScene" path="res://scenes/main/round.tscn" id="1_round"]
+[ext_resource type="PackedScene" path="res://scenes/ui/title_screen.tscn" id="2_title"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
 
-[node name="Round" parent="." instance=ExtResource("1_round")]
+[node name="Title" parent="." instance=ExtResource("2_title")]
+unique_name_in_owner = true

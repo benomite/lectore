@@ -1,14 +1,54 @@
 class_name Main
 extends Node
-## Scène de départ. Elle porte aussi l'accès minimal à l'espace parent (docs/06) : la touche F10
-## ouvre le réglage du son, F10 ou Échap le referment. Ce n'est pas un bouton du jeu : l'enfant ne
-## le voit pas (invariant 8, contrôles minimalistes) ; le parent le connaît.
+## Le jeu : l'écran-titre, puis la tournée du jour. « Partir en tournée » la lance ; « Quitter » (au
+## titre) ferme le jeu. Aucun bouton ne sort d'une tournée en cours (invariant n°8 : trois boutons).
+## Une tournée interrompue (jeu fermé en route) n'entre pas dans l'historique : à la relance, la
+## semaine reprend là où elle en était (SessionDirector tire le rôle de la tournée du nombre de tournées jouées).
+## Elle porte aussi l'accès à l'espace parent (docs/06) : le petit lien du titre ou la touche F10
+## ouvre le réglage du son ; F10 ou Échap le referme.
+
+signal parent_requested
 
 const AUDIO_SETTINGS: PackedScene = preload("res://scenes/parent/audio_settings.tscn")
 const PARENT_KEY: Key = KEY_F10
+const ROUND_SCENE: PackedScene = preload("res://scenes/main/round.tscn")
 
+## Lancer vraiment la tournée à l'ouverture de sa scène (les tests s'en passent).
+var autostart_round: bool = true
+## Ferme le jeu ; les tests le remplacent.
+var quitter: Callable = _quit_game
+
+var round_scene: RoundScene = null
 ## Le réglage ouvert, ou null.
 var parent_panel: CanvasLayer = null
+
+@onready var _title: TitleScreen = %Title
+
+
+func _ready() -> void:
+	_title.start_requested.connect(start_round)
+	_title.quit_requested.connect(func() -> void: quitter.call())
+	_title.parent_requested.connect(
+		func() -> void:
+			parent_requested.emit()
+			if not is_parent_open():
+				toggle_parent()
+	)
+	_title.open()
+
+
+func title() -> TitleScreen:
+	return _title
+
+
+## Quitte le titre pour la tournée du jour.
+func start_round() -> void:
+	if round_scene != null:
+		return
+	_title.visible = false
+	round_scene = ROUND_SCENE.instantiate() as RoundScene
+	round_scene.autostart = autostart_round
+	add_child(round_scene)
 
 
 func is_parent_open() -> bool:
@@ -42,3 +82,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if key.physical_keycode == PARENT_KEY or (key.physical_keycode == KEY_ESCAPE and is_parent_open()):
 		toggle_parent()
 		get_viewport().set_input_as_handled()
+
+
+func _quit_game() -> void:
+	get_tree().quit()
