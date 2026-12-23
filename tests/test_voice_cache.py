@@ -117,6 +117,9 @@ class RoundVoicesTest(unittest.TestCase):
                     self.assertSpoken(line.replace("{n}", str(n)).replace("{reward}", reward))
             for notable in data["notable"] if "{notable}" in line else []:
                 self.assertSpoken(line.replace("{notable}", notable["text"]))
+        # L'étiquette de la récompense, lue seule par le bouton de lecture.
+        for reward in rewards:
+            self.assertSpoken(reward[0].upper() + reward[1:])
         # Ce que RoundReturn lit d'un trait : titre, tampons, récompense.
         self.assertSpoken(" ".join([lines["return_title"], lines["stamp_one"], lines["reward"].replace("{reward}", rewards[0])]))
 

@@ -221,6 +221,9 @@ def round_texts(root, week):
         else:
             spoken.append(line)
 
+    # L'étiquette de la récompense, seule : le bouton de lecture la dit sans la phrase autour.
+    spoken += rewards
+
     spoken += [p for w in week["words"] for p in fix_label_pieces(w)]
     # letter_stamps : un tampon se lit comme sa lettre (lettres des mots et tampons intrus a-z).
     spoken += sorted({ch for w in week["words"] for ch in w["text"].lower() if ch.isalpha()} | set("abcdefghijklmnopqrstuvwxyz"))

@@ -126,6 +126,17 @@ func finish_round() -> Dictionary:
 	return summary
 
 
+## Les récompenses déjà gagnées (ids).
+func owned_rewards() -> Array:
+	var state: Node = _dep(game_state, ^"/root/GameState")
+	return (state.get(&"rewards") as Array).duplicate() if state != null else []
+
+
+## Toutes les récompenses du jeu (data/rewards.json).
+func all_rewards() -> Array:
+	return _read_json(REWARDS_PATH).get("rewards", [])
+
+
 func session_id() -> String:
 	return "%s-%d" % [plan.date, plan.seed] if plan != null else ""
 

@@ -49,6 +49,7 @@ var _time: float = 0.0
 @onready var _backdrop: ColorRect = %ExerciseBackdrop
 @onready var _host: Control = %ExerciseHost
 @onready var _return: RoundReturn = %Return
+@onready var _decor: PostOfficeDecor = _make_decor()
 
 
 func _ready() -> void:
@@ -73,6 +74,8 @@ func start(seed: int = -1) -> void:
 	if not director.is_connected(&"step_started", _on_step_started):
 		director.connect(&"step_started", _on_step_started)
 	_return.speaker = speaker
+	# Les décorations gagnées aux tournées d'avant remplissent le bureau (celle d'aujourd'hui, demain).
+	_decor.show_owned(director.call(&"owned_rewards"), director.call(&"all_rewards"))
 	director.call(&"start_round", seed)
 
 
@@ -101,6 +104,11 @@ func bubble_text() -> String:
 
 func marker_position() -> Vector3:
 	return _marker.global_position if _marker.visible else Vector3.INF
+
+
+## Le bureau de poste et ses décorations.
+func decor() -> PostOfficeDecor:
+	return _decor
 
 
 func return_screen() -> RoundReturn:
@@ -250,6 +258,13 @@ func _wait_speech() -> void:
 	var started: int = Time.get_ticks_msec()
 	while speech.call(&"is_speaking") and Time.get_ticks_msec() - started < SPEECH_WAIT_MS:
 		await get_tree().process_frame
+
+
+func _make_decor() -> PostOfficeDecor:
+	var decor := PostOfficeDecor.new()
+	decor.name = "Decor"
+	_world.get_node("PostOffice").add_child(decor)
+	return decor
 
 
 ## La flèche au-dessus de la bonne porte : une pointe vers le bas, terre cuite, sans texte.
