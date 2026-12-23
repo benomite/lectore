@@ -7,9 +7,10 @@ extends Control
 signal closed
 signal week_saved(path: String)
 
-enum Page { LOCK, ENTRY, REVIEW, DONE }
+enum Page { LOCK, ENTRY, REVIEW, DONE, SOUND }
 
 const FONT_SIZE: int = 30
+const AUDIO_SETTINGS: PackedScene = preload("res://scenes/parent/audio_settings.tscn")
 
 ## Dépendances : par défaut les autoloads ; les tests les remplacent.
 var word_bank: Node = null
@@ -53,6 +54,7 @@ func _ready() -> void:
 	_pages[Page.ENTRY] = _build_entry()
 	_pages[Page.REVIEW] = _build_review()
 	_pages[Page.DONE] = _build_done()
+	_pages[Page.SOUND] = _build_sound()
 	for built: Control in _pages.values():
 		margin.add_child(built)
 	if lock_number == 0:
@@ -197,8 +199,18 @@ func _build_entry() -> Control:
 	column.add_child(_entry_error)
 	var row := _row()
 	row.add_child(_button("Préparer", func() -> void: prepare()))
+	row.add_child(_button("Son", func() -> void: _show(Page.SOUND)))
 	row.add_child(_button("Retour", func() -> void: closed.emit()))
 	column.add_child(row)
+	return column
+
+
+## Réglages du son : le volume de la musique et celui des effets (docs/06 « Réglages »).
+func _build_sound() -> Control:
+	var column := _column()
+	column.add_child(_title("Son"))
+	column.add_child(AUDIO_SETTINGS.instantiate())
+	column.add_child(_button("Retour", func() -> void: _show(Page.ENTRY)))
 	return column
 
 
