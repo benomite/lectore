@@ -20,13 +20,13 @@ func _lines() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string("res://data/round.json"))["lines"]
 
 
-func _summary(reward: Dictionary, stamps: int = 1) -> Dictionary:
+func _make_summary(reward: Dictionary, stamps: int = 1) -> Dictionary:
 	return {"stamps": stamps, "reward": reward, "errors": 0}
 
 
 func test_the_reward_is_shown_big_with_its_name_and_read_aloud() -> void:
 	var reward: Dictionary = {"id": "timbre_moulin", "kind": "stamp", "text": "un timbre du moulin"}
-	screen.open(_summary(reward), _lines())
+	screen.open(_make_summary(reward), _lines())
 	assert_eq(screen.reward_name_text(), "Un timbre du moulin", "son nom sur une étiquette")
 	var name_label: WordLabel = screen.get_node("%RewardName") as WordLabel
 	assert_eq(name_label.get_node("Text").get_theme_font_size(&"font_size"), RoundReturn.REWARD_NAME_FONT_SIZE, "en grand")
@@ -41,14 +41,14 @@ func test_the_reward_is_shown_big_with_its_name_and_read_aloud() -> void:
 func test_each_kind_of_reward_has_its_own_color() -> void:
 	var colors: Dictionary = {}
 	for kind: String in ["stamp", "decoration", "bike_part"]:
-		screen.open(_summary({"id": kind, "kind": kind, "text": "un objet"}), _lines())
+		screen.open(_make_summary({"id": kind, "kind": kind, "text": "un objet"}), _lines())
 		var style: StyleBoxFlat = (screen.get_node("%Icon") as Panel).get_theme_stylebox(&"panel") as StyleBoxFlat
 		colors[style.bg_color] = true
 	assert_eq(colors.size(), 3)
 
 
 func test_the_stamp_lands_with_a_happy_sound() -> void:
-	screen.open(_summary({"id": "a", "kind": "stamp", "text": "un timbre"}), _lines())
+	screen.open(_make_summary({"id": "a", "kind": "stamp", "text": "un timbre"}), _lines())
 	assert_eq(screen.chimes_played, 0, "pas de son avant que le tampon se pose")
 	watch_signals(screen)
 	await wait_seconds(1.0)
@@ -70,6 +70,6 @@ func test_the_chime_is_a_soft_rising_sound() -> void:
 
 
 func test_no_reward_shows_no_reward_box() -> void:
-	screen.open(_summary({}), _lines())
+	screen.open(_make_summary({}), _lines())
 	assert_eq(screen.reward_name_text(), "")
 	assert_false((screen.get_node("%Reward") as Control).visible)
