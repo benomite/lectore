@@ -21,11 +21,20 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = "1280x720"
 MAX_BYTES = 1_000_000  # le contrat : 1 Mo au plus par PNG
+SCENE_TIMEOUT = 20  # secondes par scène : une scène qui ne rend pas est signalée, pas attendue
+IMPORT_TIMEOUT = 300
+TOTAL_BUDGET = 480  # secondes, import compris : la cuisine arrête l'outil à 600 s
+_deadline: float | None = None  # instant (time.monotonic) où l'outil cesse de lancer Godot
+
+
+def remaining() -> float:
+    return float("inf") if _deadline is None else _deadline - time.monotonic()
 
 
 def all_scenes(root: Path) -> list[str]:
@@ -70,7 +79,8 @@ def import_project(godot: str, root: Path) -> bool:
     """Importe le projet : une copie neuve n'a pas `.godot/` (scripts `class_name`, textures)."""
     cmd = [godot, "--headless", "--path", str(root), "--import"]
     try:
-        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=600)
+        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True,
+                           timeout=max(1, min(IMPORT_TIMEOUT, remaining())))
     except subprocess.TimeoutExpired:
         return False
     return r.returncode == 0
@@ -79,9 +89,14 @@ def import_project(godot: str, root: Path) -> bool:
 def render(godot: str, root: Path, scene: str, png: Path) -> bool:
     cmd = [godot, "--path", str(root), "--resolution", SIZE, "-s", "res://tools/capture_scene.gd",
            "--", f"res://{scene}", str(png.resolve()), str(MAX_BYTES)]
+    budget = remaining()
+    if budget <= 1:
+        print(f"capture : {scene} skipped, the overall time budget is spent", file=sys.stderr)
+        return False
     try:
-        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=120)
+        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=min(SCENE_TIMEOUT, budget))
     except subprocess.TimeoutExpired:
+        print(f"capture : {scene} timed out", file=sys.stderr)
         return False
     return r.returncode == 0 and png.exists() and png.stat().st_size <= MAX_BYTES
 
@@ -91,6 +106,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--gallery", required=True, help="dossier de sortie des PNG")
     args = ap.parse_args(argv)
     out = Path(args.gallery)
+    global _deadline
+    _deadline = time.monotonic() + TOTAL_BUDGET
 
     if not has_display():
         return no_display(out, "no display available (no DISPLAY or WAYLAND_DISPLAY)")
