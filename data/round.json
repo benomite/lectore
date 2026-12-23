@@ -14,6 +14,9 @@
     "stamp_many": "{n} tampons sur ta carte !",
     "reward": "Tu gagnes {reward} !",
     "continue": "Continuer",
-    "free": "Tu peux te promener dans le village."
+    "free": "Tu peux te promener dans le village.",
+    "title_start": "Partir en tournée",
+    "title_quit": "Quitter",
+    "title_parent": "Espace parent"
   }
 }
