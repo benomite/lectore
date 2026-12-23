@@ -20,6 +20,9 @@
     "reward": "Tu gagnes {reward} !",
     "notable": "Grande livraison réussie ! Tu reçois un objet rare : {notable} !",
     "continue": "Continuer",
-    "free": "Tu peux te promener dans le village."
+    "free": "Tu peux te promener dans le village.",
+    "title_start": "Partir en tournée",
+    "title_quit": "Quitter",
+    "title_parent": "Espace parent"
   }
 }
