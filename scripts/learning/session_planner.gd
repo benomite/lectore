@@ -10,6 +10,8 @@ const DELIVERIES: int = 3
 const SORT_MIN: int = 4
 const SORT_MAX: int = 6
 const WORD_STAGES: PackedStringArray = ["hear", "recognize", "rebuild", "write"]
+## Le gabarit du tri du matin : il ne sert qu'au tri, jamais à une livraison.
+const SORT_TEMPLATE: String = "sort_mail"
 
 
 ## Rôle de la tournée selon le nombre de tournées déjà jouées dans la semaine (docs/02).
@@ -34,6 +36,11 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 
 	# Tri du matin : un gabarit « entendre », 4 à 6 mots.
 	var sort_template: String = _pick(rng, registry.ids_for_stage("hear"), used)
+	# Le tri se joue avec `sort_mail` quand il existe. Le gabarit tiré reste réservé : les livraisons
+	# se composent comme avant, `sort_mail` ne leur est jamais proposé (voir _templates_for).
+	if sort_template != "" and registry.stages_of(SORT_TEMPLATE).has("hear"):
+		used[SORT_TEMPLATE] = true
+		sort_template = SORT_TEMPLATE
 	if sort_template != "" and not order.is_empty():
 		var count: int = mini(order.size(), rng.randi_range(SORT_MIN, SORT_MAX))
 		plan.sort = {"template": sort_template, "items": order.slice(0, count)}
@@ -173,10 +180,15 @@ static func _word_order(rng: RandomNumberGenerator, role: String, words: Array, 
 
 ## Gabarits pour un mot à l'étape `stage` ; un mot acquis accepte tous les gabarits de mot.
 static func _templates_for(registry: ExerciseRegistry, stage: String) -> PackedStringArray:
-	if stage != "mastered":
-		return registry.ids_for_stage(stage)
 	var out := PackedStringArray()
+	if stage != "mastered":
+		for id: String in registry.ids_for_stage(stage):
+			if id != SORT_TEMPLATE:
+				out.append(id)
+		return out
 	for id: String in registry.ids():
+		if id == SORT_TEMPLATE:
+			continue
 		for s: String in registry.stages_of(id):
 			if WORD_STAGES.has(s) and not out.has(id):
 				out.append(id)

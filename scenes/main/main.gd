@@ -8,6 +8,7 @@ extends Node
 signal parent_requested
 
 const ROUND_SCENE: PackedScene = preload("res://scenes/main/round.tscn")
+const PARENT_SPACE_SCENE: PackedScene = preload("res://scenes/parent/parent_space.tscn")
 
 ## Lancer vraiment la tournée à l'ouverture de sa scène (les tests s'en passent).
 var autostart_round: bool = true
@@ -15,6 +16,8 @@ var autostart_round: bool = true
 var quitter: Callable = _quit_game
 
 var round_scene: RoundScene = null
+## L'espace parent, tant qu'il est ouvert par-dessus l'écran-titre (derrière son petit verrou).
+var parent_space: ParentSpace = null
 
 @onready var _title: TitleScreen = %Title
 
@@ -22,7 +25,7 @@ var round_scene: RoundScene = null
 func _ready() -> void:
 	_title.start_requested.connect(start_round)
 	_title.quit_requested.connect(func() -> void: quitter.call())
-	_title.parent_requested.connect(func() -> void: parent_requested.emit())
+	_title.parent_requested.connect(open_parent_space)
 	_title.open()
 
 
@@ -38,6 +41,26 @@ func start_round() -> void:
 	round_scene = ROUND_SCENE.instantiate() as RoundScene
 	round_scene.autostart = autostart_round
 	add_child(round_scene)
+
+
+## Ouvre l'espace parent depuis le titre ; « Retour » ramène au titre.
+func open_parent_space() -> void:
+	if parent_space != null or round_scene != null:
+		return
+	parent_requested.emit()
+	_title.visible = false
+	parent_space = PARENT_SPACE_SCENE.instantiate() as ParentSpace
+	parent_space.closed.connect(close_parent_space)
+	add_child(parent_space)
+
+
+func close_parent_space() -> void:
+	if parent_space == null:
+		return
+	remove_child(parent_space)
+	parent_space.queue_free()
+	parent_space = null
+	_title.open()
 
 
 func _quit_game() -> void:

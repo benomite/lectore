@@ -103,6 +103,20 @@ func test_all_wrong_round_reaches_the_return_with_stamp_and_reward() -> void:
 	assert_true(round_scene.postman().controlled, "le facteur marche de nouveau")
 
 
+func test_sorted_mail_sends_the_postman_on_his_round() -> void:
+	round_scene.start(5)
+	var sort: SortMail = round_scene.exercise as SortMail
+	assert_not_null(sort, "le tri du matin au bureau de poste est le gabarit sort_mail")
+	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
+	for id: String in sort.waiting_ids():
+		sort.take(id)
+		await sort.drop_in(sort.right_hole_of(id))
+	await wait_process_frames(3)
+	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "tout est trié : le facteur part")
+	assert_true(["HouseA", "HouseB", "HouseC"].has(round_scene.target), "vers la première maison")
+	assert_eq(kinds, ["sort", "delivery"] as Array[String])
+
+
 func test_wrong_door_gets_a_gentle_line_and_the_walk_goes_on() -> void:
 	round_scene.start(5)
 	await _fail_everything(round_scene.exercise)  # le tri, au bureau de poste
