@@ -14,6 +14,8 @@ const RULES_DIR: String = "res://data/rules"
 const REWARDS_PATH: String = "res://data/rewards.json"
 const LETTER_PATH: String = "res://data/letters/lettre.json"
 const HOUSES: PackedStringArray = ["HouseA", "HouseB", "HouseC"]
+## Mots des semaines passées repris dans une tournée (la semaine en cours reste l'essentiel).
+const REVISION_PER_ROUND: int = 2
 
 ## Dépendances : par défaut les autoloads ; les tests les remplacent.
 var word_bank: Node = null
@@ -48,6 +50,7 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	var words_progress: Dictionary = _progress_words()
 	var reg: ExerciseRegistry = _registry()
 	var role: String = SessionPlanner.role_for(_rounds_played_this_week())
+	words = words + _revision_words(bank, role, words_progress, date)
 	plan = SessionPlanner.make_plan(seed, role, words, words_progress, reg, date, rule_id)
 	plan = SessionPlanner.fill_round(plan, words, words_progress, reg, RoundBuilder.ITEMS_PER_DELIVERY)
 	steps = RoundBuilder.steps(plan, words, _read_json("%s/%s.json" % [RULES_DIR, rule_id]) if rule_id != "" else {}, HOUSES, _read_json(LETTER_PATH) if plan.big_delivery else {})
@@ -134,11 +137,25 @@ func _rounds_played_this_week() -> int:
 	var state: Node = _dep(game_state, ^"/root/GameState")
 	if state == null:
 		return 0
-	var n: int = 0
-	for entry: Dictionary in state.call(&"history"):
-		if str(entry.get("week", "")) == week:
-			n += 1
-	return n
+	return int(state.call(&"rounds_in_week", week))
+
+
+## Les mots des semaines passées à remettre dans la tournée : ceux que le parent a remplacés
+## et dont la révision est due, au plus REVISION_PER_ROUND. Jamais le jour de la découverte.
+func _revision_words(bank: Node, role: String, words_progress: Dictionary, date: String) -> Array:
+	var out: Array = []
+	if bank == null or role == "discover":
+		return out
+	var pool: Variant = bank.get(&"revision_words")
+	if not pool is Array:
+		return out
+	for word: Variant in pool:
+		if out.size() >= REVISION_PER_ROUND:
+			break
+		var record: Dictionary = words_progress.get(str((word as Dictionary)["id"]), {})
+		if not record.is_empty() and WordProgress.is_due(record, date):
+			out.append(word)
+	return out
 
 
 func _progress_words() -> Dictionary:

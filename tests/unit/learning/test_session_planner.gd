@@ -68,6 +68,16 @@ func test_plan_has_sort_and_three_deliveries_with_rule() -> void:
 	assert_eq(rule_deliveries, 1)
 
 
+func test_morning_sort_uses_sort_mail_and_no_delivery_ever_does() -> void:
+	for seed in 100:
+		for role: String in SessionPlanner.ROLES:
+			var plan: SessionPlan = _plan(seed, role)
+			assert_eq(plan.sort["template"], "sort_mail", "graine %d, %s" % [seed, role])
+			var full: SessionPlan = SessionPlanner.fill_round(plan, words, {}, registry, 3)
+			for d: Dictionary in full.deliveries:
+				assert_ne(d["template"], "sort_mail", "le tri n'est pas une livraison")
+
+
 func test_delivery_template_matches_word_stage() -> void:
 	var progress := {}
 	for w: Dictionary in words:
