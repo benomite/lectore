@@ -9,6 +9,7 @@ const TEMPLATES: Dictionary = {
 	"find_address": {"path": "res://scenes/exercises/find_address/find_address.tscn", "stages": ["hear", "recognize"]},
 	"fix_label": {"path": "res://scenes/exercises/fix_label/fix_label.tscn", "stages": ["recognize", "rebuild"]},
 	"parcel_count": {"path": "res://scenes/exercises/parcel_count/parcel_count.tscn", "stages": ["rule"]},
+	"syllable_typewriter": {"path": "res://scenes/exercises/syllable_typewriter/syllable_typewriter.tscn", "stages": ["rebuild", "write"]},
 }
 
 ## Étapes du mot (docs/02 « Progression par mot ») et cibles hors mot.

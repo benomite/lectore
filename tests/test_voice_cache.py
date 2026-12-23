@@ -158,6 +158,22 @@ class RoundVoicesTest(unittest.TestCase):
             for piece in vc.fix_label_pieces(w):
                 self.assertIn(vc.normalize(piece), clips, piece)
 
+    def test_syllable_typewriter_lines_pieces_and_letters_are_covered(self):
+        self.assertSpoken("Complète la lettre. Cher facteur, apporte-moi le gâteau.")
+        self.assertSpoken("Oh ! Ma machine a éternué !")
+        self.assertSpoken("Merci ! Ma lettre est parfaite.")
+        self.assertSpoken("Appuie pour finir la lettre.")
+        self.assertSpoken("Je retire une touche en trop.")
+        for piece in ("teau", "to", "tô", "tau"):  # les puces de « teau »
+            self.assertIn(vc.normalize(piece), self.clips, piece)
+        for letter in vc.LETTER_DECOYS:
+            self.assertIn(letter, self.clips, letter)
+        petit = {"text": "petit", "syllables": ["pe", "tit"]}
+        for piece in vc.syllable_typewriter_pieces(petit):
+            self.assertTrue(piece)
+        self.assertIn("ti", vc.syllable_typewriter_pieces(petit))
+        self.assertIn("t", vc.syllable_typewriter_pieces(petit))
+
     def test_week_words_are_in_the_list(self):
         for text in vc.week_texts(WEEK):
             self.assertSpoken(text)

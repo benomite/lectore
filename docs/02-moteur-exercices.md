@@ -20,6 +20,7 @@ Chaque session, le jeu tire une combinaison nouvelle, sans que le parent écrive
 | `odd_one_out` | Le bon mot parmi les intrus | Orthographe | reconnaître | Le bon colis porte « chapeau », pas « chapo » ni « chapaux » | |
 | `tricky_part` | Le piège seul | Orthographe | recomposer | chap _ _ _ : choisir le bon morceau parmi 3 (eau, o, aux) | |
 | `letter_stamps` | Le tampon à lettres | Orthographe | recomposer, écrire seul | Composer le mot lettre par lettre pour tamponner le bordereau | |
+| `syllable_typewriter` | La machine à écrire à syllabes | Orthographe | recomposer, écrire seul | Une lettre d'habitant a un blanc : écrire le mot syllabe par syllabe (« teau » parmi « to », « tô », « tau »), puis finir avec quelques lettres seules (lettres muettes) | ✅ |
 | `typewriter` | Écrire seul (machine à écrire) | Orthographe | écrire seul | Compléter l'adresse ou la carte postale sous la dictée de l'habitant | |
 | `parcel_count` | Un ou plusieurs colis | Pluriel, accords | règle | « des chats » : livrer le bon nombre de colis et choisir la bonne terminaison | ✅ |
 | `wet_letter` | La lettre mouillée | Conjugaison | règle | Le verbe a coulé : choisir « nous livrons » ou « nous livrent » | |
