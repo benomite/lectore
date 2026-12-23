@@ -8,6 +8,7 @@ extends Node
 signal parent_requested
 
 const ROUND_SCENE: PackedScene = preload("res://scenes/main/round.tscn")
+const SUIVI_SCENE: PackedScene = preload("res://scenes/parent/suivi_screen.tscn")
 
 ## Lancer vraiment la tournée à l'ouverture de sa scène (les tests s'en passent).
 var autostart_round: bool = true
@@ -15,6 +16,8 @@ var autostart_round: bool = true
 var quitter: Callable = _quit_game
 
 var round_scene: RoundScene = null
+## L'écran parent « Suivi » (créé à la première demande).
+var suivi_screen: SuiviScreen = null
 
 @onready var _title: TitleScreen = %Title
 
@@ -22,7 +25,7 @@ var round_scene: RoundScene = null
 func _ready() -> void:
 	_title.start_requested.connect(start_round)
 	_title.quit_requested.connect(func() -> void: quitter.call())
-	_title.parent_requested.connect(func() -> void: parent_requested.emit())
+	_title.parent_requested.connect(open_parent_space)
 	_title.open()
 
 
@@ -38,6 +41,26 @@ func start_round() -> void:
 	round_scene = ROUND_SCENE.instantiate() as RoundScene
 	round_scene.autostart = autostart_round
 	add_child(round_scene)
+
+
+## « Espace parent » : pas d'accueil parent pour l'instant, l'entrée ouvre directement « Suivi ».
+func open_parent_space() -> void:
+	if round_scene != null:
+		return
+	parent_requested.emit()
+	if suivi_screen == null:
+		suivi_screen = SUIVI_SCENE.instantiate() as SuiviScreen
+		suivi_screen.back_requested.connect(close_parent_space)
+		add_child(suivi_screen)
+	_title.visible = false
+	suivi_screen.open()
+
+
+## Retour de l'espace parent à l'écran-titre.
+func close_parent_space() -> void:
+	if suivi_screen != null:
+		suivi_screen.visible = false
+	_title.open()
 
 
 func _quit_game() -> void:
