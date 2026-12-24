@@ -7,7 +7,7 @@
     "version": { "const": 1 },
     "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
     "name": { "type": "string", "minLength": 1 },
-    "place": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "place": { "type": "string", "enum": ["HouseA", "HouseB", "HouseC"], "description": "Le bâtiment où vit l'habitant (id du bâtiment du village)." },
     "personality": { "type": "string", "minLength": 1 },
     "portrait": { "type": "string", "pattern": "^res://assets/art/perso/[a-z0-9_]+\\.png$" },
     "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }

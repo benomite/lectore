@@ -58,7 +58,13 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	var templates := PackedStringArray()
 	for delivery: Dictionary in plan.deliveries:
 		templates.append(str(delivery["template"]))
-	var picked: Array[Dictionary] = ContextPicker.pick(templates, ContextPicker.load_contexts(), _recent_contexts(), seed)
+	# Chaque maison a son habitant : la livraison i va à la maison `order[i]`, donc à son habitant.
+	var order: Array = RoundBuilder.house_order(plan.seed, HOUSES)
+	var characters: Dictionary = ContextPicker.load_characters()
+	var owners := PackedStringArray()
+	for i: int in templates.size():
+		owners.append(ContextPicker.character_of(str(order[i % order.size()]), characters))
+	var picked: Array[Dictionary] = ContextPicker.pick(templates, ContextPicker.load_contexts(), _recent_contexts(), seed, owners)
 	plan.contexts = ContextPicker.ids_of(picked)
 	steps = RoundBuilder.steps(plan, words, _read_json("%s/%s.json" % [RULES_DIR, rule_id]) if rule_id != "" else {}, HOUSES, picked, _read_json(LETTER_PATH) if plan.big_delivery else {})
 	results.clear()
