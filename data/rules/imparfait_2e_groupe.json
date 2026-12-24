@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "imparfait_2e_groupe",
+  "title": "Les verbes du 2e groupe à l'imparfait",
+  "domain": "conjugaison",
+  "templates": ["wet_letter"],
+  "explanation": "À l'imparfait, les verbes comme finir gardent -iss-, puis on ajoute la terminaison : -ais, -ait, -ions, -iez, -aient.",
+  "items": [
+    { "pronoun": "je", "infinitive": "finir", "form": "finissais", "syllables": ["fi", "nis", "sais"], "distractors": ["finissait", "finissaient"] },
+    { "pronoun": "tu", "infinitive": "choisir", "form": "choisissais", "syllables": ["choi", "sis", "sais"], "distractors": ["choisissait", "choisissiez"] },
+    { "pronoun": "il", "infinitive": "grandir", "form": "grandissait", "syllables": ["gran", "dis", "sait"], "distractors": ["grandissais", "grandissaient"] },
+    { "pronoun": "elle", "infinitive": "réussir", "form": "réussissait", "syllables": ["réus", "sis", "sait"], "distractors": ["réussissais", "réussissaient"] },
+    { "pronoun": "nous", "infinitive": "finir", "form": "finissions", "syllables": ["fi", "nis", "sions"], "distractors": ["finissaient", "finissiez"] },
+    { "pronoun": "vous", "infinitive": "choisir", "form": "choisissiez", "syllables": ["choi", "sis", "siez"], "distractors": ["choisissions", "choisissaient"] },
+    { "pronoun": "ils", "infinitive": "grandir", "form": "grandissaient", "syllables": ["gran", "dis", "saient"], "distractors": ["grandissait", "grandissions"] },
+    { "pronoun": "elles", "infinitive": "remplir", "form": "remplissaient", "syllables": ["rem", "plis", "saient"], "distractors": ["remplissait", "remplissiez"] },
+    { "pronoun": "nous", "infinitive": "grandir", "form": "grandissions", "syllables": ["gran", "dis", "sions"], "distractors": ["grandissaient", "grandissiez"] },
+    { "pronoun": "vous", "infinitive": "finir", "form": "finissiez", "syllables": ["fi", "nis", "siez"], "distractors": ["finissions", "finissait"] },
+    { "pronoun": "je", "infinitive": "remplir", "form": "remplissais", "syllables": ["rem", "plis", "sais"], "distractors": ["remplissait", "remplissions"] },
+    { "pronoun": "il", "infinitive": "choisir", "form": "choisissait", "syllables": ["choi", "sis", "sait"], "distractors": ["choisissais", "choisissaient"] }
+  ]
+}

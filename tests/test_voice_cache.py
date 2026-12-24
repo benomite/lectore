@@ -107,6 +107,11 @@ class RoundVoicesTest(unittest.TestCase):
         for case in json.loads((ROOT / "tests/fixtures/voice_clips.json").read_text()):
             self.assertEqual(vc.split_clips(case["text"]), case["clips"], case["text"])
 
+    def test_round_texts_match_the_shared_fixture_round_texts_gd_is_tested_on(self):
+        fixture = json.loads((ROOT / "tests/fixtures/round_texts.json").read_text())
+        self.assertEqual(vc.round_texts(ROOT, fixture["week"]), fixture["texts"],
+                         "relancer python3 tools/voices/round_texts_fixture.py")
+
     def test_every_round_line_is_covered_with_every_stamp_count_and_reward(self):
         lines = json.loads((ROOT / "data/round.json").read_text())["lines"]
         data = json.loads((ROOT / "data/rewards.json").read_text())
@@ -150,6 +155,17 @@ class RoundVoicesTest(unittest.TestCase):
         self.assertSpoken("Écoute bien : 3 oiseaux.")
         # Ce que parcel_count lit d'un trait : consigne + phrase.
         self.assertSpoken("Compte les colis. Choisis la bonne étiquette. Le facteur livre une maison.")
+
+    def test_wet_letter_prompts_forms_and_hints_are_covered(self):
+        rule = json.loads((ROOT / "data/rules/imparfait_2e_groupe.json").read_text())
+        self.assertSpoken(rule["explanation"])
+        self.assertSpoken("Le verbe finir, avec nous.")
+        for item in rule["items"]:
+            self.assertSpoken("Le verbe %s, avec %s." % (item["infinitive"], item["pronoun"]))
+            for form in [item["form"]] + item["distractors"]:
+                self.assertSpoken("%s %s" % (item["pronoun"], form))  # étiquette et bonne réponse
+            self.assertSpoken("Écoute bien : %s %s." % (item["pronoun"], item["form"]))  # indice après une erreur
+        self.assertSpoken("La pluie a mouillé le verbe. Choisis la bonne forme.")
 
     def test_fix_label_default_lines_are_covered(self):
         self.assertSpoken("Recolle l'étiquette du colis : le gâteau.")

@@ -226,8 +226,13 @@ func test_missing_template_is_skipped_not_blocking() -> void:
 		elif round_scene.exercise != null:
 			await _fail_everything(round_scene.exercise)
 	assert_eq(round_scene.phase, RoundScene.Phase.RETURN)
-	# Le gabarit cassé couvre « hear » : à la graine 5 il est tiré deux fois (une erreur chacune), jamais bloquant.
-	assert_push_error(2)
+	# Chaque étape qui tire un gabarit cassé coûte une erreur, jamais un blocage : on compte les étapes
+	# du plan plutôt que de figer un nombre qui dépend du tirage du planificateur.
+	var broken_steps: int = 0
+	for step: Dictionary in director.steps:
+		if step["template"] in ["fix_label", "parcel_count"]:
+			broken_steps += 1
+	assert_push_error(broken_steps)
 
 
 # --- Jeu libre : la devinette et la carte postale cachée (#124) ---

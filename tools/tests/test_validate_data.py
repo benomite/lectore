@@ -164,6 +164,39 @@ class ValidateData(unittest.TestCase):
         self.assertEqual(res.returncode, 1, res.stdout)
         self.assertIn("$.items[0].singular", res.stdout)
 
+    def conjugation_rule(self, **item_changes):
+        item = {"pronoun": "nous", "infinitive": "finir", "form": "finissions",
+                "syllables": ["fi", "nis", "sions"], "distractors": ["finissaient", "finissiez"]}
+        item.update(item_changes)
+        return {"version": 1, "id": "imparfait_test", "title": "t", "domain": "conjugaison",
+                "templates": ["wet_letter"], "explanation": "e", "items": [item]}
+
+    def test_the_imparfait_rule_is_accepted(self):
+        path = ROOT / "data" / "rules" / "imparfait_2e_groupe.json"
+        res = run("--kind", "rule", str(path))
+        self.assertEqual(res.returncode, 0, res.stdout)
+
+    def test_conjugation_item_is_accepted_with_its_syllables(self):
+        res = run("--kind", "rule", self.write(self.conjugation_rule(), "r.json"))
+        self.assertEqual(res.returncode, 0, res.stdout)
+
+    def test_conjugation_item_without_syllables_is_rejected(self):
+        rule = self.conjugation_rule()
+        del rule["items"][0]["syllables"]
+        res = run("--kind", "rule", self.write(rule, "r.json"))
+        self.assertEqual(res.returncode, 1, res.stdout)
+        self.assertIn("syllables", res.stdout)
+        empty = self.conjugation_rule(syllables=[])
+        self.assertEqual(run("--kind", "rule", self.write(empty, "r.json")).returncode, 1)
+
+    def test_conjugation_syllables_must_give_back_the_form_and_distractors_differ(self):
+        wrong = self.conjugation_rule(syllables=["fi", "nis", "sion"])
+        res = run("--kind", "rule", self.write(wrong, "r.json"))
+        self.assertEqual(res.returncode, 1, res.stdout)
+        self.assertIn("ne redonnent pas", res.stdout)
+        same = self.conjugation_rule(distractors=["finissions"])
+        self.assertEqual(run("--kind", "rule", self.write(same, "r.json")).returncode, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
