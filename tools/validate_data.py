@@ -131,8 +131,27 @@ def validate_file(path, kind, characters_dir=ROOT / "data" / "characters"):
         errors += check_week_semantics(data)
     if kind == "rule" and not errors:
         errors += check_rule_items(data)
+        errors += check_rule_origin_and_templates(data, in_catalogue=Path(path).resolve().parent.name == "rules")
     if kind == "context" and not errors:
         errors += check_context_semantics(data, characters_dir)
+    return errors
+
+
+def registry_templates():
+    """Les ids des gabarits déclarés dans scripts/exercises/registry.gd (ExerciseRegistry.TEMPLATES)."""
+    source = (ROOT / "scripts" / "exercises" / "registry.gd").read_text(encoding="utf-8")
+    return set(re.findall(r'^\t"([a-z0-9_]+)": \{"path"', source, re.MULTILINE))
+
+
+def check_rule_origin_and_templates(data, in_catalogue):
+    """Une règle de data/rules est du catalogue (pas « llm ») ; ses gabarits existent dans le registre."""
+    errors = []
+    if in_catalogue and data.get("origin", "catalogue") != "catalogue":
+        errors.append("$.origin: une règle de data/rules est du catalogue ; « llm » est réservé à user://rules")
+    known = registry_templates()
+    for template in data["templates"]:
+        if known and template not in known:
+            errors.append(f"$.templates: le gabarit « {template} » n'est pas dans le registre des exercices")
     return errors
 
 
@@ -144,7 +163,20 @@ def check_rule_items(data):
     schema = json.loads(domain_schema.read_text(encoding="utf-8"))
     errors = []
     for i, item in enumerate(data["items"]):
-        errors += check_schema(item, schema, f"$.items[{i}]")
+        item_errors = check_schema(item, schema, f"$.items[{i}]")
+        errors += item_errors
+        if data["domain"] == "conjugaison" and not item_errors:
+            errors += check_conjugation_semantics(item, f"$.items[{i}]")
+    return errors
+
+
+def check_conjugation_semantics(item, path):
+    """Une forme conjuguée : ses syllabes la redonnent, et aucun intrus ne l'égale (docs/05)."""
+    errors = []
+    if "".join(item["syllables"]).lower() != item["form"].lower():
+        errors.append(f"{path}: les syllabes {item['syllables']} ne redonnent pas « {item['form']} »")
+    if item["form"] in item["distractors"]:
+        errors.append(f"{path}: « {item['form']} » est aussi un intrus")
     return errors
 
 

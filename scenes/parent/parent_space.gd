@@ -7,6 +7,8 @@ extends Control
 signal closed
 signal suivi_requested
 signal week_saved(path: String)
+## Les voix de la semaine sont finies (ou on a dit pourquoi elles ne viendront pas) : `message` est affiché.
+signal voices_finished(message: String)
 
 enum Page { LOCK, ENTRY, REVIEW, DONE, SOUND }
 
@@ -20,6 +22,10 @@ var game_state: Node = null
 var week_id: String = ""
 ## Le nombre que le verrou demande ; tiré à l'ouverture, imposé par les tests.
 var lock_number: int = 0
+## Qui prépare les voix de la semaine (ADR 0003) : un VoiceGenerator ; les tests lui donnent un faux réseau.
+var voice_generator: VoiceGenerator = null
+## Ce que dit l'écran de fin sur les voix (texte simple).
+var voice_message: String = ""
 
 var page: Page = Page.LOCK
 var entries: Array[Dictionary] = []
@@ -36,6 +42,7 @@ var _entry_error: Label
 var _review_list: VBoxContainer
 var _done_label: Label
 var _done_ok: Button
+var _voice_label: Label
 
 
 func _ready() -> void:
@@ -134,9 +141,31 @@ func validate() -> bool:
 		state.call(&"start_new_week")
 	_done_label.text = "C'est prêt ! La semaine commence à la tournée 1 avec ces %d mots." % entries.size()
 	_done_ok.text = "Retour à l'écran titre"
+	_voice_label.text = ""
 	_show(Page.DONE)
 	week_saved.emit(path)
+	_prepare_voices(data)
 	return true
+
+
+## Prépare les voix manquantes de la semaine enregistrée. Sans clé ou en cas d'échec, la semaine reste
+## enregistrée et le jeu lira avec la voix du système : seul le message change (jamais bloquant).
+func _prepare_voices(week: Dictionary) -> void:
+	if voice_generator == null:
+		voice_generator = VoiceGenerator.new()
+	if voice_generator.get_parent() == null:
+		add_child(voice_generator)
+	if not voice_generator.progress.is_connected(_on_voice_progress):
+		voice_generator.progress.connect(_on_voice_progress)
+	var report: Dictionary = await voice_generator.generate(RoundTexts.round_texts(week))
+	_on_voice_progress(str(report["message"]))
+	voices_finished.emit(voice_message)
+
+
+func _on_voice_progress(message: String) -> void:
+	voice_message = message
+	if _voice_label != null:
+		_voice_label.text = message
 
 
 # --- Pages ---
@@ -239,6 +268,9 @@ func _build_done() -> Control:
 	_done_label = _label("")
 	_done_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_done_label)
+	_voice_label = _label("")
+	_voice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_voice_label)
 	_done_ok = _button("", func() -> void: _on_done())
 	column.add_child(_done_ok)
 	return column

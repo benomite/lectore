@@ -66,20 +66,21 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 		sort_template = SORT_TEMPLATE
 	if sort_template != "" and not order.is_empty():
 		var count: int = mini(order.size(), rng.randi_range(SORT_MIN, SORT_MAX))
-		plan.sort = {"template": sort_template, "items": _sort_items(order, count, sort_template, progress)}
+		plan.sort = {"template": sort_template, "items": _sort_items(order, count, sort_template, progress), "avoid": _last_with(order, sort_template, progress)}
 
 	# Livraisons : une pour la règle (si possible), les autres pour les mots les moins avancés.
+	var rule_templates: PackedStringArray = _rule_templates(registry, rule_id)
 	var rule_slot: int = -1
-	if rule_id != "" and role != "discover" and not registry.ids_for_stage("rule").is_empty():
+	if rule_id != "" and role != "discover" and not rule_templates.is_empty():
 		rule_slot = rng.randi_range(0, DELIVERIES - 1)
 	var next_word: int = 0
 	var delivery_order: Array[String] = _sort_last(order, plan.sort.get("items", []))
 	for slot in DELIVERIES:
 		if slot == rule_slot:
 			var rule_record: Dictionary = progress.get(rule_id, {})
-			var rule_template: String = _pick_for(rng, registry.ids_for_stage("rule"), used, rule_record)
+			var rule_template: String = _pick_for(rng, rule_templates, used, rule_record)
 			if rule_template == "":
-				rule_template = _pick(rng, registry.ids_for_stage("rule"), used)
+				rule_template = _pick(rng, rule_templates, used)
 			if rule_template != "":
 				plan.deliveries.append({"template": rule_template, "items": [rule_id], "help_level": 0})
 				continue
@@ -106,6 +107,20 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 				plan.deliveries.append({"template": template, "items": [id], "help_level": int(record.get("help_level", 0))})
 				break
 	return plan
+
+
+## Les gabarits de l'étape `rule` qui savent jouer la règle (champ `templates` du catalogue) :
+## un gabarit de pluriel ne joue pas une règle de conjugaison. Règle hors catalogue : tous.
+static func _rule_templates(registry: ExerciseRegistry, rule_id: String) -> PackedStringArray:
+	var all: PackedStringArray = registry.ids_for_stage("rule")
+	var allowed: PackedStringArray = RuleCatalog.templates_of(rule_id)
+	if allowed.is_empty():
+		return all
+	var out := PackedStringArray()
+	for id: String in all:
+		if allowed.has(id):
+			out.append(id)
+	return out
 
 
 ## Complète un plan pour qu'il se joue comme une tournée entière (P1-11) : toujours
@@ -322,6 +337,16 @@ static func _sort_last(order: Array[String], sorted: Array) -> Array[String]:
 		else:
 			out.append(id)
 	out.append_array(tail)
+	return out
+
+
+## Les mots dont la dernière apparition était ce gabarit : le tri (`SortMailPlan.select`, qui choisit
+## ses colis parmi tous les mots) ne les reprend que faute d'autres.
+static func _last_with(order: Array[String], template: String, progress: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in order:
+		if _last_template(progress.get(id, {})) == template:
+			out.append(id)
 	return out
 
 

@@ -23,7 +23,7 @@ Chaque session, le jeu tire une combinaison nouvelle, sans que le parent écrive
 | `syllable_typewriter` | La machine à écrire à syllabes | Orthographe | recomposer, écrire seul | Une lettre d'habitant a un blanc : écrire le mot syllabe par syllabe (« teau » parmi « to », « tô », « tau »), puis finir avec quelques lettres seules (lettres muettes) | ✅ |
 | `typewriter` | Écrire seul (machine à écrire) | Orthographe | écrire seul | Compléter l'adresse ou la carte postale sous la dictée de l'habitant | |
 | `parcel_count` | Un ou plusieurs colis | Pluriel, accords | règle | « des chats » : livrer le bon nombre de colis et choisir la bonne terminaison | ✅ |
-| `wet_letter` | La lettre mouillée | Conjugaison | règle | Le verbe a coulé : choisir « nous livrons » ou « nous livrent » | |
+| `wet_letter` | La lettre mouillée | Conjugaison | règle | Le verbe a coulé : choisir « nous finissions » ou « nous finissaient » (règle `imparfait_2e_groupe`) | ✅ |
 | `scrambled_sentence` | La phrase en vrac | Grammaire, lecture | règle, lecture | Les mots d'un télégramme sont mélangés : les remettre dans l'ordre | |
 | `follow_instruction` | Suivre la consigne | Compréhension | lecture | « Pose le colis derrière le pot de fleurs bleu » | |
 | `shopping_list` | La liste de courses | Lecture rapide | reconnaître, lecture | Ramasser au marché les objets écrits sur la liste | |

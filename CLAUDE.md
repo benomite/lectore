@@ -45,7 +45,7 @@ Instructions pour tout agent (Claude Code ou autre) qui travaille dans ce dépô
 - Inventer du contenu pédagogique hors catalogue (règles, banques de mots) sans le signaler dans la PR.
 - Ajouter une mécanique de pression (temps limité, score qui baisse, classement).
 - Afficher une information importante uniquement par une icône : le jeu doit faire lire.
-- Appeler ElevenLabs depuis le jeu distribué, ou à chaque lancement : l'audio est généré une fois puis mis en cache.
+- Appeler ElevenLabs depuis une tournée, depuis l'écran titre ou à chaque lancement : l'audio est généré une fois puis mis en cache. Seul l'espace parent le fait (`VoiceGenerator`), à l'enregistrement d'une semaine, pour les clips qui manquent, avec la clé de la machine du parent ([ADR 0003](docs/decisions/0003-voix-depuis-espace-parent.md)).
 
 ## Équipe multi-agents (plugin brigade)
 

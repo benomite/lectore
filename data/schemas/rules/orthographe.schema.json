@@ -1,0 +1,14 @@
+{
+  "title": "Item d'une règle du domaine orthographe : un mot et son découpage en syllabes",
+  "type": "object",
+  "required": ["word", "syllables"],
+  "additionalProperties": false,
+  "properties": {
+    "word": { "type": "string", "minLength": 1 },
+    "syllables": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

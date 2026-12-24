@@ -247,54 +247,66 @@ func test_role_depends_on_rounds_played_only_and_new_list_restarts() -> void:
 const WEEK_ROLES: PackedStringArray = ["discover", "practice", "succeed", "review"]
 
 
-func _play_week(seed: int, reg: ExerciseRegistry) -> Dictionary:
+## La vraie chaîne : planificateur → RoundBuilder.steps (vrai tri `SortMailPlan.select`, `typewriter` à la
+## grande livraison) avec le registre du jeu et la semaine de 10 mots de tests/fixtures/week_ce2.json.
+func _play_week(seed: int) -> Dictionary:
+	var reg := ExerciseRegistry.create_default()
+	var week: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/week_ce2.json"))
+	var rule: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rules/pluriel_s_x.json"))
+	var letter: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/letters/lettre.json"))
+	var week_words: Array = week["words"]
 	var progress := {}
 	var history := {}  # id -> gabarits dans l'ordre où le mot les a rencontrés
 	for round_index in WEEK_ROLES.size():
 		var date: String = WordProgress.add_days(DAY, round_index)
-		var plan: SessionPlan = SessionPlanner.make_plan(seed + round_index * 1000, WEEK_ROLES[round_index], words, progress, reg, date, "pluriel_s_x")
-		plan = SessionPlanner.fill_round(plan, words, progress, reg, 3)
-		var steps: Array = []
-		if not plan.sort.is_empty():
-			steps.append(plan.sort)
-		steps.append_array(plan.deliveries)
-		for step: Dictionary in steps:
-			for id: String in step["items"]:
+		var plan: SessionPlan = SessionPlanner.make_plan(seed + round_index * 1000, WEEK_ROLES[round_index], week_words, progress, reg, date, week["rule_id"])
+		plan = SessionPlanner.fill_round(plan, week_words, progress, reg, RoundBuilder.ITEMS_PER_DELIVERY)
+		for step: Dictionary in RoundBuilder.steps(plan, week_words, rule, PackedStringArray(["A", "B", "C"]), [], letter):
+			if step["request"] == null:
+				continue
+			var template: String = step["template"]
+			var ids: Array[String] = []
+			if reg.stages_of(template).has("rule"):
+				ids.append(str(week["rule_id"]))
+			else:
+				for item: Variant in (step["request"] as ExerciseRequest).items:
+					ids.append(ExerciseRequest.item_id_of(item))
+			for id: String in ids:
 				var result := ExerciseResult.new()
 				result.item_id = id
 				result.success = true
 				result.attempts = 1
 				var record: Dictionary = progress.get(id, WordProgress.new_record(date))
-				progress[id] = WordProgress.apply_result(record, result, step["template"], date, "s%d" % round_index)
+				progress[id] = WordProgress.apply_result(record, result, template, date, "s%d" % round_index)
 				if not history.has(id):
 					history[id] = []
-				history[id].append(step["template"])
+				history[id].append(template)
 	return history
 
 
 func test_simulated_week_never_repeats_a_template_for_a_word_in_a_row() -> void:
 	for seed in 40:
-		var history: Dictionary = _play_week(seed, registry)
+		var history: Dictionary = _play_week(seed)
 		for id: String in history:
 			if id == "pluriel_s_x":
-				continue  # exception documentée : la règle n'a qu'un gabarit (parcel_count) dans ce registre
+				continue  # exception documentée : une règle dont le catalogue ne permet qu'un gabarit (`templates`) le rejoue forcément
 			var seq: Array = history[id]
 			for i in range(1, seq.size()):
 				assert_ne(seq[i], seq[i - 1], "graine %d, %s : %s" % [seed, id, seq])
 
 
 func test_simulated_week_gives_each_word_at_least_three_templates() -> void:
-	# Le registre de test a assez de gabarits pour chaque étape : trois par mot sont à portée sur la semaine.
+	# Le registre du jeu a, pour chaque étape d'un mot, de quoi en faire rencontrer trois sur la semaine
+	# (tri `sort_mail` et grande livraison `typewriter` compris).
+	var week: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/week_ce2.json"))
 	for seed in 40:
-		var history: Dictionary = _play_week(seed, registry)
-		for w: Dictionary in words:
+		var history: Dictionary = _play_week(seed)
+		for w: Dictionary in week["words"]:
 			assert_true(history.has(w["id"]), "graine %d : %s apparaît dans la semaine" % [seed, w["id"]])
-		for id: String in history:
 			var distinct := {}
-			for t: String in history[id]:
+			for t: String in history.get(w["id"], []):
 				distinct[t] = true
-			if id != "pluriel_s_x":
-				assert_gte(distinct.size(), 3, "graine %d, %s : %s" % [seed, id, history[id]])
+			assert_gte(distinct.size(), 3, "graine %d, %s : %s" % [seed, w["id"], history.get(w["id"], [])])
 
 
 func test_planner_avoids_the_last_template_of_a_word_and_a_rule() -> void:
