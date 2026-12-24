@@ -107,6 +107,11 @@ class RoundVoicesTest(unittest.TestCase):
         for case in json.loads((ROOT / "tests/fixtures/voice_clips.json").read_text()):
             self.assertEqual(vc.split_clips(case["text"]), case["clips"], case["text"])
 
+    def test_round_texts_match_the_shared_fixture_round_texts_gd_is_tested_on(self):
+        fixture = json.loads((ROOT / "tests/fixtures/round_texts.json").read_text())
+        self.assertEqual(vc.round_texts(ROOT, fixture["week"]), fixture["texts"],
+                         "relancer python3 tools/voices/round_texts_fixture.py")
+
     def test_every_round_line_is_covered_with_every_stamp_count_and_reward(self):
         lines = json.loads((ROOT / "data/round.json").read_text())["lines"]
         data = json.loads((ROOT / "data/rewards.json").read_text())
