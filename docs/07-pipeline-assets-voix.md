@@ -60,6 +60,8 @@ Le matériau `PaintedFace` (`shaders/painted_face.gdshader`, `scenes/world/paint
 | `foliage` | Feuillage d'arbre : taches de vert superposées, du clair au sombre | 1024² | 2 m |
 | `foliage` | Feuillage fleuri (rose ou jaune) pour les arbres de fête | 1024² | 2 m |
 
+La place (#175) est habillée par `scenes/world/square_dressing.gd` : sol, murs, toits et arbres en `PaintedFace`, avec les peintures de remplacement tant que `assets/art/faces/` est vide (le second n'a pas encore livré les textures de Gemini : à demander dans la PR). Les poser, c'est changer `KINDS` dans `painted_face.gd`.
+
 Les peintures de remplacement sont celles déjà dans `assets/art/` ; changer de peinture, c'est changer le fichier, pas le shader (`Building.wall_painting` / `roof_painting` pour un bâtiment).
 
 ## Voix

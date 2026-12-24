@@ -52,10 +52,15 @@ func apply_to(mesh: MeshInstance3D) -> ShaderMaterial:
 	var color: Color = Palette.LINDEN
 	var existing: Material = mesh.material_override
 	if existing == null and mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
-		existing = mesh.mesh.surface_get_material(0)
+		existing = mesh.get_surface_override_material(0)
+		if existing == null:
+			existing = mesh.mesh.surface_get_material(0)
 	if existing is StandardMaterial3D:
 		color = (existing as StandardMaterial3D).albedo_color
-	var mat: ShaderMaterial = make_material(color)
+	# Un feuillage en face peinte (PaintedFace) garde sa peinture : le vent se règle sur son matériau.
+	var painted: ShaderMaterial = existing as ShaderMaterial
+	var is_painted: bool = painted != null and painted.shader == PaintedFace.SHADER
+	var mat: ShaderMaterial = painted if is_painted else make_material(color)
 	mat.set_shader_parameter("strength", strength)
 	mat.set_shader_parameter("flutter", flutter)
 	mat.set_shader_parameter("speed", speed)
@@ -65,7 +70,8 @@ func apply_to(mesh: MeshInstance3D) -> ShaderMaterial:
 		mat.set_shader_parameter("anchor_y", box.position.y)
 		mat.set_shader_parameter("reach", maxf(box.size.y, 0.01))
 	mat.set_shader_parameter("sway_time", time)
-	mesh.material_override = mat
+	if not is_painted:
+		mesh.material_override = mat
 	materials.append(mat)
 	return mat
 
