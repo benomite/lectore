@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_gaston_lettre",
+  "place": "maison",
+  "character": "papi_gaston",
+  "templates": ["wet_letter"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Ma lettre est toute mouillée !",
+    "intro": "La pluie a mouillé le verbe. Choisis la bonne forme.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Oups ! Une goutte a fait pouf !",
+      "Hihi ! Le verbe a pris une douche !"
+    ],
+    "success": [
+      "Bravo ! Le verbe est tout sec !",
+      "Super ! La lettre est sauvée !"
+    ]
+  }
+}

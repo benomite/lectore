@@ -12,6 +12,13 @@ const ORIGIN_CATALOGUE: String = "catalogue"
 const ORIGIN_LLM: String = "llm"
 
 
+## Les gabarits qui jouent la règle `rule_id` (champ `templates` de son JSON, règle du jeu ou du parent) ; vide si la règle est inconnue.
+static func templates_of(rule_id: String, dir: String = DIR, user_dir: String = USER_DIR) -> PackedStringArray:
+	if rule_id == "":
+		return PackedStringArray()
+	return PackedStringArray(load_rule(rule_id, dir, user_dir).get("templates", []))
+
+
 ## `[{ id, title, explanation, origin }]`, triées par titre.
 static func list(dir: String = DIR, user_dir: String = USER_DIR) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
