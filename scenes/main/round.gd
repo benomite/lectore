@@ -219,9 +219,15 @@ func postman() -> Postman:
 	return _postman
 
 
+## `map` ouvre ou ferme la carte (jeu libre). Près du tableau, `interact` ou `read_aloud` lit la phrase de chaque carte trouvée.
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"map") and (phase == Phase.FREE):
 		toggle_map()
+		get_viewport().set_input_as_handled()
+		return
+	if not (event.is_action_pressed(&"interact") or event.is_action_pressed(&"read_aloud")):
+		return
+	if read_board() != "":
 		get_viewport().set_input_as_handled()
 
 
@@ -256,14 +262,6 @@ func _connect_postcards() -> void:
 
 func _on_postcard_found(_id: String) -> void:
 	refresh_postcards()
-
-
-## Près du tableau, `interact` ou `read_aloud` lit la phrase de chaque carte trouvée.
-func _unhandled_input(event: InputEvent) -> void:
-	if not (event.is_action_pressed(&"interact") or event.is_action_pressed(&"read_aloud")):
-		return
-	if read_board() != "":
-		get_viewport().set_input_as_handled()
 
 
 ## Lit les phrases des cartes trouvées si le facteur est près du tableau. Renvoie le texte lu.
