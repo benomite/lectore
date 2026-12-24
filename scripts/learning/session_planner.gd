@@ -190,6 +190,35 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 					continue
 				delivered[id] = true
 				delivery["items"].append(id)
+
+	# Aucun mot oublié (#145) : chaque mot est joué à chaque tournée ordinaire, au tri ou en livraison.
+	# Un mot que ni le tri ni une livraison n'a pris rejoint une livraison dont le gabarit lui est permis
+	# (jamais plus dur que son étape), sans celui de sa dernière apparition ; d'abord là où il reste de la
+	# place, sinon en dépassant la taille (mieux vaut une livraison un peu plus fournie qu'un mot oublié).
+	var played: Array = _played_sort_ids(out, words)
+	for id: String in order:
+		if delivered.has(id) or played.has(id):
+			continue
+		var record: Dictionary = progress.get(id, {})
+		var candidates: PackedStringArray = _candidates(registry, role, target_stage(role, record.get("stage", "hear")))
+		var last: String = _last_template(record)
+		var target: Dictionary = {}
+		for roomy_only in [true, false]:
+			for delivery: Dictionary in out.deliveries:
+				var template: String = delivery["template"]
+				if registry.stages_of(template).has("rule") or not candidates.has(template):
+					continue
+				if template == last and candidates.size() > 1:
+					continue
+				if roomy_only and delivery["items"].size() >= items_per_delivery:
+					continue
+				if target.is_empty() or (not _seen(record).has(template) and _seen(record).has(target["template"])):
+					target = delivery
+			if not target.is_empty():
+				break
+		if not target.is_empty():
+			delivered[id] = true
+			target["items"].append(id)
 	return out
 
 

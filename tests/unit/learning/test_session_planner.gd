@@ -306,12 +306,8 @@ func test_simulated_week_gives_each_word_at_least_three_templates() -> void:
 			var distinct := {}
 			for t: String in history.get(w["id"], []):
 				distinct[t] = true
-			# Exception documentée : un mot du tri ou d'une livraison à 3 colis n'est pas forcément joué à chaque
-			# tournée (le tri choisit ses colis par alvéoles, les livraisons ont 3 places) ; un mot rencontré
-			# moins de 3 fois ne peut pas rencontrer 3 gabarits, c'est un manque de places, pas de gabarits.
-			if history.get(w["id"], []).size() < 3:
-				continue
-			assert_gte(distinct.size(), 3,"graine %d, %s : %s" % [seed, w["id"], history.get(w["id"], [])])
+			# Aucune exception : le planificateur joue chaque mot à chaque tournée ordinaire (fill_round).
+			assert_gte(distinct.size(), 3, "graine %d, %s : %s" % [seed, w["id"], history.get(w["id"], [])])
 
 
 func test_planner_avoids_the_last_template_of_a_word_and_a_rule() -> void:
