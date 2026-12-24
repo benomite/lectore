@@ -7,7 +7,7 @@ extends PlaceSet
 
 ## Les couleurs vives des pots de peinture de Zoé.
 const PAINT_POTS: Array[Color] = [
-	Color("#E4572E"), Color("#F2B134"), Color("#4FB0C6"), Color("#8E5DB0"), Color("#E86A9A"),
+	Color("#E4572E"), Color("#F2B134"), Color("#4FB0C6"), Color("#8A3FC0"), Color("#E86A9A"),
 ]
 const SKY: Color = Color("#DCEBF2")
 const FAR_BANK: Color = Color("#8FB07A")
