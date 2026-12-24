@@ -66,7 +66,7 @@ static func apply_result(record: Dictionary, result: ExerciseResult, template_id
 	if not record.has("first_seen"):
 		record["first_seen"] = date
 	var history: Array = record.get("history", [])
-	history.append({"date": date, "template": template_id, "success": result.success, "attempts": result.attempts})
+	history.append({"date": date, "template": template_id, "success": result.success, "attempts": result.attempts, "wrong": result.wrong.duplicate()})
 	while history.size() > HISTORY_MAX:
 		history.pop_front()
 	record["history"] = history

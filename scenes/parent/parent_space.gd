@@ -5,6 +5,7 @@ extends Control
 ## Le parent ne touche jamais à un fichier (invariant n°6). Clavier + souris.
 
 signal closed
+signal suivi_requested
 signal week_saved(path: String)
 
 enum Page { LOCK, ENTRY, REVIEW, DONE, SOUND }
@@ -199,6 +200,7 @@ func _build_entry() -> Control:
 	column.add_child(_entry_error)
 	var row := _row()
 	row.add_child(_button("Préparer", func() -> void: prepare()))
+	row.add_child(_button("Suivi", func() -> void: suivi_requested.emit()))
 	row.add_child(_button("Son", func() -> void: _show(Page.SOUND)))
 	row.add_child(_button("Retour", func() -> void: closed.emit()))
 	column.add_child(row)

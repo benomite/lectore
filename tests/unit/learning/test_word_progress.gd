@@ -12,6 +12,15 @@ func _result(id: String, success: bool, attempts: int) -> ExerciseResult:
 	return r
 
 
+func test_history_entry_carries_the_wrong_answers() -> void:
+	var r: ExerciseResult = _result("chapeau", true, 2)
+	r.wrong.append("chapo")
+	var rec: Dictionary = WordProgress.apply_result(WordProgress.new_record(DAY), r, "fix_label", DAY, "s1")
+	assert_eq(rec["history"][0]["wrong"], ["chapo"])
+	assert_eq(r.to_dict()["wrong"], ["chapo"])
+	assert_eq(_result("chapeau", true, 1).to_dict()["wrong"], [])
+
+
 func test_new_record_starts_at_hear() -> void:
 	var rec: Dictionary = WordProgress.new_record(DAY)
 	assert_eq(rec["stage"], "hear")
@@ -25,7 +34,7 @@ func test_first_try_success_raises_box_and_logs_history() -> void:
 	assert_eq(rec["box"], 1)
 	assert_eq(rec["next_review"], "2026-12-17", "boîte 1 : revoir dans 3 jours")
 	assert_eq(rec["streak_first_try"], 1)
-	assert_eq(rec["history"], [{"date": DAY, "template": "fix_label", "success": true, "attempts": 1}])
+	assert_eq(rec["history"], [{"date": DAY, "template": "fix_label", "success": true, "attempts": 1, "wrong": []}])
 
 
 func test_two_first_try_successes_in_two_rounds_advance_stage() -> void:

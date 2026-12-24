@@ -76,7 +76,7 @@ func choose(address: String) -> void:
 	if flow.awaiting_confirmation:
 		await confirm_answer(current_id)
 	else:
-		await answer(current_id, correct)
+		await answer(current_id, correct, address)
 	_busy = false
 
 

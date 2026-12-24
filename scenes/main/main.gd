@@ -12,6 +12,7 @@ signal parent_requested
 const AUDIO_SETTINGS: PackedScene = preload("res://scenes/parent/audio_settings.tscn")
 const PARENT_KEY: Key = KEY_F10
 const ROUND_SCENE: PackedScene = preload("res://scenes/main/round.tscn")
+const SUIVI_SCENE: PackedScene = preload("res://scenes/parent/suivi_screen.tscn")
 const PARENT_SPACE_SCENE: PackedScene = preload("res://scenes/parent/parent_space.tscn")
 
 ## Lancer vraiment la tournée à l'ouverture de sa scène (les tests s'en passent).
@@ -20,6 +21,8 @@ var autostart_round: bool = true
 var quitter: Callable = _quit_game
 
 var round_scene: RoundScene = null
+## L'écran parent « Suivi » (créé à la première demande, ouvert depuis l'espace parent).
+var suivi_screen: SuiviScreen = null
 ## Le réglage du son ouvert (touche F10), ou null.
 var parent_panel: CanvasLayer = null
 ## L'espace parent, tant qu'il est ouvert par-dessus l'écran-titre (derrière son petit verrou).
@@ -90,12 +93,34 @@ func open_parent_space() -> void:
 	_title.visible = false
 	parent_space = PARENT_SPACE_SCENE.instantiate() as ParentSpace
 	parent_space.closed.connect(close_parent_space)
+	parent_space.suivi_requested.connect(open_suivi)
 	add_child(parent_space)
+
+
+## « Suivi » : depuis l'espace parent ; « Retour » ramène à l'espace parent.
+func open_suivi() -> void:
+	if parent_space == null:
+		return
+	if suivi_screen == null:
+		suivi_screen = SUIVI_SCENE.instantiate() as SuiviScreen
+		suivi_screen.back_requested.connect(close_suivi)
+		add_child(suivi_screen)
+	parent_space.visible = false
+	suivi_screen.open()
+
+
+func close_suivi() -> void:
+	if suivi_screen != null:
+		suivi_screen.visible = false
+	if parent_space != null:
+		parent_space.visible = true
 
 
 func close_parent_space() -> void:
 	if parent_space == null:
 		return
+	if suivi_screen != null:
+		suivi_screen.visible = false
 	remove_child(parent_space)
 	parent_space.queue_free()
 	parent_space = null

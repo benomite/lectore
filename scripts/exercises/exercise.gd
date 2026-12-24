@@ -41,11 +41,15 @@ func start(p_request: ExerciseRequest) -> void:
 
 
 ## Le gabarit signale une réponse de l'enfant pour un item.
-func answer(item_id: String, correct: bool) -> void:
+## `chosen` : la réponse de l'enfant, telle qu'affichée ; si elle est fausse, elle est
+## gardée dans `ExerciseResult.wrong`.
+func answer(item_id: String, correct: bool, chosen: String = "") -> void:
 	var flow: RetryFlow = _flows.get(item_id)
 	if flow == null:
 		push_error("Exercise: item inconnu « %s »" % item_id)
 		return
+	if not correct and chosen != "":
+		(_results[item_id] as ExerciseResult).wrong.append(chosen)
 	await _play(item_id, flow.on_answer(correct))
 
 

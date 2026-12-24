@@ -138,16 +138,18 @@ La structure de `items` dépend du domaine (pluriel, conjugaison, phrase) : chaq
       "first_seen": "2026-12-14",
       "streak_first_try": 1,
       "history": [
-        { "date": "2026-12-14", "template": "fix_label", "success": true, "attempts": 1 }
+        { "date": "2026-12-14", "template": "fix_label", "success": true, "attempts": 1, "wrong": [] }
       ]
     }
   }
 }
 ```
 
+`wrong` : chaque mauvaise réponse que l'enfant a choisie ou construite et validée, dans l'ordre, telle qu'elle lui était montrée (« chapo », ou l'assemblage « chapo » d'un fix_label). Vide pour une réussite du premier coup. Les anciennes entrées sans `wrong` restent valides (lues comme vides).
+
 ## Historique des tournées
 
-`user://save/history.jsonl` : une ligne JSON par tournée : `date`, `week`, `role`, `seed`, `plan` (gabarits, contextes, items), `results`, `duration_s`, `free_time_s`. `duration_s` est le vrai chrono de la tournée (du tri au retour) : c'est lui qui dit, au playtest, si une tournée tient en 10 à 15 minutes.
+`user://save/history.jsonl` : une ligne JSON par tournée : `date`, `week`, `role`, `seed`, `plan` (gabarits, contextes, items), `results` (par item : `item_id`, `success`, `attempts`, `help_used`, `wrong`, `duration_s`), `duration_s`, `free_time_s`. `duration_s` est le vrai chrono de la tournée (du tri au retour) : c'est lui qui dit, au playtest, si une tournée tient en 10 à 15 minutes.
 
 ## Tournée et récompenses
 
