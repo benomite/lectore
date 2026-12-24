@@ -180,7 +180,7 @@ func test_an_empty_save_shows_a_readable_empty_state_not_an_error() -> void:
 	assert_eq(screen.displayed_words("resisting").size(), 0)
 
 
-func test_the_parent_entry_of_the_title_opens_suivi_and_back_returns_to_the_title() -> void:
+func test_the_parent_entry_of_the_title_reaches_suivi_only_behind_the_lock() -> void:
 	var main: Main = MAIN.instantiate() as Main
 	main.autostart_round = false
 	add_child_autofree(main)
@@ -193,10 +193,15 @@ func test_the_parent_entry_of_the_title_opens_suivi_and_back_returns_to_the_titl
 	main.title().parent_button().gui_input.emit(event)
 	await wait_process_frames(2)
 	assert_true(asked[0])
-	assert_not_null(main.suivi_screen)
-	assert_true(main.suivi_screen.visible)
+	assert_not_null(main.parent_space, "l'espace parent s'ouvre, pas Suivi")
+	assert_null(main.suivi_screen, "Suivi reste derrière le verrou")
 	assert_false(main.title().visible)
 	assert_null(main.round_scene)
+	main.parent_space.lock_number = 47
+	assert_true(main.parent_space.answer_lock("47"))
+	main.parent_space.suivi_requested.emit()
+	assert_true(main.suivi_screen.visible)
+	assert_false(main.parent_space.visible)
 	main.suivi_screen.back_button().pressed.emit()
 	assert_false(main.suivi_screen.visible)
-	assert_true(main.title().visible)
+	assert_true(main.parent_space.visible)

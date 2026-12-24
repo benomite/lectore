@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/exercises/syllable_typewriter/syllable_typewriter.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/word_label.tscn" id="2_label"]
+
+[sub_resource type="StyleBoxFlat" id="Letter_bg"]
+bg_color = Color(0.968627, 0.941176, 0.882353, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.290196, 0.231373, 0.196078, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 48.0
+content_margin_top = 40.0
+content_margin_right = 48.0
+content_margin_bottom = 40.0
+
+[node name="SyllableTypewriter" type="Node"]
+script = ExtResource("1_script")
+
+[node name="Layer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Backdrop" type="ColorRect" parent="Layer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.968627, 0.941176, 0.882353, 0.92)
+
+[node name="Center" type="CenterContainer" parent="Layer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Box" type="VBoxContainer" parent="Layer/Center"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 36
+alignment = 1
+
+[node name="Instruction" parent="Layer/Center/Box" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Bubble" parent="Layer/Center/Box" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Letter" type="PanelContainer" parent="Layer/Center/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("Letter_bg")
+
+[node name="Line" type="HBoxContainer" parent="Layer/Center/Box/Letter"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Lead" parent="Layer/Center/Box/Letter/Line" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Blank" parent="Layer/Center/Box/Letter/Line" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Listen" parent="Layer/Center/Box" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Chips" type="HBoxContainer" parent="Layer/Center/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 32
+alignment = 1

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "mme_farine",
+  "name": "Madame Farine",
+  "place": "maison",
+  "personality": "Boulangère gentille et un peu distraite, elle a toujours de la farine sur le nez.",
+  "portrait": "res://assets/art/perso/mme_farine_portrait_v1.png",
+  "color": "#E9B96E"
+}

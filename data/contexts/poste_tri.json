@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "poste_tri",
+  "place": "bureau_de_poste",
+  "character": "mme_tampon",
+  "templates": ["sort_mail"],
+  "parcel": "carton",
+  "lines": {
+    "intro": "Range chaque colis dans la case qui commence comme lui.",
+    "intro_sound": "Range chaque colis dans la case du bon son.",
+    "hold": "Choisis une case.",
+    "hint": "Écoute le début : {word}.",
+    "hint_sound": "Écoute bien le son : {word}.",
+    "show": "Regarde, il va dans cette case : {word}.",
+    "error": [
+      "Boing ! Le colis a rebondi comme une balle !",
+      "Hihi ! Cette case n'en veut pas, il saute !"
+    ],
+    "success": [
+      "Bravo ! Le colis est bien rangé.",
+      "Parfait ! Une case de mieux garnie !"
+    ],
+    "done": "Tout le courrier est trié ! Roro part en tournée."
+  }
+}

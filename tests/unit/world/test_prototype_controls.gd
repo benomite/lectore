@@ -4,6 +4,9 @@ extends GutTest
 
 ## Les seules actions que le prototype a le droit de lire.
 const PROTOTYPE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_forward", &"move_back", &"interact", &"read_aloud"]
+## `cancel` (effacer) n'est lu que par la machine à écrire de la grande livraison (#70) : elle l'introduit
+## en jeu, avec le bouton « Effacer » à l'écran. Aucun autre fichier ne doit lire `cancel`.
+const CANCEL_READERS: Array[String] = ["res://scenes/exercises/typewriter/typewriter.gd"]
 const CODE_DIRS: Array[String] = ["res://scenes", "res://scripts"]
 
 
@@ -48,6 +51,8 @@ func test_the_prototype_reads_no_other_button() -> void:
 				if path.ends_with("input_hints.gd"):
 					continue  # il nomme tous les boutons, sans en lire aucun
 				var code: String = FileAccess.get_file_as_string(path)
+				if action == &"cancel" and path in CANCEL_READERS:
+					continue
 				if code.contains("\"%s\"" % action):
 					extra.append("%s lit « %s »" % [path, action])
 	assert_eq(extra, [] as Array[String], "Le prototype ne se joue qu'avec le stick, interact et read_aloud (invariant n°8). Un nouveau bouton doit être introduit en jeu par un habitant ; sinon, retirez son usage.")

@@ -131,6 +131,44 @@ def fix_label_pieces(word):
     return out
 
 
+SILENT_ENDINGS = "stxdzp"
+LETTER_DECOYS = ["s", "t", "x", "d", "z", "p"]
+
+
+def syllable_typewriter_pieces(word):
+    """Toutes les puces que syllable_typewriter peut proposer pour un mot (port de SyllableTypewriterPuzzle) :
+    les pièces de fix_label, leurs formes en « ô » et sans lettre muette, et les lettres seules."""
+    out = []
+    for piece in fix_label_pieces(word):
+        out.append(piece)
+        if piece.endswith("o"):
+            out.append(piece[:-1] + "ô")
+        if len(piece) > 1 and piece[-1] in SILENT_ENDINGS and piece[-2] in VOWELS:
+            out.append(piece[:-1])
+    syl = word.get("syllables") or []
+    if syl and len(syl[-1]) > 1 and syl[-1][-1] in SILENT_ENDINGS and syl[-1][-2] in VOWELS:
+        out += [syl[-1][:-1], syl[-1][-1]]
+    return out + LETTER_DECOYS
+
+
+def _fixed_lines_of_syllable_typewriter(root, week):
+    """Répliques par défaut de syllable_typewriter : consigne, phrase de la lettre avec chaque mot, indice."""
+    path = Path(root) / "scenes/exercises/syllable_typewriter/syllable_typewriter.gd"
+    if not path.is_file():
+        return []
+    src = path.read_text()
+    out = re.findall(r'^const (?!LETTER_LEAD)\w+_LINE: String = "([^"]*)"', src, re.M)
+    out += re.findall(r'^const INSTRUCTION: String = "([^"]*)"', src, re.M)
+    block = re.search(r"const HINT_LINES: Dictionary = \{(.*?)\n\}", src, re.S)
+    if block:
+        out += re.findall(r':\s*"([^"]*)"', block.group(1))
+    lead = re.search(r'^const LETTER_LEAD: String = "([^"]*)"', src, re.M)
+    if lead:
+        # « Complète la lettre. Cher facteur, apporte-moi le gâteau. » : la phrase porte le mot affiché.
+        out += ["%s %s." % (lead.group(1), w.get("display") or w["text"]) for w in week["words"]]
+    return out
+
+
 def _swapped_plural(noun):
     if noun.endswith("x"):
         return noun[:-1] + "s"
@@ -154,6 +192,49 @@ def _fixed_lines_of_fix_label(root):
     return out
 
 
+def _fixed_lines_of_typewriter(root):
+    """Textes fixes du typewriter : boutons (constantes `*_LABEL`) et touches des deux cadrans."""
+    base = Path(root) / "scenes/exercises/typewriter"
+    out = []
+    script = base / "typewriter.gd"
+    if script.is_file():
+        out += re.findall(r'^const \w+_LABEL: String = "([^"]*)"', script.read_text(), re.M)
+    logic = base / "typewriter_logic.gd"
+    if logic.is_file():
+        for block in re.findall(r"^const (?:LETTERS|ACCENTS): PackedStringArray = \[(.*?)\]", logic.read_text(), re.M | re.S):
+            out += [k for k in re.findall(r'"([^"]+)"', block) if k.isalpha()]
+    return out
+
+
+def letter_texts(root, week):
+    """Les phrases de la lettre de la grande livraison (data/letters/*.json), avec chaque mot de la
+    semaine à la place du blanc : l'appel, la fin et la consigne « lettre écrite » en plus.
+    Le jeu lit la lettre phrase après phrase (Typewriter._read_finished_letter)."""
+    out = []
+    for path in sorted((Path(root) / "data/letters").glob("*.json")):
+        letter = json.loads(path.read_text())
+        out += [letter.get(k, "") for k in ("greeting", "closing", "done")]
+        templates = [letter.get(k, "") for k in ("first", "last")] + list(letter.get("frames", []))
+        for template in templates:
+            if "{word}" in template:
+                out += [template.replace("{word}", w["text"]) for w in week["words"]]
+            else:
+                out.append(template)
+    return [t for t in out if t]
+
+
+def sort_mail_labels(root, week):
+    """Les étiquettes des cases du tri (sort_mail) : la première syllabe de chaque mot de la semaine,
+    et les sons proposés (constante SOUNDS de SortMailPlan). Les colis portent les mots, déjà lus."""
+    out = [(w.get("syllables") or [""])[0].lower() for w in week["words"]]
+    path = Path(root) / "scripts/learning/sort_mail_plan.gd"
+    if path.is_file():
+        block = re.search(r"const SOUNDS: PackedStringArray = \[(.*?)\]", path.read_text(), re.S)
+        if block:
+            out += re.findall(r'"([^"]+)"', block.group(1))
+    return [t for t in out if t]
+
+
 def round_texts(root, week):
     """Tous les clips qu'une tournée sur `week` peut faire dire (docs/07), sans doublon.
 
@@ -165,16 +246,27 @@ def round_texts(root, week):
     words = list(spoken)
 
     round_lines = json.loads((root / "data/round.json").read_text())["lines"]
-    rewards = [r["text"] for r in json.loads((root / "data/rewards.json").read_text())["rewards"]]
+    rewards_data = json.loads((root / "data/rewards.json").read_text())
+    rewards = [r["text"] for r in rewards_data["rewards"]]
+    notables = [r["text"] for r in rewards_data.get("notable", [])]
     for line in _lines_of(round_lines):
         if "{n}" in line:
             spoken += [line.replace("{n}", str(n)) for n in range(2, MAX_STAMPS + 1)]
         elif "{reward}" in line:
             spoken += [line.replace("{reward}", r) for r in rewards]
+        elif "{notable}" in line:
+            spoken += [line.replace("{notable}", r) for r in notables]
         else:
             spoken.append(line)
 
+    # L'étiquette de la récompense, seule : le bouton de lecture la dit sans la phrase autour.
+    spoken += rewards
+
     spoken += [p for w in week["words"] for p in fix_label_pieces(w)]
+    spoken += [p for w in week["words"] for p in syllable_typewriter_pieces(w)]
+    # letter_stamps : un tampon se lit comme sa lettre (lettres des mots et tampons intrus a-z).
+    spoken += sorted({ch for w in week["words"] for ch in w["text"].lower() if ch.isalpha()} | set("abcdefghijklmnopqrstuvwxyz"))
+    spoken += sort_mail_labels(root, week)
 
     phrases = []
     for rule_path in sorted((root / "data/rules").glob("*.json")):
@@ -205,7 +297,14 @@ def round_texts(root, week):
             else:
                 spoken.append(line)
 
+    spoken += letter_texts(root, week)
     spoken += _fixed_lines_of_fix_label(root)
+    spoken += _fixed_lines_of_typewriter(root)
+    spoken += _fixed_lines_of_syllable_typewriter(root, week)
+
+    # Le nom de chaque habitant, sur son étiquette (cible du bouton de lecture).
+    for char_path in sorted((root / "data/characters").glob("*.json")):
+        spoken.append(json.loads(char_path.read_text())["name"])
 
     seen, out = set(), []
     for text in spoken:

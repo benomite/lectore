@@ -46,6 +46,22 @@ func test_fresh_week_gets_sort_three_deliveries_and_return() -> void:
 		assert_eq(kinds, ["sort", "delivery", "delivery", "delivery", "return"])
 
 
+func test_morning_sort_hands_over_four_to_six_parcels_that_fit_two_or_three_holes() -> void:
+	for seed in 30:
+		var steps: Array[Dictionary] = _steps(_round(seed, "discover", {}))
+		var sort_step: Dictionary = steps[0]
+		assert_eq(sort_step["kind"], "sort")
+		assert_eq(sort_step["template"], "sort_mail")
+		var request: ExerciseRequest = sort_step["request"]
+		assert_between(request.items.size(), 4, 6, "graine %d : 4 à 6 colis" % seed)
+		var built: Dictionary = SortMailPlan.build(request.items, request.seed)
+		assert_between(built["holes"].size(), 2, 3, "graine %d : 2 ou 3 cases" % seed)
+		assert_eq(built["unplaced"].size(), 0, "graine %d : chaque colis a sa case" % seed)
+		for step: Dictionary in steps:
+			if step["kind"] == "delivery":
+				assert_ne(step["template"], "sort_mail")
+
+
 func test_every_stage_gets_three_deliveries_never_harder_than_the_word() -> void:
 	for stage: String in WordProgress.STAGES:
 		for seed in 20:
@@ -55,8 +71,30 @@ func test_every_stage_gets_three_deliveries_never_harder_than_the_word() -> void
 			for d: Dictionary in plan.deliveries:
 				if d["template"] == "parcel_count":
 					continue
-				var allowed: PackedStringArray = SessionPlanner._templates_up_to(registry, stage)
+				# La tournée 2 (practice) vise une marche au-dessus de l'étape du mot (docs/02).
+				var allowed: PackedStringArray = SessionPlanner._templates_up_to(registry, SessionPlanner.target_stage("practice", stage))
 				assert_true(allowed.has(d["template"]), "%s pas plus dur que %s" % [d["template"], stage])
+
+
+func test_round_two_brings_in_the_three_spelling_templates() -> void:
+	# Mots reconnus : la tournée 2 les fait recomposer ; mots à peine entendus : reconnaître.
+	var seen := {}
+	for seed in 60:
+		for stage: String in ["hear", "recognize", "rebuild"]:
+			for d: Dictionary in _round(seed, "practice", _progress_at(stage)).deliveries:
+				seen[d["template"]] = true
+	for id: String in ["odd_one_out", "tricky_part", "letter_stamps"]:
+		assert_true(seen.has(id), "%s apparaît en tournée 2" % id)
+
+
+func test_round_one_does_not_stretch_the_words() -> void:
+	assert_eq(SessionPlanner.target_stage("discover", "hear"), "hear")
+	assert_eq(SessionPlanner.target_stage("practice", "hear"), "recognize")
+	assert_eq(SessionPlanner.target_stage("practice", "write"), "write")
+	assert_eq(SessionPlanner.target_stage("practice", "mastered"), "mastered")
+	for seed in 30:
+		for d: Dictionary in _round(seed, "discover", {}).deliveries:
+			assert_false(["tricky_part", "letter_stamps", "odd_one_out"].has(d["template"]), "la découverte reste facile")
 
 
 func test_fill_round_keeps_make_plan_deliveries_and_spreads_words() -> void:
@@ -108,6 +146,17 @@ func test_round_with_a_ten_word_week_lasts_10_to_15_minutes() -> void:
 				var progress: Dictionary = {} if stage == "hear" else _progress_at(stage)
 				var minutes: float = RoundBuilder.estimate_seconds(_steps(_round(seed, role, progress))) / 60.0
 				assert_between(minutes, 10.0, 15.0, "%s, %s, graine %d : %.1f min" % [stage, role, seed, minutes])
+
+
+func test_every_reward_has_an_id_a_text_and_a_known_kind() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rewards.json"))
+	var kinds: Array = []
+	for reward: Dictionary in data["rewards"]:
+		assert_ne(str(reward["id"]), "")
+		assert_ne(str(reward["text"]), "")
+		assert_true(["stamp", "decoration", "bike_part"].has(reward["kind"]), "%s : genre connu" % reward["id"])
+		kinds.append(reward["kind"])
+	assert_true(kinds.has("decoration"), "au moins une décoration pour le bureau")
 
 
 func test_reward_never_depends_on_results() -> void:

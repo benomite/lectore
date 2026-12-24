@@ -20,6 +20,7 @@ Speech="*res://scripts/core/speech.gd"
 InputHints="*res://scripts/core/input_hints.gd"
 Events="*res://scripts/core/events.gd"
 ReadAloud="*res://scripts/core/read_aloud.gd"
+Sound="*res://scripts/core/sound.gd"
 
 [display]
 

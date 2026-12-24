@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/inhabitant_card.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/word_label.tscn" id="2_label"]
+
+[node name="InhabitantCard" type="VBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 12
+script = ExtResource("1_script")
+
+[node name="Frame" type="Control" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Body" type="Control" parent="Frame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Placeholder" type="Panel" parent="Frame/Body"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Art" type="TextureRect" parent="Frame/Body"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" parent="." instance=ExtResource("2_label")]
+layout_mode = 2
+size_flags_horizontal = 4

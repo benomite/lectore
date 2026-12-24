@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_zoe_etiquette",
+  "place": "maison",
+  "character": "zoe_peintre",
+  "templates": ["fix_label"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Oh ! Mon étiquette a pris la pluie !",
+    "intro": "Aide-moi à réparer l'étiquette.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Ha ha ! Ce mot a fait une tache de peinture !",
+      "Oups ! Mon colis a changé de nom !"
+    ],
+    "success": [
+      "Merci ! Mon colis est tout beau !",
+      "Bravo ! L'étiquette est parfaite !"
+    ]
+  }
+}

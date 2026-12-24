@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_gaston_etiquette",
+  "place": "maison",
+  "character": "papi_gaston",
+  "templates": ["fix_label"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Ah ! Mon colis a un drôle de nom !",
+    "intro": "Aide-moi à réparer l'étiquette.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Ha ha ! Un colis qui parle comme un canard !",
+      "Oh ! Mes lunettes ont glissé sur mon nez !"
+    ],
+    "success": [
+      "Merci ! Mon colis a retrouvé son nom !",
+      "Bravo ! Quelle belle étiquette !"
+    ]
+  }
+}

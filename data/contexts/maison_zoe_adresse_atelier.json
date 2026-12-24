@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_zoe_adresse_atelier",
+  "place": "maison",
+  "character": "zoe_peintre",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Oh, Roro ! J'ai du jaune partout !",
+    "intro": "Trouve mon atelier : {word}.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est la maison des pinceaux !",
+      "Hihi ! J'ai failli peindre ta casquette !"
+    ],
+    "success": [
+      "Merci ! Mon atelier est tout content !",
+      "Super ! Ta lettre est un petit tableau !"
+    ]
+  }
+}

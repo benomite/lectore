@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/parent/audio_settings.gd" id="1"]
+
+[node name="AudioSettings" type="VBoxContainer"]
+script = ExtResource("1")

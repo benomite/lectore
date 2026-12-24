@@ -7,6 +7,11 @@ var save_dir: String = "user://save"
 var progress: Node = null
 ## Profil : récompenses obtenues (ids), etc.
 var rewards: Array[String] = []
+## Réglages de volume du parent (0 à 1), lus par l'autoload Sound.
+var music_volume: float = AudioMix.DEFAULT_MUSIC
+var sfx_volume: float = AudioMix.DEFAULT_SFX
+## Nombre de tournées de l'historique au moment où le parent a validé la semaine en cours.
+var week_offset: int = 0
 
 
 func _ready() -> void:
@@ -22,26 +27,56 @@ func _progress() -> Node:
 ## Charge profil et progression ; sans sauvegarde, on repart de zéro.
 func load_all() -> void:
 	var profile: Dictionary = SaveStore.read_json(save_dir, SaveStore.PROFILE_FILE)
+	week_offset = int(profile.get("week_offset", 0))
 	rewards.clear()
 	for id: Variant in profile.get("rewards", []):
 		rewards.append(str(id))
+	var audio: Variant = profile.get("audio", {})
+	var audio_settings: Dictionary = audio if audio is Dictionary else {}
+	music_volume = AudioMix.sanitize(audio_settings.get("music"), AudioMix.DEFAULT_MUSIC)
+	sfx_volume = AudioMix.sanitize(audio_settings.get("sfx"), AudioMix.DEFAULT_SFX)
 	var prog: Node = _progress()
 	if prog != null:
 		prog.from_dict(SaveStore.read_json(save_dir, SaveStore.PROGRESS_FILE))
 
 
 func save_all() -> bool:
-	var ok: bool = SaveStore.write_json(save_dir, SaveStore.PROFILE_FILE, {"version": 1, "rewards": rewards})
+	var profile: Dictionary = {"version": 1, "rewards": rewards, "week_offset": week_offset, "audio": {"music": music_volume, "sfx": sfx_volume}}
+	var ok: bool = SaveStore.write_json(save_dir, SaveStore.PROFILE_FILE, profile)
 	var prog: Node = _progress()
 	if prog != null:
 		ok = SaveStore.write_json(save_dir, SaveStore.PROGRESS_FILE, prog.to_dict()) and ok
 	return ok
 
 
+## Le parent valide une nouvelle semaine : elle repart en tournée 1. Les tournées déjà
+## jouées restent dans l'historique, mais ne comptent plus pour la semaine.
+func start_new_week() -> void:
+	week_offset = history().size()
+	save_all()
+
+
+## Combien de tournées de la semaine `week` sont jouées depuis la dernière validation du parent.
+func rounds_in_week(week: String) -> int:
+	var n: int = 0
+	var played: Array[Dictionary] = history()
+	for index: int in range(week_offset, played.size()):
+		if str(played[index].get("week", "")) == week:
+			n += 1
+	return n
+
+
 func add_reward(id: String) -> void:
 	if not rewards.has(id):
 		rewards.append(id)
 		save_all()
+
+
+## Le parent règle les volumes (espace parent) : on les garde pour la prochaine fois.
+func set_audio_volumes(music: float, sfx: float) -> void:
+	music_volume = AudioMix.sanitize(music, music_volume)
+	sfx_volume = AudioMix.sanitize(sfx, sfx_volume)
+	save_all()
 
 
 ## Une tournée est finie : on la garde dans l'historique et on sauvegarde l'état.
