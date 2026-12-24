@@ -1,0 +1,184 @@
+extends GutTest
+## #172 : la caméra guidée change de plan sans à-coup, garde le facteur dans un cadre sûr de l'écran
+## et se lève quand un bâtiment le cacherait. Jouée sur le village de test.
+
+const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
+const TIME_SCALE: float = 4.0
+const ARRIVED: float = 0.4
+const MAX_TRIP_FRAMES: int = 900
+## Un pas de physique : la caméra ne bouge pas de plus (m) ni ne tourne de plus (rad) que cela.
+const MAX_STEP: float = 0.3
+const MAX_TURN_STEP: float = 0.03
+
+var root: Control
+var world: Node3D
+var postman: Postman
+var camera: GuidedCamera
+
+
+func before_each() -> void:
+	Engine.time_scale = TIME_SCALE
+	root = SCENE.instantiate() as Control
+	add_child_autofree(root)
+	world = root.get_node("WorldView/World/TestVillageWorld") as Node3D
+	postman = world.get_node("Postman") as Postman
+	camera = world.get_node("Camera") as GuidedCamera
+	await wait_physics_frames(3)
+
+
+func after_each() -> void:
+	Engine.time_scale = 1.0
+
+
+func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+
+## Vrai si le point est devant la caméra et dans son rectangle sûr.
+func _in_safe_frame(point: Vector3) -> bool:
+	if camera.is_position_behind(point):
+		return false
+	var size: Vector2 = camera.get_viewport().get_visible_rect().size
+	var screen: Vector2 = camera.unproject_position(point)
+	var m: float = camera.safe_margin
+	var eps: float = 1.0  # un pixel de tolérance d'arrondi
+	return screen.x >= size.x * m - eps and screen.x <= size.x * (1.0 - m) + eps \
+		and screen.y >= size.y * m - eps and screen.y <= size.y * (1.0 - m) + eps
+
+
+func _postman_in_safe_frame() -> bool:
+	var feet: Vector3 = postman.global_position + Vector3.UP * camera.feet_height
+	var head: Vector3 = postman.global_position + Vector3.UP * camera.head_height
+	return _in_safe_frame(feet) and _in_safe_frame(head)
+
+
+## Guide le facteur jusqu'à `goal`, une image de physique à la fois ; `on_step` est appelée après chaque pas.
+## Rend -1 s'il n'arrive pas, sinon 0.
+func _walk_to(goal: Vector3, on_step: Callable) -> int:
+	postman.controlled = false
+	for frame: int in MAX_TRIP_FRAMES:
+		var to_goal: Vector3 = _flat(goal - postman.global_position)
+		if to_goal.length() < ARRIVED:
+			postman.walk_direction = Vector3.ZERO
+			return 0
+		postman.walk_direction = to_goal.normalized() * minf(1.0, to_goal.length())
+		await wait_physics_frames(1)
+		on_step.call()
+	postman.walk_direction = Vector3.ZERO
+	return -1
+
+
+func _zones_left_to_right() -> Array[CameraZone]:
+	var zones: Array[CameraZone] = []
+	for node: Node in get_tree().get_nodes_in_group(CameraZone.GROUP):
+		zones.append(node as CameraZone)
+	zones.sort_custom(func(a: CameraZone, b: CameraZone) -> bool: return a.global_position.x < b.global_position.x)
+	return zones
+
+
+func test_the_postman_stays_in_the_safe_frame_through_every_zone_and_back() -> void:
+	var zones: Array[CameraZone] = _zones_left_to_right()
+	assert_gte(zones.size(), 4, "le village de test a au moins quatre zones")
+	var outside: Array[String] = []
+	var check: Callable = func() -> void:
+		if not _postman_in_safe_frame():
+			outside.append("%s @ %s" % [camera.zone().name if camera.zone() != null else "?", postman.global_position])
+	assert_true(_postman_in_safe_frame(), "au départ")
+	var route: Array[CameraZone] = zones.duplicate()
+	var back: Array[CameraZone] = zones.duplicate()
+	back.reverse()
+	route.append_array(back)
+	for zone: CameraZone in route:
+		var goal: Vector3 = Vector3(zone.global_position.x, 0.0, zone.global_position.z)
+		assert_eq(await _walk_to(goal, check), 0, "le facteur atteint la zone %s" % zone.name)
+		assert_eq(camera.zone(), zone, "il y est : la caméra a son plan (%s)" % zone.name)
+	assert_eq(outside, [] as Array[String], "le facteur n'a jamais quitté le cadre sûr à un pas de physique")
+
+
+func test_the_safe_frame_corrects_a_shot_that_would_let_the_postman_leave() -> void:
+	# Plan serré et figé (fov 25, la zone ne suit pas) : le facteur sort du cadre sûr du plan, la caméra se décale.
+	var zone: CameraZone = world.get_node("CameraZones/HouseAZone") as CameraZone
+	zone.follow_strength = 0.0
+	zone.fov = 25.0
+	var outside: Array[int] = []
+	var check: Callable = func() -> void:
+		if not _postman_in_safe_frame():
+			outside.append(1)
+	await _walk_to(Vector3(zone.global_position.x, 0.0, zone.global_position.z), check)
+	await wait_physics_frames(150)
+	var settled: Vector3 = camera.global_position
+	outside.clear()
+	await _walk_to(Vector3(zone.global_position.x + 3.5, 0.0, zone.global_position.z), check)
+	assert_eq(camera.zone(), zone, "il est resté dans la zone")
+	assert_eq(outside.size(), 0, "le plan ne suit pas, la caméra se décale pour garder le facteur dans le cadre")
+	assert_gt(camera.global_position.distance_to(settled), 0.3, "la caméra s'est bien décalée")
+
+
+func _step_size(before: Transform3D, after: Transform3D) -> Dictionary:
+	var angle: float = before.basis.get_rotation_quaternion().angle_to(after.basis.get_rotation_quaternion())
+	return {"move": before.origin.distance_to(after.origin), "turn": angle}
+
+
+func test_crossing_a_zone_border_back_and_forth_never_makes_the_camera_jump() -> void:
+	var left: CameraZone = world.get_node("CameraZones/PostOfficeZone") as CameraZone
+	var right: CameraZone = world.get_node("CameraZones/HouseAZone") as CameraZone
+	# La frontière est entre les deux zones qui se touchent (la poste finit où la maison A commence).
+	var border: float = (left.global_position.x + right.global_position.x) * 0.5
+	var z: float = left.global_position.z
+	await _walk_to(Vector3(border - 1.2, 0.0, z), func() -> void: pass)
+	await wait_physics_frames(60)
+	# L'état passe par un dictionnaire : une lambda GDScript copie les nombres qu'elle capture.
+	var state: Dictionary = {"move": 0.0, "turn": 0.0, "last": camera.global_transform, "zones": {}}
+	var record: Callable = func() -> void:
+		var step: Dictionary = _step_size(state["last"], camera.global_transform)
+		state["move"] = maxf(state["move"], step["move"])
+		state["turn"] = maxf(state["turn"], step["turn"])
+		state["last"] = camera.global_transform
+		if camera.zone() != null:
+			state["zones"][camera.zone().name] = true
+	for pass_index: int in 4:
+		await _walk_to(Vector3(border + 1.2, 0.0, z), record)
+		await _walk_to(Vector3(border - 1.2, 0.0, z), record)
+	assert_eq(state["zones"].size(), 2, "le va-et-vient a bien fait changer de zone des deux côtés")
+	assert_lt(state["move"], MAX_STEP, "la caméra ne saute pas (déplacement par pas)")
+	assert_lt(state["turn"], MAX_TURN_STEP, "la caméra ne saute pas (rotation par pas)")
+
+
+func test_a_building_between_camera_and_postman_lifts_the_camera_until_he_is_visible() -> void:
+	await wait_physics_frames(60)
+	var head: Vector3 = postman.global_position + Vector3.UP * camera.head_height
+	var wall: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(3.0, 3.0, 0.5)
+	shape.shape = box
+	wall.add_child(shape)
+	world.add_child(wall)
+	autofree(wall)
+	wall.global_position = camera.global_position.lerp(head, 0.5)
+	assert_true(_blocked(), "le mur cache le facteur")
+	assert_eq(camera.lift(), 0.0)
+	await wait_physics_frames(120)
+	assert_gt(camera.lift(), 0.0, "la caméra s'est levée")
+	assert_false(_blocked(), "le facteur est de nouveau visible")
+	assert_true(_postman_in_safe_frame(), "et toujours dans le cadre")
+	wall.queue_free()
+	await wait_physics_frames(240)
+	assert_almost_eq(camera.lift(), 0.0, 0.01, "la voie libre, la caméra redescend")
+
+
+func _blocked() -> bool:
+	var head: Vector3 = postman.global_position + Vector3.UP * camera.head_height
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(camera.global_position, head, camera.occluder_mask)
+	query.exclude = [postman.get_rid()]
+	return not world.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func test_following_inside_a_shot_can_be_gentle() -> void:
+	var zone: CameraZone = world.get_node("CameraZones/HouseAZone") as CameraZone
+	var center: Vector3 = zone.global_position
+	var full: float = zone.framing(center + Vector3(1.0, 0.0, 0.0)).origin.x - zone.framing(center).origin.x
+	zone.follow_strength = 0.4
+	var gentle: float = zone.framing(center + Vector3(1.0, 0.0, 0.0)).origin.x - zone.framing(center).origin.x
+	assert_almost_eq(full, 1.0, 0.001)
+	assert_almost_eq(gentle, 0.4, 0.001, "le plan ne suit que 40 % du mouvement")
