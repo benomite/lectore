@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/places/place_set.gd" id="1_set"]
+
+[node name="Bakery" type="Node3D"]
+script = ExtResource("1_set")
+floor_color = Color(0.914, 0.725, 0.431, 1)
+wall_color = Color(0.851, 0.51, 0.42, 1)
+
+[node name="Shot" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9763, 0.2164, 0, -0.2164, 0.9763, 0, 3, 8)
+
+[node name="InhabitantSpot" type="Marker3D" parent="."]
+position = Vector3(-2.4, 0, 0)

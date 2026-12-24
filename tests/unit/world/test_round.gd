@@ -177,6 +177,80 @@ func test_each_house_has_an_inhabitant_who_greets_laughs_kindly_and_thanks() -> 
 	assert_eq(houses, 3, "un habitant à chacune des trois maisons")
 
 
+## Va à la première maison de la tournée (après le tri) et rend sa porte.
+func _arrive_at_first_house() -> String:
+	round_scene.start(5)
+	await _fail_everything(round_scene.exercise)  # le tri
+	var house: String = round_scene.target
+	await _go_to(house)
+	return house
+
+
+## #157 : la livraison se joue dans le décor de la maison, sans fond opaque sur le village.
+func test_delivery_is_played_inside_the_place_set_of_the_house() -> void:
+	var house: String = await _arrive_at_first_house()
+	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
+	var place: PlaceSet = round_scene.place_set()
+	assert_not_null(place, "un décor pour %s" % house)
+	assert_eq(place.scene_file_path, PlaceSets.BY_BUILDING[house], "choisi par l'id du bâtiment")
+	assert_true(place.is_inside_tree() and round_scene.is_ancestor_of(place), "le décor est dans la scène du monde")
+	# Le facteur n'a pas bougé : c'est la caméra qui est allée dans le décor.
+	var camera: GuidedCamera = round_scene.postman().get_parent().get_node("Camera") as GuidedCamera
+	assert_true(camera.in_set(), "la caméra guidée est dans le décor")
+	await wait_physics_frames(90)
+	assert_lt(camera.global_position.distance_to(place.shot().origin), 0.3, "elle s'y est posée par glissement")
+	# L'exercice est dans le cadre du décor, qui reste visible autour.
+	var exercise: Exercise = round_scene.exercise
+	var host: Control = exercise.get_parent() as Control
+	assert_eq(host.anchor_left, place.exercise_frame.position.x)
+	assert_eq(host.anchor_right, place.exercise_frame.end.x)
+	assert_lt(place.exercise_frame.size.x, 1.0, "le cadre ne couvre pas tout l'écran")
+	var backdrop: ColorRect = round_scene.find_child("ExerciseBackdrop", true, false) as ColorRect
+	assert_false(backdrop.visible, "plus de fond opaque plein écran dans un décor")
+	assert_gt(place.inhabitant_spot().distance_to(round_scene.postman().global_position), 10.0, "le décor est à part du village")
+
+
+## Le tri au bureau de poste n'a pas de décor : il garde son fond papier, retiré à la sortie.
+func test_sort_keeps_its_paper_backdrop_and_sets_no_place() -> void:
+	round_scene.start(5)
+	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
+	assert_null(round_scene.place_set(), "aucun décor pour le tri")
+	var backdrop: ColorRect = round_scene.find_child("ExerciseBackdrop", true, false) as ColorRect
+	assert_true(backdrop.visible, "le fond papier reste pour le tri")
+	assert_eq(backdrop.color, Color(Palette.PAPER, 0.92))
+	await _fail_everything(round_scene.exercise)
+	await wait_physics_frames(30)
+	assert_false(backdrop.visible, "le fond s'efface quand le tri est fini")
+
+
+func test_leaving_the_delivery_brings_the_camera_back_to_the_door() -> void:
+	var house: String = await _arrive_at_first_house()
+	var place: PlaceSet = round_scene.place_set()
+	var camera: GuidedCamera = round_scene.postman().get_parent().get_node("Camera") as GuidedCamera
+	await wait_physics_frames(60)
+	await _fail_everything(round_scene.exercise)
+	await wait_physics_frames(120)
+	assert_false(camera.in_set(), "la caméra est sortie du décor")
+	assert_null(round_scene.place_set(), "le décor est retiré")
+	assert_false(is_instance_valid(place) and place.is_inside_tree(), "le décor est libéré")
+	var door: Vector3 = round_scene.door_of(house)
+	assert_lt(Vector2(camera.global_position.x - door.x, 0).length(), 6.0, "la caméra regarde de nouveau la porte")
+	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "la tournée continue")
+
+
+func test_each_house_has_a_placeholder_set_with_camera_spot_and_frame() -> void:
+	for house: String in ["HouseA", "HouseB", "HouseC"]:
+		var scene: PackedScene = PlaceSets.scene_for(house)
+		assert_not_null(scene, "un décor provisoire pour %s" % house)
+		var place: PlaceSet = autofree(scene.instantiate()) as PlaceSet
+		add_child(place)
+		assert_not_null(place.get_node_or_null("Shot"), "un plan de caméra")
+		assert_not_null(place.get_node_or_null("InhabitantSpot"), "un endroit pour l'habitant")
+		assert_gt(place.exercise_frame.size.x * place.exercise_frame.size.y, 0.0, "un cadre pour l'exercice")
+		assert_not_null(place.get_node_or_null("Floor"), "des formes simples")
+	assert_null(PlaceSets.scene_for("PostOffice"), "le bureau de poste n'a pas de décor : le tri reste au village")
+
+
 ## #64 : le colis est ramassé au tri (une fois), puis un « livré » sonne à chaque livraison ;
 ## même tout raté, jamais d'autre bruit d'échec que le « boing » drôle.
 func test_parcel_sounds_on_pickup_and_each_delivery() -> void:
