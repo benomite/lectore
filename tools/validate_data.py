@@ -131,8 +131,27 @@ def validate_file(path, kind, characters_dir=ROOT / "data" / "characters"):
         errors += check_week_semantics(data)
     if kind == "rule" and not errors:
         errors += check_rule_items(data)
+        errors += check_rule_origin_and_templates(data, in_catalogue=Path(path).resolve().parent.name == "rules")
     if kind == "context" and not errors:
         errors += check_context_semantics(data, characters_dir)
+    return errors
+
+
+def registry_templates():
+    """Les ids des gabarits déclarés dans scripts/exercises/registry.gd (ExerciseRegistry.TEMPLATES)."""
+    source = (ROOT / "scripts" / "exercises" / "registry.gd").read_text(encoding="utf-8")
+    return set(re.findall(r'^\t"([a-z0-9_]+)": \{"path"', source, re.MULTILINE))
+
+
+def check_rule_origin_and_templates(data, in_catalogue):
+    """Une règle de data/rules est du catalogue (pas « llm ») ; ses gabarits existent dans le registre."""
+    errors = []
+    if in_catalogue and data.get("origin", "catalogue") != "catalogue":
+        errors.append("$.origin: une règle de data/rules est du catalogue ; « llm » est réservé à user://rules")
+    known = registry_templates()
+    for template in data["templates"]:
+        if known and template not in known:
+            errors.append(f"$.templates: le gabarit « {template} » n'est pas dans le registre des exercices")
     return errors
 
 
