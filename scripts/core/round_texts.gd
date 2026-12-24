@@ -1,0 +1,317 @@
+class_name RoundTexts
+extends RefCounted
+## Tous les textes qu'une tournée sur une semaine peut faire dire (docs/07) : les clips à générer.
+## Port de `week_texts` / `round_texts` de tools/voices/voice_cache.py ; les deux sont comparés
+## sur tests/fixtures/round_texts.json. Un texte lu en jeu qui n'est pas ici retombe sur la voix du système.
+## Les répliques fixes des exercices se lisent dans les constantes de leurs scripts (elles restent
+## disponibles dans un build exporté, contrairement au texte des scripts).
+
+const MAX_STAMPS: int = 20  # « {n} tampons » : une voix par nombre de tampons possible
+const MAX_COUNT: int = 5  # PluralChoice.MAX_COUNT
+const DATA_ROOT: String = "res://data"
+const FIX_LABEL: String = "res://scenes/exercises/fix_label/fix_label.gd"
+const TYPEWRITER: String = "res://scenes/exercises/typewriter/typewriter.gd"
+const TYPEWRITER_LOGIC: String = "res://scenes/exercises/typewriter/typewriter_logic.gd"
+const SYLLABLE_TYPEWRITER: String = "res://scenes/exercises/syllable_typewriter/syllable_typewriter.gd"
+
+
+## Mot seul et avec déterminant, pour chaque mot de la liste hebdo (`week.words`, docs/05).
+static func week_texts(week: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var seen: Dictionary = {}
+	for word: Variant in week.get("words", []):
+		for key: String in ["text", "display"]:
+			var t: String = str((word as Dictionary).get(key, ""))
+			if t != "" and not seen.has(Speech.normalize(t)):
+				seen[Speech.normalize(t)] = true
+				out.append(t)
+	return out
+
+
+## Les clips d'une tournée sur `week`, sans doublon. `rule_dirs` : les dossiers de règles
+## (celui du jeu, plus ceux que le parent aurait sur sa machine).
+static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedStringArray([RuleCatalog.DIR]), data_root: String = DATA_ROOT) -> PackedStringArray:
+	var words: Array = week.get("words", [])
+	var spoken := PackedStringArray()
+	spoken.append_array(week_texts(week))
+	var week_words: PackedStringArray = spoken.duplicate()
+
+	var rewards_data: Dictionary = _json(data_root.path_join("rewards.json"))
+	var rewards: Array = []
+	for r: Variant in rewards_data.get("rewards", []):
+		rewards.append(str((r as Dictionary)["text"]))
+	var notables: Array = []
+	for r: Variant in rewards_data.get("notable", []):
+		notables.append(str((r as Dictionary)["text"]))
+	for line: String in _lines_of(_json(data_root.path_join("round.json")).get("lines", {})):
+		if "{n}" in line:
+			for n: int in range(2, MAX_STAMPS + 1):
+				spoken.append(line.replace("{n}", str(n)))
+		elif "{reward}" in line:
+			for r: String in rewards:
+				spoken.append(line.replace("{reward}", r))
+		elif "{notable}" in line:
+			for r: String in notables:
+				spoken.append(line.replace("{notable}", r))
+		else:
+			spoken.append(line)
+
+	# L'étiquette de la récompense, seule : le bouton de lecture la dit sans la phrase autour.
+	for r: String in rewards:
+		spoken.append(r)
+
+	for w: Dictionary in words:
+		spoken.append_array(_fix_label_pieces(w))
+	for w: Dictionary in words:
+		spoken.append_array(_syllable_typewriter_pieces(w))
+	# letter_stamps : un tampon se lit comme sa lettre (lettres des mots et tampons intrus a-z).
+	var letters: Dictionary = {}
+	for ch: String in "abcdefghijklmnopqrstuvwxyz":
+		letters[ch] = true
+	for w: Dictionary in words:
+		for ch: String in str(w["text"]).to_lower():
+			if _is_alpha(ch):
+				letters[ch] = true
+	var sorted_letters: Array = letters.keys()
+	sorted_letters.sort()
+	spoken.append_array(PackedStringArray(sorted_letters))
+	spoken.append_array(_sort_mail_labels(words))
+
+	var phrases := PackedStringArray()
+	for rule: Dictionary in _rules(rule_dirs):
+		if not (rule.get("templates", []) as Array).has("parcel_count"):
+			continue
+		spoken.append(str(rule.get("explanation", "")))
+		var sentence: String = "{nombre} {nom}"
+		var sentences: Array = rule.get("sentences", [])
+		if not sentences.is_empty():
+			sentence = str((sentences[0] as Dictionary)["text"])
+		for item: Dictionary in rule.get("items", []):
+			var singular: PackedStringArray = _split_first(str(item["singular"]))
+			var plural: PackedStringArray = _split_first(str(item["plural"]))
+			var noun_s: String = singular[singular.size() - 1]
+			var noun_p: String = plural[plural.size() - 1]
+			for count: int in range(1, MAX_COUNT + 1):
+				var number: String = singular[0] if count == 1 and singular.size() > 1 else str(count)
+				var answer: String = noun_s if count == 1 else noun_p
+				phrases.append("%s %s" % [number, answer])
+				spoken.append(_fill(sentence, number, answer))
+				spoken.append(_fill(sentence, number, "___"))  # phrase à trou
+				# Étiquettes de choix (PluralChoice.build) : la bonne forme et ses intrus.
+				var near: String = noun_p if count == 1 else _swapped_plural(noun_p)
+				var far: String = _swapped_plural(noun_p) if count == 1 else noun_s
+				spoken.append_array(PackedStringArray([answer, near, far]))
+		spoken.append_array(phrases)
+
+	var with_phrases: PackedStringArray = week_words.duplicate()
+	with_phrases.append_array(phrases)
+	for ctx: Dictionary in _json_files(data_root.path_join("contexts")):
+		for line: String in _lines_of(ctx.get("lines", {})):
+			if "{word}" in line:
+				for w: String in with_phrases:
+					spoken.append(line.replace("{word}", w))
+			else:
+				spoken.append(line)
+
+	spoken.append_array(_letter_texts(words, data_root))
+	spoken.append_array(_fixed_lines_of_fix_label())
+	spoken.append_array(_fixed_lines_of_typewriter())
+	spoken.append_array(_fixed_lines_of_syllable_typewriter(words))
+
+	# Le nom de chaque habitant, sur son étiquette (cible du bouton de lecture).
+	for character: Dictionary in _json_files(data_root.path_join("characters")):
+		spoken.append(str(character["name"]))
+
+	var seen: Dictionary = {}
+	var out := PackedStringArray()
+	for text: String in spoken:
+		for clip: String in Speech.split_clips(text):
+			var key: String = Speech.normalize(clip)
+			if not seen.has(key):
+				seen[key] = true
+				out.append(clip)
+	return out
+
+
+# --- Les morceaux des exercices (mêmes règles que FixLabelPuzzle et SyllableTypewriterPuzzle) ---
+
+
+static func _fix_label_pieces(word: Dictionary) -> PackedStringArray:
+	var syl := PackedStringArray(word.get("syllables", []))
+	var out: PackedStringArray = syl.duplicate()
+	for d: Variant in word.get("distractors", []):
+		var piece: String = FixLabelPuzzle._piece_from_distractor(syl, str(d))
+		if piece != "":
+			out.append(piece)
+	for s: String in syl:
+		out.append_array(FixLabelPuzzle._sound_variants(s))
+	return out
+
+
+static func _syllable_typewriter_pieces(word: Dictionary) -> PackedStringArray:
+	var silent: String = SyllableTypewriterPuzzle.SILENT_ENDINGS
+	var out := PackedStringArray()
+	for piece: String in _fix_label_pieces(word):
+		out.append(piece)
+		if piece.ends_with("o"):
+			out.append(piece.left(-1) + "ô")
+		if piece.length() > 1 and silent.contains(piece[-1]) and Syllabifier.VOWELS.contains(piece[-2]):
+			out.append(piece.left(-1))
+	var syl := PackedStringArray(word.get("syllables", []))
+	if not syl.is_empty():
+		var last: String = syl[syl.size() - 1]
+		if last.length() > 1 and silent.contains(last[-1]) and Syllabifier.VOWELS.contains(last[-2]):
+			out.append(last.left(-1))
+			out.append(last[-1])
+	out.append_array(SyllableTypewriterPuzzle.LETTER_DECOYS)
+	return out
+
+
+static func _sort_mail_labels(words: Array) -> PackedStringArray:
+	var out := PackedStringArray()
+	for w: Dictionary in words:
+		var syl: Array = w.get("syllables", [])
+		out.append((str(syl[0]) if not syl.is_empty() else "").to_lower())
+	out.append_array(SortMailPlan.SOUNDS)
+	return _non_empty(out)
+
+
+static func _letter_texts(words: Array, data_root: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for letter: Dictionary in _json_files(data_root.path_join("letters")):
+		for key: String in ["greeting", "closing", "done"]:
+			out.append(str(letter.get(key, "")))
+		var templates: Array = [letter.get("first", ""), letter.get("last", "")]
+		templates.append_array(letter.get("frames", []))
+		for template: Variant in templates:
+			var t: String = str(template)
+			if "{word}" in t:
+				for w: Dictionary in words:
+					out.append(t.replace("{word}", str(w["text"])))
+			else:
+				out.append(t)
+	return _non_empty(out)
+
+
+## Les répliques par défaut : constantes `*_LINE`, consigne et indices de l'exercice.
+static func _fixed_lines_of_fix_label() -> PackedStringArray:
+	var consts: Dictionary = (load(FIX_LABEL) as Script).get_script_constant_map()
+	var out := _line_constants(consts)
+	# La consigne est lue « Consigne : mot. » (fix_label._present) : le clip garde son « : ».
+	out.append(str(consts["INSTRUCTION"]).trim_suffix(".") + " :")
+	out.append_array(_hint_lines(consts))
+	return out
+
+
+static func _fixed_lines_of_syllable_typewriter(words: Array) -> PackedStringArray:
+	var consts: Dictionary = (load(SYLLABLE_TYPEWRITER) as Script).get_script_constant_map()
+	var out := _line_constants(consts)
+	out.append(str(consts["INSTRUCTION"]))
+	out.append_array(_hint_lines(consts))
+	# « Complète la lettre. Cher facteur, apporte-moi le gâteau. » : la phrase porte le mot affiché.
+	for w: Dictionary in words:
+		out.append("%s %s." % [consts["LETTER_LEAD"], w.get("display", w["text"])])
+	return out
+
+
+## Boutons du typewriter (constantes `*_LABEL`) et touches des deux cadrans.
+static func _fixed_lines_of_typewriter() -> PackedStringArray:
+	var out := PackedStringArray()
+	var consts: Dictionary = (load(TYPEWRITER) as Script).get_script_constant_map()
+	for name: String in consts:
+		if name.ends_with("_LABEL") and consts[name] is String:
+			out.append(consts[name])
+	var logic: Dictionary = (load(TYPEWRITER_LOGIC) as Script).get_script_constant_map()
+	for dial: String in ["LETTERS", "ACCENTS"]:
+		for key: String in logic[dial]:
+			if _is_alpha(key):
+				out.append(key)
+	return out
+
+
+static func _line_constants(consts: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for name: String in consts:
+		if name.ends_with("_LINE") and consts[name] is String:
+			out.append(consts[name])
+	return out
+
+
+static func _hint_lines(consts: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for line: Variant in (consts.get("HINT_LINES", {}) as Dictionary).values():
+		out.append(str(line))
+	return out
+
+
+# --- Petits outils ---
+
+
+static func _swapped_plural(noun: String) -> String:
+	if noun.ends_with("x"):
+		return noun.left(-1) + "s"
+	if noun.ends_with("s"):
+		return noun.left(-1) + "x"
+	return ""
+
+
+static func _fill(sentence: String, number: String, noun: String) -> String:
+	return sentence.replace("{nombre}", number).replace("{nom}", noun)
+
+
+## Coupe au premier blanc : « un chapeau » donne [« un », « chapeau »] ; un seul mot reste entier.
+static func _split_first(text: String) -> PackedStringArray:
+	var parts: PackedStringArray = text.strip_edges().split(" ", false, 1)
+	return parts if not parts.is_empty() else PackedStringArray([""])
+
+
+static func _is_alpha(text: String) -> bool:
+	var re := RegEx.new()
+	re.compile("^\\p{L}+$")
+	return re.search(text) != null
+
+
+static func _non_empty(items: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for t: String in items:
+		if t != "":
+			out.append(t)
+	return out
+
+
+## Toutes les répliques d'un dictionnaire `lines` (chaînes, listes, sous-dictionnaires).
+static func _lines_of(lines: Variant) -> PackedStringArray:
+	var out := PackedStringArray()
+	if lines is String:
+		out.append(lines)
+	elif lines is Array:
+		for v: Variant in lines:
+			out.append_array(_lines_of(v))
+	elif lines is Dictionary:
+		for v: Variant in (lines as Dictionary).values():
+			out.append_array(_lines_of(v))
+	return out
+
+
+static func _rules(dirs: PackedStringArray) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for dir: String in dirs:
+		out.append_array(_json_files(dir))
+	return out
+
+
+## Les fichiers JSON d'un dossier, triés par nom.
+static func _json_files(dir: String) -> Array[Dictionary]:
+	var names: Array = Array(DirAccess.get_files_at(dir)).filter(func(f: String) -> bool: return f.ends_with(".json"))
+	names.sort()
+	var out: Array[Dictionary] = []
+	for file: String in names:
+		var data: Dictionary = _json(dir.path_join(file))
+		if not data.is_empty():
+			out.append(data)
+	return out
+
+
+static func _json(path: String) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return parsed if parsed is Dictionary else {}
