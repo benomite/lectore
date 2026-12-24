@@ -46,7 +46,17 @@ if [ ! -x "$BIN/godot" ]; then
   mkdir -p "$CACHE"
   TMP="$(mktemp -d "$CACHE/.install-XXXXXX")"
   trap 'rm -rf "$TMP"' EXIT
-  curl -fsSL -o "$TMP/godot.zip" "$BASE_URL/$VERSION/$ARCHIVE" >&2
+  # The ~100 MB download can break midway (curl exit 18, partial file) or stall on a slow link:
+  # resume where it stopped (-C -), give up on a stalled transfer, and retry a few times.
+  ok=0
+  for attempt in 1 2 3 4 5 6 7 8; do
+    curl -fsSL --connect-timeout 30 --speed-limit 10000 --speed-time 60 \
+      --retry 3 --retry-delay 2 -C - -o "$TMP/godot.zip" "$BASE_URL/$VERSION/$ARCHIVE" >&2 || true
+    if [ -s "$TMP/godot.zip" ] && unzip -tq "$TMP/godot.zip" >/dev/null 2>&1; then ok=1; break; fi
+    echo "worktree-setup: download incomplete (attempt $attempt), resuming" >&2
+    sleep 2
+  done
+  [ "$ok" = 1 ] || { echo "worktree-setup: could not download $ARCHIVE" >&2; exit 1; }
   unzip -q "$TMP/godot.zip" -d "$TMP/files" >&2
   [ -f "$TMP/files/$MEMBER" ] || { echo "worktree-setup: $MEMBER not found in $ARCHIVE" >&2; exit 1; }
   chmod +x "$TMP/files/$MEMBER"

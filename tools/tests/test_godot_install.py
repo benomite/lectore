@@ -1,6 +1,7 @@
 import os
 import platform
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -63,6 +64,31 @@ class GodotInstall(unittest.TestCase):
         res = self.run_setup()
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertNotIn("Downloading", res.stderr)
+
+    def test_interrupted_download_is_resumed_not_fatal(self):
+        # A curl that breaks the first time (exit 18, partial file), then behaves.
+        real = shutil.which("curl")
+        fake = Path(self.tmp.name) / "fakebin"
+        fake.mkdir()
+        counter = Path(self.tmp.name) / "calls"
+        script = fake / "curl"
+        script.write_text(
+            "#!/bin/bash\n"
+            f'if [ ! -e "{counter}" ]; then\n'
+            f'  touch "{counter}"\n'
+            '  url="${@: -1}"; out=""\n'
+            '  while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done\n'
+            '  head -c 10 "${url#file://}" > "$out"\n'
+            "  echo 'curl: (18) Transferred a partial file' >&2; exit 18\n"
+            "fi\n"
+            f'exec "{real}" "$@"\n'
+        )
+        script.chmod(0o755)
+        self.env["PATH"] = f"{fake}{os.pathsep}{self.env['PATH']}"
+        res = self.run_setup()
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertTrue(counter.exists())
+        self.assertIn("resuming", res.stderr)
 
     def test_version_is_single_sourced_and_4_8(self):
         self.assertRegex(VERSION, r"^4\.8(\.\d+)?-stable$")
