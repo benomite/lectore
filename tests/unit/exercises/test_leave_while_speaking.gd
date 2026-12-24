@@ -4,11 +4,11 @@ extends GutTest
 ## vraie voix en cache la lecture dure : on simule une voix qui ne se tait jamais. GUT fait échouer
 ## le test si une erreur moteur non attendue est loguée.
 
-const SCENES: Array[PackedScene] = [
-	preload("res://scenes/exercises/find_address/find_address.tscn"),
-	preload("res://scenes/exercises/sort_mail/sort_mail.tscn"),
-	preload("res://scenes/exercises/typewriter/typewriter.tscn"),
-]
+const SCENES: Dictionary = {
+	"find_address": preload("res://scenes/exercises/find_address/find_address.tscn"),
+	"sort_mail": preload("res://scenes/exercises/sort_mail/sort_mail.tscn"),
+	"typewriter": preload("res://scenes/exercises/typewriter/typewriter.tscn"),
+}
 
 
 class EndlessVoice:
@@ -39,13 +39,29 @@ func after_each() -> void:
 	_real.name = "Speech"
 
 
+func _open(template_id: String) -> Exercise:
+	var node: Exercise = (SCENES[template_id] as PackedScene).instantiate()
+	get_tree().root.add_child(node)
+	node.start(SampleWeek.request_for(template_id, 3))
+	return node
+
+
 func test_freeing_a_screen_while_the_voice_speaks_logs_no_error() -> void:
-	for scene: PackedScene in SCENES:
-		var node: Node = scene.instantiate()
-		get_tree().root.add_child(node)
+	for template_id: String in SCENES:
+		_fake.spoken.clear()
+		var node: Exercise = _open(template_id)
 		for i: int in 5:
 			await get_tree().process_frame
+		assert_gt(_fake.spoken.size(), 0, "%s : la voix a bien commencé à lire" % template_id)
 		node.free()
 		for i: int in 5:
 			await get_tree().process_frame
-	assert_true(true, "aucune erreur moteur non attendue")
+		# L'écran suivant joue normalement.
+		_fake.spoken.clear()
+		var next_node: Exercise = _open(template_id)
+		for i: int in 5:
+			await get_tree().process_frame
+		assert_gt(_fake.spoken.size(), 0, "%s : l'écran suivant lit aussi" % template_id)
+		next_node.free()
+		for i: int in 5:
+			await get_tree().process_frame
