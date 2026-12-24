@@ -42,6 +42,26 @@ photorealistic, 3D render, CGI, glossy, plastic, digital airbrush, vector art, f
 
 Les images servent de textures peintes sur une géométrie simple (façades, sols, éléments découpés en cartes) et de fonds peints pour les plans fixes. La méthode exacte (projection, cartes, matériaux) est fixée par le spike de rendu (P0-03).
 
+### Faces peintes : textures à peindre avec Gemini pour la place (#170)
+
+Le matériau `PaintedFace` (`shaders/painted_face.gdshader`, `scenes/world/painted_face.gd`) pose une peinture par sorte de face sur des volumes simples : projection triplanaire en espace monde, la peinture se répète tous les `tile_size` mètres, sans étirement. Aperçu : `scenes/world/painted_face_preview.tscn`. Le second les peint à la demande (Gemini est manuel). Chaque texture : carré, **sans lettres**, **sans papier détouré** (elle remplit tout le carré), **qui se raccorde sur ses quatre bords** (« seamless tileable »), lumière **neutre** (pas de soleil ni d'ombre peints : le moteur les met), PNG 8 bits, `assets/art/faces/<sorte>_<variante>_v<n>.png`.
+
+| Sorte | Texture | Taille | Répétition (`tile_size`) |
+|---|---|---|---|
+| `wall` | Mur de maison : enduit chaud (ocre, rose pâle), un seul coup de pinceau large, quelques traces de pierre | 1024² | 3 m |
+| `wall` | Mur de pierre / colombages (bureau de poste, boulangerie) | 1024² | 3 m |
+| `wall` | Bois peint (volets, cabanon, tronc) | 1024² | 2 m |
+| `roof` | Tuiles rondes terre cuite, rangées visibles | 1024² | 2,4 m |
+| `roof` | Ardoise bleu-gris, rangées visibles | 1024² | 2,4 m |
+| `roof` | Chaume ou bardeaux de bois (un toit par habitant différent) | 1024² | 2,4 m |
+| `ground` | Pavés de la place, joints irréguliers | 2048² | 4 m |
+| `ground` | Chemin de terre battue et herbe courte | 2048² | 4 m |
+| `ground` | Herbe d'aquarelle (grandes masses vertes, deux verts) | 2048² | 4 m |
+| `foliage` | Feuillage d'arbre : taches de vert superposées, du clair au sombre | 1024² | 2 m |
+| `foliage` | Feuillage fleuri (rose ou jaune) pour les arbres de fête | 1024² | 2 m |
+
+Les peintures de remplacement sont celles déjà dans `assets/art/` ; changer de peinture, c'est changer le fichier, pas le shader (`Building.wall_painting` / `roof_painting` pour un bâtiment).
+
 ## Voix
 
 Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie**). Godot n'appelle ElevenLabs que depuis l'espace parent, jamais pendant une tournée ([ADR 0003](decisions/0003-voix-depuis-espace-parent.md)).
