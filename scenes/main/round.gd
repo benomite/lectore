@@ -64,6 +64,7 @@ var _time: float = 0.0
 @onready var _postman: Postman = _world.get_node("Postman") as Postman
 @onready var _instruction: WordLabel = %Instruction
 @onready var _bubble: WordLabel = %Bubble
+@onready var _backdrop: ColorRect = %ExerciseBackdrop
 @onready var _host: Control = %ExerciseHost
 @onready var _return: RoundReturn = %Return
 @onready var _inhabitant: InhabitantCard = %Inhabitant
@@ -75,6 +76,8 @@ func _ready() -> void:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(LINES_PATH))
 	lines = data.get("lines", {}) if data is Dictionary else {}
 	characters = ContextPicker.load_characters()
+	_backdrop.color = Color(Palette.PAPER, 0.92)
+	_backdrop.visible = false
 	_bubble.visible = false
 	_return.visible = false
 	_return.closed.connect(_on_return_closed)
@@ -354,6 +357,8 @@ func _open_exercise(step: Dictionary) -> void:
 	_enter_place(str(step["place"]))
 	await _greet(step.get("context", {}))
 	_bubble.visible = false
+	# Le fond papier ne sert qu'à un exercice sans décor (tri, grande livraison au bureau de poste).
+	_backdrop.visible = _place == null
 	_host.add_child(exercise)
 	exercise.item_missed.connect(func(_item_id: String) -> void: _inhabitant.wobble())
 	exercise.item_succeeded.connect(func(_item_id: String) -> void: _inhabitant.celebrate())
@@ -388,6 +393,7 @@ func _enter_place(building_id: String) -> void:
 
 ## L'exercice fini : le décor s'en va et la caméra revient au village, à la porte.
 func _leave_place() -> void:
+	_backdrop.visible = false
 	_host.anchor_left = 0.0
 	_host.anchor_top = 0.0
 	_host.anchor_right = 1.0

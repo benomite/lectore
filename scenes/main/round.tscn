@@ -19,6 +19,18 @@ script = ExtResource("1_script")
 [node name="Village" parent="." instance=ExtResource("2_village")]
 layout_mode = 1
 
+[node name="BackdropLayer" type="CanvasLayer" parent="."]
+layer = 9
+
+[node name="ExerciseBackdrop" type="ColorRect" parent="BackdropLayer"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
 [node name="HudLayer" type="CanvasLayer" parent="."]
 layer = 11
 

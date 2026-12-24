@@ -205,8 +205,22 @@ func test_delivery_is_played_inside_the_place_set_of_the_house() -> void:
 	assert_eq(host.anchor_left, place.exercise_frame.position.x)
 	assert_eq(host.anchor_right, place.exercise_frame.end.x)
 	assert_lt(place.exercise_frame.size.x, 1.0, "le cadre ne couvre pas tout l'écran")
-	assert_null(round_scene.find_child("ExerciseBackdrop", true, false), "plus de fond opaque plein écran")
+	var backdrop: ColorRect = round_scene.find_child("ExerciseBackdrop", true, false) as ColorRect
+	assert_false(backdrop.visible, "plus de fond opaque plein écran dans un décor")
 	assert_gt(place.inhabitant_spot().distance_to(round_scene.postman().global_position), 10.0, "le décor est à part du village")
+
+
+## Le tri au bureau de poste n'a pas de décor : il garde son fond papier, retiré à la sortie.
+func test_sort_keeps_its_paper_backdrop_and_sets_no_place() -> void:
+	round_scene.start(5)
+	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
+	assert_null(round_scene.place_set(), "aucun décor pour le tri")
+	var backdrop: ColorRect = round_scene.find_child("ExerciseBackdrop", true, false) as ColorRect
+	assert_true(backdrop.visible, "le fond papier reste pour le tri")
+	assert_eq(backdrop.color, Color(Palette.PAPER, 0.92))
+	await _fail_everything(round_scene.exercise)
+	await wait_physics_frames(30)
+	assert_false(backdrop.visible, "le fond s'efface quand le tri est fini")
 
 
 func test_leaving_the_delivery_brings_the_camera_back_to_the_door() -> void:
