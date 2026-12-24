@@ -1,101 +1,93 @@
 extends Node3D
-## Aperçu déterministe de la vie sur la place (#174) : un arbre qui se balance, des feuilles qui
-## dérivent, une lumière qui bouge, sous le soleil chaud de la gauche et des ombres bleu-violet
-## (docs/03). Le temps avance d'un pas fixe par image : deux rendus à la même image sont identiques.
-## L'outil de capture rend cette scène ; elle sert aussi de modèle pour poser les trois pièces.
+## Aperçu déterministe de la vie sur la place (#173) : un habitant qui suit un chemin en faisant des
+## pauses, une volée d'oiseaux qui arrive, se pose, puis s'envole quand le facteur approche. Personne
+## ne touche aux commandes : le facteur est conduit par ce script. Le temps avance d'un pas fixe par
+## image, pour que deux rendus montrent la même image (l'outil de capture rend cette scène).
 
-const STEP: float = 0.05
+const STEP: float = 1.0 / 60.0
+## À partir de quand le facteur marche vers les oiseaux, et quand il s'arrête.
+const POSTMAN_STARTS: float = 8.0
+const POSTMAN_STOPS: float = 12.5
 
-var sway: FoliageSway
-var leaves: DriftingLeaves
-var light: MovingLight
+var _time: float = 0.0
+var _villager: Villager
+var _flock: BirdFlock
+var _postman: Postman
 
 
 func _ready() -> void:
-	var sun := DirectionalLight3D.new()
-	sun.name = "Sun"
-	sun.light_color = Color("#FFD9A0")
-	sun.rotation_degrees = Vector3(-40.0, -75.0, 0.0)
-	sun.shadow_enabled = true
-	add_child(sun)
+	_build_ground_and_light()
+	_build_path()
+	_villager = Villager.new()
+	_villager.name = "Villager"
+	_villager.path_node = NodePath("../Path")
+	_villager.speed = 1.6
+	_villager.pause_offsets = PackedFloat32Array([5.0, 14.0])
+	_villager.auto_step = false
+	add_child(_villager)
+	_postman = (load("res://scenes/player/postman.tscn") as PackedScene).instantiate() as Postman
+	_postman.controlled = false
+	_postman.position = Vector3(-4.0, 0.0, 3.0)
+	add_child(_postman)
+	_flock = _build_flock()
+	_flock.set_postman(_postman)
+	var camera: Camera3D = Camera3D.new()
+	camera.position = Vector3(0.0, 7.0, 11.0)
+	camera.rotation_degrees = Vector3(-32.0, 0.0, 0.0)
+	add_child(camera)
+	camera.make_current()
 
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Palette.PAPER
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#8F8FC4")
-	env.ambient_light_energy = 0.8
-	var world_env := WorldEnvironment.new()
-	world_env.environment = env
-	add_child(world_env)
 
-	var ground := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(16.0, 12.0)
+func _physics_process(_delta: float) -> void:
+	_time += STEP
+	_villager.step(STEP)
+	_flock.step(STEP)
+	var walking: bool = _time >= POSTMAN_STARTS and _time < POSTMAN_STOPS
+	_postman.walk_direction = Vector3(1.0, 0.0, -0.45) if walking else Vector3.ZERO
+
+
+func _build_path() -> Path3D:
+	var path: Path3D = Path3D.new()
+	path.name = "Path"
+	var curve: Curve3D = Curve3D.new()
+	for point: Vector3 in [Vector3(-7.0, 0.0, -1.0), Vector3(-2.0, 0.0, -2.5), Vector3(3.0, 0.0, -1.0), Vector3(7.0, 0.0, -3.0)]:
+		curve.add_point(point)
+	path.curve = curve
+	add_child(path)
+	return path
+
+
+func _build_flock() -> BirdFlock:
+	var flock: BirdFlock = BirdFlock.new()
+	flock.name = "Flock"
+	flock.count = 4
+	flock.scare_distance = 3.0
+	flock.rest_seconds = 6.0
+	flock.auto_step = false
+	var perches: Node3D = Node3D.new()
+	perches.name = "Perches"
+	flock.add_child(perches)
+	for spot: Vector3 in [Vector3(1.0, 0.0, 1.0), Vector3(2.5, 0.0, 2.0), Vector3(4.0, 0.0, 0.5), Vector3(5.5, 0.0, 1.8), Vector3(-6.0, 0.0, 0.5), Vector3(-7.5, 0.0, 1.5)]:
+		var marker: Node3D = Node3D.new()
+		marker.position = spot
+		perches.add_child(marker)
+	add_child(flock)
+	return flock
+
+
+func _build_ground_and_light() -> void:
+	var ground: MeshInstance3D = MeshInstance3D.new()
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(30.0, 20.0)
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = Color("#bcd6a0")
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plane.material = material
 	ground.mesh = plane
-	ground.material_override = _flat(Palette.LINDEN.lightened(0.25))
 	add_child(ground)
-
-	var tree := Node3D.new()
-	tree.name = "Tree"
-	add_child(tree)
-	var trunk := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.18
-	cyl.bottom_radius = 0.25
-	cyl.height = 1.8
-	trunk.mesh = cyl
-	trunk.position = Vector3(0.0, 0.9, 0.0)
-	trunk.material_override = _flat(Palette.SEPIA)
-	tree.add_child(trunk)
-	var blobs: Array[MeshInstance3D] = []
-	for offset: Vector3 in [Vector3(0.0, 2.4, 0.0), Vector3(-0.7, 1.9, 0.2), Vector3(0.7, 2.0, -0.2)]:
-		var blob := MeshInstance3D.new()
-		var ball := SphereMesh.new()
-		ball.radius = 0.8
-		ball.height = 1.6
-		blob.mesh = ball
-		blob.position = offset
-		blob.material_override = _flat(Palette.LINDEN)
-		tree.add_child(blob)
-		blobs.append(blob)
-	sway = FoliageSway.new()
-	sway.name = "Sway"
-	sway.targets = blobs
-	sway.strength = 0.25
-	sway.auto_advance = false
-	tree.add_child(sway)
-
-	leaves = DriftingLeaves.new()
-	leaves.name = "Leaves"
-	leaves.position = Vector3(0.0, 1.8, 0.5)
-	leaves.auto_advance = false
-	add_child(leaves)
-
-	light = MovingLight.new()
-	light.name = "Light"
-	light.sun = sun
-	light.auto_advance = false
-	add_child(light)
-
-	var cam := Camera3D.new()
-	cam.position = Vector3(0.0, 2.4, 6.5)
-	add_child(cam)
-	cam.look_at(Vector3(0.0, 1.6, 0.0))
-
-
-func _process(_delta: float) -> void:
-	advance(STEP)
-
-
-func advance(delta: float) -> void:
-	sway.advance(delta)
-	leaves.advance(delta)
-	light.advance(delta)
-
-
-func _flat(color: Color) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 1.0
-	return mat
+	var environment: Environment = Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color("#e9eef2")
+	var world: WorldEnvironment = WorldEnvironment.new()
+	world.environment = environment
+	add_child(world)
