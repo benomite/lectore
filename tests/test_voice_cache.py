@@ -170,7 +170,7 @@ class RoundVoicesTest(unittest.TestCase):
             for w in WEEK["words"]:
                 self.assertSpoken(template.replace("{word}", w["text"]))
         for text in ("Cher facteur, aide-moi à écrire ma lettre.", "Le premier mot est chapeau.",
-                     "Un habitant va te dicter une grande lettre. Va à la maison jaune."):
+                     "Un habitant va te dicter une grande lettre. Va à la boulangerie."):
             self.assertSpoken(text)
 
     def test_parcel_count_choice_labels_and_blank_sentence_are_covered(self):
