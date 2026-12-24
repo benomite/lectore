@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "postcards": [
+    { "id": "carte_poste", "riddle": "Je dors à côté de la boîte aux lettres.", "place": "post_office", "position": [-15.6, 1.2], "text": "Bravo, tu as le nez d'un vrai facteur !" },
+    { "id": "carte_maison_a", "riddle": "Je me cache derrière la maison de pierre.", "place": "house_a", "position": [-4, -1.5], "text": "Cette maison garde bien ses secrets." },
+    { "id": "carte_maison_b", "riddle": "Je me cache près de la maison rose.", "place": "house_b", "position": [4, 2], "text": "Rose comme un matin de printemps !" },
+    { "id": "carte_maison_c", "riddle": "Je dors devant la maison verte.", "place": "house_c", "position": [13, 2.5], "text": "Tu as trouvé la dernière, quel flair !" }
+  ]
+}
