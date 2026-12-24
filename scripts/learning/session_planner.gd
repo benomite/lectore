@@ -74,7 +74,7 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 	if rule_id != "" and role != "discover" and not rule_templates.is_empty():
 		rule_slot = rng.randi_range(0, DELIVERIES - 1)
 	var next_word: int = 0
-	var delivery_order: Array[String] = _sort_last(order, plan.sort.get("items", []))
+	var delivery_order: Array[String] = _sort_last(order, _played_sort_ids(plan, words))
 	for slot in DELIVERIES:
 		if slot == rule_slot:
 			var rule_record: Dictionary = progress.get(rule_id, {})
@@ -152,7 +152,7 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 		for id: Variant in delivery["items"]:
 			delivered[str(id)] = true
 	var role: String = plan.role if plan.role != "" else "practice"
-	var order: Array[String] = _sort_last(_word_order(rng, role, words, progress, plan.date), plan.sort.get("items", []))
+	var order: Array[String] = _sort_last(_word_order(rng, role, words, progress, plan.date), _played_sort_ids(plan, words))
 
 	# Livraisons manquantes : le gabarit le moins joué parmi ceux de l'étape du mot (ou plus facile).
 	for id: String in order:
@@ -337,6 +337,20 @@ static func _sort_last(order: Array[String], sorted: Array) -> Array[String]:
 		else:
 			out.append(id)
 	out.append_array(tail)
+	return out
+
+
+## Les mots que le tri jouera vraiment : `sort_mail` choisit ses colis parmi tous les mots
+## (`SortMailPlan.select`, comme le fait RoundBuilder), pas seulement parmi ceux du plan. Les livraisons
+## laissent ces mots-là au tri pour que chaque mot soit vu à chaque tournée (#145).
+static func _played_sort_ids(plan: SessionPlan, words: Array) -> Array:
+	if plan.sort.is_empty():
+		return []
+	if plan.sort["template"] != SORT_TEMPLATE:
+		return plan.sort.get("items", [])
+	var out: Array = []
+	for w: Variant in SortMailPlan.select(words, plan.sort["items"], plan.seed, plan.sort.get("avoid", [])):
+		out.append(ExerciseRequest.item_id_of(w))
 	return out
 
 
