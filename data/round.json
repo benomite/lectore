@@ -21,6 +21,18 @@
     "notable": "Grande livraison réussie ! Tu reçois un objet rare : {notable} !",
     "continue": "Continuer",
     "free": "Tu peux te promener dans le village.",
+    "map_intro": {
+      "keyboard": "Va au tableau de la carte, près du bureau de poste, et appuie sur Espace.",
+      "xbox": "Va au tableau de la carte, près du bureau de poste, et appuie sur A.",
+      "switch_pro": "Va au tableau de la carte, près du bureau de poste, et appuie sur B.",
+      "dualsense": "Va au tableau de la carte, près du bureau de poste, et appuie sur Croix."
+    },
+    "places": {
+      "PostOffice": "Bureau de poste",
+      "HouseA": "Maison jaune",
+      "HouseB": "Maison orange",
+      "HouseC": "Maison verte"
+    },
     "title_start": "Partir en tournée",
     "title_quit": "Quitter",
     "title_parent": "Espace parent"
