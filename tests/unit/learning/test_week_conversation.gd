@@ -133,7 +133,7 @@ func test_plurals_in_au_eau_aux_give_ten_words_and_a_flagged_new_rule() -> void:
 	assert_eq(done["rule"]["id"], "pluriel_au_eau_aux", "la règle à enregistrer, au format du catalogue")
 	assert_eq(done["rule_drafted_by"], "llm")
 	assert_eq(done["week"]["rule_id"], "pluriel_au_eau_aux")
-	var rule_schema: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/schemas/rule.schema.json"))
+	var rule_schema: Dictionary = WeekConversation.load_json_file(WeekConversation.RULE_SCHEMA_PATH)
 	assert_eq(WeekConversation.schema_errors(done["rule"], rule_schema), [] as Array[String])
 
 

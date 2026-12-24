@@ -12,6 +12,7 @@ const RULES_DIR: String = "res://data/rules"
 const USER_RULES_DIR: String = "user://rules"
 const DOMAIN_SCHEMAS_DIR: String = "res://data/schemas/rules"
 const WEEK_SCHEMA_PATH: String = "res://data/schemas/week.schema.json"
+const RULE_SCHEMA_PATH: String = "res://data/schemas/rule.schema.json"
 
 ## Origine d'une règle écrite par le LLM (à signaler au parent, jamais mêlée au format de la règle).
 const DRAFTED_BY_LLM: String = "llm"
@@ -45,6 +46,18 @@ static func create_default() -> WeekConversation:
 # --- Données vivantes -------------------------------------------------------------------------
 
 
+## Le JSON d'un texte, ou null s'il est invalide (sans rien écrire dans le journal du moteur).
+static func parse_text(text: String) -> Variant:
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		return null
+	return json.data
+
+
+static func load_json_file(path: String) -> Variant:
+	return parse_text(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+
+
 ## Les règles complètes du catalogue (res://data/rules puis user://rules ; la première d'un id gagne).
 static func load_rules(dirs: Array = [RULES_DIR, USER_RULES_DIR]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -53,7 +66,7 @@ static func load_rules(dirs: Array = [RULES_DIR, USER_RULES_DIR]) -> Array[Dicti
 		for file: String in DirAccess.get_files_at(dir):
 			if not file.ends_with(".json"):
 				continue
-			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(file)))
+			var data: Variant = parse_text(FileAccess.get_file_as_string(dir.path_join(file)))
 			if not data is Dictionary or not (data as Dictionary).has("id") or seen.has(str(data["id"])):
 				continue
 			seen[str(data["id"])] = true
@@ -64,17 +77,19 @@ static func load_rules(dirs: Array = [RULES_DIR, USER_RULES_DIR]) -> Array[Dicti
 ## Les schémas d'items par domaine : `{ "accords_gn": { schéma } }`.
 static func load_domain_schemas(dir: String = DOMAIN_SCHEMAS_DIR) -> Dictionary:
 	var out: Dictionary = {}
+	if not DirAccess.dir_exists_absolute(dir):
+		return out
 	for file: String in DirAccess.get_files_at(dir):
 		if not file.ends_with(".schema.json"):
 			continue
-		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(file)))
+		var data: Variant = parse_text(FileAccess.get_file_as_string(dir.path_join(file)))
 		if data is Dictionary:
 			out[file.trim_suffix(".schema.json")] = data
 	return out
 
 
 static func load_week_schema(path: String = WEEK_SCHEMA_PATH) -> Dictionary:
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var data: Variant = parse_text(FileAccess.get_file_as_string(path))
 	return data if data is Dictionary else {}
 
 
@@ -191,21 +206,21 @@ static func reask_message(errors: Array) -> String:
 ## s'il est invalide. Le brouillon : `{ words: [{ id, text, syllables }], rule_id, new_rule, flags }`.
 func parse_reply(raw: String) -> Dictionary:
 	var errors: Array[String] = []
-	var body: Variant = JSON.parse_string(extract_json(raw))
+	var body: Variant = parse_text(extract_json(raw))
 	if not body is Dictionary:
 		errors.append("la réponse n'est pas un objet JSON dans un bloc de code ```json")
 		return {"message": "", "draft": {}, "errors": errors}
 	var message: String = str((body as Dictionary).get("message", "")).strip_edges()
 	if message == "":
 		errors.append("`message` (texte court pour le parent) manque")
-	var draft: Dictionary = {}
+	var checked: Dictionary = {}
 	var raw_draft: Variant = (body as Dictionary).get("draft")
 	if raw_draft != null:
 		if raw_draft is Dictionary:
-			draft = _validate_draft(raw_draft, errors)
+			checked = _validate_draft(raw_draft, errors)
 		else:
 			errors.append("`draft` doit être un objet")
-	return {"message": message, "draft": draft if errors.is_empty() else {}, "errors": errors}
+	return {"message": message, "draft": checked if errors.is_empty() else {}, "errors": errors}
 
 
 ## Le JSON d'une réponse : le premier bloc ```json (ou ```), sinon du premier « { » au dernier « } ».
@@ -303,7 +318,7 @@ func _validate_word(raw_word: Variant, seen: Dictionary, errors: Array[String]) 
 ## Ce qui ne va pas dans une règle au format du catalogue ; vide si elle est bonne.
 func rule_errors(rule: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
-	var rule_schema: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/schemas/rule.schema.json"))
+	var rule_schema: Dictionary = load_json_file(RULE_SCHEMA_PATH)
 	errors.append_array(schema_errors(rule, rule_schema, "new_rule"))
 	if not errors.is_empty():
 		return errors
