@@ -2,7 +2,8 @@ class_name SessionPlanner
 extends RefCounted
 ## Compose une tournée (version simple de docs/02 « Composer une tournée ») :
 ## un tri du matin puis 3 livraisons, chacune avec un gabarit adapté à l'étape du mot.
-## Déterministe à graine ; jamais deux fois le même gabarit dans une tournée.
+## Déterministe à graine ; jamais deux fois le même gabarit dans une tournée, ni deux fois de suite le même
+## gabarit pour un mot (ou une règle) quand un autre est permis ; on préfère ceux qu'il n'a pas encore eus.
 ## Le rôle choisit les gabarits : discover = entendre/reconnaître, practice = reconstruire (+ la règle),
 ## succeed = grosse livraison (plan.big_delivery), review = mots dus, tout gabarit jusqu'à leur étape.
 ## Pas encore de contextes de mission ni de mots des semaines passées.
@@ -48,6 +49,11 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 			plan.big_items.append(ExerciseRequest.item_id_of(w))
 	var used := {}
 	var order: Array[String] = _word_order(rng, role, words, progress, date)
+	var crowd: Dictionary = {}
+	for id: String in order:
+		var last: String = _last_template(progress.get(id, {}))
+		if last != "":
+			crowd[last] = int(crowd.get(last, 0)) + 1
 
 	# Tri du matin : un gabarit « entendre », 4 à 6 mots (quel que soit le rôle).
 	var sort_template: String = _pick(rng, registry.ids_for_stage("hear"), used)
@@ -60,7 +66,7 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 		sort_template = SORT_TEMPLATE
 	if sort_template != "" and not order.is_empty():
 		var count: int = mini(order.size(), rng.randi_range(SORT_MIN, SORT_MAX))
-		plan.sort = {"template": sort_template, "items": order.slice(0, count)}
+		plan.sort = {"template": sort_template, "items": _sort_items(order, count, sort_template, progress), "avoid": _last_with(order, sort_template, progress)}
 
 	# Livraisons : une pour la règle (si possible), les autres pour les mots les moins avancés.
 	var rule_templates: PackedStringArray = _rule_templates(registry, rule_id)
@@ -68,23 +74,35 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 	if rule_id != "" and role != "discover" and not rule_templates.is_empty():
 		rule_slot = rng.randi_range(0, DELIVERIES - 1)
 	var next_word: int = 0
+	var delivery_order: Array[String] = _sort_last(order, _played_sort_ids(plan, words))
 	for slot in DELIVERIES:
 		if slot == rule_slot:
-			var rule_template: String = _pick(rng, rule_templates, used)
+			var rule_record: Dictionary = progress.get(rule_id, {})
+			var rule_template: String = _pick_for(rng, rule_templates, used, rule_record)
+			if rule_template == "":
+				rule_template = _pick(rng, rule_templates, used)
 			if rule_template != "":
 				plan.deliveries.append({"template": rule_template, "items": [rule_id], "help_level": 0})
 				continue
-		while next_word < order.size():
-			var id: String = order[next_word]
+		while next_word < delivery_order.size():
+			var id: String = delivery_order[next_word]
 			next_word += 1
 			var record: Dictionary = progress.get(id, {})
 			var template: String = ""
 			var stage: String = target_stage(role, record.get("stage", "hear"))
 			# Les gabarits permis par le rôle, du plus voulu au plus facile (jamais plus dur que l'étape visée).
-			for tier: PackedStringArray in _tiers(registry, role, stage):
-				template = _pick(rng, tier, used)
+			# D'abord sans le gabarit de la dernière fois du mot (et de préférence un gabarit qu'il n'a pas
+			# encore eu) ; s'il n'y a pas d'autre gabarit permis, le même plutôt que pas de livraison.
+			var tiers: Array[PackedStringArray] = _tiers(registry, role, stage)
+			for tier: PackedStringArray in tiers:
+				template = _pick_for(rng, tier, used, record, true, crowd)
 				if template != "":
 					break
+			if template == "":
+				for tier: PackedStringArray in tiers:
+					template = _pick(rng, tier, used)
+					if template != "":
+						break
 			if template != "":
 				plan.deliveries.append({"template": template, "items": [id], "help_level": int(record.get("help_level", 0))})
 				break
@@ -134,7 +152,7 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 		for id: Variant in delivery["items"]:
 			delivered[str(id)] = true
 	var role: String = plan.role if plan.role != "" else "practice"
-	var order: Array[String] = _word_order(rng, role, words, progress, plan.date)
+	var order: Array[String] = _sort_last(_word_order(rng, role, words, progress, plan.date), _played_sort_ids(plan, words))
 
 	# Livraisons manquantes : le gabarit le moins joué parmi ceux de l'étape du mot (ou plus facile).
 	for id: String in order:
@@ -143,7 +161,7 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 		if delivered.has(id):
 			continue
 		var record: Dictionary = progress.get(id, {})
-		var template: String = _least_used(rng, _candidates(registry, role, target_stage(role, record.get("stage", "hear"))), uses)
+		var template: String = _least_used(rng, _candidates(registry, role, target_stage(role, record.get("stage", "hear"))), uses, record)
 		if template == "":
 			continue
 		uses[template] = int(uses.get(template, 0)) + 1
@@ -154,15 +172,53 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 	for delivery: Dictionary in out.deliveries:
 		if registry.stages_of(delivery["template"]).has("rule"):
 			continue
-		for id: String in order:
-			if delivery["items"].size() >= items_per_delivery:
-				break
-			if delivered.has(id):
-				continue
-			var record: Dictionary = progress.get(id, {})
-			if _candidates(registry, role, target_stage(role, record.get("stage", "hear"))).has(delivery["template"]):
+		# Deux passes : d'abord les mots qui n'ont pas encore eu ce gabarit, puis les autres, sauf ceux
+		# qui l'ont eu à leur dernière apparition (sauf s'il n'y a pas d'autre gabarit permis).
+		for pass_index in 2:
+			for id: String in order:
+				if delivery["items"].size() >= items_per_delivery:
+					break
+				if delivered.has(id):
+					continue
+				var record: Dictionary = progress.get(id, {})
+				var candidates: PackedStringArray = _candidates(registry, role, target_stage(role, record.get("stage", "hear")))
+				if not candidates.has(delivery["template"]):
+					continue
+				if _last_template(record) == delivery["template"] and candidates.size() > 1:
+					continue
+				if pass_index == 0 and _seen(record).has(delivery["template"]):
+					continue
 				delivered[id] = true
 				delivery["items"].append(id)
+
+	# Aucun mot oublié (#145) : chaque mot est joué à chaque tournée ordinaire, au tri ou en livraison.
+	# Un mot que ni le tri ni une livraison n'a pris rejoint une livraison dont le gabarit lui est permis
+	# (jamais plus dur que son étape), sans celui de sa dernière apparition ; d'abord là où il reste de la
+	# place, sinon en dépassant la taille (mieux vaut une livraison un peu plus fournie qu'un mot oublié).
+	var played: Array = _played_sort_ids(out, words)
+	for id: String in order:
+		if delivered.has(id) or played.has(id):
+			continue
+		var record: Dictionary = progress.get(id, {})
+		var candidates: PackedStringArray = _candidates(registry, role, target_stage(role, record.get("stage", "hear")))
+		var last: String = _last_template(record)
+		var target: Dictionary = {}
+		for roomy_only in [true, false]:
+			for delivery: Dictionary in out.deliveries:
+				var template: String = delivery["template"]
+				if registry.stages_of(template).has("rule") or not candidates.has(template):
+					continue
+				if template == last and candidates.size() > 1:
+					continue
+				if roomy_only and delivery["items"].size() >= items_per_delivery:
+					continue
+				if target.is_empty() or (not _seen(record).has(template) and _seen(record).has(target["template"])):
+					target = delivery
+			if not target.is_empty():
+				break
+		if not target.is_empty():
+			delivered[id] = true
+			target["items"].append(id)
 	return out
 
 
@@ -202,7 +258,10 @@ static func _templates_up_to(registry: ExerciseRegistry, stage: String) -> Packe
 
 
 ## Le gabarit le moins utilisé de la tournée (égalités départagées par le tirage) ; "" si aucun.
-static func _least_used(rng: RandomNumberGenerator, candidates: PackedStringArray, uses: Dictionary) -> String:
+## Sans répéter le gabarit de la dernière apparition du mot (`record`) quand un autre est permis,
+## et de préférence parmi ceux qu'il n'a pas encore eus.
+static func _least_used(rng: RandomNumberGenerator, candidates: PackedStringArray, uses: Dictionary, record: Dictionary = {}) -> String:
+	candidates = _fresh(candidates, record)
 	var best := PackedStringArray()
 	var best_uses: int = 1 << 30
 	for id: String in candidates:
@@ -234,11 +293,12 @@ static func _word_order(rng: RandomNumberGenerator, role: String, words: Array, 
 		if role == "review":
 			keyed.append([due, str(record.get("next_review", "")), i, ids[i]])
 		else:
-			keyed.append([due, WordProgress.stage_rank(record.get("stage", "hear")), i, ids[i]])
+			# À étape égale, d'abord les mots qui ont rencontré le moins de gabarits (variété sur la semaine).
+			keyed.append([due, _seen(record).size(), WordProgress.stage_rank(record.get("stage", "hear")), i, ids[i]])
 	keyed.sort()
 	var out: Array[String] = []
 	for k: Array in keyed:
-		out.append(k[3])
+		out.append(k[k.size() - 1])
 	return out
 
 
@@ -257,6 +317,126 @@ static func _templates_for(registry: ExerciseRegistry, stage: String) -> PackedS
 			if WORD_STAGES.has(s) and not out.has(id):
 				out.append(id)
 	return out
+
+
+## Le gabarit de la dernière apparition du mot (dernière entrée de son historique) ; "" s'il n'en a pas.
+static func _last_template(record: Dictionary) -> String:
+	var history: Array = record.get("history", [])
+	if history.is_empty():
+		return ""
+	return str((history[history.size() - 1] as Dictionary).get("template", ""))
+
+
+## Les gabarits que le mot a déjà rencontrés (son historique).
+static func _seen(record: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for entry: Variant in record.get("history", []):
+		var template: String = str((entry as Dictionary).get("template", ""))
+		if not out.has(template):
+			out.append(template)
+	return out
+
+
+## Les gabarits permis pour un mot sans celui de sa dernière apparition, et de préférence ceux qu'il
+## n'a pas encore eus. S'il n'y a pas d'autre gabarit permis, ils sont rendus tels quels.
+static func _fresh(candidates: PackedStringArray, record: Dictionary) -> PackedStringArray:
+	var last: String = _last_template(record)
+	var seen: PackedStringArray = _seen(record)
+	var others := PackedStringArray()
+	var unseen := PackedStringArray()
+	for id: String in candidates:
+		if id == last:
+			continue
+		others.append(id)
+		if not seen.has(id):
+			unseen.append(id)
+	if not unseen.is_empty():
+		return unseen
+	return others if not others.is_empty() else candidates
+
+
+## L'ordre des livraisons : les mots du tri passent après les autres, pour que chaque mot soit
+## vu à chaque tournée (au tri ou en livraison) plutôt que deux fois pour certains et jamais pour d'autres.
+static func _sort_last(order: Array[String], sorted: Array) -> Array[String]:
+	var out: Array[String] = []
+	var tail: Array[String] = []
+	for id: String in order:
+		if sorted.has(id):
+			tail.append(id)
+		else:
+			out.append(id)
+	out.append_array(tail)
+	return out
+
+
+## Les mots que le tri jouera vraiment : `sort_mail` choisit ses colis parmi tous les mots
+## (`SortMailPlan.select`, comme le fait RoundBuilder), pas seulement parmi ceux du plan. Les livraisons
+## laissent ces mots-là au tri pour que chaque mot soit vu à chaque tournée (#145).
+static func _played_sort_ids(plan: SessionPlan, words: Array) -> Array:
+	if plan.sort.is_empty():
+		return []
+	if plan.sort["template"] != SORT_TEMPLATE:
+		return plan.sort.get("items", [])
+	var out: Array = []
+	for w: Variant in SortMailPlan.select(words, plan.sort["items"], plan.seed, plan.sort.get("avoid", [])):
+		out.append(ExerciseRequest.item_id_of(w))
+	return out
+
+
+## Les mots dont la dernière apparition était ce gabarit : le tri (`SortMailPlan.select`, qui choisit
+## ses colis parmi tous les mots) ne les reprend que faute d'autres.
+static func _last_with(order: Array[String], template: String, progress: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in order:
+		if _last_template(progress.get(id, {})) == template:
+			out.append(id)
+	return out
+
+
+## Les mots du tri : les premiers de l'ordre, sans ceux dont la dernière apparition était déjà ce
+## gabarit (sauf s'il n'y a pas assez d'autres mots pour remplir le tri).
+static func _sort_items(order: Array[String], count: int, template: String, progress: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var repeats: Array[String] = []
+	for id: String in order:
+		if _last_template(progress.get(id, {})) == template:
+			repeats.append(id)
+		else:
+			out.append(id)
+	out.append_array(repeats)
+	return out.slice(0, count)
+
+
+## Comme `_pick`, mais pour un mot : sans le gabarit de sa dernière apparition ; avec `prefer_unseen`,
+## de préférence un gabarit qu'il n'a pas encore eu. "" s'il n'y a pas d'autre gabarit libre.
+## `crowd` (gabarit → nombre de mots qui l'ont eu en dernier) départage : on prend le gabarit qui laisse
+## le plus de mots libres de le jouer à cette tournée (ceux qui l'ont eu en dernier ne le rejouent pas).
+static func _pick_for(rng: RandomNumberGenerator, candidates: PackedStringArray, used: Dictionary, record: Dictionary, prefer_unseen: bool = false, crowd: Dictionary = {}) -> String:
+	var last: String = _last_template(record)
+	var seen: PackedStringArray = _seen(record)
+	var free := PackedStringArray()
+	var unseen := PackedStringArray()
+	for id: String in candidates:
+		if used.has(id) or id == last:
+			continue
+		free.append(id)
+		if not seen.has(id):
+			unseen.append(id)
+	if prefer_unseen and not unseen.is_empty():
+		free = unseen
+	if free.is_empty():
+		return ""
+	var fewest: int = 1 << 30
+	for id: String in free:
+		fewest = mini(fewest, int(crowd.get(id, 0)))
+	var roomy := PackedStringArray()
+	for id: String in free:
+		if int(crowd.get(id, 0)) == fewest:
+			roomy.append(id)
+	free = roomy
+	var chosen: String = free[rng.randi_range(0, free.size() - 1)]
+	used[chosen] = true
+	return chosen
 
 
 ## Tire un gabarit pas encore utilisé et le marque utilisé ; "" s'il n'y en a plus.

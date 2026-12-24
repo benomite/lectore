@@ -124,7 +124,9 @@ static func build(words: Array, seed: int = 0) -> Dictionary:
 ## Choisit, parmi tous les mots de la semaine, 4 à 6 colis qui se rangent dans 2 ou 3 alvéoles ;
 ## les mots `preferred` (ceux du plan de la tournée) passent en premier. Rend les mots (de `words`) ;
 ## si rien de mieux n'existe, les mots préférés tels quels.
-static func select(words: Array, preferred: Array, seed: int = 0) -> Array:
+## Les mots `avoid` (ceux dont la dernière apparition était déjà ce tri, #145) ne sont repris que faute
+## d'assez d'autres colis : les combinaisons qui rangent le plus de mots hors `avoid` passent d'abord.
+static func select(words: Array, preferred: Array, seed: int = 0, avoid: Array = []) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var by_id: Dictionary = {}
@@ -151,7 +153,11 @@ static func select(words: Array, preferred: Array, seed: int = 0) -> Array:
 		for id: String in pool:
 			if wanted.has(id):
 				wanted_in += 1
-		var score: Array = [mini(pool.size(), MAX_PARCELS), mini(wanted_in, MAX_PARCELS), 1 if combo[0]["mode"] == MODE_SYLLABLE else 0, rng.randi()]
+		var fresh_in: int = 0
+		for id: String in pool:
+			if not avoid.has(id):
+				fresh_in += 1
+		var score: Array = [mini(fresh_in, MAX_PARCELS), mini(pool.size(), MAX_PARCELS), mini(wanted_in, MAX_PARCELS), 1 if combo[0]["mode"] == MODE_SYLLABLE else 0, rng.randi()]
 		if best_score.is_empty() or _score_greater(score, best_score):
 			best_score = score
 			best_pool = pool
@@ -165,6 +171,12 @@ static func select(words: Array, preferred: Array, seed: int = 0) -> Array:
 	for id: String in best_pool:
 		if not ordered.has(id):
 			ordered.append(id)
+	# Ceux qui viennent de faire ce tri passent en dernier (et sortent si assez d'autres colis).
+	var fresh: Array[String] = []
+	var again: Array[String] = []
+	for id: String in ordered:
+		(again if avoid.has(id) else fresh).append(id)
+	ordered = fresh if fresh.size() >= MIN_PARCELS else fresh + again
 	var out: Array = []
 	for id: String in ordered.slice(0, MAX_PARCELS):
 		out.append(by_id[id])

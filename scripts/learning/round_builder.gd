@@ -64,7 +64,7 @@ static func steps(
 		var sort_items: Array = _word_items(plan.sort["items"], by_id)
 		if plan.sort["template"] == SessionPlanner.SORT_TEMPLATE:
 			# Le tri range par syllabe ou par son : les colis sont choisis pour entrer dans 2 ou 3 cases.
-			sort_items = SortMailPlan.select(words, plan.sort["items"], plan.seed)
+			sort_items = SortMailPlan.select(words, plan.sort["items"], plan.seed, plan.sort.get("avoid", []))
 		var sort_request := ExerciseRequest.new(plan.sort["template"], sort_items, 0, null, plan.seed * 10)
 		out.append({"kind": KIND_SORT, "index": 0, "place": POST_OFFICE, "template": plan.sort["template"], "request": sort_request})
 	var order: Array = Array(houses)
