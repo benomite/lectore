@@ -9,7 +9,6 @@ const HOUSES: Array[String] = ["HouseA", "HouseB", "HouseC"]
 const MAX_WALK_SECONDS: float = 20.0
 const ARRIVED: float = 0.4
 const MAX_TRIP_TICKS: int = 1800
-const TIME_SCALE: float = 4.0
 
 var root: Control
 var world: Node3D
@@ -17,16 +16,11 @@ var postman: Postman
 
 
 func before_each() -> void:
-	Engine.time_scale = TIME_SCALE
 	root = SCENE.instantiate() as Control
 	add_child_autofree(root)
 	world = root.get_node("WorldView/World/TestVillageWorld") as Node3D
 	postman = world.get_node("Postman") as Postman
 	await wait_physics_frames(3)
-
-
-func after_each() -> void:
-	Engine.time_scale = 1.0
 
 
 func _door(building: String) -> Vector3:
@@ -37,7 +31,8 @@ func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
 
 
-## Guide le facteur à vitesse normale jusqu'à `goal` ; rend le temps de jeu en secondes, -1.0 s'il n'arrive pas.
+## Guide le facteur à vitesse normale (Engine.time_scale = 1, aucune accélération) jusqu'à `goal` ;
+## rend le temps de jeu en secondes (ticks physiques / ticks par seconde), -1.0 s'il n'arrive pas.
 func _walk_seconds(goal: Vector3) -> float:
 	postman.controlled = false
 	for tick: int in MAX_TRIP_TICKS:
@@ -85,6 +80,8 @@ func test_every_delivery_door_is_reached_from_the_post_office_in_20_seconds_at_m
 		var seconds: float = await _walk_seconds(_door(house))
 		assert_ne(seconds, -1.0, "la porte de %s est atteignable depuis la poste" % house)
 		gut.p("trajet poste → %s : %.1f s à vitesse normale (%.1f m à %.1f m/s)" % [house, seconds, _flat(_door(house) - _door("PostOffice")).length(), postman.speed])
+		var straight: float = _flat(_door(house) - _door("PostOffice")).length() / postman.speed
+		assert_gte(seconds, straight * 0.9, "la durée mesurée concorde avec distance / vitesse (%.1f s)" % straight)
 		assert_lte(seconds, MAX_WALK_SECONDS, "poste → %s : %.1f s" % [house, seconds])
 
 
