@@ -290,6 +290,21 @@ def round_texts(root, week):
                 spoken += [answer, near, far]
         spoken += phrases
 
+    # wet_letter (ConjugationChoice) : la consigne « Le verbe finir, avec nous. », et chaque forme
+    # (bonne ou intruse) avec son pronom ; la bonne sert aussi à l'indice « Écoute bien : … ».
+    for rule_path in sorted((root / "data/rules").glob("*.json")):
+        rule = json.loads(rule_path.read_text())
+        if "wet_letter" not in rule.get("templates", []):
+            continue
+        spoken.append(rule.get("explanation", ""))
+        for item in rule.get("items", []):
+            pronoun = item["pronoun"]
+            spoken.append("Le verbe %s, avec %s." % (item["infinitive"], pronoun))
+            answer = "%s %s" % (pronoun, item["form"])
+            phrases.append(answer)
+            spoken.append(answer)
+            spoken += ["%s %s" % (pronoun, d) for d in item["distractors"]]
+
     for ctx_path in sorted((root / "data/contexts").glob("*.json")):
         for line in _lines_of(json.loads(ctx_path.read_text()).get("lines", {})):
             if "{word}" in line:

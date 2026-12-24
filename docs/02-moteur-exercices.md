@@ -23,7 +23,7 @@ Chaque session, le jeu tire une combinaison nouvelle, sans que le parent écrive
 | `syllable_typewriter` | La machine à écrire à syllabes | Orthographe | recomposer, écrire seul | Une lettre d'habitant a un blanc : écrire le mot syllabe par syllabe (« teau » parmi « to », « tô », « tau »), puis finir avec quelques lettres seules (lettres muettes) | ✅ |
 | `typewriter` | Écrire seul (machine à écrire) | Orthographe | écrire seul | Compléter l'adresse ou la carte postale sous la dictée de l'habitant | |
 | `parcel_count` | Un ou plusieurs colis | Pluriel, accords | règle | « des chats » : livrer le bon nombre de colis et choisir la bonne terminaison | ✅ |
-| `wet_letter` | La lettre mouillée | Conjugaison | règle | Le verbe a coulé : choisir « nous livrons » ou « nous livrent » | |
+| `wet_letter` | La lettre mouillée | Conjugaison | règle | Le verbe a coulé : choisir « nous finissions » ou « nous finissaient » (règle `imparfait_2e_groupe`) | ✅ |
 | `scrambled_sentence` | La phrase en vrac | Grammaire, lecture | règle, lecture | Les mots d'un télégramme sont mélangés : les remettre dans l'ordre | |
 | `follow_instruction` | Suivre la consigne | Compréhension | lecture | « Pose le colis derrière le pot de fleurs bleu » | |
 | `shopping_list` | La liste de courses | Lecture rapide | reconnaître, lecture | Ramasser au marché les objets écrits sur la liste | |
@@ -88,6 +88,7 @@ entrée : liste de la semaine, progression des mots, historique des tournées, c
    - gabarit compatible avec l'étape du mot visé ET le rôle de la tournée
    - contexte compatible avec le gabarit, non vu depuis au moins 3 tournées
    - pas deux fois le même gabarit dans la tournée
+   - **variété d'une tournée à l'autre** : un mot (ou une règle) ne reçoit jamais le gabarit de sa dernière apparition (dernière entrée de son `history`, tri compris) tant qu'un autre gabarit est permis pour son étape ; s'il n'y en a qu'un, il le reprend plutôt que de ne pas être livré. Parmi les gabarits permis, on préfère ceux que le mot n'a pas encore rencontrés, et ceux que le moins de mots viennent d'avoir. Sur la semaine (découverte → entraînement → grande livraison → révision), chaque mot vise au moins 3 gabarits différents (le tri `sort_mail` compte), jamais plus durs que son étape. Pour y arriver, les mots du tri passent après les autres dans les livraisons de la même tournée (chaque mot est vu à chaque tournée), et à étape égale on sert d'abord les mots qui ont rencontré le moins de gabarits. Exception : si le registre n'a qu'un gabarit pour l'étape (la règle n'a que `parcel_count`), il se répète.
 5. Retour : choisir la récompense et, si besoin, la lettre de suite d'histoire
 sortie : un `SessionPlan` sérialisable (rejouable à l'identique avec la même graine)
 ```

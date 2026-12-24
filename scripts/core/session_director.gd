@@ -10,7 +10,6 @@ extends Node
 signal step_started(step: Dictionary)
 signal round_finished(summary: Dictionary)
 
-const RULES_DIR: String = "res://data/rules"
 const REWARDS_PATH: String = "res://data/rewards.json"
 const LETTER_PATH: String = "res://data/letters/lettre.json"
 const HOUSES: PackedStringArray = ["HouseA", "HouseB", "HouseC"]
@@ -66,7 +65,7 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 		owners.append(ContextPicker.character_of(str(order[i % order.size()]), characters))
 	var picked: Array[Dictionary] = ContextPicker.pick(templates, ContextPicker.load_contexts(), _recent_contexts(), seed, owners)
 	plan.contexts = ContextPicker.ids_of(picked)
-	steps = RoundBuilder.steps(plan, words, _read_json("%s/%s.json" % [RULES_DIR, rule_id]) if rule_id != "" else {}, HOUSES, picked, _read_json(LETTER_PATH) if plan.big_delivery else {})
+	steps = RoundBuilder.steps(plan, words, RuleCatalog.load_rule(rule_id) if rule_id != "" else {}, HOUSES, picked, _read_json(LETTER_PATH) if plan.big_delivery else {})
 	results.clear()
 	summary = {}
 	big_delivery_success = false

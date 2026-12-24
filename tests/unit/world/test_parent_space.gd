@@ -5,6 +5,7 @@ extends GutTest
 
 const SPACE: PackedScene = preload("res://scenes/parent/parent_space.tscn")
 const MAIN: PackedScene = preload("res://scenes/main/main.tscn")
+const SPEECH := preload("res://scripts/core/speech.gd")
 const WORD_BANK := preload("res://scripts/core/word_bank.gd")
 const PROGRESS := preload("res://scripts/core/progress.gd")
 const GAME_STATE := preload("res://scripts/core/game_state.gd")
@@ -16,6 +17,10 @@ var bank: Node
 var state: Node
 var progress: Node
 var space: ParentSpace
+## Les voix (#142) : un Speech et un réseau simulés, jamais le vrai ElevenLabs ni le vrai cache.
+var speech: Node
+var voices: VoiceGenerator
+var requested: Array[String] = []
 
 
 func before_each() -> void:
@@ -27,7 +32,18 @@ func before_each() -> void:
 	state = autofree(GAME_STATE.new())
 	state.save_dir = root_dir.path_join("save")
 	state.progress = progress
+	speech = autofree(SPEECH.new())
+	speech.cache_dir = root_dir.path_join("voice")
+	add_child(speech)
+	speech.config = {"voice_id": "voiceX", "model": "eleven_multilingual_v2", "stability": 0.5, "similarity": 0.75}
+	requested.clear()
+	voices = autofree(VoiceGenerator.new())
+	voices.speech = speech
+	voices.fetcher = func(text: String) -> Dictionary:
+		requested.append(text)
+		return {"ok": false, "error": "pas de réseau (test)"}
 	space = SPACE.instantiate() as ParentSpace
+	space.voice_generator = voices
 	space.word_bank = bank
 	space.game_state = state
 	space.lock_number = 47
@@ -234,3 +250,73 @@ func test_a_second_list_the_same_week_keeps_the_first() -> void:
 	assert_true(FileAccess.file_exists(root_dir.path_join("weeks/2026-W52_02.json")))
 	assert_eq(bank.words[0]["id"], "cheval", "la dernière est la liste active")
 	assert_eq(bank.revision_words.size(), 2)
+
+
+# --- #142 : les voix de la semaine, depuis l'espace parent ---
+
+
+func _save_week(text: String) -> void:
+	_open()
+	space.set_words_text(text)
+	space.prepare()
+	space.validate()
+	await wait_for_signal(space.voices_finished, 20)
+
+
+## Un vrai MP3 (quelques images MPEG-1 couche 3 de silence) : Speech peut le jouer sans erreur du moteur.
+func _silent_mp3() -> PackedByteArray:
+	var frame := PackedByteArray([0xFF, 0xFB, 0x90, 0x00])
+	frame.resize(417)
+	var out := PackedByteArray()
+	for i: int in 8:
+		out.append_array(frame)
+	return out
+
+
+func _network_ok(text: String) -> Dictionary:
+	requested.append(text)
+	return {"ok": true, "bytes": _silent_mp3()}
+
+
+func test_saving_with_a_key_creates_the_missing_clips_and_the_next_round_plays_them() -> void:
+	voices.key = "sk_test"
+	voices.fetcher = _network_ok
+	await _save_week("chapeau\ngâteau")
+	assert_true(speech.has_cached("chapeau"))
+	assert_true(speech.has_cached("gâteau"))
+	assert_eq(speech.speak("chapeau"), "cache")
+	assert_eq(speech.last_mode, "cache")
+	assert_string_contains(space.voice_message, "prêtes")
+
+
+func test_clips_already_in_the_cache_are_not_requested_again_on_save() -> void:
+	voices.key = "sk_test"
+	voices.fetcher = _network_ok
+	DirAccess.make_dir_recursive_absolute(speech.cache_dir)
+	var f: FileAccess = FileAccess.open(speech.cache_path("chapeau"), FileAccess.WRITE)
+	f.store_buffer(PackedByteArray([9]))
+	f.close()
+	await _save_week("chapeau\ngâteau")
+	assert_false(requested.has("chapeau"), "déjà en cache : jamais redemandé")
+	assert_eq(requested.count("gâteau"), 1)
+
+
+func test_without_a_key_the_week_still_saves_and_the_parent_is_told_about_the_system_voice() -> void:
+	if OS.get_environment(VoiceGenerator.KEY_ENV) != "":
+		pending("ELEVENLABS_API_KEY défini sur cette machine")
+		return
+	voices.fetcher = Callable()
+	voices.key_home = root_dir.path_join("no_home")
+	await _save_week("chapeau\ngâteau")
+	assert_true(FileAccess.file_exists(root_dir.path_join("weeks/2026-W52.json")))
+	assert_eq(space.page, ParentSpace.Page.DONE)
+	assert_string_contains(space.voice_message, "voix du système")
+	assert_eq(requested.size(), 0)
+
+
+func test_a_network_failure_never_blocks_saving_the_week() -> void:
+	voices.key = "sk_test"
+	await _save_week("chapeau\ngâteau")
+	assert_true(FileAccess.file_exists(root_dir.path_join("weeks/2026-W52.json")))
+	assert_eq(bank.words.size(), 2)
+	assert_string_contains(space.voice_message, "voix du système")

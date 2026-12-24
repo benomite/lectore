@@ -44,7 +44,7 @@ Les images servent de textures peintes sur une géométrie simple (façades, sol
 
 ## Voix
 
-Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie**). Godot n'appelle jamais ElevenLabs depuis un build distribué.
+Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie**). Godot n'appelle ElevenLabs que depuis l'espace parent, jamais pendant une tournée ([ADR 0003](decisions/0003-voix-depuis-espace-parent.md)).
 
 ### Deux familles d'audio
 
@@ -63,14 +63,26 @@ Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie*
 
 - **Voix fixes** : `python tools/voices/generate_fixed.py` parcourt `data/contexts/`, `data/characters/`, les textes UI, et génère uniquement ce qui manque dans le cache. Option `--dry-run` qui liste ce qui serait généré et le nombre de caractères (coût).
 - **Choisir la voix** (une fois, sur la machine du parent) : `python tools/voices/choose_voice.py` génère 3 extraits de voix candidates (dossier `voice_samples/` à côté du cache) ; après écoute, `python tools/voices/choose_voice.py --choose <voice_id>` écrit le choix dans `data/voice.json`.
-- **Une tournée entière** : `python tools/voices/generate_week.py data/week_sample.json` (une seule commande, sur la machine du parent) génère tout ce qui manque pour une semaine : mots (avec et sans déterminant), consignes et répliques des contextes (avec chaque mot), retour de tournée (nombres de tampons, récompenses), phrases du gabarit `parcel_count`, répliques de `fix_label`, étiquettes des cases de `sort_mail` (première syllabe de chaque mot, sons de `SortMailPlan.SOUNDS`). Elle affiche « N clips générés, M venus du cache » ; relancée, elle ne génère rien.
+- **Une tournée entière** : `python tools/voices/generate_week.py data/week_sample.json` (une seule commande, sur la machine du parent) génère tout ce qui manque pour une semaine : mots (avec et sans déterminant), consignes et répliques des contextes (avec chaque mot), retour de tournée (nombres de tampons, récompenses), phrases du gabarit `parcel_count`, consignes et formes (avec pronom) de `wet_letter`, répliques de `fix_label`, étiquettes des cases de `sort_mail` (première syllabe de chaque mot, sons de `SortMailPlan.SOUNDS`). Elle affiche « N clips générés, M venus du cache » ; relancée, elle ne génère rien.
 - **Clips** : `Speech` découpe tout texte lu en phrases (après `. ! ? … :`, le point final est retiré) et joue les clips en file. Si un seul clip manque, tout le texte part en secours (jamais une demi-voix). Le découpage est le même en Python et en GDScript (`tests/fixtures/voice_clips.json`). Un nouveau texte lu en jeu doit venir d'un fichier de `data/` ou d'une constante de `fix_label.gd` que `round_texts` (`tools/voices/voice_cache.py`) lit déjà ; sinon, l'ajouter à `round_texts`.
-- **Voix de la semaine** : générées par l'espace parent (requête HTTP depuis le jeu) **uniquement si une clé est présente sur la machine**. Sinon, l'espace parent propose de lancer `python tools/voices/generate_week.py user://…/2026-W51.json`.
+- **Voix de la semaine** : générées par l'espace parent quand la semaine est enregistrée ([ADR 0003](decisions/0003-voix-depuis-espace-parent.md)) : `RoundTexts.round_texts` (port de `round_texts`, comparé à `tests/fixtures/round_texts.json`) donne les textes, `VoiceGenerator` demande à ElevenLabs, l'un après l'autre, ceux qui manquent dans `user://voice/` (même clé de cache que `Speech.cache_key`). **Uniquement si une clé est présente sur la machine** ; sinon, ou en cas d'échec, la semaine est enregistrée quand même, l'espace parent dit en clair que la voix sera celle du système, et la ligne de commande ci-dessus reste possible. Pour fixer la fixture après un changement des textes : `python3 tools/voices/round_texts_fixture.py`. Compter environ 600 clips (11 000 caractères) pour une semaine de 10 mots, la première fois ; les semaines suivantes ne demandent que les mots nouveaux.
 
 ### Clé API
 
 - Lue depuis la variable d'environnement `ELEVENLABS_API_KEY`, ou depuis un fichier `~/.config/lectore/elevenlabs.key` hors dépôt.
 - Jamais dans le dépôt, jamais dans `res://`, jamais dans un export, jamais dans les logs. `.gitignore` couvre `*.key` et `.env`.
+
+### Réglages du LLM (espace parent)
+
+Fournisseur LLM de la construction de semaine (ADR [0003](decisions/0003-llm-espace-parent.md)) : fichier `~/.config/lectore/llm.json` (ou chemin dans `LECTORE_LLM_SETTINGS`), hors dépôt et hors build :
+
+```json
+{"provider": "anthropic", "model": "claude-sonnet-5-5", "api_key_env": "ANTHROPIC_API_KEY"}
+```
+
+- `provider` : `anthropic` (défaut), `openai` (tout service compatible chat-completions : ajouter `endpoint`, par ex. `"https://api.example.com/v1/chat/completions"`) ou `mock` (réponses d'essai, sans clé).
+- `api_key_env` : nom de la variable d'environnement qui porte la clé (défaut `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`). Sinon la clé est lue dans `~/.config/lectore/llm.key`.
+- Sans clé, `LlmClient.is_available()` est faux et aucune requête n'est envoyée. Jamais appelé pendant une tournée.
 
 ### Secours (pas d'audio en cache)
 

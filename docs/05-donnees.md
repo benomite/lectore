@@ -90,7 +90,26 @@ la maison
 
 Domaines prévus (premier catalogue) : accords dans le groupe nominal (pluriel en -s et -x, féminin, adjectif), accord sujet-verbe, être et avoir, verbes du 1er groupe et verbes fréquents (faire, aller, dire, venir, pouvoir, voir, vouloir, prendre) au présent, à l'imparfait, au futur et au passé composé, types et formes de phrases.
 
-La structure de `items` dépend du domaine (pluriel, conjugaison, phrase) : chaque domaine a son sous-schéma dans `data/schemas/rules/`.
+La structure de `items` dépend du domaine (pluriel, conjugaison, phrase) : chaque domaine a son sous-schéma dans `data/schemas/rules/`. Le planificateur ne joue une règle qu'avec un gabarit de son champ `templates`.
+
+### Domaine `conjugaison`
+
+`data/schemas/rules/conjugaison.schema.json`, joué par `wet_letter` (« La lettre mouillée ») : le pronom et l'infinitif sont affichés, l'enfant choisit la bonne forme conjuguée parmi la forme attendue et 1 ou 2 intrus. Exemple : `data/rules/imparfait_2e_groupe.json`.
+
+```json
+{ "pronoun": "nous", "infinitive": "finir", "form": "finissions",
+  "syllables": ["fi", "nis", "sions"], "distractors": ["finissaient", "finissiez"] }
+```
+
+| Champ | Obligatoire | Rôle |
+|---|---|---|
+| `pronoun` | oui | `je`, `tu`, `il`, `elle`, `nous`, `vous`, `ils` ou `elles`. |
+| `infinitive` | oui | Le verbe, affiché dans le trou « nous ___ (finir) » et lu avec le pronom. |
+| `form` | oui | La forme attendue, un seul mot. |
+| `syllables` | oui | Son découpage syllabique (invariant 5) ; leur concaténation redonne `form`. |
+| `distractors` | oui | 1 ou 2 formes fausses, différentes de `form` ; une seule reste avec l'aide « moins d'intrus ». |
+
+Les syllabes des intrus sont calculées (`Syllabifier`). L'id de l'item, clé de progression, est « pronom_forme » (`nous_finissions`). `tools/validate_data.py` refuse un item sans `syllables`, ou dont les syllabes ne redonnent pas la forme.
 
 ## Contextes de mission
 

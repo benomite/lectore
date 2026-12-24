@@ -1,0 +1,69 @@
+class_name ConjugationChoice
+extends RefCounted
+## Logique pure du gabarit `wet_letter` (docs/02) : pour un verbe d'une règle du domaine
+## `conjugaison` (docs/05), la bonne forme conjuguée et ses intrus, avec leurs syllabes.
+
+const BLANK: String = "___"
+
+
+## Les items d'une règle du domaine `conjugaison`, prêts pour un ExerciseRequest. L'id d'un item
+## est celui de « pronom + forme » (« nous_finissions »).
+static func items_from_rule(rule: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for raw: Variant in rule.get("items", []):
+		if not (raw is Dictionary and raw.has("pronoun") and raw.has("form")):
+			continue
+		out.append({
+			"id": WeekImport.make_id("%s %s" % [raw["pronoun"], raw["form"]]),
+			"rule_id": str(rule.get("id", "")),
+			"pronoun": str(raw["pronoun"]),
+			"infinitive": str(raw.get("infinitive", "")),
+			"form": str(raw["form"]),
+			"syllables": PackedStringArray(raw.get("syllables", [])),
+			"distractors": PackedStringArray(raw.get("distractors", [])),
+			"explanation": str(rule.get("explanation", "")),
+		})
+	return out
+
+
+## Les syllabes d'une forme proposée : celles de l'item pour la bonne forme, sinon le découpage
+## automatique (invariant 5).
+static func syllables_of(item: Dictionary, form: String) -> PackedStringArray:
+	var own: PackedStringArray = item.get("syllables", PackedStringArray())
+	if form == str(item.get("form", "")) and "".join(own) == form:
+		return own
+	return Syllabifier.split(form)
+
+
+## Une question : le verbe mouillé, la bonne forme et les choix mélangés.
+## `help_level` >= 2 : un seul intrus (docs/02, « moins d'intrus »).
+static func build(item: Dictionary, help_level: int, seed: int) -> Dictionary:
+	var answer: String = str(item.get("form", ""))
+	var pronoun: String = str(item.get("pronoun", ""))
+	var decoys: PackedStringArray = []
+	for decoy: String in item.get("distractors", PackedStringArray()):
+		if decoy != "" and decoy != answer and not decoys.has(decoy):
+			decoys.append(decoy)
+	if help_level >= 2 and decoys.size() > 1:
+		decoys = decoys.slice(0, 1)
+	var choices: Array[String] = [answer]
+	choices.append_array(Array(decoys))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	for i: int in range(choices.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: String = choices[i]
+		choices[i] = choices[j]
+		choices[j] = tmp
+	var infinitive: String = str(item.get("infinitive", ""))
+	return {
+		"answer": answer,
+		"decoys": decoys,
+		"choices": PackedStringArray(choices),
+		## Ce que lit le bouton de lecture sur une étiquette : le pronom et la forme.
+		"phrase": "%s %s" % [pronoun, answer],
+		"sentence_blank": "%s %s (%s)" % [pronoun, BLANK, infinitive],
+		"sentence_full": "%s %s" % [pronoun, answer],
+		## La consigne lue : le verbe et le pronom, sans la réponse.
+		"prompt": "Le verbe %s, avec %s." % [infinitive, pronoun],
+	}
