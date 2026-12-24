@@ -72,6 +72,18 @@ Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie*
 - Lue depuis la variable d'environnement `ELEVENLABS_API_KEY`, ou depuis un fichier `~/.config/lectore/elevenlabs.key` hors dépôt.
 - Jamais dans le dépôt, jamais dans `res://`, jamais dans un export, jamais dans les logs. `.gitignore` couvre `*.key` et `.env`.
 
+### Réglages du LLM (espace parent)
+
+Fournisseur LLM de la construction de semaine (ADR [0003](decisions/0003-llm-espace-parent.md)) : fichier `~/.config/lectore/llm.json` (ou chemin dans `LECTORE_LLM_SETTINGS`), hors dépôt et hors build :
+
+```json
+{"provider": "anthropic", "model": "claude-sonnet-5-5", "api_key_env": "ANTHROPIC_API_KEY"}
+```
+
+- `provider` : `anthropic` (défaut), `openai` (tout service compatible chat-completions : ajouter `endpoint`, par ex. `"https://api.example.com/v1/chat/completions"`) ou `mock` (réponses d'essai, sans clé).
+- `api_key_env` : nom de la variable d'environnement qui porte la clé (défaut `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`). Sinon la clé est lue dans `~/.config/lectore/llm.key`.
+- Sans clé, `LlmClient.is_available()` est faux et aucune requête n'est envoyée. Jamais appelé pendant une tournée.
+
 ### Secours (pas d'audio en cache)
 
 `Speech` utilise la synthèse vocale du système (`DisplayServer.tts_speak`, voix française de l'OS) si aucun fichier n'existe. Qualité moindre mais l'invariant « l'audio est partout » est tenu. Un mot joué en secours est signalé dans le suivi parent.
