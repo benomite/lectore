@@ -32,6 +32,9 @@ func _painting(building: Building) -> Texture2D:
 
 
 func _visible_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
+	# La vie de la place (oiseaux, ombres de nuages) a ses propres pièces, pas des aplats de remplissage.
+	if node.name in [&"Flock", &"Light", &"Villager"]:
+		return
 	var mesh: MeshInstance3D = node as MeshInstance3D
 	if mesh != null and mesh.visible and mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 		out.append(mesh)
@@ -64,12 +67,14 @@ func test_no_flat_colored_placeholder_is_drawn() -> void:
 		assert_true(material is ShaderMaterial, "%s est une aquarelle découpée, pas un aplat" % mesh.get_path())
 		if material is ShaderMaterial:
 			assert_not_null((material as ShaderMaterial).get_shader_parameter(&"painting"), "%s a sa peinture" % mesh.name)
-	# Les volumes des bâtiments ne servent qu'aux ombres.
+	# #175 : les volumes des bâtiments sont dessinés en faces peintes (et portent toujours les ombres).
 	var buildings: Array[Node] = [world.get_node("PostOffice")]
 	buildings.append_array(world.get_node("Houses").get_children())
 	for building: Node in buildings:
 		for volume: String in ["Walls", "Roof"]:
-			assert_eq((building.get_node(volume) as GeometryInstance3D).cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, "%s/%s n'est pas dessiné" % [building.name, volume])
+			var part: MeshInstance3D = building.get_node(volume) as MeshInstance3D
+			assert_eq(part.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "%s/%s est dessiné" % [building.name, volume])
+			assert_true(part.get_surface_override_material(0) is ShaderMaterial, "%s/%s est en face peinte" % [building.name, volume])
 
 
 func test_mailbox_and_parcel_are_painted_props() -> void:

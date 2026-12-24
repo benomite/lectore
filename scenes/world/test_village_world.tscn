@@ -12,6 +12,8 @@
 [ext_resource type="Texture2D" path="res://assets/art/decors/maison_verte_facade_v1.png" id="10_green"]
 [ext_resource type="Texture2D" path="res://assets/art/objets/boite_aux_lettres_colis_v1.png" id="11_props"]
 
+[ext_resource type="Script" path="res://scenes/world/square_dressing.gd" id="12_dressing"]
+
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
 background_color = Color(0.968627, 0.941176, 0.882353, 1)
@@ -43,6 +45,7 @@ size = Vector3(10, 4, 10)
 size = Vector3(8, 4, 10)
 
 [node name="TestVillageWorld" type="Node3D"]
+script = ExtResource("12_dressing")
 
 [node name="Environment" type="WorldEnvironment" parent="."]
 environment = SubResource("Env")
