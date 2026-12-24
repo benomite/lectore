@@ -51,6 +51,27 @@ func test_world_text_shows_its_word_in_the_ui_layer() -> void:
 	assert_true(label.visible, "l'enseigne est dans le champ de la caméra")
 
 
+## #171 : chaque couche du filtre (grain, bords humides, flaques de pigment, palette) est un uniform réglable.
+func test_stronger_layers_are_tunable_uniforms() -> void:
+	var view: SubViewportContainer = root.get_node("WorldView") as SubViewportContainer
+	var shader: Shader = (view.material as ShaderMaterial).shader
+	var names: Array[String] = []
+	for u: Dictionary in shader.get_shader_uniform_list():
+		names.append(str(u["name"]))
+	for wanted: String in ["grain_strength", "grain_pigment", "wet_bleed", "pool_edge", "pool_flat",
+			"palette_mix", "palette_ochre", "palette_sage", "palette_terracotta", "palette_blue"]:
+		assert_true(names.has(wanted), "uniform %s" % wanted)
+	assert_gt(float((view.material as ShaderMaterial).get_shader_parameter("grain_strength")), 0.2, "grain bien visible")
+
+
+func test_word_label_stays_outside_the_stronger_filter() -> void:
+	# Le filtre plus fort ne doit toucher que le conteneur du monde : le mot reste un frère du conteneur, jamais son enfant.
+	var label: WordLabel = root.get_node("TextLayer/ScreenWord") as WordLabel
+	var view: SubViewportContainer = root.get_node("WorldView") as SubViewportContainer
+	assert_false(view.is_ancestor_of(label))
+	assert_null(label.material)
+
+
 func test_world_has_no_label3d() -> void:
 	# Un Label3D serait rendu par le pipeline 3D, donc flouté par le filtre : interdit pour du texte à lire.
 	var world: Node = root.get_node("WorldView/World")
