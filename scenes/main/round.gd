@@ -371,19 +371,23 @@ func _show_next_postcard() -> void:
 		_riddle.visible = false
 		_show_instruction((str(lines.get("free", "")) + " " + _take_map_intro()).strip_edges())
 		return
-	_instruction.visible = false
 	_postcard_id = str(card.get("id", ""))
 	var at: Array = card.get("position", [0, 0])
 	_postcard = _make_postcard()
 	_world.add_child(_postcard)
 	_postcard.global_position = Vector3(float(at[0]), 0.35, float(at[1]))
-	var riddle: String = (str(card.get("riddle", "")) + " " + _take_map_intro()).strip_edges()
+	# La devinette garde son texte ; la phrase du bouton de la carte s'écrit à côté, et se lit à la suite.
+	var intro: String = _take_map_intro()
+	_instruction.text = intro
+	_instruction.visible = intro != ""
+	var riddle: String = str(card.get("riddle", ""))
 	_riddle.text = riddle
 	_riddle.visible = true
+	var spoken: String = (riddle + " " + intro).strip_edges()
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")
 	if reader != null:
-		reader.call(&"set_instruction", riddle)
-	speaker.call(riddle)
+		reader.call(&"set_instruction", spoken)
+	speaker.call(spoken)
 
 
 func _clear_postcard() -> void:
