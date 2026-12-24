@@ -15,7 +15,8 @@ func _ball(color: Color) -> MeshInstance3D:
 
 
 func test_sway_goes_on_any_mesh_by_script_and_keeps_its_color() -> void:
-	var root: Node3D = autofree(Node3D.new())
+	var root: Node3D = Node3D.new()
+	add_child_autofree(root)
 	var mesh: MeshInstance3D = _ball(Palette.OCHRE)
 	root.add_child(mesh)
 	var sway := FoliageSway.new()
@@ -28,7 +29,8 @@ func test_sway_goes_on_any_mesh_by_script_and_keeps_its_color() -> void:
 
 
 func test_sway_without_targets_takes_every_mesh_of_the_parent() -> void:
-	var tree: Node3D = autofree(Node3D.new())
+	var tree: Node3D = Node3D.new()
+	add_child_autofree(tree)
 	var a: MeshInstance3D = _ball(Palette.LINDEN)
 	var b: MeshInstance3D = _ball(Palette.LINDEN)
 	tree.add_child(a)
@@ -45,7 +47,8 @@ func test_sway_by_material_alone() -> void:
 
 
 func test_sway_time_moves_the_material() -> void:
-	var tree: Node3D = autofree(Node3D.new())
+	var tree: Node3D = Node3D.new()
+	add_child_autofree(tree)
 	var mesh: MeshInstance3D = _ball(Palette.LINDEN)
 	tree.add_child(mesh)
 	var sway := FoliageSway.new()
@@ -58,7 +61,8 @@ func test_sway_time_moves_the_material() -> void:
 
 
 func test_sway_anchors_the_bottom_of_the_mesh() -> void:
-	var tree: Node3D = autofree(Node3D.new())
+	var tree: Node3D = Node3D.new()
+	add_child_autofree(tree)
 	var mesh: MeshInstance3D = _ball(Palette.LINDEN)
 	tree.add_child(mesh)
 	tree.add_child(FoliageSway.new())
@@ -80,9 +84,10 @@ func test_leaves_drift_and_stay_in_their_box() -> void:
 		assert_true(absf(b.x) <= leaves.area.x * 0.5 + 0.4, "x dans la boîte")
 		assert_true(absf(b.y) <= leaves.area.y * 0.5 + 0.001, "y dans la boîte")
 	assert_eq(moved, leaves.count, "chaque feuille a bougé en 4 s")
-	var first: Transform3D = leaves.multimesh.get_instance_transform(0)
+	var first: Vector3 = leaves.leaf_position(0, leaves.time)
 	leaves.advance(4.0)
-	assert_ne(leaves.multimesh.get_instance_transform(0).origin, first.origin)
+	assert_eq(leaves.time, 4.0)
+	assert_ne(leaves.leaf_position(0, leaves.time), first)
 
 
 func test_light_drifts_but_the_sun_stays_warm_and_on_the_left() -> void:
@@ -123,12 +128,12 @@ func test_preview_two_moments_differ_in_foliage_leaves_and_light() -> void:
 	add_child_autofree(scene as Node)
 	var blob_mat: ShaderMaterial = scene.sway.materials[0]
 	var sway_a: float = blob_mat.get_shader_parameter("sway_time")
-	var leaf_a: Vector3 = scene.leaves.multimesh.get_instance_transform(0).origin
+	var leaf_a: Vector3 = scene.leaves.leaf_position(0, scene.leaves.time)
 	var sun: DirectionalLight3D = scene.get_node("Sun") as DirectionalLight3D
 	var rot_a: Vector3 = sun.rotation
 	var cloud_a: float = scene.light.cloud_material.get_shader_parameter("cloud_time")
 	scene.advance(5.0)
 	assert_ne(float(blob_mat.get_shader_parameter("sway_time")), sway_a, "feuillage")
-	assert_ne(scene.leaves.multimesh.get_instance_transform(0).origin, leaf_a, "feuilles")
+	assert_ne(scene.leaves.leaf_position(0, scene.leaves.time), leaf_a, "feuilles")
 	assert_ne(sun.rotation, rot_a, "soleil")
 	assert_ne(float(scene.light.cloud_material.get_shader_parameter("cloud_time")), cloud_a, "nuages")
