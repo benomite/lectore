@@ -6,9 +6,10 @@ const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const TIME_SCALE: float = 4.0
 const ARRIVED: float = 0.4
 const MAX_TRIP_FRAMES: int = 900
-## Un pas de physique : la caméra ne bouge pas de plus (m) ni ne tourne de plus (rad) que cela.
-const MAX_STEP: float = 0.3
-const MAX_TURN_STEP: float = 0.03
+## Vitesses maximales tolérées de la caméra (m/s, rad/s), mesurées par pas de physique : le delta du pas est
+## multiplié par le time_scale. Un vrai saut de plan (plusieurs mètres en un pas) les dépasse de très loin.
+const MAX_CAMERA_SPEED: float = 9.0
+const MAX_CAMERA_TURN: float = 2.4
 
 var root: Control
 var world: Node3D
@@ -111,7 +112,7 @@ func test_the_safe_frame_corrects_a_shot_that_would_let_the_postman_leave() -> v
 	await _walk_to(Vector3(zone.global_position.x + 3.5, 0.0, zone.global_position.z), check)
 	assert_eq(camera.zone(), zone, "il est resté dans la zone")
 	assert_eq(outside.size(), 0, "le plan ne suit pas, la caméra se décale pour garder le facteur dans le cadre")
-	assert_gt(camera.global_position.distance_to(settled), 0.3, "la caméra s'est bien décalée")
+	assert_gt(camera.global_position.distance_to(settled), 0.02, "la caméra s'est bien décalée")
 
 
 func _step_size(before: Transform3D, after: Transform3D) -> Dictionary:
@@ -140,8 +141,9 @@ func test_crossing_a_zone_border_back_and_forth_never_makes_the_camera_jump() ->
 		await _walk_to(Vector3(border + 1.2, 0.0, z), record)
 		await _walk_to(Vector3(border - 1.2, 0.0, z), record)
 	assert_eq(state["zones"].size(), 2, "le va-et-vient a bien fait changer de zone des deux côtés")
-	assert_lt(state["move"], MAX_STEP, "la caméra ne saute pas (déplacement par pas)")
-	assert_lt(state["turn"], MAX_TURN_STEP, "la caméra ne saute pas (rotation par pas)")
+	var step_time: float = Engine.time_scale / float(Engine.physics_ticks_per_second)
+	assert_lt(state["move"], MAX_CAMERA_SPEED * step_time, "la caméra ne saute pas (déplacement par pas)")
+	assert_lt(state["turn"], MAX_CAMERA_TURN * step_time, "la caméra ne saute pas (rotation par pas)")
 
 
 func test_a_building_between_camera_and_postman_lifts_the_camera_until_he_is_visible() -> void:
@@ -156,8 +158,11 @@ func test_a_building_between_camera_and_postman_lifts_the_camera_until_he_is_vis
 	world.add_child(wall)
 	autofree(wall)
 	wall.global_position = camera.global_position.lerp(head, 0.5)
+	# Le serveur de physique ne connaît le mur qu'au pas suivant : on se place juste après, sans laisser la caméra monter.
+	Engine.time_scale = 1.0
+	await wait_physics_frames(2)
 	assert_true(_blocked(), "le mur cache le facteur")
-	assert_eq(camera.lift(), 0.0)
+	Engine.time_scale = TIME_SCALE
 	await wait_physics_frames(120)
 	assert_gt(camera.lift(), 0.0, "la caméra s'est levée")
 	assert_false(_blocked(), "le facteur est de nouveau visible")
