@@ -16,6 +16,18 @@ Objectif : le lundi, **moins de 2 minutes** pour saisir la semaine, sans toucher
 4. Écran de vérification : pour chaque mot, syllabes (cliquables pour corriger la coupure), bouton ▶ pour écouter, bouton ⟳ pour régénérer la voix.
 5. **Valider** : écrit `user://weeks/<semaine>.json`. La semaine repart en tournée 1.
 
+## Écran « Parler à l'assistant » (la semaine par la conversation)
+
+Seconde voie vers la même semaine, depuis « Nouvelle semaine » (`ParentSpace.Page.CHAT`), derrière le même verrou. Le parent décrit sa semaine en phrases (« cette semaine : chapeau, gâteau… », « les pluriels en -au, -eau, -aux », « les verbes du 2e groupe à l'imparfait »).
+
+- **Le fil** : ce que dit le parent, la réponse de l'assistant. Avec une réponse qui contient un brouillon, la page montre **chaque mot coupé en syllabes** (`cha · peau`), **la règle** (titre, explication, quelques exemples) et demande si c'est juste.
+- **Hors catalogue, en toutes lettres** : une règle nouvelle est signalée par une phrase (« cette règle n'est pas dans le catalogue du jeu, elle a été rédigée par l'assistant : relis-la ») et le nombre d'exemples qui viennent de l'assistant. Une règle du catalogue n'est pas signalée.
+- **Corriger** : le parent écrit (« pas celui-là, mets oiseaux »). Toute la conversation repart au LLM ; le brouillon corrigé remplace l'ancien. Une réponse qui sort des formats du jeu est redemandée au LLM sans que le parent la voie ; après trois échecs, la page rend la main (« tu peux écrire les mots toi-même »).
+- **« ok »** (ou le bouton « C'est bon ») : n'est pas envoyé au LLM. Dans cet ordre : la règle nouvelle est enregistrée sur la machine du parent (`user://rules/`, `RuleCatalog.save`), la semaine est enregistrée par `WordBank.save_week` et repart en tournée 1, puis les voix manquantes sont générées (`VoiceGenerator`, ADR 0003) avec leur progression en texte (« Voix : 3 sur 40… »). Aucune ligne de commande.
+- **États** (`ChatState`) : `IDLE` (rien en cours), `WAITING` (requête partie), `DRAFT` (brouillon proposé), `CORRECTION` (correction partie, le brouillon reste affiché), `ACCEPTED` (semaine enregistrée), `NO_KEY`, `ERROR` (« Réessayer » renvoie la même conversation).
+- **En tâche de fond** : la requête part de l'espace parent seulement ; l'écran reste vivant pendant l'attente, l'enfant ne voit jamais cette page, et aucune tournée n'attend le LLM.
+- **Sans clé LLM** : la page le dit en mots simples et renvoie vers « Liste à taper », l'écran de saisie ci-dessus, qui marche sans changement. Fournisseur et clé : hors dépôt (`~/.config/lectore/llm.json`, voir [07](07-pipeline-assets-voix.md)).
+
 ## Écran « Suivi »
 
 - Mots acquis / en cours / qui résistent, pour la semaine et les semaines passées.
