@@ -240,3 +240,91 @@ func test_role_depends_on_rounds_played_only_and_new_list_restarts() -> void:
 	var a: SessionPlan = SessionPlanner.make_plan(9, "practice", words, {}, registry, "2026-12-14")
 	var b: SessionPlan = SessionPlanner.make_plan(9, "practice", words, {}, registry, "2026-12-20")
 	assert_eq(a.templates(), b.templates(), "la date ne change pas le plan")
+
+
+## #145 : une semaine simulée (tournées découverte → entraînement → grande livraison → révision),
+## chaque résultat étant écrit dans la fiche du mot comme le fait Progress.
+const WEEK_ROLES: PackedStringArray = ["discover", "practice", "succeed", "review"]
+
+
+func _play_week(seed: int, reg: ExerciseRegistry) -> Dictionary:
+	var progress := {}
+	var history := {}  # id -> gabarits dans l'ordre où le mot les a rencontrés
+	for round_index in WEEK_ROLES.size():
+		var date: String = WordProgress.add_days(DAY, round_index)
+		var plan: SessionPlan = SessionPlanner.make_plan(seed + round_index * 1000, WEEK_ROLES[round_index], words, progress, reg, date, "pluriel_s_x")
+		plan = SessionPlanner.fill_round(plan, words, progress, reg, 3)
+		var steps: Array = []
+		if not plan.sort.is_empty():
+			steps.append(plan.sort)
+		steps.append_array(plan.deliveries)
+		for step: Dictionary in steps:
+			for id: String in step["items"]:
+				var result := ExerciseResult.new()
+				result.item_id = id
+				result.success = true
+				result.attempts = 1
+				var record: Dictionary = progress.get(id, WordProgress.new_record(date))
+				progress[id] = WordProgress.apply_result(record, result, step["template"], date, "s%d" % round_index)
+				if not history.has(id):
+					history[id] = []
+				history[id].append(step["template"])
+	return history
+
+
+func test_simulated_week_never_repeats_a_template_for_a_word_in_a_row() -> void:
+	for seed in 40:
+		var history: Dictionary = _play_week(seed, registry)
+		for id: String in history:
+			if id == "pluriel_s_x":
+				continue  # exception documentée : la règle n'a qu'un gabarit (parcel_count) dans ce registre
+			var seq: Array = history[id]
+			for i in range(1, seq.size()):
+				assert_ne(seq[i], seq[i - 1], "graine %d, %s : %s" % [seed, id, seq])
+
+
+func test_simulated_week_gives_each_word_at_least_three_templates() -> void:
+	# Le registre de test a assez de gabarits pour chaque étape : trois par mot sont à portée sur la semaine.
+	for seed in 40:
+		var history: Dictionary = _play_week(seed, registry)
+		for w: Dictionary in words:
+			assert_true(history.has(w["id"]), "graine %d : %s apparaît dans la semaine" % [seed, w["id"]])
+		for id: String in history:
+			var distinct := {}
+			for t: String in history[id]:
+				distinct[t] = true
+			if id != "pluriel_s_x":
+				assert_gte(distinct.size(), 3, "graine %d, %s : %s" % [seed, id, history[id]])
+
+
+func test_planner_avoids_the_last_template_of_a_word_and_a_rule() -> void:
+	var progress := _all_at("recognize")
+	for w: Dictionary in words:
+		progress[w["id"]]["history"] = [{"template": "fix_label"}]
+	progress["pluriel_s_x"] = {"history": [{"template": "parcel_count"}]}
+	var small := ExerciseRegistry.new()
+	small.register("fix_label", FAKE, PackedStringArray(["recognize", "rebuild"]))
+	small.register("odd_one_out", FAKE, PackedStringArray(["recognize"]))
+	small.register("shopping_list", FAKE, PackedStringArray(["recognize"]))
+	small.register("parcel_count", FAKE, PackedStringArray(["rule"]))
+	small.register("typo_rule", FAKE, PackedStringArray(["rule"]))
+	for seed in 30:
+		var plan: SessionPlan = SessionPlanner.make_plan(seed, "succeed", words, progress, small, DAY, "pluriel_s_x")
+		for d: Dictionary in plan.deliveries:
+			assert_ne(d["template"], "fix_label", "graine %d : le mot l'a eu la dernière fois" % seed)
+			assert_ne(d["template"], "parcel_count", "graine %d : la règle l'a eue la dernière fois" % seed)
+		var full: SessionPlan = SessionPlanner.fill_round(plan, words, progress, small, 3)
+		for d: Dictionary in full.deliveries:
+			assert_ne(d["template"], "fix_label")
+			assert_ne(d["template"], "parcel_count")
+
+
+func test_planner_repeats_a_template_when_it_is_the_only_one_allowed() -> void:
+	var only := ExerciseRegistry.new()
+	only.register("find_address", FAKE, PackedStringArray(["hear"]))
+	only.register("sort_mail", FAKE, PackedStringArray(["hear"]))
+	var progress := _all_at("hear")
+	for w: Dictionary in words:
+		progress[w["id"]]["history"] = [{"template": "find_address"}]
+	var plan: SessionPlan = SessionPlanner.make_plan(1, "discover", words, progress, only, DAY)
+	assert_eq(plan.deliveries.size(), 1, "pas d'autre gabarit permis : on garde celui-là plutôt que rien")

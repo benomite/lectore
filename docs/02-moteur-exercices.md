@@ -88,6 +88,7 @@ entrée : liste de la semaine, progression des mots, historique des tournées, c
    - gabarit compatible avec l'étape du mot visé ET le rôle de la tournée
    - contexte compatible avec le gabarit, non vu depuis au moins 3 tournées
    - pas deux fois le même gabarit dans la tournée
+   - **variété d'une tournée à l'autre** : un mot (ou une règle) ne reçoit jamais le gabarit de sa dernière apparition (dernière entrée de son `history`, tri compris) tant qu'un autre gabarit est permis pour son étape ; s'il n'y en a qu'un, il le reprend plutôt que de ne pas être livré. Parmi les gabarits permis, on préfère ceux que le mot n'a pas encore rencontrés, et ceux que le moins de mots viennent d'avoir. Sur la semaine (découverte → entraînement → grande livraison → révision), chaque mot vise au moins 3 gabarits différents (le tri `sort_mail` compte), jamais plus durs que son étape. Pour y arriver, les mots du tri passent après les autres dans les livraisons de la même tournée (chaque mot est vu à chaque tournée), et à étape égale on sert d'abord les mots qui ont rencontré le moins de gabarits. Exception : si le registre n'a qu'un gabarit pour l'étape (la règle n'a que `parcel_count`), il se répète.
 5. Retour : choisir la récompense et, si besoin, la lettre de suite d'histoire
 sortie : un `SessionPlan` sérialisable (rejouable à l'identique avec la même graine)
 ```
