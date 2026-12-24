@@ -1,0 +1,7 @@
+{
+  "question": "How do we build the 3D of the post office square, the quality bar for the whole village?",
+  "sketches": [
+    {"letter": "A", "name": "Detailed stylized models", "image": "a-modeles-detailles.png", "reason": "Rich modelled props and rounded houses, painted textures, light watercolor grain on top: closest to a modern indie game, needs an AI 3D model tool (Meshy, Tripo) and more performance budget.", "recommended": false},
+    {"letter": "B", "name": "Simple shapes, living watercolor", "image": "b-formes-simples-aquarelle.png", "reason": "Plain low-poly volumes carried by Gemini-painted textures and a strong watercolor post-process: closest to the art direction (docs/03) and to Dordogne, cheap to produce for every place, light on the Mac, and words stay crisp over a softer world.", "recommended": true}
+  ]
+}
