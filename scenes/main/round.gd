@@ -206,9 +206,9 @@ func board() -> PostcardBoard:
 
 ## Remet le tableau à jour d'après GameState (à l'ouverture, et après chaque carte trouvée).
 func refresh_postcards() -> void:
-	var state: Node = _game_state()
-	if state != null:
-		_board.show_found(state.get(&"postcards_found"), state.call(&"postcards"))
+	var profile: Node = state()
+	if profile != null:
+		_board.show_found(profile.get(&"postcards_found"), profile.call(&"postcards"))
 
 
 func return_screen() -> RoundReturn:
@@ -249,15 +249,10 @@ func _physics_process(delta: float) -> void:
 # --- Cartes postales ---
 
 
-func _game_state() -> Node:
-	var state: Variant = director.get(&"game_state") if director != null else null
-	return state if state is Node else get_node_or_null(^"/root/GameState")
-
-
 func _connect_postcards() -> void:
-	var state: Node = _game_state()
-	if state != null and state.has_signal(&"postcard_found") and not state.is_connected(&"postcard_found", _on_postcard_found):
-		state.connect(&"postcard_found", _on_postcard_found)
+	var profile: Node = state()
+	if profile != null and profile.has_signal(&"postcard_found") and not profile.is_connected(&"postcard_found", _on_postcard_found):
+		profile.connect(&"postcard_found", _on_postcard_found)
 
 
 func _on_postcard_found(_id: String) -> void:
