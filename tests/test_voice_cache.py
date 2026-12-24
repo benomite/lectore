@@ -151,6 +151,17 @@ class RoundVoicesTest(unittest.TestCase):
         # Ce que parcel_count lit d'un trait : consigne + phrase.
         self.assertSpoken("Compte les colis. Choisis la bonne étiquette. Le facteur livre une maison.")
 
+    def test_wet_letter_prompts_forms_and_hints_are_covered(self):
+        rule = json.loads((ROOT / "data/rules/imparfait_2e_groupe.json").read_text())
+        self.assertSpoken(rule["explanation"])
+        self.assertSpoken("Le verbe finir, avec nous.")
+        for item in rule["items"]:
+            self.assertSpoken("Le verbe %s, avec %s." % (item["infinitive"], item["pronoun"]))
+            for form in [item["form"]] + item["distractors"]:
+                self.assertSpoken("%s %s" % (item["pronoun"], form))  # étiquette et bonne réponse
+            self.assertSpoken("Écoute bien : %s %s." % (item["pronoun"], item["form"]))  # indice après une erreur
+        self.assertSpoken("La pluie a mouillé le verbe. Choisis la bonne forme.")
+
     def test_fix_label_default_lines_are_covered(self):
         self.assertSpoken("Recolle l'étiquette du colis : le gâteau.")
         self.assertSpoken("Regarde, voilà le bon mot : le gâteau.")

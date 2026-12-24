@@ -6,6 +6,17 @@ extends RefCounted
 const DIR: String = "res://data/rules"
 
 
+## Les gabarits qui jouent la règle `rule_id` (champ `templates` de son JSON) ; vide si la règle est inconnue.
+static func templates_of(rule_id: String, dir: String = DIR) -> PackedStringArray:
+	var path: String = dir.path_join("%s.json" % rule_id)
+	if rule_id == "" or not FileAccess.file_exists(path):
+		return PackedStringArray()
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not data is Dictionary:
+		return PackedStringArray()
+	return PackedStringArray(data.get("templates", []))
+
+
 ## `[{ id, title, explanation }]`, triées par titre.
 static func list(dir: String = DIR) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

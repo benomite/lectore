@@ -144,7 +144,20 @@ def check_rule_items(data):
     schema = json.loads(domain_schema.read_text(encoding="utf-8"))
     errors = []
     for i, item in enumerate(data["items"]):
-        errors += check_schema(item, schema, f"$.items[{i}]")
+        item_errors = check_schema(item, schema, f"$.items[{i}]")
+        errors += item_errors
+        if data["domain"] == "conjugaison" and not item_errors:
+            errors += check_conjugation_semantics(item, f"$.items[{i}]")
+    return errors
+
+
+def check_conjugation_semantics(item, path):
+    """Une forme conjuguée : ses syllabes la redonnent, et aucun intrus ne l'égale (docs/05)."""
+    errors = []
+    if "".join(item["syllables"]).lower() != item["form"].lower():
+        errors.append(f"{path}: les syllabes {item['syllables']} ne redonnent pas « {item['form']} »")
+    if item["form"] in item["distractors"]:
+        errors.append(f"{path}: « {item['form']} » est aussi un intrus")
     return errors
 
 
