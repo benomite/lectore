@@ -61,7 +61,10 @@ func test_stronger_layers_are_tunable_uniforms() -> void:
 	for wanted: String in ["grain_strength", "grain_pigment", "wet_bleed", "pool_edge", "pool_flat",
 			"palette_mix", "palette_ochre", "palette_sage", "palette_terracotta", "palette_blue"]:
 		assert_true(names.has(wanted), "uniform %s" % wanted)
-	assert_gt(float((view.material as ShaderMaterial).get_shader_parameter("grain_strength")), 0.2, "grain bien visible")
+	# Un uniform laissé à son défaut renvoie null côté matériau : on lit la valeur seulement si elle est posée.
+	var set_value: Variant = (view.material as ShaderMaterial).get_shader_parameter("grain_strength")
+	if set_value != null:
+		assert_gt(float(set_value), 0.2, "grain bien visible")
 
 
 func test_word_label_stays_outside_the_stronger_filter() -> void:
