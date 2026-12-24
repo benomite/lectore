@@ -20,8 +20,16 @@ const DOOR_RADIUS: float = 1.6
 ## Hauteur de la flèche au-dessus de la porte, et son rebond.
 const MARKER_HEIGHT: float = 3.9
 const MARKER_BOB: float = 0.25
+## Place du tableau des cartes postales, sur la façade du bureau de poste (repère du bâtiment).
+const BOARD_POSITION: Vector3 = Vector3(-2.4, 1.7, 1.3)
+## Le tableau de la carte, de l'autre côté de la porte du bureau de poste (repère du bâtiment), et
+## la distance (au sol) à laquelle `interact` l'ouvre. Il n'y a pas de bouton de carte (invariant n°8).
+const MAP_BOARD_POSITION: Vector3 = Vector3(2.4, 1.7, 1.3)
+const MAP_BOARD_RADIUS: float = 1.8
 ## Attente maximale de la fin d'une réplique avant l'étape suivante.
 const SPEECH_WAIT_MS: int = 6000
+## Distance (au sol) à une carte postale cachée pour la ramasser.
+const POSTCARD_RADIUS: float = 1.3
 
 ## Lance la tournée à l'ouverture de la scène. Les tests la lancent eux-mêmes.
 @export var autostart: bool = true
@@ -32,6 +40,8 @@ var director: Node = null
 var speaker: Callable = _speak_with_speech
 ## Attendre la fin des répliques entre deux étapes (les tests ne l'attendent pas).
 var wait_for_speech: bool = true
+## Le profil (lieux livrés…) ; par défaut celui du directeur, sinon l'autoload GameState (injectable pour les tests).
+var game_state: Node = null
 var lines: Dictionary = {}
 ## Les habitants du village (data/characters/), par id.
 var characters: Dictionary = {}
@@ -42,6 +52,11 @@ var target: String = ""
 
 var _wrong_door: String = ""
 var _marker: Node3D
+var _map: VillageMap
+var _map_board: Node3D
+var _riddle: WordLabel
+var _postcard: Node3D
+var _postcard_id: String = ""
 var _time: float = 0.0
 
 @onready var _world: Node3D = $Village/WorldView/World/TestVillageWorld
@@ -53,6 +68,7 @@ var _time: float = 0.0
 @onready var _return: RoundReturn = %Return
 @onready var _inhabitant: InhabitantCard = %Inhabitant
 @onready var _decor: PostOfficeDecor = _make_decor()
+@onready var _board: PostcardBoard = _make_board()
 
 
 func _ready() -> void:
@@ -64,9 +80,16 @@ func _ready() -> void:
 	_bubble.visible = false
 	_return.visible = false
 	_return.closed.connect(_on_return_closed)
+	_map = _make_map()
+	_map_board = _make_map_board()
 	_marker = _make_marker()
 	_marker.visible = false
 	_world.add_child(_marker)
+	_riddle = _bubble.duplicate() as WordLabel
+	_riddle.unique_name_in_owner = false
+	_riddle.name = "RiddleCard"
+	_riddle.visible = false
+	_bubble.get_parent().add_child(_riddle)
 	var sound: Node = get_node_or_null(^"/root/Sound")
 	if sound != null:
 		sound.call(&"start_ambience")  # oiseaux, et la rivière quand on s'en approche
@@ -89,7 +112,60 @@ func start(seed: int = -1) -> void:
 	_return.speaker = speaker
 	# Les décorations gagnées aux tournées d'avant remplissent le bureau (celle d'aujourd'hui, demain).
 	_decor.show_owned(director.call(&"owned_rewards"), director.call(&"all_rewards"))
+	_connect_postcards()
+	refresh_postcards()
 	director.call(&"start_round", seed)
+
+
+## La carte du village (ouverte au tableau de la carte, en temps libre).
+func village_map() -> VillageMap:
+	return _map
+
+
+## Le profil qui garde les lieux livrés, ou null.
+func state() -> Node:
+	if game_state != null:
+		return game_state
+	if director != null and director.get(&"game_state") != null:
+		return director.get(&"game_state") as Node
+	return get_node_or_null(^"/root/GameState")
+
+
+## Ouvre ou ferme la carte ; elle n'existe qu'en temps libre. Rend vrai si elle est ouverte ensuite.
+func toggle_map() -> bool:
+	if phase != Phase.FREE:
+		return false
+	if _map.is_open():
+		_map.close()
+		return false
+	var known: Array[String] = ["PostOffice"]
+	var profile: Node = state()
+	if profile != null:
+		known = profile.call(&"known_places")
+	_map.open(known, _postman_ground())
+	return true
+
+
+## Vrai si le facteur est devant le tableau de la carte (et pas devant une porte).
+func near_map_board() -> bool:
+	if door_near_postman() != "":
+		return false
+	var to_board: Vector3 = _postman.global_position - _map_board.global_position
+	return Vector2(to_board.x, to_board.z).length() <= MAP_BOARD_RADIUS
+
+
+func _postman_ground() -> Vector2:
+	return Vector2(_postman.global_position.x, _postman.global_position.z)
+
+
+## La phrase qui présente le bouton de la carte, avec son nom pour l'appareil actif.
+func map_intro_line() -> String:
+	var hints: Node = get_node_or_null(^"/root/InputHints")
+	var device: StringName = hints.get(&"profile") if hints != null else InputHints.KEYBOARD
+	if device == InputHints.GENERIC:
+		device = InputHints.XBOX
+	var by_device: Variant = lines.get("map_intro", {})
+	return str((by_device as Dictionary).get(String(device), "")) if by_device is Dictionary else ""
 
 
 ## Le lieu (nom du bâtiment) dont le facteur est devant la porte, "" s'il n'est devant aucune.
@@ -115,6 +191,16 @@ func bubble_text() -> String:
 	return _bubble.text if _bubble.visible else ""
 
 
+## La devinette affichée en temps libre, "" quand il n'y en a pas.
+func riddle_text() -> String:
+	return _riddle.text if _riddle.visible else ""
+
+
+## L'id de la carte postale cachée en ce moment, "" quand il n'y en a pas.
+func hidden_postcard_id() -> String:
+	return _postcard_id if _postcard != null else ""
+
+
 func marker_position() -> Vector3:
 	return _marker.global_position if _marker.visible else Vector3.INF
 
@@ -128,6 +214,18 @@ func decor() -> PostOfficeDecor:
 	return _decor
 
 
+## Le tableau des cartes postales trouvées.
+func board() -> PostcardBoard:
+	return _board
+
+
+## Remet le tableau à jour d'après GameState (à l'ouverture, et après chaque carte trouvée).
+func refresh_postcards() -> void:
+	var profile: Node = state()
+	if profile != null:
+		_board.show_found(profile.get(&"postcards_found"), profile.call(&"postcards"))
+
+
 func return_screen() -> RoundReturn:
 	return _return
 
@@ -136,8 +234,27 @@ func postman() -> Postman:
 	return _postman
 
 
+## Au tableau de la carte, `interact` l'ouvre (jeu libre) ; carte ouverte, `interact` la ferme et
+## `read_aloud` lit une étiquette (la carte s'en charge). Près du tableau des cartes postales,
+## `interact` ou `read_aloud` lit la phrase de chaque carte trouvée.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"interact") and phase == Phase.FREE and near_map_board():
+		toggle_map()
+		get_viewport().set_input_as_handled()
+		return
+	if not (event.is_action_pressed(&"interact") or event.is_action_pressed(&"read_aloud")):
+		return
+	if read_board() != "":
+		get_viewport().set_input_as_handled()
+
+
 func _physics_process(delta: float) -> void:
 	_time += delta
+	if _map.is_open():
+		if near_map_board():
+			_map.set_postman(_postman_ground())
+		else:
+			_map.close()  # s'éloigner du tableau referme la carte
 	if _marker.visible:
 		var door: Vector3 = door_of(target)
 		_marker.global_position = door + Vector3.UP * (MARKER_HEIGHT + sin(_time * 3.0) * MARKER_BOB)
@@ -147,6 +264,32 @@ func _physics_process(delta: float) -> void:
 		sound.call(&"set_river_gain", AudioMix.river_gain(_postman.global_position))
 	if phase == Phase.WALK:
 		_check_arrival()
+	elif phase == Phase.FREE:
+		_check_postcard()  # sans attendre : la lecture de la phrase se fait dans la coroutine
+
+
+# --- Cartes postales ---
+
+
+func _connect_postcards() -> void:
+	var profile: Node = state()
+	if profile != null and profile.has_signal(&"postcard_found") and not profile.is_connected(&"postcard_found", _on_postcard_found):
+		profile.connect(&"postcard_found", _on_postcard_found)
+
+
+func _on_postcard_found(_id: String) -> void:
+	refresh_postcards()
+
+
+## Lit les phrases des cartes trouvées si le facteur est près du tableau. Renvoie le texte lu.
+## Jeu libre seulement, et jamais devant une porte : celle du bureau est dans la zone du tableau,
+## et la consigne ou la devinette gardent la main.
+func read_board() -> String:
+	if phase != Phase.FREE or door_near_postman() != "" or not _board.is_near(_postman.global_position):
+		return ""
+	var text: String = _board.reading()
+	_say(text)
+	return text
 
 
 # --- Étapes ---
@@ -253,6 +396,10 @@ func _close_exercise(results: Array[ExerciseResult]) -> void:
 	var step: Dictionary = director.call(&"current_step")
 	if step.get("kind", "") == RoundBuilder.KIND_DELIVERY:
 		_play_sfx(&"delivered")
+	if step.get("kind", "") in [RoundBuilder.KIND_DELIVERY, RoundBuilder.KIND_BIG]:
+		var profile: Node = state()
+		if profile != null:
+			profile.call(&"record_place", str(step.get("place", "")))
 	director.call(&"complete_step", results)
 
 
@@ -260,8 +407,76 @@ func _on_return_closed() -> void:
 	target = ""
 	_set_phase(Phase.FREE)
 	_instruction.visible = true
-	_show_instruction(str(lines.get("free", "")))
 	_postman.controlled = true
+	_show_next_postcard()
+
+
+## Le bouton de la carte est présenté une seule fois : sa phrase, ou "" si elle a déjà été dite.
+func _take_map_intro() -> String:
+	var profile: Node = state()
+	if profile == null or bool(profile.get(&"map_introduced")):
+		return ""
+	var intro: String = map_intro_line()
+	if intro != "":
+		profile.call(&"mark_map_introduced")
+	return intro
+
+
+# --- Jeu libre : la carte postale cachée ---
+
+
+## Montre la devinette de la prochaine carte et la pose dans le village ; sans carte à chercher,
+## ni devinette ni objet : seule la phrase du temps libre reste.
+func _show_next_postcard() -> void:
+	_clear_postcard()
+	var profile: Node = state()
+	var card: Dictionary = profile.call(&"next_postcard") if profile != null else {}
+	if card.is_empty():
+		_riddle.visible = false
+		_show_instruction((str(lines.get("free", "")) + " " + _take_map_intro()).strip_edges())
+		return
+	_postcard_id = str(card.get("id", ""))
+	var at: Array = card.get("position", [0, 0])
+	_postcard = _make_postcard()
+	_world.add_child(_postcard)
+	_postcard.global_position = Vector3(float(at[0]), 0.35, float(at[1]))
+	# La devinette garde son texte ; la phrase du bouton de la carte s'écrit à côté, et se lit à la suite.
+	var intro: String = _take_map_intro()
+	_instruction.text = intro
+	_instruction.visible = intro != ""
+	var riddle: String = str(card.get("riddle", ""))
+	_riddle.text = riddle
+	_riddle.visible = true
+	var spoken: String = (riddle + " " + intro).strip_edges()
+	var reader: Node = get_node_or_null(^"/root/ReadAloud")
+	if reader != null:
+		reader.call(&"set_instruction", spoken)
+	speaker.call(spoken)
+
+
+func _clear_postcard() -> void:
+	if _postcard != null:
+		_postcard.queue_free()
+		_postcard = null
+	_postcard_id = ""
+
+
+func _check_postcard() -> void:
+	if _postcard == null:
+		return
+	var to_card: Vector3 = _postcard.global_position - _postman.global_position
+	if Vector2(to_card.x, to_card.z).length() > POSTCARD_RADIUS:
+		return
+	var profile: Node = state()
+	var card: Dictionary = profile.call(&"next_postcard")
+	profile.call(&"record_postcard_found", _postcard_id)
+	_clear_postcard()
+	_riddle.visible = false
+	_play_sfx(&"pickup")
+	_say(str(card.get("text", "")))
+	await _wait_speech()  # la phrase finit avant la devinette suivante
+	if phase == Phase.FREE:
+		_show_next_postcard()
 
 
 # --- Interne ---
@@ -307,11 +522,66 @@ func _wait_speech() -> void:
 		await get_tree().process_frame
 
 
+## La carte : un lieu par bâtiment du village (lus dans la scène, pas dans une liste fixe).
+func _make_map() -> VillageMap:
+	var map := VillageMap.new()
+	map.name = "Map"
+	map.names = lines.get("places", {})
+	map.speaker = func(text: String) -> void: speaker.call(text)
+	for building: Building in _buildings():
+		map.places.append({"name": String(building.name), "position": Vector2(building.global_position.x, building.global_position.z)})
+	add_child(map)
+	return map
+
+
 func _make_decor() -> PostOfficeDecor:
 	var decor := PostOfficeDecor.new()
 	decor.name = "Decor"
 	_world.get_node("PostOffice").add_child(decor)
 	return decor
+
+
+## Le tableau de la carte : un panneau de bois et une feuille claire, sans texte.
+func _make_map_board() -> Node3D:
+	var root := Node3D.new()
+	root.name = "MapBoard"
+	root.position = MAP_BOARD_POSITION
+	for part: Array in [[Vector3(1.1, 0.8, 0.06), Palette.SEPIA], [Vector3(0.9, 0.62, 0.02), Palette.PAPER]]:
+		var piece := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = part[0]
+		piece.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = part[1]
+		material.roughness = 1.0
+		piece.material_override = material
+		piece.position = Vector3(0, 0, 0.04 if part[1] == Palette.PAPER else 0.0)
+		root.add_child(piece)
+	_world.get_node("PostOffice").add_child(root)
+	return root
+
+
+func _make_board() -> PostcardBoard:
+	var board := PostcardBoard.new()
+	board.name = "PostcardBoard"
+	board.position = BOARD_POSITION
+	_world.get_node("PostOffice").add_child(board)
+	return board
+
+
+## La carte postale cachée : un petit rectangle de papier posé au sol, sans texte ni flèche.
+func _make_postcard() -> Node3D:
+	var card := MeshInstance3D.new()
+	card.name = "Postcard"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.6, 0.06, 0.4)
+	card.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Palette.PAPER
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	card.material_override = material
+	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return card
 
 
 ## La flèche au-dessus de la bonne porte : une pointe vers le bas, terre cuite, sans texte.

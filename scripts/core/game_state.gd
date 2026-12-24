@@ -2,16 +2,29 @@ extends Node
 ## Autoload GameState : sauvegarde / chargement (docs/04 « Sauvegarde »).
 ## Seul à écrire dans `user://save/`. La logique de fichiers est dans SaveStore.
 
+## Une carte postale vient d'être trouvée (le tableau du bureau de poste se met à jour).
+signal postcard_found(id: String)
+
+const POSTCARDS_PATH: String = "res://data/postcards.json"
+
 var save_dir: String = "user://save"
 ## Progression par mot ; par défaut l'autoload Progress (injectable pour les tests).
 var progress: Node = null
 ## Profil : récompenses obtenues (ids), etc.
 var rewards: Array[String] = []
+## Cartes postales du jeu libre déjà trouvées (ids).
+var postcards_found: Array[String] = []
 ## Réglages de volume du parent (0 à 1), lus par l'autoload Sound.
 var music_volume: float = AudioMix.DEFAULT_MUSIC
 var sfx_volume: float = AudioMix.DEFAULT_SFX
 ## Nombre de tournées de l'historique au moment où le parent a validé la semaine en cours.
 var week_offset: int = 0
+## Lieux déjà livrés (`HouseA`…) : la carte du village s'en remplit. Le bureau de poste est connu d'emblée.
+var places: Array[String] = []
+## Vrai une fois que la carte a été présentée à l'enfant (son bouton, nommé et lu à voix haute).
+var map_introduced: bool = false
+
+const POST_OFFICE: String = "PostOffice"
 
 
 func _ready() -> void:
@@ -31,6 +44,17 @@ func load_all() -> void:
 	rewards.clear()
 	for id: Variant in profile.get("rewards", []):
 		rewards.append(str(id))
+	places.clear()
+	var saved_places: Variant = profile.get("places", [])
+	if saved_places is Array:
+		for place: Variant in saved_places:
+			if str(place) != "" and str(place) != POST_OFFICE and not places.has(str(place)):
+				places.append(str(place))
+	map_introduced = bool(profile.get("map_introduced", false))
+	postcards_found.clear()
+	var found: Variant = profile.get("postcards_found", [])
+	for id: Variant in (found if found is Array else []):
+		postcards_found.append(str(id))
 	var audio: Variant = profile.get("audio", {})
 	var audio_settings: Dictionary = audio if audio is Dictionary else {}
 	music_volume = AudioMix.sanitize(audio_settings.get("music"), AudioMix.DEFAULT_MUSIC)
@@ -41,7 +65,7 @@ func load_all() -> void:
 
 
 func save_all() -> bool:
-	var profile: Dictionary = {"version": 1, "rewards": rewards, "week_offset": week_offset, "audio": {"music": music_volume, "sfx": sfx_volume}}
+	var profile: Dictionary = {"version": 1, "rewards": rewards, "postcards_found": postcards_found, "week_offset": week_offset, "places": places, "map_introduced": map_introduced, "audio": {"music": music_volume, "sfx": sfx_volume}}
 	var ok: bool = SaveStore.write_json(save_dir, SaveStore.PROFILE_FILE, profile)
 	var prog: Node = _progress()
 	if prog != null:
@@ -66,10 +90,56 @@ func rounds_in_week(week: String) -> int:
 	return n
 
 
+## Les lieux que la carte montre : le bureau de poste, puis ceux où l'enfant a livré.
+func known_places() -> Array[String]:
+	var out: Array[String] = [POST_OFFICE]
+	out.append_array(places)
+	return out
+
+
+## Une livraison est faite à `place` : la carte le connaît désormais (sauvegardé).
+func record_place(place: String) -> void:
+	if place == "" or place == POST_OFFICE or places.has(place):
+		return
+	places.append(place)
+	save_all()
+
+
+## L'enfant a vu la présentation du bouton de la carte : on ne la redit plus.
+func mark_map_introduced() -> void:
+	if not map_introduced:
+		map_introduced = true
+		save_all()
+
+
 func add_reward(id: String) -> void:
 	if not rewards.has(id):
 		rewards.append(id)
 		save_all()
+
+
+## Toutes les cartes postales cachées, dans l'ordre de `data/postcards.json`.
+func postcards() -> Array:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(POSTCARDS_PATH))
+	if data is Dictionary:
+		return (data as Dictionary).get("postcards", [])
+	return []
+
+
+## La prochaine carte à chercher : la première pas encore trouvée, ou {} quand toutes le sont.
+func next_postcard() -> Dictionary:
+	for card: Variant in postcards():
+		if card is Dictionary and not postcards_found.has(str((card as Dictionary).get("id", ""))):
+			return card
+	return {}
+
+
+## Une carte est trouvée : on la note une seule fois, puis on sauvegarde.
+func record_postcard_found(id: String) -> void:
+	if not postcards_found.has(id):
+		postcards_found.append(id)
+		save_all()
+		postcard_found.emit(id)
 
 
 ## Le parent règle les volumes (espace parent) : on les garde pour la prochaine fois.

@@ -45,6 +45,16 @@ class ValidateData(unittest.TestCase):
         self.assertEqual(res.returncode, 1, res.stdout)
         self.assertIn("notable", res.stdout)
 
+    def test_postcards_file_is_checked(self):
+        res = run()
+        self.assertIn("postcards.json", res.stdout)
+        cards = json.loads((ROOT / "data" / "postcards.json").read_text(encoding="utf-8"))
+        self.assertEqual(run("--kind", "postcards", self.write(cards, "p.json")).returncode, 0)
+        del cards["postcards"][0]["riddle"]
+        res = run("--kind", "postcards", self.write(cards, "p2.json"))
+        self.assertEqual(res.returncode, 1, res.stdout)
+        self.assertIn("riddle", res.stdout)
+
     def test_valid_week_passes(self):
         self.assertEqual(run("--kind", "week", self.write(self.week)).returncode, 0)
 
