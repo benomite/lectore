@@ -3,14 +3,14 @@
   "lines": {
     "go_sort": "Trie le courrier au bureau de poste.",
     "go_delivery": {
-      "HouseA": "Livre le colis à la maison jaune.",
-      "HouseB": "Livre le colis à la maison orange.",
-      "HouseC": "Livre le colis à la maison verte."
+      "HouseA": "Livre le colis à la boulangerie.",
+      "HouseB": "Livre le colis à l'atelier au bord de la rivière.",
+      "HouseC": "Livre le colis au jardin de Papi Gaston."
     },
     "go_big": {
-      "HouseA": "Un habitant va te dicter une grande lettre. Va à la maison jaune.",
-      "HouseB": "Un habitant va te dicter une grande lettre. Va à la maison orange.",
-      "HouseC": "Un habitant va te dicter une grande lettre. Va à la maison verte."
+      "HouseA": "Un habitant va te dicter une grande lettre. Va à la boulangerie.",
+      "HouseB": "Un habitant va te dicter une grande lettre. Va à l'atelier au bord de la rivière.",
+      "HouseC": "Un habitant va te dicter une grande lettre. Va au jardin de Papi Gaston."
     },
     "wrong_door": "Oups, pas ici ! Suis la flèche.",
     "go_return": "Bravo ! Rentre au bureau de poste.",
@@ -29,9 +29,9 @@
     },
     "places": {
       "PostOffice": "Bureau de poste",
-      "HouseA": "Maison jaune",
-      "HouseB": "Maison orange",
-      "HouseC": "Maison verte"
+      "HouseA": "Boulangerie",
+      "HouseB": "Atelier de la rivière",
+      "HouseC": "Jardin de Papi Gaston"
     },
     "title_start": "Partir en tournée",
     "title_quit": "Quitter",

@@ -25,6 +25,16 @@ Une session est une **tournée** : un tri, trois livraisons, un retour au bureau
 | 3. Le retour | ~1 min | Tampon sur la carte de tournée, récompense (timbre, objet de déco, pièce pour le vélo), parfois une nouvelle lettre qui annonce la suite d'une histoire. |
 | 4. Le temps libre | optionnel | Se balader, explorer, chercher des cartes postales cachées. Illimité pour l'instant, plafond réglable prévu plus tard. |
 
+**Durée des trajets** (poste → porte, au pas normal du facteur, 3,5 m/s ; le test `tests/unit/world/test_village_paths.gd` mesure le temps de jeu écoulé, exige 0,9 × distance / vitesse ≤ durée ≤ 20 s, et affiche la durée mesurée dans le log) :
+
+| Trajet | Distance | Durée minimale (distance / vitesse) |
+|---|---|---|
+| Poste → boulangerie (HouseA) | 9 m | 2,6 s |
+| Poste → rive (HouseB, par le pont) | 17 m | 4,9 s |
+| Poste → jardin (HouseC) | 26 m | 7,4 s |
+
+Les trois allers et les retours à la poste (le détour du pont compris) tiennent en moins de 1,5 minute sur les 10 à 15 de la tournée.
+
 ### L'erreur
 
 Une erreur ne fait jamais perdre. Séquence type :

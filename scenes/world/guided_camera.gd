@@ -8,9 +8,31 @@ extends Camera3D
 ## Vitesse de glissement vers le plan (1/s) : plus haut, plus sec.
 @export var smoothing: float = 3.0
 
+## Vitesse de glissement vers (ou depuis) le décor d'une livraison : une seconde environ, sans écran noir.
+@export var set_smoothing: float = 4.0
+
 ## Zones qui contiennent le facteur, la plus récente en dernier.
 var _zones: Array[CameraZone] = []
 var _framed: bool = false
+var _in_set: bool = false
+var _set_shot: Transform3D = Transform3D.IDENTITY
+var _set_fov: float = 40.0
+
+
+## La caméra glisse vers le plan d'un décor de livraison (#157) et y reste jusqu'à `leave_set`.
+func enter_set(shot: Transform3D, shot_fov: float) -> void:
+	_in_set = true
+	_set_shot = shot
+	_set_fov = shot_fov
+
+
+## La caméra revient au plan de la zone où se tient le facteur : elle y glisse depuis le décor.
+func leave_set() -> void:
+	_in_set = false
+
+
+func in_set() -> bool:
+	return _in_set
 
 
 func _ready() -> void:
@@ -38,6 +60,11 @@ func _on_target_exited(exited: CameraZone, body: Node3D) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _in_set:
+		var pull: float = 1.0 - exp(-set_smoothing * delta)
+		global_transform = global_transform.interpolate_with(_set_shot, pull)
+		fov = lerpf(fov, _set_fov, pull)
+		return
 	var current: CameraZone = zone()
 	if current == null or target == null:
 		return

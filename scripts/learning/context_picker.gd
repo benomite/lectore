@@ -32,17 +32,30 @@ static func load_characters(dir: String = CHARACTERS_DIR) -> Dictionary:
 	return out
 
 
+## L'habitant qui vit dans le bâtiment `house` (« HouseA »…) ; "" si personne.
+static func character_of(house: String, characters: Dictionary) -> String:
+	for id: String in characters:
+		if str((characters[id] as Dictionary).get("place", "")) == house:
+			return id
+	return ""
+
+
 ## Un contexte par gabarit de `templates` (dans l'ordre) ; {} si aucun contexte ne le joue.
 ## - `recent_rounds` : les ids de contextes des tournées passées, la plus récente d'abord.
-static func pick(templates: PackedStringArray, contexts: Array, recent_rounds: Array, seed: int) -> Array[Dictionary]:
+## - `owners` : l'habitant de chaque livraison (même ordre) ; le contexte est alors le sien. Vide ou "" : tous conviennent.
+static func pick(templates: PackedStringArray, contexts: Array, recent_rounds: Array, seed: int, owners: PackedStringArray = PackedStringArray()) -> Array[Dictionary]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed + 5
 	var used: Array[String] = []
 	var out: Array[Dictionary] = []
-	for template: String in templates:
+	for t: int in templates.size():
+		var template: String = templates[t]
+		var owner: String = owners[t] if t < owners.size() else ""
 		var candidates: Array[Dictionary] = []
 		var fresh: Array[Dictionary] = []
 		for context: Dictionary in contexts:
+			if owner != "" and str(context.get("character", "")) != owner:
+				continue
 			if (context.get("templates", []) as Array).has(template):
 				candidates.append(context)
 				if not used.has(str(context["id"])):
