@@ -292,7 +292,4 @@ func _speak_with_speech(text: String) -> void:
 	if speech == null or not is_inside_tree():
 		return
 	speech.call(&"speak", text)
-	var started: int = Time.get_ticks_msec()
-	await get_tree().process_frame
-	while speech.call(&"is_speaking") and Time.get_ticks_msec() - started < SPEECH_TIMEOUT_MS:
-		await get_tree().process_frame
+	await SpeechWait.until_done(self, speech, SPEECH_TIMEOUT_MS)
