@@ -10,16 +10,29 @@ const MAX_WALK_SECONDS: float = 20.0
 const ARRIVED: float = 0.4
 const MAX_TRIP_TICKS: int = 1800
 
+## Compte le temps de jeu vraiment écoulé : somme des `delta` physiques reçus (time_scale compris).
+class GameClock:
+	extends Node
+	var elapsed: float = 0.0
+
+	func _physics_process(delta: float) -> void:
+		elapsed += delta
+
+
 var root: Control
 var world: Node3D
 var postman: Postman
+var clock: GameClock
 
 
 func before_each() -> void:
+	Engine.time_scale = 1.0
 	root = SCENE.instantiate() as Control
 	add_child_autofree(root)
 	world = root.get_node("WorldView/World/TestVillageWorld") as Node3D
 	postman = world.get_node("Postman") as Postman
+	clock = GameClock.new()
+	world.add_child(clock)
 	await wait_physics_frames(3)
 
 
@@ -35,11 +48,12 @@ func _flat(v: Vector3) -> Vector3:
 ## rend le temps de jeu en secondes (ticks physiques / ticks par seconde), -1.0 s'il n'arrive pas.
 func _walk_seconds(goal: Vector3) -> float:
 	postman.controlled = false
+	var start: float = clock.elapsed
 	for tick: int in MAX_TRIP_TICKS:
 		var to_goal: Vector3 = _flat(goal - postman.global_position)
 		if to_goal.length() < ARRIVED:
 			postman.walk_direction = Vector3.ZERO
-			return float(tick) / float(Engine.physics_ticks_per_second)
+			return clock.elapsed - start
 		postman.walk_direction = to_goal.normalized()
 		await wait_physics_frames(1)
 	postman.walk_direction = Vector3.ZERO
