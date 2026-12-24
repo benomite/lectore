@@ -103,6 +103,21 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 				spoken.append_array(PackedStringArray([answer, near, far]))
 		spoken.append_array(phrases)
 
+	# wet_letter (ConjugationChoice) : la consigne « Le verbe finir, avec nous. », et chaque forme
+	# (bonne ou intruse) avec son pronom ; la bonne sert aussi à l'indice « Écoute bien : … ».
+	for rule: Dictionary in _rules(rule_dirs):
+		if not (rule.get("templates", []) as Array).has("wet_letter"):
+			continue
+		spoken.append(str(rule.get("explanation", "")))
+		for item: Dictionary in rule.get("items", []):
+			var pronoun: String = str(item["pronoun"])
+			spoken.append("Le verbe %s, avec %s." % [item["infinitive"], pronoun])
+			var form: String = "%s %s" % [pronoun, item["form"]]
+			phrases.append(form)
+			spoken.append(form)
+			for decoy: Variant in item.get("distractors", []):
+				spoken.append("%s %s" % [pronoun, decoy])
+
 	var with_phrases: PackedStringArray = week_words.duplicate()
 	with_phrases.append_array(phrases)
 	for ctx: Dictionary in _json_files(data_root.path_join("contexts")):
