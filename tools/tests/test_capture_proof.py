@@ -47,8 +47,8 @@ class ToolDeclaration(unittest.TestCase):
         reviews = [r for r in kitchen["reviews"] if r["proof"] == "capture"]
         self.assertTrue(reviews)
         self.assertIn("scenes/", reviews[0]["paths"])
-        # #103: the pass judges design until the game's V0 (chef's decision).
-        self.assertEqual(reviews[0]["judge"], "pass")
+        # V0 reached (#114): the chef judges the screens again (chef's decision, 2026-12-24).
+        self.assertEqual(reviews[0]["judge"], "chef")
 
     def test_npm_install_declares_the_download_hosts_of_the_worktree_setup(self):
         """The pass only opens the network for the setup through the tool named npm-install."""
