@@ -11,6 +11,8 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	if not DirAccess.dir_exists_absolute(_user_dir):
+		return
 	for file: String in DirAccess.get_files_at(_user_dir):
 		DirAccess.remove_absolute(_user_dir.path_join(file))
 	DirAccess.remove_absolute(_user_dir)
@@ -106,7 +108,7 @@ func test_invalid_rule_is_never_written() -> void:
 	assert_false(saved["ok"])
 	assert_string_contains("\n".join(saved["errors"]), "n'existe pas")
 	assert_false(FileAccess.file_exists(_user_dir.path_join("pluriel_eau_aux.json")))
-	assert_eq(DirAccess.get_files_at(_user_dir).size(), 0)
+	assert_false(DirAccess.dir_exists_absolute(_user_dir), "rien n'est créé, pas même le dossier")
 
 
 func test_user_rule_cannot_replace_a_catalogue_rule() -> void:

@@ -76,6 +76,8 @@ static func _read_catalogue(dir: String, id: String) -> Dictionary:
 ## dossier est celle du dossier : un fichier du parent ne peut pas se dire « catalogue ».
 static func _read_dir(dir: String, origin: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if not DirAccess.dir_exists_absolute(dir):
+		return out
 	var files: PackedStringArray = DirAccess.get_files_at(dir)
 	files.sort()
 	for file: String in files:
