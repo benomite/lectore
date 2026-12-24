@@ -63,6 +63,8 @@ static func load_rules(dirs: Array = [RULES_DIR, USER_RULES_DIR]) -> Array[Dicti
 	var out: Array[Dictionary] = []
 	var seen: Dictionary = {}
 	for dir: String in dirs:
+		if not DirAccess.dir_exists_absolute(dir):
+			continue
 		for file: String in DirAccess.get_files_at(dir):
 			if not file.ends_with(".json"):
 				continue
