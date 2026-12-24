@@ -37,66 +37,65 @@ func flour_dust() -> CPUParticles3D:
 
 
 func _build_walls() -> void:
-	_box(self, "Floor", Vector3(14, 0.2, 10), Vector3(0, -0.1, 1), floor_color)
-	_box(self, "Wall", Vector3(14, 5, 0.2), Vector3(0, 2.5, -3.4), wall_color)
+	# La boulangerie se tient dans le tiers gauche de l'écran (à gauche de `exercise_frame`) :
+	# le sol et le mur sont larges, le reste est serré autour de x = -3.
+	_box(self, "Floor", Vector3(24, 0.2, 10), Vector3(-2, -0.1, 1), floor_color)
+	_box(self, "Wall", Vector3(24, 5, 0.2), Vector3(-2, 2.5, -3.4), wall_color)
 	# Un lambris de bois au bas du mur, pour que le fond ne soit pas un aplat.
-	_box(self, "Wainscot", Vector3(14, 1.1, 0.25), Vector3(0, 0.55, -3.3), WOOD)
-	# La fenêtre sur la rue, avec sa lumière de matin.
-	_box(self, "WindowGlass", Vector3(1.8, 1.6, 0.06), Vector3(5.0, 2.6, -3.28), Palette.RIVER_BLUE.lightened(0.45))
-	_box(self, "WindowFrame", Vector3(2.0, 1.8, 0.04), Vector3(5.0, 2.6, -3.3), FLOUR)
+	_box(self, "Wainscot", Vector3(24, 1.1, 0.25), Vector3(-2, 0.55, -3.3), WOOD)
 	# Un auvent rayé (bandes alternées), signe de commerce.
-	for i: int in 8:
+	for i: int in 5:
 		var color: Color = Palette.TERRACOTTA if i % 2 == 0 else FLOUR
-		_box(self, "Awning%d" % i, Vector3(1.0, 0.18, 1.0), Vector3(-3.5 + i * 1.0, 3.9, -2.8), color)
+		_box(self, "Awning%d" % i, Vector3(0.8, 0.18, 1.0), Vector3(-5.2 + i * 0.8, 3.9, -2.8), color)
 
 
 func _build_oven() -> void:
 	var oven := Node3D.new()
 	oven.name = "Oven"
-	oven.position = Vector3(-4.3, 0, -2.4)
+	oven.position = Vector3(-5.1, 0, -2.6)
 	add_child(oven)
-	_box(oven, "Body", Vector3(2.0, 2.0, 1.4), Vector3(0, 1.0, 0), BRICK)
-	_box(oven, "Arch", Vector3(1.1, 0.9, 0.1), Vector3(0, 0.95, 0.72), Palette.SEPIA)
-	_box(oven, "Fire", Vector3(0.9, 0.7, 0.1), Vector3(0, 0.9, 0.74), EMBER)
-	_cylinder(oven, "Chimney", 0.25, 0.3, 1.6, Vector3(0.5, 2.8, -0.2), BRICK.darkened(0.15))
-	# Une pelle de boulanger appuyée contre le four.
-	_box(oven, "Peel", Vector3(0.08, 2.0, 0.04), Vector3(1.25, 1.0, 0.5), WOOD)
-	_box(oven, "PeelBlade", Vector3(0.45, 0.4, 0.04), Vector3(1.25, 2.1, 0.5), WOOD.lightened(0.2))
+	_box(oven, "Body", Vector3(1.8, 2.0, 1.4), Vector3(0, 1.0, 0), BRICK)
+	_box(oven, "Arch", Vector3(1.0, 0.9, 0.1), Vector3(0, 0.95, 0.72), Palette.SEPIA)
+	_box(oven, "Fire", Vector3(0.8, 0.7, 0.1), Vector3(0, 0.9, 0.74), EMBER)
+	_cylinder(oven, "Chimney", 0.25, 0.3, 1.6, Vector3(-0.4, 2.8, -0.2), BRICK.darkened(0.15))
+	# Une pelle de boulanger appuyée contre le flanc du four.
+	_box(oven, "Peel", Vector3(0.08, 2.0, 0.04), Vector3(1.15, 1.0, 0.5), WOOD)
+	_box(oven, "PeelBlade", Vector3(0.45, 0.4, 0.04), Vector3(1.15, 2.1, 0.5), WOOD.lightened(0.2))
 
 
 func _build_shelves() -> void:
 	for row: int in 2:
 		var y: float = 2.1 + row * 1.0
-		_box(self, "Shelf%d" % row, Vector3(4.0, 0.1, 0.6), Vector3(1.0, y, -3.0), WOOD)
+		_box(self, "Shelf%d" % row, Vector3(2.6, 0.1, 0.6), Vector3(-3.1, y, -3.0), WOOD)
 		for i: int in 5:
-			var loaf: MeshInstance3D = _loaf(self, "BreadShelf%d_%d" % [row, i], 0.28 + 0.03 * (i % 2))
-			loaf.position = Vector3(-0.6 + i * 0.8, y + 0.2, -3.0)
+			var loaf: MeshInstance3D = _loaf(self, "BreadShelf%d_%d" % [row, i], 0.2 + 0.02 * (i % 2))
+			loaf.position = Vector3(-4.1 + i * 0.5, y + 0.15, -3.0)
 
 
 func _build_counter() -> void:
 	var counter := Node3D.new()
 	counter.name = "Counter"
-	counter.position = Vector3(1.6, 0, -1.0)
+	counter.position = Vector3(-3.0, 0, -0.8)
 	add_child(counter)
-	_box(counter, "Front", Vector3(5.0, 1.0, 0.9), Vector3(0, 0.5, 0), WOOD)
-	_box(counter, "Top", Vector3(5.2, 0.12, 1.1), Vector3(0, 1.06, 0), Palette.PAPER)
+	_box(counter, "Front", Vector3(3.0, 1.0, 0.9), Vector3(0, 0.5, 0), WOOD)
+	_box(counter, "Top", Vector3(3.2, 0.12, 1.1), Vector3(0, 1.06, 0), Palette.PAPER)
 	# Une corbeille de baguettes, des boules, une tourte : le pain sur le comptoir.
-	_box(counter, "Basket", Vector3(1.0, 0.3, 0.5), Vector3(-1.5, 1.27, 0), CRUST_DARK.darkened(0.2))
+	_box(counter, "Basket", Vector3(1.0, 0.3, 0.5), Vector3(-1.0, 1.27, 0), CRUST_DARK.darkened(0.2))
 	for i: int in 4:
 		var baguette: MeshInstance3D = _loaf(counter, "BreadBaguette%d" % i, 0.09)
 		baguette.scale = Vector3(1.0, 1.0, 5.5)
-		baguette.position = Vector3(-1.5 + (i - 1.5) * 0.2, 1.62 + 0.04 * (i % 2), 0)
+		baguette.position = Vector3(-1.0 + (i - 1.5) * 0.2, 1.62 + 0.04 * (i % 2), 0)
 	for i: int in 3:
-		var boule: MeshInstance3D = _loaf(counter, "BreadRound%d" % i, 0.3)
-		boule.position = Vector3(0.2 + i * 0.75, 1.37, 0.0)
-	var tourte: MeshInstance3D = _loaf(counter, "BreadTourte", 0.34)
-	tourte.position = Vector3(2.0, 1.43, 0.05)
+		var boule: MeshInstance3D = _loaf(counter, "BreadRound%d" % i, 0.22)
+		boule.position = Vector3(-0.2 + i * 0.45, 1.28, 0.0)
+	var tourte: MeshInstance3D = _loaf(counter, "BreadTourte", 0.3)
+	tourte.position = Vector3(1.2, 1.33, 0.05)
 
 
 func _build_flour_sacks() -> void:
 	var sacks := Node3D.new()
 	sacks.name = "FlourSacks"
-	sacks.position = Vector3(-1.3, 0, -2.5)
+	sacks.position = Vector3(-3.6, 0, -2.5)
 	add_child(sacks)
 	var spots: Array[Vector3] = [Vector3(0, 0.45, 0), Vector3(0.75, 0.4, 0.1), Vector3(0.35, 1.15, 0.0)]
 	for i: int in spots.size():
@@ -131,9 +130,9 @@ func _build_flour_dust() -> void:
 	dust.lifetime = 6.0
 	dust.preprocess = 6.0
 	dust.local_coords = true
-	dust.position = Vector3(-0.5, 2.2, 0.5)
+	dust.position = Vector3(-3.0, 2.2, 0.5)
 	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	dust.emission_box_extents = Vector3(4.5, 1.6, 1.8)
+	dust.emission_box_extents = Vector3(3.0, 1.6, 1.8)
 	dust.direction = Vector3(0, -1, 0)
 	dust.spread = 25.0
 	dust.initial_velocity_min = 0.03

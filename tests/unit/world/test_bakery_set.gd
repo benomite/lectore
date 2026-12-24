@@ -43,8 +43,41 @@ func test_mme_farine_stands_in_the_set_at_the_inhabitant_spot() -> void:
 	assert_not_null(baker.get_node_or_null("Toque"), "sa toque de boulangère")
 
 
-func test_the_exercise_frame_leaves_the_counter_visible_and_stays_on_screen() -> void:
+func test_bread_sacks_and_oven_are_on_screen_and_outside_the_exercise_frame() -> void:
+	# Une vraie caméra posée sur `shot()`, dans un écran 16:9 : chaque pièce du décor qui dit « boulangerie »
+	# se projette à l'écran, et jamais sous le cadre de l'exercice.
+	var screen := SubViewport.new()
+	screen.size = Vector2i(1920, 1080)
+	add_child_autofree(screen)
+	var camera := Camera3D.new()
+	screen.add_child(camera)
+	camera.global_transform = place.shot()
+	camera.fov = place.fov
 	var frame: Rect2 = place.exercise_frame
-	assert_gte(frame.position.x, 0.3, "le décor reste visible à gauche de l'exercice")
+	var tracked: Array[Node] = []
+	tracked.append_array((place as BakerySet).breads())
+	for group: String in ["Counter", "FlourSacks", "Oven", "Shelf0", "Shelf1", "InhabitantFigure"]:
+		var root: Node = place.get_node_or_null(group)
+		assert_not_null(root, "%s est dans le décor" % group)
+		if root != null:
+			tracked.append(root)
+	var checked: int = 0
+	for root: Node in tracked:
+		var meshes: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
+		if root is MeshInstance3D:
+			meshes.append(root)
+		for node: Node in meshes:
+			var mesh: MeshInstance3D = node as MeshInstance3D
+			var box: AABB = mesh.get_aabb()
+			for corner: int in 8:
+				var world: Vector3 = mesh.global_transform * box.get_endpoint(corner)
+				assert_false(camera.is_position_behind(world), "%s est devant la caméra" % mesh.get_path())
+				var at: Vector2 = camera.unproject_position(world) / Vector2(screen.size)
+				assert_between(at.x, 0.0, 1.0, "%s tient dans l'écran" % mesh.get_path())
+				assert_between(at.y, 0.0, 1.0, "%s tient dans l'écran" % mesh.get_path())
+				assert_lt(at.x, frame.position.x, "%s reste à gauche du cadre de l'exercice" % mesh.get_path())
+				checked += 1
+	assert_gt(checked, 0)
 	assert_lte(frame.end.x, 1.0)
 	assert_lte(frame.end.y, 1.0)
+	assert_gte(frame.size.x * 1920.0, 1000.0, "l'exercice garde au moins 1000 px de large")
