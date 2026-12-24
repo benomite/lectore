@@ -228,3 +228,65 @@ func test_missing_template_is_skipped_not_blocking() -> void:
 	assert_eq(round_scene.phase, RoundScene.Phase.RETURN)
 	# Le gabarit cassé couvre « hear » : à la graine 5 il est tiré deux fois (une erreur chacune), jamais bloquant.
 	assert_push_error(2)
+
+
+# --- Jeu libre : la devinette et la carte postale cachée (#124) ---
+
+
+## Joue la tournée jusqu'au retour, ferme le retour : on est en temps libre.
+func _reach_free() -> void:
+	round_scene.start(5)
+	for action in MAX_ACTIONS:
+		match round_scene.phase:
+			RoundScene.Phase.WALK:
+				await _go_to(round_scene.target)
+			RoundScene.Phase.EXERCISE:
+				await _fail_everything(round_scene.exercise)
+			RoundScene.Phase.RETURN:
+				break
+	var screen: RoundReturn = round_scene.return_screen()
+	screen.min_show_s = 0.0
+	screen.close()
+
+
+func _hide_place(card: Dictionary) -> Vector3:
+	var at: Array = card["position"]
+	return Vector3(float(at[0]), 0.0, float(at[1]))
+
+
+func test_free_play_riddle_then_collecting_the_postcard_moves_to_the_next() -> void:
+	await _reach_free()
+	assert_eq(round_scene.phase, RoundScene.Phase.FREE)
+	var cards: Array = state.postcards()
+	var first: Dictionary = cards[0]
+	assert_eq(round_scene.riddle_text(), str(first["riddle"]), "la devinette de la première carte")
+	assert_eq(round_scene.hidden_postcard_id(), str(first["id"]), "la carte est posée dans le village")
+	round_scene.postman().global_position = _hide_place(first)
+	await wait_physics_frames(3)
+	assert_true(state.postcards_found.has(str(first["id"])), "la trouvaille est notée")
+	assert_eq(round_scene.bubble_text(), str(first["text"]), "la phrase de la carte est dite")
+	assert_eq(round_scene.riddle_text(), str((cards[1] as Dictionary)["riddle"]), "la devinette suivante")
+	assert_eq(round_scene.hidden_postcard_id(), str((cards[1] as Dictionary)["id"]))
+
+
+func test_free_play_with_every_postcard_found_shows_no_riddle_and_places_nothing() -> void:
+	for card: Variant in state.postcards():
+		state.postcards_found.append(str((card as Dictionary)["id"]))
+	await _reach_free()
+	assert_eq(round_scene.phase, RoundScene.Phase.FREE)
+	assert_eq(round_scene.riddle_text(), "")
+	assert_eq(round_scene.hidden_postcard_id(), "")
+
+
+func test_finding_the_last_postcard_removes_the_riddle() -> void:
+	var cards: Array = state.postcards()
+	for card: Variant in cards.slice(0, cards.size() - 1):
+		state.postcards_found.append(str((card as Dictionary)["id"]))
+	await _reach_free()
+	var last: Dictionary = cards[cards.size() - 1]
+	assert_eq(round_scene.riddle_text(), str(last["riddle"]))
+	round_scene.postman().global_position = _hide_place(last)
+	await wait_physics_frames(3)
+	assert_eq(state.next_postcard(), {} as Dictionary)
+	assert_eq(round_scene.riddle_text(), "")
+	assert_eq(round_scene.hidden_postcard_id(), "")
