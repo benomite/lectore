@@ -11,6 +11,7 @@ var bakery: PlaceSet = null
 var camera: Camera3D = null
 var host: Control = null
 var exercise: Node = null
+var screen: Control = null
 
 
 func _ready() -> void:
@@ -39,7 +40,7 @@ func _ready() -> void:
 	exercise = EXERCISE.instantiate()
 	add_child(exercise)
 	# L'interface de l'exercice vit dans un `CanvasLayer` : on pose son écran dans le cadre.
-	var screen: Control = exercise.get_node("UI/Screen") as Control
+	screen = exercise.get_node("UI/Screen") as Control
 	screen.reparent(host, false)
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	exercise.call_deferred("_start_demo")
