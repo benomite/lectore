@@ -21,6 +21,18 @@
     "notable": "Grande livraison réussie ! Tu reçois un objet rare : {notable} !",
     "continue": "Continuer",
     "free": "Tu peux te promener dans le village.",
+    "map_intro": {
+      "keyboard": "Appuie sur Tab pour ouvrir la carte du village.",
+      "xbox": "Appuie sur Vue pour ouvrir la carte du village.",
+      "switch_pro": "Appuie sur − pour ouvrir la carte du village.",
+      "dualsense": "Appuie sur Créer pour ouvrir la carte du village."
+    },
+    "places": {
+      "PostOffice": "Bureau de poste",
+      "HouseA": "Maison jaune",
+      "HouseB": "Maison orange",
+      "HouseC": "Maison verte"
+    },
     "title_start": "Partir en tournée",
     "title_quit": "Quitter",
     "title_parent": "Espace parent"

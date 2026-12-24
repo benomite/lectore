@@ -32,6 +32,8 @@ var director: Node = null
 var speaker: Callable = _speak_with_speech
 ## Attendre la fin des répliques entre deux étapes (les tests ne l'attendent pas).
 var wait_for_speech: bool = true
+## Le profil (lieux livrés…) ; par défaut celui du directeur, sinon l'autoload GameState (injectable pour les tests).
+var game_state: Node = null
 var lines: Dictionary = {}
 ## Les habitants du village (data/characters/), par id.
 var characters: Dictionary = {}
@@ -42,6 +44,7 @@ var target: String = ""
 
 var _wrong_door: String = ""
 var _marker: Node3D
+var _map: VillageMap
 var _time: float = 0.0
 
 @onready var _world: Node3D = $Village/WorldView/World/TestVillageWorld
@@ -64,6 +67,8 @@ func _ready() -> void:
 	_bubble.visible = false
 	_return.visible = false
 	_return.closed.connect(_on_return_closed)
+	_map = _make_map()
+	_map.closed.connect(_on_map_closed)
 	_marker = _make_marker()
 	_marker.visible = false
 	_world.add_child(_marker)
@@ -90,6 +95,47 @@ func start(seed: int = -1) -> void:
 	# Les décorations gagnées aux tournées d'avant remplissent le bureau (celle d'aujourd'hui, demain).
 	_decor.show_owned(director.call(&"owned_rewards"), director.call(&"all_rewards"))
 	director.call(&"start_round", seed)
+
+
+## La carte du village (touche `map`, en temps libre).
+func village_map() -> VillageMap:
+	return _map
+
+
+## Le profil qui garde les lieux livrés, ou null.
+func state() -> Node:
+	if game_state != null:
+		return game_state
+	if director != null and director.get(&"game_state") != null:
+		return director.get(&"game_state") as Node
+	return get_node_or_null(^"/root/GameState")
+
+
+## Ouvre ou ferme la carte ; elle n'existe qu'en temps libre. Rend vrai si elle est ouverte ensuite.
+func toggle_map() -> bool:
+	if phase != Phase.FREE:
+		return false
+	if _map.is_open():
+		_map.close()
+		return false
+	var known: Array[String] = ["PostOffice"]
+	var profile: Node = state()
+	if profile != null:
+		known = profile.call(&"known_places")
+	_postman.controlled = false
+	_postman.walk_direction = Vector3.ZERO
+	_map.open(known, Vector2(_postman.global_position.x, _postman.global_position.z))
+	return true
+
+
+## La phrase qui présente le bouton de la carte, avec son nom pour l'appareil actif.
+func map_intro_line() -> String:
+	var hints: Node = get_node_or_null(^"/root/InputHints")
+	var device: StringName = hints.get(&"profile") if hints != null else InputHints.KEYBOARD
+	if device == InputHints.GENERIC:
+		device = InputHints.XBOX
+	var by_device: Variant = lines.get("map_intro", {})
+	return str((by_device as Dictionary).get(String(device), "")) if by_device is Dictionary else ""
 
 
 ## Le lieu (nom du bâtiment) dont le facteur est devant la porte, "" s'il n'est devant aucune.
@@ -134,6 +180,12 @@ func return_screen() -> RoundReturn:
 
 func postman() -> Postman:
 	return _postman
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"map") and (phase == Phase.FREE):
+		toggle_map()
+		get_viewport().set_input_as_handled()
 
 
 func _physics_process(delta: float) -> void:
@@ -253,6 +305,10 @@ func _close_exercise(results: Array[ExerciseResult]) -> void:
 	var step: Dictionary = director.call(&"current_step")
 	if step.get("kind", "") == RoundBuilder.KIND_DELIVERY:
 		_play_sfx(&"delivered")
+	if step.get("kind", "") in [RoundBuilder.KIND_DELIVERY, RoundBuilder.KIND_BIG]:
+		var profile: Node = state()
+		if profile != null:
+			profile.call(&"record_place", str(step.get("place", "")))
 	director.call(&"complete_step", results)
 
 
@@ -260,8 +316,21 @@ func _on_return_closed() -> void:
 	target = ""
 	_set_phase(Phase.FREE)
 	_instruction.visible = true
-	_show_instruction(str(lines.get("free", "")))
 	_postman.controlled = true
+	# Le bouton de la carte est présenté une seule fois, écrit et lu avec le reste de la consigne.
+	var text: String = str(lines.get("free", ""))
+	var profile: Node = state()
+	if profile != null and not bool(profile.get(&"map_introduced")):
+		var intro: String = map_intro_line()
+		if intro != "":
+			text = (text + " " + intro).strip_edges()
+			profile.call(&"mark_map_introduced")
+	_show_instruction(text)
+
+
+func _on_map_closed() -> void:
+	if phase == Phase.FREE:
+		_postman.controlled = true
 
 
 # --- Interne ---
@@ -305,6 +374,18 @@ func _wait_speech() -> void:
 	var started: int = Time.get_ticks_msec()
 	while speech.call(&"is_speaking") and Time.get_ticks_msec() - started < SPEECH_WAIT_MS:
 		await get_tree().process_frame
+
+
+## La carte : un lieu par bâtiment du village (lus dans la scène, pas dans une liste fixe).
+func _make_map() -> VillageMap:
+	var map := VillageMap.new()
+	map.name = "Map"
+	map.names = lines.get("places", {})
+	map.speaker = func(text: String) -> void: speaker.call(text)
+	for building: Building in _buildings():
+		map.places.append({"name": String(building.name), "position": Vector2(building.global_position.x, building.global_position.z)})
+	add_child(map)
+	return map
 
 
 func _make_decor() -> PostOfficeDecor:
