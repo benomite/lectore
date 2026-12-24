@@ -20,6 +20,8 @@ const DOOR_RADIUS: float = 1.6
 ## Hauteur de la flèche au-dessus de la porte, et son rebond.
 const MARKER_HEIGHT: float = 3.9
 const MARKER_BOB: float = 0.25
+## Place du tableau des cartes postales, sur la façade du bureau de poste (repère du bâtiment).
+const BOARD_POSITION: Vector3 = Vector3(-2.4, 1.7, 1.3)
 ## Attente maximale de la fin d'une réplique avant l'étape suivante.
 const SPEECH_WAIT_MS: int = 6000
 ## Distance (au sol) à une carte postale cachée pour la ramasser.
@@ -61,6 +63,7 @@ var _time: float = 0.0
 @onready var _return: RoundReturn = %Return
 @onready var _inhabitant: InhabitantCard = %Inhabitant
 @onready var _decor: PostOfficeDecor = _make_decor()
+@onready var _board: PostcardBoard = _make_board()
 
 
 func _ready() -> void:
@@ -104,6 +107,8 @@ func start(seed: int = -1) -> void:
 	_return.speaker = speaker
 	# Les décorations gagnées aux tournées d'avant remplissent le bureau (celle d'aujourd'hui, demain).
 	_decor.show_owned(director.call(&"owned_rewards"), director.call(&"all_rewards"))
+	_connect_postcards()
+	refresh_postcards()
 	director.call(&"start_round", seed)
 
 
@@ -194,6 +199,18 @@ func decor() -> PostOfficeDecor:
 	return _decor
 
 
+## Le tableau des cartes postales trouvées.
+func board() -> PostcardBoard:
+	return _board
+
+
+## Remet le tableau à jour d'après GameState (à l'ouverture, et après chaque carte trouvée).
+func refresh_postcards() -> void:
+	var state: Node = _game_state()
+	if state != null:
+		_board.show_found(state.get(&"postcards_found"), state.call(&"postcards"))
+
+
 func return_screen() -> RoundReturn:
 	return _return
 
@@ -221,6 +238,43 @@ func _physics_process(delta: float) -> void:
 		_check_arrival()
 	elif phase == Phase.FREE:
 		_check_postcard()  # sans attendre : la lecture de la phrase se fait dans la coroutine
+
+
+# --- Cartes postales ---
+
+
+func _game_state() -> Node:
+	var state: Variant = director.get(&"game_state") if director != null else null
+	return state if state is Node else get_node_or_null(^"/root/GameState")
+
+
+func _connect_postcards() -> void:
+	var state: Node = _game_state()
+	if state != null and state.has_signal(&"postcard_found") and not state.is_connected(&"postcard_found", _on_postcard_found):
+		state.connect(&"postcard_found", _on_postcard_found)
+
+
+func _on_postcard_found(_id: String) -> void:
+	refresh_postcards()
+
+
+## Près du tableau, `interact` ou `read_aloud` lit la phrase de chaque carte trouvée.
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event.is_action_pressed(&"interact") or event.is_action_pressed(&"read_aloud")):
+		return
+	if read_board() != "":
+		get_viewport().set_input_as_handled()
+
+
+## Lit les phrases des cartes trouvées si le facteur est près du tableau. Renvoie le texte lu.
+## Jeu libre seulement, et jamais devant une porte : celle du bureau est dans la zone du tableau,
+## et la consigne ou la devinette gardent la main.
+func read_board() -> String:
+	if phase != Phase.FREE or door_near_postman() != "" or not _board.is_near(_postman.global_position):
+		return ""
+	var text: String = _board.reading()
+	_say(text)
+	return text
 
 
 # --- Étapes ---
@@ -475,6 +529,14 @@ func _make_decor() -> PostOfficeDecor:
 	decor.name = "Decor"
 	_world.get_node("PostOffice").add_child(decor)
 	return decor
+
+
+func _make_board() -> PostcardBoard:
+	var board := PostcardBoard.new()
+	board.name = "PostcardBoard"
+	board.position = BOARD_POSITION
+	_world.get_node("PostOffice").add_child(board)
+	return board
 
 
 ## La carte postale cachée : un petit rectangle de papier posé au sol, sans texte ni flèche.
