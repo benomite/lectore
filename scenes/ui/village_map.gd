@@ -4,7 +4,7 @@ extends CanvasLayer
 ## en livrant : un lieu livré montre son nom sur une étiquette nette (WordLabel, jamais peinte,
 ## invariant n°4) ; un lieu pas encore livré reste une tache de brouillard, sans nom. Le facteur est
 ## marqué d'une flèche. Le bouton de lecture lit l'étiquette visée, ou la plus proche du facteur.
-## Fermer : le bouton de la carte (géré par la tournée) ou `cancel`.
+## Aucun bouton de plus : la tournée l'ouvre au tableau de la carte (`interact`) ; `interact` la ferme.
 
 const WORD_LABEL: PackedScene = preload("res://scenes/ui/word_label.tscn")
 const MAP_LAYER: int = 13
@@ -32,6 +32,7 @@ var _postman_mark: Polygon2D
 var _labels: Dictionary = {}
 var _delivered: Array[String] = []
 var _postman_world: Vector2 = Vector2.ZERO
+var _aimed: String = ""
 
 
 func _init() -> void:
@@ -73,6 +74,7 @@ func is_open() -> bool:
 func open(delivered: Array[String], postman: Vector2) -> void:
 	_delivered = delivered
 	_postman_world = postman
+	_aimed = ""
 	visible = true
 	rebuild()
 
@@ -124,17 +126,29 @@ func label_for(place: String) -> WordLabel:
 	return _labels.get(place) as WordLabel
 
 
+## Le facteur a bougé : sa marque suit.
+func set_postman(postman: Vector2) -> void:
+	_postman_world = postman
+	if visible:
+		_postman_mark.position = _to_map(_postman_world, _area())
+
+
+## Vise une étiquette : `read_aloud` lira celle-là. Rend faux si ce lieu n'a pas d'étiquette.
+func aim(place: String) -> bool:
+	if not _labels.has(place):
+		return false
+	_aimed = place
+	return true
+
+
 ## Le centre, sur l'écran de la carte, de la marque du facteur.
 func postman_mark_position() -> Vector2:
 	return _postman_mark.position
 
 
-## Lit l'étiquette qui a le focus, sinon celle qui est la plus proche du facteur. Rend le texte lu.
+## Lit l'étiquette visée, sinon celle qui est la plus proche du facteur. Rend le texte lu.
 func read_aloud() -> String:
-	var target: WordLabel = null
-	for label: Node in _labels.values():
-		if (label as WordLabel).has_focus():
-			target = label as WordLabel
+	var target: WordLabel = _labels.get(_aimed) as WordLabel
 	if target == null:
 		target = nearest_label(_postman_mark.position)
 	if target == null:
@@ -159,7 +173,7 @@ func nearest_label(point: Vector2) -> WordLabel:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed(&"cancel"):
+	if event.is_action_pressed(&"interact"):
 		close()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"read_aloud"):

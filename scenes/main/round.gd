@@ -22,6 +22,10 @@ const MARKER_HEIGHT: float = 3.9
 const MARKER_BOB: float = 0.25
 ## Place du tableau des cartes postales, sur la façade du bureau de poste (repère du bâtiment).
 const BOARD_POSITION: Vector3 = Vector3(-2.4, 1.7, 1.3)
+## Le tableau de la carte, de l'autre côté de la porte du bureau de poste (repère du bâtiment), et
+## la distance (au sol) à laquelle `interact` l'ouvre. Il n'y a pas de bouton de carte (invariant n°8).
+const MAP_BOARD_POSITION: Vector3 = Vector3(2.4, 1.7, 1.3)
+const MAP_BOARD_RADIUS: float = 1.8
 ## Attente maximale de la fin d'une réplique avant l'étape suivante.
 const SPEECH_WAIT_MS: int = 6000
 ## Distance (au sol) à une carte postale cachée pour la ramasser.
@@ -49,6 +53,7 @@ var target: String = ""
 var _wrong_door: String = ""
 var _marker: Node3D
 var _map: VillageMap
+var _map_board: Node3D
 var _riddle: WordLabel
 var _postcard: Node3D
 var _postcard_id: String = ""
@@ -76,7 +81,7 @@ func _ready() -> void:
 	_return.visible = false
 	_return.closed.connect(_on_return_closed)
 	_map = _make_map()
-	_map.closed.connect(_on_map_closed)
+	_map_board = _make_map_board()
 	_marker = _make_marker()
 	_marker.visible = false
 	_world.add_child(_marker)
@@ -112,7 +117,7 @@ func start(seed: int = -1) -> void:
 	director.call(&"start_round", seed)
 
 
-## La carte du village (touche `map`, en temps libre).
+## La carte du village (ouverte au tableau de la carte, en temps libre).
 func village_map() -> VillageMap:
 	return _map
 
@@ -137,10 +142,20 @@ func toggle_map() -> bool:
 	var profile: Node = state()
 	if profile != null:
 		known = profile.call(&"known_places")
-	_postman.controlled = false
-	_postman.walk_direction = Vector3.ZERO
-	_map.open(known, Vector2(_postman.global_position.x, _postman.global_position.z))
+	_map.open(known, _postman_ground())
 	return true
+
+
+## Vrai si le facteur est devant le tableau de la carte (et pas devant une porte).
+func near_map_board() -> bool:
+	if door_near_postman() != "":
+		return false
+	var to_board: Vector3 = _postman.global_position - _map_board.global_position
+	return Vector2(to_board.x, to_board.z).length() <= MAP_BOARD_RADIUS
+
+
+func _postman_ground() -> Vector2:
+	return Vector2(_postman.global_position.x, _postman.global_position.z)
 
 
 ## La phrase qui présente le bouton de la carte, avec son nom pour l'appareil actif.
@@ -219,9 +234,11 @@ func postman() -> Postman:
 	return _postman
 
 
-## `map` ouvre ou ferme la carte (jeu libre). Près du tableau, `interact` ou `read_aloud` lit la phrase de chaque carte trouvée.
+## Au tableau de la carte, `interact` l'ouvre (jeu libre) ; carte ouverte, `interact` la ferme et
+## `read_aloud` lit une étiquette (la carte s'en charge). Près du tableau des cartes postales,
+## `interact` ou `read_aloud` lit la phrase de chaque carte trouvée.
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"map") and (phase == Phase.FREE):
+	if event.is_action_pressed(&"interact") and phase == Phase.FREE and near_map_board():
 		toggle_map()
 		get_viewport().set_input_as_handled()
 		return
@@ -233,6 +250,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
+	if _map.is_open():
+		if near_map_board():
+			_map.set_postman(_postman_ground())
+		else:
+			_map.close()  # s'éloigner du tableau referme la carte
 	if _marker.visible:
 		var door: Vector3 = door_of(target)
 		_marker.global_position = door + Vector3.UP * (MARKER_HEIGHT + sin(_time * 3.0) * MARKER_BOB)
@@ -389,11 +411,6 @@ func _on_return_closed() -> void:
 	_show_next_postcard()
 
 
-func _on_map_closed() -> void:
-	if phase == Phase.FREE:
-		_postman.controlled = true
-
-
 ## Le bouton de la carte est présenté une seule fois : sa phrase, ou "" si elle a déjà été dite.
 func _take_map_intro() -> String:
 	var profile: Node = state()
@@ -522,6 +539,26 @@ func _make_decor() -> PostOfficeDecor:
 	decor.name = "Decor"
 	_world.get_node("PostOffice").add_child(decor)
 	return decor
+
+
+## Le tableau de la carte : un panneau de bois et une feuille claire, sans texte.
+func _make_map_board() -> Node3D:
+	var root := Node3D.new()
+	root.name = "MapBoard"
+	root.position = MAP_BOARD_POSITION
+	for part: Array in [[Vector3(1.1, 0.8, 0.06), Palette.SEPIA], [Vector3(0.9, 0.62, 0.02), Palette.PAPER]]:
+		var piece := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = part[0]
+		piece.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = part[1]
+		material.roughness = 1.0
+		piece.material_override = material
+		piece.position = Vector3(0, 0, 0.04 if part[1] == Palette.PAPER else 0.0)
+		root.add_child(piece)
+	_world.get_node("PostOffice").add_child(root)
+	return root
 
 
 func _make_board() -> PostcardBoard:

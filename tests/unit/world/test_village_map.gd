@@ -1,6 +1,6 @@
 extends GutTest
 ## P2 « Se repérer » : la carte du village se remplit à mesure que l'enfant livre. Les lieux livrés
-## sont gardés dans le profil ; la carte (touche `map`, en temps libre) nomme ceux-là sur des
+## sont gardés dans le profil ; la carte (au tableau de la carte, `interact`, en temps libre) nomme ceux-là sur des
 ## étiquettes nettes et laisse les autres en brouillard, sans nom.
 
 const SCENE: PackedScene = preload("res://scenes/main/round.tscn")
@@ -169,44 +169,67 @@ func test_read_aloud_reads_the_nearest_label_to_the_postman() -> void:
 	map.open(["PostOffice", "HouseA", "HouseB", "HouseC"] as Array[String], Vector2(13, 1.8))
 	assert_eq(map.read_aloud(), "Maison verte", "le facteur est près de la maison C")
 	assert_eq(spoken, ["Maison verte"] as Array[String])
-	map.label_for("PostOffice").grab_focus()
-	assert_eq(map.read_aloud(), "Bureau de poste", "l'étiquette qui a le focus passe avant")
+	assert_false(map.aim("Inconnu"), "pas d'étiquette, pas de visée")
+	assert_true(map.aim("PostOffice"))
+	assert_eq(map.read_aloud(), "Bureau de poste", "l'étiquette visée passe avant")
 
 
-func test_the_map_opens_and_closes_with_its_button_in_free_play_and_closes_with_cancel() -> void:
+func test_the_map_opens_at_the_map_board_with_interact_and_closes_with_interact_or_walking_away() -> void:
 	await _start_round()
 	var map: VillageMap = round_scene.village_map()
 	assert_false(round_scene.toggle_map(), "pas de carte avant le temps libre")
-	assert_false(map.is_open())
 	await _play_to_free()
 	assert_eq(round_scene.phase, RoundScene.Phase.FREE)
-	_press(&"map")
-	assert_true(map.is_open(), "la touche carte l'ouvre")
-	assert_false(round_scene.postman().controlled, "le facteur attend, carte ouverte")
-	_press(&"map")
-	assert_false(map.is_open(), "et la referme")
-	assert_true(round_scene.postman().controlled)
-	_press(&"map")
+	round_scene.postman().global_position = Vector3(-6.0, 0, 6.0)
+	await wait_physics_frames(2)
+	assert_false(round_scene.near_map_board())
+	_press(&"interact")
+	assert_false(map.is_open(), "loin du tableau, interact n'ouvre rien")
+	round_scene.postman().global_position = round_scene._map_board.global_position * Vector3(1, 0, 1) + Vector3(0, 0, 0.6)
+	await wait_physics_frames(2)
+	assert_true(round_scene.near_map_board())
+	_press(&"interact")
+	assert_true(map.is_open(), "interact devant le tableau l'ouvre")
+	assert_true(round_scene.postman().controlled, "pas de bouton de plus : le facteur reste libre")
+	_press(&"interact")
+	assert_false(map.is_open(), "interact la referme")
+	_press(&"interact")
 	assert_true(map.is_open())
-	_press(&"cancel")
-	assert_false(map.is_open(), "cancel la referme aussi")
-	assert_true(round_scene.postman().controlled)
+	round_scene.postman().global_position = Vector3(0, 0, 6.0)
+	await wait_physics_frames(2)
+	assert_false(map.is_open(), "s'éloigner la referme")
+	round_scene.postman().global_position = round_scene._map_board.global_position * Vector3(1, 0, 1) + Vector3(0, 0, 0.6)
+	await wait_physics_frames(2)
+	round_scene.toggle_map()
 	var shown: Array[String] = []
 	for house: String in ["HouseA", "HouseB", "HouseC"]:
 		if state.places.has(house):
 			shown.append(house)
-	round_scene.toggle_map()
 	assert_eq(map.label_texts().size(), 1 + shown.size(), "la carte nomme le bureau et les maisons livrées")
+
+
+func test_read_aloud_works_inside_the_open_map() -> void:
+	await _start_round()
+	var spoken: Array[String] = []
+	var map: VillageMap = round_scene.village_map()
+	map.speaker = func(text: String) -> void: spoken.append(text)
+	map.open(["PostOffice"] as Array[String], Vector2(-13, 1.8))
+	var event := InputEventAction.new()
+	event.action = &"read_aloud"
+	event.pressed = true
+	map._unhandled_input(event)
+	assert_eq(spoken, ["Bureau de poste"] as Array[String])
 
 
 func _press(action: StringName) -> void:
 	var event := InputEventAction.new()
 	event.action = action
 	event.pressed = true
-	if action == &"map":
-		round_scene._unhandled_input(event)
-	else:
+	# Comme le moteur : la carte (enfant) reçoit l'entrée avant la tournée ; si elle la prend, c'est fini.
+	if round_scene.village_map().is_open() and action == &"interact":
 		round_scene.village_map()._unhandled_input(event)
+	else:
+		round_scene._unhandled_input(event)
 
 
 # --- La première fois, on présente le bouton ---
@@ -218,7 +241,7 @@ func test_the_map_button_is_introduced_once_written_and_read_aloud() -> void:
 	round_scene.speaker = func(text: String) -> void: spoken.append(text)
 	await _play_to_free()
 	var intro: String = round_scene.map_intro_line()
-	assert_string_contains(intro, InputHints.glyph(&"map"), "le nom du bouton, donné par InputHints")
+	assert_string_contains(intro, InputHints.glyph(&"interact"), "le nom du bouton, donné par InputHints")
 	assert_string_contains(round_scene.instruction_text(), intro, "écrite")
 	assert_true(spoken.any(func(text: String) -> bool: return text.contains(intro)), "lue à voix haute")
 	assert_true(state.map_introduced, "gardé dans le profil")
@@ -232,4 +255,4 @@ func test_every_device_has_an_intro_line_naming_its_own_button() -> void:
 	await _start_round()
 	var by_device: Dictionary = round_scene.lines["map_intro"]
 	for device: StringName in [InputHints.KEYBOARD, InputHints.XBOX, InputHints.SWITCH_PRO, InputHints.DUALSENSE]:
-		assert_string_contains(str(by_device[String(device)]), InputHints.glyph_for(device, &"map"), String(device))
+		assert_string_contains(str(by_device[String(device)]), InputHints.glyph_for(device, &"interact"), String(device))

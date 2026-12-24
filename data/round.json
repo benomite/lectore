@@ -22,10 +22,10 @@
     "continue": "Continuer",
     "free": "Tu peux te promener dans le village.",
     "map_intro": {
-      "keyboard": "Appuie sur Tab pour ouvrir la carte du village.",
-      "xbox": "Appuie sur Vue pour ouvrir la carte du village.",
-      "switch_pro": "Appuie sur − pour ouvrir la carte du village.",
-      "dualsense": "Appuie sur Créer pour ouvrir la carte du village."
+      "keyboard": "Va au tableau de la carte, près du bureau de poste, et appuie sur Espace.",
+      "xbox": "Va au tableau de la carte, près du bureau de poste, et appuie sur A.",
+      "switch_pro": "Va au tableau de la carte, près du bureau de poste, et appuie sur B.",
+      "dualsense": "Va au tableau de la carte, près du bureau de poste, et appuie sur Croix."
     },
     "places": {
       "PostOffice": "Bureau de poste",
