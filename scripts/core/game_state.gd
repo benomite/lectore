@@ -2,6 +2,9 @@ extends Node
 ## Autoload GameState : sauvegarde / chargement (docs/04 « Sauvegarde »).
 ## Seul à écrire dans `user://save/`. La logique de fichiers est dans SaveStore.
 
+## Une carte postale vient d'être trouvée (le tableau du bureau de poste se met à jour).
+signal postcard_found(id: String)
+
 const POSTCARDS_PATH: String = "res://data/postcards.json"
 
 var save_dir: String = "user://save"
@@ -101,6 +104,7 @@ func record_postcard_found(id: String) -> void:
 	if not postcards_found.has(id):
 		postcards_found.append(id)
 		save_all()
+		postcard_found.emit(id)
 
 
 ## Le parent règle les volumes (espace parent) : on les garde pour la prochaine fois.
