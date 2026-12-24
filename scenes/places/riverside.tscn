@@ -1,11 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/places/place_set.gd" id="1_set"]
+[ext_resource type="Script" path="res://scenes/places/riverside.gd" id="1_set"]
 
 [node name="Riverside" type="Node3D"]
 script = ExtResource("1_set")
-floor_color = Color(0.655, 0.769, 0.478, 1)
-wall_color = Color(0.498, 0.655, 0.788, 1)
+placeholder = false
 
 [node name="Shot" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.9763, 0.2164, 0, -0.2164, 0.9763, 0, 3, 8)
