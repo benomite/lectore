@@ -313,7 +313,9 @@ func test_planner_avoids_the_last_template_of_a_word_and_a_rule() -> void:
 	var progress := _all_at("recognize")
 	for w: Dictionary in words:
 		progress[w["id"]]["history"] = [{"template": "fix_label"}]
-	progress["pluriel_s_x"] = {"history": [{"template": "parcel_count"}]}
+	# Une règle hors catalogue (pas de champ `templates`) : tous les gabarits de l'étape `rule` sont permis.
+	# (`pluriel_s_x` ne permet que `parcel_count` : il n'y aurait pas d'autre gabarit à lui donner.)
+	progress["regle_test"] = {"history": [{"template": "parcel_count"}]}
 	var small := ExerciseRegistry.new()
 	small.register("fix_label", FAKE, PackedStringArray(["recognize", "rebuild"]))
 	small.register("odd_one_out", FAKE, PackedStringArray(["recognize"]))
@@ -321,7 +323,7 @@ func test_planner_avoids_the_last_template_of_a_word_and_a_rule() -> void:
 	small.register("parcel_count", FAKE, PackedStringArray(["rule"]))
 	small.register("typo_rule", FAKE, PackedStringArray(["rule"]))
 	for seed in 30:
-		var plan: SessionPlan = SessionPlanner.make_plan(seed, "succeed", words, progress, small, DAY, "pluriel_s_x")
+		var plan: SessionPlan = SessionPlanner.make_plan(seed, "succeed", words, progress, small, DAY, "regle_test")
 		for d: Dictionary in plan.deliveries:
 			assert_ne(d["template"], "fix_label", "graine %d : le mot l'a eu la dernière fois" % seed)
 			assert_ne(d["template"], "parcel_count", "graine %d : la règle l'a eue la dernière fois" % seed)
