@@ -215,8 +215,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Lit les phrases des cartes trouvées si le facteur est près du tableau. Renvoie le texte lu.
+## Jeu libre seulement, et jamais devant une porte : celle du bureau est dans la zone du tableau,
+## et la consigne ou la devinette gardent la main.
 func read_board() -> String:
-	if phase == Phase.EXERCISE or phase == Phase.RETURN or not _board.is_near(_postman.global_position):
+	if phase != Phase.FREE or door_near_postman() != "" or not _board.is_near(_postman.global_position):
 		return ""
 	var text: String = _board.reading()
 	_say(text)

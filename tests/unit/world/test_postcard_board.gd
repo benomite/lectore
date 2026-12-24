@@ -102,6 +102,26 @@ func test_interact_near_the_board_reads_each_found_sentence() -> void:
 	assert_eq(spoken.size(), 1)
 
 
+func test_at_the_post_office_door_the_board_does_not_take_read_aloud() -> void:
+	state.postcards_found.append(str(state.postcards()[0]["id"]))
+	var scene: RoundScene = await _round_scene()
+	scene.phase = RoundScene.Phase.FREE
+	scene.postman().global_position = scene.door_of("PostOffice")
+	assert_true(scene.board().is_near(scene.postman().global_position), "la porte est dans la zone du tableau")
+	_press(&"read_aloud", scene)
+	assert_eq(scene.read_board(), "")
+	assert_eq(spoken.size(), 0)
+
+
+func test_during_a_walk_the_board_does_not_take_read_aloud() -> void:
+	state.postcards_found.append(str(state.postcards()[0]["id"]))
+	var scene: RoundScene = await _round_scene()
+	scene.phase = RoundScene.Phase.WALK
+	scene.postman().global_position = scene.board().global_position
+	_press(&"read_aloud", scene)
+	assert_eq(spoken.size(), 0)
+
+
 func test_far_from_the_board_nothing_is_read() -> void:
 	state.postcards_found.append(str(state.postcards()[0]["id"]))
 	var scene: RoundScene = await _round_scene()
