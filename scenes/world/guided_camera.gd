@@ -50,6 +50,11 @@ func enter_set(shot: Transform3D, shot_fov: float) -> void:
 
 ## La caméra revient au plan de la zone où se tient le facteur : elle y glisse depuis le décor.
 func leave_set() -> void:
+	if _in_set:
+		# L'état amorti repart de là où la caméra se trouve dans le décor, sinon elle sauterait vers l'ancien plan.
+		_eased = global_transform
+		_eased_fov = fov
+		_lift = 0.0
 	_in_set = false
 
 

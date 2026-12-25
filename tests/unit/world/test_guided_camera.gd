@@ -179,6 +179,25 @@ func _blocked() -> bool:
 	return not world.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
+func test_leaving_a_delivery_set_glides_from_the_set_without_jumping() -> void:
+	await wait_physics_frames(60)
+	var set_shot: Transform3D = Transform3D(Basis.looking_at(Vector3(0.3, -0.5, -1.0), Vector3.UP), camera.global_position + Vector3(14.0, 3.0, 9.0))
+	camera.enter_set(set_shot, 30.0)
+	await wait_physics_frames(200)
+	assert_true(camera.in_set())
+	assert_lt(camera.global_position.distance_to(set_shot.origin), 0.5, "la caméra est posée dans le décor")
+	camera.leave_set()
+	assert_false(camera.in_set())
+	var step_time: float = Engine.time_scale / float(Engine.physics_ticks_per_second)
+	var last: Vector3 = camera.global_position
+	var worst: float = 0.0
+	for frame: int in 20:
+		await wait_physics_frames(1)
+		worst = maxf(worst, last.distance_to(camera.global_position))
+		last = camera.global_position
+	assert_lt(worst, camera.max_speed * step_time + 0.05, "elle glisse depuis le décor, sans sauter vers l'ancien plan")
+
+
 func test_following_inside_a_shot_can_be_gentle() -> void:
 	var zone: CameraZone = world.get_node("CameraZones/HouseAZone") as CameraZone
 	var center: Vector3 = zone.global_position
