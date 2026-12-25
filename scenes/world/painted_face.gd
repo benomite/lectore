@@ -12,28 +12,27 @@ const ROOF: StringName = &"roof"
 const GROUND: StringName = &"ground"
 const FOLIAGE: StringName = &"foliage"
 
-## Par sorte de face : la peinture de remplacement (images déjà dans assets/art, en attendant celles
-## de Gemini), le côté de la peinture en mètres du monde, et la teinte qui distingue les sortes entre elles.
+## Par sorte de face : la peinture par défaut (textures de Gemini, assets/art/faces/, #197), le côté de la peinture en mètres du monde, et la teinte qui distingue les sortes entre elles.
 const KINDS: Dictionary = {
 	WALL: {
-		"texture": "res://assets/art/test/maison_facade_v1.png",
+		"texture": "res://assets/art/faces/wall_plaster_v1.png",
 		"tile_size": 3.0,
-		"tint": Color(1.0, 0.93, 0.8),
+		"tint": Color(1.0, 1.0, 1.0),
 	},
 	ROOF: {
-		"texture": "res://assets/art/decors/maison_rose_facade_v1.png",
+		"texture": "res://assets/art/faces/roof_tiles_v1.png",
 		"tile_size": 2.4,
-		"tint": Color(1.0, 0.78, 0.7),
+		"tint": Color(1.0, 1.0, 1.0),
 	},
 	GROUND: {
-		"texture": "res://assets/art/test/sol_chemin_v1.png",
+		"texture": "res://assets/art/faces/ground_cobbles_v1.png",
 		"tile_size": 4.0,
 		"tint": Color(1.0, 1.0, 1.0),
 	},
 	FOLIAGE: {
-		"texture": "res://assets/art/decors/maison_verte_facade_v1.png",
+		"texture": "res://assets/art/faces/foliage_green_v1.png",
 		"tile_size": 2.0,
-		"tint": Color(0.85, 1.0, 0.8),
+		"tint": Color(1.0, 1.0, 1.0),
 	},
 }
 
