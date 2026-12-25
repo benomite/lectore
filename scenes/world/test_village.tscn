@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Shader" path="res://shaders/watercolor_post.gdshader" id="1_post"]
-[ext_resource type="PackedScene" path="res://scenes/world/test_village_world.tscn" id="2_world"]
+[ext_resource type="PackedScene" path="res://scenes/world/post_office_square.tscn" id="2_world"]
 
 [sub_resource type="ShaderMaterial" id="Mat_post"]
 shader = ExtResource("1_post")
@@ -30,7 +30,7 @@ msaa_3d = 2
 size = Vector2i(1920, 1080)
 render_target_update_mode = 4
 
-[node name="TestVillageWorld" parent="WorldView/World" instance=ExtResource("2_world")]
+[node name="PostOfficeSquare" parent="WorldView/World" instance=ExtResource("2_world")]
 
 [node name="TextLayer" type="CanvasLayer" parent="."]
 layer = 10

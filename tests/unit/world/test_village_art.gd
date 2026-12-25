@@ -16,7 +16,7 @@ var postman: Postman
 func before_each() -> void:
 	root = SCENE.instantiate() as Control
 	add_child_autofree(root)
-	world = root.get_node("WorldView/World/TestVillageWorld") as Node3D
+	world = root.get_node("WorldView/World/PostOfficeSquare") as Node3D
 	postman = world.get_node("Postman") as Postman
 	await wait_physics_frames(3)
 

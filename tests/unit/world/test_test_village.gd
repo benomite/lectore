@@ -19,7 +19,7 @@ func before_each() -> void:
 	Engine.time_scale = TIME_SCALE
 	root = SCENE.instantiate() as Control
 	add_child_autofree(root)
-	world = root.get_node("WorldView/World/TestVillageWorld") as Node3D
+	world = root.get_node("WorldView/World/PostOfficeSquare") as Node3D
 	postman = world.get_node("Postman") as Postman
 	camera = world.get_node("Camera") as GuidedCamera
 	await wait_physics_frames(3)

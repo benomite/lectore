@@ -22,7 +22,7 @@ func _initialize() -> void:
 	root.add_child(ui)
 	for i: int in 10:
 		await process_frame
-	var world: Node3D = ui.get_node("WorldView/World/TestVillageWorld") as Node3D
+	var world: Node3D = ui.get_node("WorldView/World/PostOfficeSquare") as Node3D
 	var postman: Postman = world.get_node("Postman") as Postman
 	var goal: Vector3 = (world.get_node("CameraZones/HouseAZone") as Node3D).global_position
 	postman.controlled = false
