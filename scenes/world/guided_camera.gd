@@ -37,6 +37,8 @@ var _eased: Transform3D
 var _eased_fov: float = 40.0
 var _lift: float = 0.0
 var _in_set: bool = false
+## Vrai juste après la sortie d'un décor : la caméra rejoint son plan à vitesse bornée, cadre sûr compris.
+var _rejoining: bool = false
 var _set_shot: Transform3D = Transform3D.IDENTITY
 var _set_fov: float = 40.0
 
@@ -55,6 +57,7 @@ func leave_set() -> void:
 		_eased = global_transform
 		_eased_fov = fov
 		_lift = 0.0
+		_rejoining = true
 	_in_set = false
 
 
@@ -114,7 +117,13 @@ func _physics_process(delta: float) -> void:
 	_update_lift(focus, delta)
 	var lifted: Transform3D = _lifted(_eased, focus, _lift)
 	fov = _eased_fov
-	global_transform = Transform3D(lifted.basis, lifted.origin + _safe_shift(lifted))
+	var wanted: Vector3 = lifted.origin + _safe_shift(lifted)
+	if _rejoining:
+		# Le cadre sûr ne s'applique pas d'un coup : depuis le décor, il téléporterait la caméra.
+		var reached: Vector3 = global_position.move_toward(wanted, max_speed * delta)
+		_rejoining = not reached.is_equal_approx(wanted)
+		wanted = reached
+	global_transform = Transform3D(lifted.basis, wanted)
 
 
 ## Un pas de `from` vers `to` : amorti, mais borné en déplacement et en rotation.
