@@ -188,16 +188,35 @@ func test_leaving_a_delivery_set_glides_from_the_set_without_jumping() -> void:
 	assert_lt(camera.global_position.distance_to(set_shot.origin), 0.5, "la caméra est posée dans le décor")
 	camera.leave_set()
 	assert_false(camera.in_set())
-	# Un seul pas de physique par attente : en vitesse accélérée, une attente peut en couvrir plusieurs.
+	# Un échantillon par pas de physique (signal physics_frame), pas par attente : une attente peut en couvrir plusieurs.
 	Engine.time_scale = 1.0
 	var step_time: float = 1.0 / float(Engine.physics_ticks_per_second)
-	var last: Vector3 = camera.global_position
-	var worst: float = 0.0
-	for frame: int in 20:
+	var state: Dictionary = {"last": camera.global_position, "worst": 0.0}
+	var sample: Callable = func() -> void:
+		state["worst"] = maxf(state["worst"], (state["last"] as Vector3).distance_to(camera.global_position))
+		state["last"] = camera.global_position
+	get_tree().physics_frame.connect(sample)
+	await wait_physics_frames(20)
+	get_tree().physics_frame.disconnect(sample)
+	assert_lt(state["worst"], camera.max_speed * step_time + 0.05, "elle glisse depuis le décor, sans sauter vers l'ancien plan")
+
+
+func test_the_camera_ends_its_rejoin_even_while_the_postman_keeps_walking() -> void:
+	await wait_physics_frames(60)
+	var set_shot: Transform3D = Transform3D(Basis.looking_at(Vector3(0.3, -0.5, -1.0), Vector3.UP), camera.global_position + Vector3(14.0, 3.0, 9.0))
+	camera.enter_set(set_shot, 30.0)
+	await wait_physics_frames(200)
+	camera.leave_set()
+	assert_true(camera.rejoining(), "la caméra rejoint son plan")
+	Engine.time_scale = 1.0
+	postman.controlled = false
+	postman.walk_direction = Vector3(1.0, 0.0, 0.0)
+	var frames: int = 0
+	while camera.rejoining() and frames < 400:
 		await wait_physics_frames(1)
-		worst = maxf(worst, last.distance_to(camera.global_position))
-		last = camera.global_position
-	assert_lt(worst, camera.max_speed * step_time + 0.05, "elle glisse depuis le décor, sans sauter vers l'ancien plan")
+		frames += 1
+	postman.walk_direction = Vector3.ZERO
+	assert_false(camera.rejoining(), "le rejoint finit en quelques secondes, le facteur marchant encore")
 
 
 func test_following_inside_a_shot_can_be_gentle() -> void:

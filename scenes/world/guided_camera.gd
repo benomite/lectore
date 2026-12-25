@@ -28,6 +28,9 @@ extends Camera3D
 
 ## Vitesse de glissement vers (ou depuis) le décor d'une livraison : une seconde environ, sans écran noir.
 @export var set_smoothing: float = 4.0
+## Délai maximal (s) et écart toléré (m) pour rejoindre le plan après un décor, le facteur continuant de marcher.
+const REJOIN_TIME: float = 3.0
+const REJOIN_TOLERANCE: float = 0.05
 
 ## Zones qui contiennent le facteur, la plus récente en dernier.
 var _zones: Array[CameraZone] = []
@@ -39,6 +42,8 @@ var _lift: float = 0.0
 var _in_set: bool = false
 ## Vrai juste après la sortie d'un décor : la caméra rejoint son plan à vitesse bornée, cadre sûr compris.
 var _rejoining: bool = false
+## Temps (s) qu'il reste à la caméra pour rejoindre son plan : passé ce délai, le cadre sûr reprend la main.
+var _rejoin_left: float = 0.0
 var _set_shot: Transform3D = Transform3D.IDENTITY
 var _set_fov: float = 40.0
 
@@ -58,6 +63,7 @@ func leave_set() -> void:
 		_eased_fov = fov
 		_lift = 0.0
 		_rejoining = true
+		_rejoin_left = REJOIN_TIME
 	_in_set = false
 
 
@@ -126,7 +132,8 @@ func _physics_process(delta: float) -> void:
 	if _rejoining:
 		# Le cadre sûr ne s'applique pas d'un coup : depuis le décor, il téléporterait la caméra.
 		var reached: Vector3 = global_position.move_toward(wanted, max_speed * delta)
-		_rejoining = not reached.is_equal_approx(wanted)
+		_rejoin_left -= delta
+		_rejoining = reached.distance_to(wanted) > REJOIN_TOLERANCE and _rejoin_left > 0.0
 		wanted = reached
 	global_transform = Transform3D(lifted.basis, wanted)
 
