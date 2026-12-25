@@ -2,14 +2,14 @@ class_name SquareDressing
 extends Node3D
 ## Habille la place du bureau de poste (#175) : réunit le matériau « face peinte » (#170), la vie de la
 ## place (#173 villageois et oiseaux, #174 vent et lumière) sur le monde du village. À poser à la racine
-## du monde (`TestVillageWorld`) ; il attend un `Ground`, un `Sun`, un `Postman` et les bâtiments.
+## du monde (`PostOfficeSquare`) ; il attend un `Ground`, un `Sun`, un `Postman` et les bâtiments.
 ##
 ## Rien ici ne bloque le facteur : les arbres, le villageois et les oiseaux n'ont ni corps ni zone.
 
 ## Où poussent les arbres (sur la ligne des maisons, entre les bâtiments, jamais sur le chemin du facteur).
-const TREE_SPOTS: Array[Vector3] = [Vector3(-8.5, 0.0, 0.2), Vector3(0.0, 0.0, -0.2), Vector3(8.5, 0.0, 0.2), Vector3(17.0, 0.0, 0.4)]
-## Le chemin du villageois : le long de la place, devant les maisons, côté caméra.
-const VILLAGER_PATH: Array[Vector3] = [Vector3(-16.0, 0.0, 4.6), Vector3(-8.0, 0.0, 5.4), Vector3(0.0, 0.0, 4.4), Vector3(8.0, 0.0, 5.4), Vector3(16.0, 0.0, 4.6)]
+const TREE_SPOTS: Array[Vector3] = [Vector3(-17.8, 0.0, 5.5), Vector3(17.8, 0.0, 5.5), Vector3(-12.6, 0.0, -4.8), Vector3(-6.0, 0.0, -4.8), Vector3(6.0, 0.0, -4.8), Vector3(13.0, 0.0, -4.8)]
+## Le chemin du villageois : le long de la place, devant les maisons, côté caméra, en contournant la fontaine (#169).
+const VILLAGER_PATH: Array[Vector3] = [Vector3(-16.0, 0.0, 4.6), Vector3(-8.0, 0.0, 5.6), Vector3(-3.2, 0.0, 6.6), Vector3(3.2, 0.0, 6.6), Vector3(8.0, 0.0, 5.6), Vector3(16.0, 0.0, 4.6)]
 ## Les perchoirs des oiseaux, au sol, près de chaque lieu.
 const PERCHES: Array[Vector3] = [Vector3(-11.0, 0.0, 4.0), Vector3(-9.5, 0.0, 5.0), Vector3(-2.0, 0.0, 5.5), Vector3(2.5, 0.0, 5.0), Vector3(9.0, 0.0, 4.5), Vector3(11.5, 0.0, 5.5)]
 
