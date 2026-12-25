@@ -188,17 +188,17 @@ func test_leaving_a_delivery_set_glides_from_the_set_without_jumping() -> void:
 	assert_lt(camera.global_position.distance_to(set_shot.origin), 0.5, "la caméra est posée dans le décor")
 	camera.leave_set()
 	assert_false(camera.in_set())
-	# Un échantillon par pas de physique (signal physics_frame), pas par attente : une attente peut en couvrir plusieurs.
-	Engine.time_scale = 1.0
-	var step_time: float = 1.0 / float(Engine.physics_ticks_per_second)
-	var state: Dictionary = {"last": camera.global_position, "worst": 0.0}
-	var sample: Callable = func() -> void:
-		state["worst"] = maxf(state["worst"], (state["last"] as Vector3).distance_to(camera.global_position))
-		state["last"] = camera.global_position
-	get_tree().physics_frame.connect(sample)
-	await wait_physics_frames(20)
-	get_tree().physics_frame.disconnect(sample)
-	assert_lt(state["worst"], camera.max_speed * step_time + 0.05, "elle glisse depuis le décor, sans sauter vers l'ancien plan")
+	# Pas de physique joués à la main, un par un : indépendant de la cadence et du time_scale du moteur.
+	camera.set_physics_process(false)
+	var step_time: float = 1.0 / 60.0
+	var last: Vector3 = camera.global_position
+	var worst: float = 0.0
+	for i: int in 20:
+		camera._physics_process(step_time)
+		worst = maxf(worst, last.distance_to(camera.global_position))
+		last = camera.global_position
+	camera.set_physics_process(true)
+	assert_lt(worst, camera.max_speed * step_time + 0.05, "elle glisse depuis le décor, sans sauter vers l'ancien plan")
 
 
 func test_the_camera_ends_its_rejoin_even_while_the_postman_keeps_walking() -> void:
