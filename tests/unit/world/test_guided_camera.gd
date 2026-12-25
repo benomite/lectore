@@ -179,6 +179,46 @@ func _blocked() -> bool:
 	return not world.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
+func test_leaving_a_delivery_set_glides_from_the_set_without_jumping() -> void:
+	await wait_physics_frames(60)
+	var set_shot: Transform3D = Transform3D(Basis.looking_at(Vector3(0.3, -0.5, -1.0), Vector3.UP), camera.global_position + Vector3(14.0, 3.0, 9.0))
+	camera.enter_set(set_shot, 30.0)
+	await wait_physics_frames(200)
+	assert_true(camera.in_set())
+	assert_lt(camera.global_position.distance_to(set_shot.origin), 0.5, "la caméra est posée dans le décor")
+	camera.leave_set()
+	assert_false(camera.in_set())
+	# Pas de physique joués à la main, un par un : indépendant de la cadence et du time_scale du moteur.
+	camera.set_physics_process(false)
+	var step_time: float = 1.0 / 60.0
+	var last: Vector3 = camera.global_position
+	var worst: float = 0.0
+	for i: int in 20:
+		camera._physics_process(step_time)
+		worst = maxf(worst, last.distance_to(camera.global_position))
+		last = camera.global_position
+	camera.set_physics_process(true)
+	assert_lt(worst, camera.max_speed * step_time + 0.05, "elle glisse depuis le décor, sans sauter vers l'ancien plan")
+
+
+func test_the_camera_ends_its_rejoin_even_while_the_postman_keeps_walking() -> void:
+	await wait_physics_frames(60)
+	var set_shot: Transform3D = Transform3D(Basis.looking_at(Vector3(0.3, -0.5, -1.0), Vector3.UP), camera.global_position + Vector3(14.0, 3.0, 9.0))
+	camera.enter_set(set_shot, 30.0)
+	await wait_physics_frames(200)
+	camera.leave_set()
+	assert_true(camera.rejoining(), "la caméra rejoint son plan")
+	Engine.time_scale = 1.0
+	postman.controlled = false
+	postman.walk_direction = Vector3(1.0, 0.0, 0.0)
+	var frames: int = 0
+	while camera.rejoining() and frames < 400:
+		await wait_physics_frames(1)
+		frames += 1
+	postman.walk_direction = Vector3.ZERO
+	assert_false(camera.rejoining(), "le rejoint finit en quelques secondes, le facteur marchant encore")
+
+
 func test_following_inside_a_shot_can_be_gentle() -> void:
 	var zone: CameraZone = world.get_node("CameraZones/HouseAZone") as CameraZone
 	var center: Vector3 = zone.global_position

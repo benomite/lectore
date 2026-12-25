@@ -139,7 +139,7 @@ Les syllabes des intrus sont calculées (`Syllabifier`). L'id de l'item, clé de
 
 ## Habitants
 
-`res://data/characters/<id>.json` : `id`, `name`, `place`, `personality` (une phrase), `portrait` (`res://assets/art/perso/<id>_portrait_v1.png`), `color` (le rond qui remplace le portrait tant que l'image n'existe pas). `voice_id` et `model` viendront avec les voix par personnage.
+`res://data/characters/<id>.json` : `id`, `name`, `place` (le bâtiment où il vit : `HouseA` boulangerie de Mme Farine, `HouseB` atelier de Zoé au bord de la rivière, `HouseC` jardin de Papi Gaston ; une livraison à cette maison se joue avec ses contextes), `personality` (une phrase), `portrait` (`res://assets/art/perso/<id>_portrait_v1.png`), `color` (le rond qui remplace le portrait tant que l'image n'existe pas). `voice_id` et `model` viendront avec les voix par personnage.
 
 ## Progression
 

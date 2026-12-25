@@ -50,6 +50,7 @@ var exercise: Exercise = null
 ## Le lieu à rejoindre (`PostOffice`, `HouseA`…), "" en temps libre.
 var target: String = ""
 
+var _place: PlaceSet = null
 var _wrong_door: String = ""
 var _marker: Node3D
 var _map: VillageMap
@@ -353,15 +354,56 @@ func _open_exercise(step: Dictionary) -> void:
 		director.call(&"complete_step", [])
 		return
 	_instruction.visible = false
+	_enter_place(str(step["place"]))
 	await _greet(step.get("context", {}))
 	_bubble.visible = false
-	_backdrop.visible = true
+	# Le fond papier ne sert qu'à un exercice sans décor (tri, grande livraison au bureau de poste).
+	_backdrop.visible = _place == null
 	_host.add_child(exercise)
 	exercise.item_missed.connect(func(_item_id: String) -> void: _inhabitant.wobble())
 	exercise.item_succeeded.connect(func(_item_id: String) -> void: _inhabitant.celebrate())
 	exercise.finished.connect(_on_exercise_finished, CONNECT_ONE_SHOT)
 	exercise_opened.emit(exercise)
 	exercise.start(step["request"])
+
+
+## Le décor de la livraison en cours, ou null (le tri au bureau de poste n'en a pas).
+func place_set() -> PlaceSet:
+	return _place
+
+
+## La caméra glisse dans le décor du bâtiment (table `PlaceSets`) ; l'exercice s'y pose dans son cadre.
+## Sans décor pour ce bâtiment, l'exercice se joue sur le village, sans fond.
+func _enter_place(building_id: String) -> void:
+	var scene: PackedScene = PlaceSets.scene_for(building_id)
+	if scene == null:
+		return
+	_place = scene.instantiate() as PlaceSet
+	_world.add_child(_place)
+	_place.place_at(PlaceSets.ORIGIN)
+	var frame: Rect2 = _place.exercise_frame
+	_host.anchor_left = frame.position.x
+	_host.anchor_top = frame.position.y
+	_host.anchor_right = frame.end.x
+	_host.anchor_bottom = frame.end.y
+	var camera: GuidedCamera = _world.get_node_or_null("Camera") as GuidedCamera
+	if camera != null:
+		camera.enter_set(_place.shot(), _place.fov)
+
+
+## L'exercice fini : le décor s'en va et la caméra revient au village, à la porte.
+func _leave_place() -> void:
+	_backdrop.visible = false
+	_host.anchor_left = 0.0
+	_host.anchor_top = 0.0
+	_host.anchor_right = 1.0
+	_host.anchor_bottom = 1.0
+	var camera: GuidedCamera = _world.get_node_or_null("Camera") as GuidedCamera
+	if camera != null:
+		camera.leave_set()
+	if _place != null:
+		_place.queue_free()
+		_place = null
 
 
 func _on_exercise_finished(results: Array[ExerciseResult]) -> void:
@@ -391,7 +433,7 @@ func _close_exercise(results: Array[ExerciseResult]) -> void:
 	if exercise != null:
 		exercise.queue_free()
 		exercise = null
-	_backdrop.visible = false
+	_leave_place()
 	_instruction.visible = true
 	var step: Dictionary = director.call(&"current_step")
 	if step.get("kind", "") == RoundBuilder.KIND_DELIVERY:

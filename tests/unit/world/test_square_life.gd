@@ -139,7 +139,7 @@ func test_the_villager_has_no_collision_that_can_block_the_postman() -> void:
 	var root: Node3D = _path_root([Vector3(0, 0, 0), Vector3(10, 0, 0)])
 	var villager: Villager = _villager(root)
 	villager.step(STEP)
-	assert_false(villager is CollisionObject3D, "ni corps, ni zone")
+	assert_false((villager as Node) is CollisionObject3D, "ni corps, ni zone")
 	assert_eq(villager.find_children("*", "CollisionObject3D", true, false).size(), 0)
 	assert_eq(villager.find_children("*", "CollisionShape3D", true, false).size(), 0)
 	assert_eq(villager.find_children("*", "CollisionPolygon3D", true, false).size(), 0)

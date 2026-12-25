@@ -38,7 +38,7 @@ var bank: Node
 var state: Node
 var speech: Node
 var voices: VoiceGenerator
-var stub: StubLlm
+var llm_stub: StubLlm
 var space: ParentSpace
 var requested: Array[String] = []
 
@@ -59,9 +59,9 @@ func before_each() -> void:
 	voices.speech = speech
 	voices.key = "sk_test"
 	voices.fetcher = _network_ok
-	stub = StubLlm.new()
+	llm_stub = StubLlm.new()
 	space = SPACE.instantiate() as ParentSpace
-	space.llm = stub
+	space.llm = llm_stub
 	space.voice_generator = voices
 	space.word_bank = bank
 	space.game_state = state
@@ -131,7 +131,7 @@ func _plural_rule() -> Dictionary:
 
 
 func _open(replies: Array) -> void:
-	stub.replies = replies
+	llm_stub.replies = replies
 	space.open_chat()
 
 
@@ -139,14 +139,14 @@ func _open(replies: Array) -> void:
 
 
 func test_without_a_key_the_page_says_so_and_the_typed_list_still_works() -> void:
-	stub.available = false
+	llm_stub.available = false
 	_open([])
 	assert_eq(space.page, ParentSpace.Page.CHAT)
 	assert_eq(space.chat_state, ParentSpace.ChatState.NO_KEY)
 	assert_string_contains(space.chat_status(), "pas de clé")
 	assert_string_contains(space.chat_status(), "Liste à taper")
 	await space.say("cette semaine : chapeau")
-	assert_eq(stub.sent.size(), 0, "rien n'est envoyé sans clé")
+	assert_eq(llm_stub.sent.size(), 0, "rien n'est envoyé sans clé")
 	# La liste à taper marche comme avant.
 	space.set_words_text("chapeau\ngâteau")
 	assert_true(space.prepare())
@@ -159,14 +159,14 @@ func test_without_a_key_the_page_says_so_and_the_typed_list_still_works() -> voi
 
 
 func test_waiting_state_while_the_request_runs_then_the_draft() -> void:
-	stub.gate = true
+	llm_stub.gate = true
 	_open([_reply("Voilà, c'est juste ?", {"words": _five_words()})])
 	assert_eq(space.chat_state, ParentSpace.ChatState.IDLE)
 	space.say("cette semaine on travaille : chapeau, gâteau, cheval, château, bateau")
 	assert_eq(space.chat_state, ParentSpace.ChatState.WAITING)
 	assert_string_contains(space.chat_status(), "un instant")
 	assert_eq(space.page, ParentSpace.Page.CHAT, "l'écran reste vivant pendant la requête")
-	stub.release.emit()
+	llm_stub.release.emit()
 	await wait_process_frames(1)
 	assert_eq(space.chat_state, ParentSpace.ChatState.DRAFT)
 	assert_string_contains(space.chat_status(), "c'est bon")
@@ -197,7 +197,7 @@ func test_a_new_rule_is_shown_with_examples_and_flagged_as_outside_the_catalogue
 func test_an_answer_outside_the_formats_is_asked_again_never_shown() -> void:
 	_open(["n'importe quoi", _reply("Voilà.", {"words": _five_words()})])
 	await space.say("des mots")
-	assert_eq(stub.sent.size(), 2, "la réponse refusée est renvoyée au LLM")
+	assert_eq(llm_stub.sent.size(), 2, "la réponse refusée est renvoyée au LLM")
 	assert_eq(space.chat_state, ParentSpace.ChatState.DRAFT)
 	assert_eq(space.draft_lines().size(), 7, "le titre, 5 mots, « pas de règle »")
 
@@ -210,31 +210,31 @@ func test_a_correction_goes_back_to_the_llm_with_the_whole_conversation() -> voi
 	corrected[3] = _word("oiseaux", ["oi", "seaux"])
 	_open([_reply("Voici.", {"words": _five_words()}), _reply("Je remplace château par oiseaux.", {"words": corrected})])
 	await space.say("chapeau, gâteau, cheval, château, bateau")
-	stub.gate = true
+	llm_stub.gate = true
 	space.say("not that one, use oiseaux")
 	assert_eq(space.chat_state, ParentSpace.ChatState.CORRECTION)
 	assert_gt(space.draft_lines().size(), 0, "le brouillon reste affiché pendant la correction")
-	stub.release.emit()
+	llm_stub.release.emit()
 	await wait_process_frames(1)
 	assert_eq(space.chat_state, ParentSpace.ChatState.DRAFT)
 	assert_true(space.draft_lines().has("oiseaux   →   oi · seaux"), str(space.draft_lines()))
 	assert_false(space.draft_lines().has("château   →   châ · teau"))
-	var sent: Array = stub.sent.back()
+	var sent: Array = llm_stub.sent.back()
 	assert_eq(sent.back()["content"], "not that one, use oiseaux")
 	assert_eq(sent.size(), 3, "la demande, le premier brouillon, la correction")
 
 
 func test_a_network_error_is_said_in_words_and_retry_asks_again() -> void:
-	stub.fail = "network"
+	llm_stub.fail = "network"
 	_open([_reply("Voici.", {"words": _five_words()})])
 	await space.say("chapeau")
 	assert_eq(space.chat_state, ParentSpace.ChatState.ERROR)
 	assert_string_contains(space.chat_status(), "n'arrive pas à joindre")
 	assert_eq(bank.words.size(), 0)
-	stub.fail = ""
+	llm_stub.fail = ""
 	await space.retry()
 	assert_eq(space.chat_state, ParentSpace.ChatState.DRAFT)
-	assert_eq(stub.sent.back().size(), 1, "la même demande, sans doublon")
+	assert_eq(llm_stub.sent.back().size(), 1, "la même demande, sans doublon")
 
 
 # --- « ok » : la semaine est prête ---
@@ -244,7 +244,7 @@ func test_ok_saves_the_week_and_makes_the_voices_without_asking_the_llm() -> voi
 	_open([_reply("Voici.", {"words": _five_words()})])
 	await space.say("chapeau, gâteau, cheval, château, bateau")
 	await space.say("ok")
-	assert_eq(stub.sent.size(), 1, "« ok » n'est pas envoyé au LLM")
+	assert_eq(llm_stub.sent.size(), 1, "« ok » n'est pas envoyé au LLM")
 	assert_eq(space.chat_state, ParentSpace.ChatState.ACCEPTED)
 	assert_eq(bank.week, "2026-W52")
 	assert_eq(bank.words.size(), 5)
@@ -295,7 +295,7 @@ func test_a_conjugation_week_uses_the_wet_letter_rule() -> void:
 func test_ok_without_a_draft_is_just_a_message() -> void:
 	_open([_reply("Dis-moi les mots.")])
 	await space.say("ok")
-	assert_eq(stub.sent.size(), 1)
+	assert_eq(llm_stub.sent.size(), 1)
 	assert_eq(space.chat_state, ParentSpace.ChatState.IDLE)
 	assert_eq(bank.words.size(), 0)
 

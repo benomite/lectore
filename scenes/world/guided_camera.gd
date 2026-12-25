@@ -26,6 +26,12 @@ extends Camera3D
 @export var max_lift: float = 6.0
 @export var lift_speed: float = 5.0
 
+## Vitesse de glissement vers (ou depuis) le décor d'une livraison : une seconde environ, sans écran noir.
+@export var set_smoothing: float = 4.0
+## Délai maximal (s) et écart toléré (m) pour rejoindre le plan après un décor, le facteur continuant de marcher.
+const REJOIN_TIME: float = 3.0
+const REJOIN_TOLERANCE: float = 0.05
+
 ## Zones qui contiennent le facteur, la plus récente en dernier.
 var _zones: Array[CameraZone] = []
 var _framed: bool = false
@@ -33,6 +39,41 @@ var _framed: bool = false
 var _eased: Transform3D
 var _eased_fov: float = 40.0
 var _lift: float = 0.0
+var _in_set: bool = false
+## Vrai juste après la sortie d'un décor : la caméra rejoint son plan à vitesse bornée, cadre sûr compris.
+var _rejoining: bool = false
+## Temps (s) qu'il reste à la caméra pour rejoindre son plan : passé ce délai, le cadre sûr reprend la main.
+var _rejoin_left: float = 0.0
+var _set_shot: Transform3D = Transform3D.IDENTITY
+var _set_fov: float = 40.0
+
+
+## La caméra glisse vers le plan d'un décor de livraison (#157) et y reste jusqu'à `leave_set`.
+func enter_set(shot: Transform3D, shot_fov: float) -> void:
+	_in_set = true
+	_set_shot = shot
+	_set_fov = shot_fov
+
+
+## La caméra revient au plan de la zone où se tient le facteur : elle y glisse depuis le décor.
+func leave_set() -> void:
+	if _in_set:
+		# L'état amorti repart de là où la caméra se trouve dans le décor, sinon elle sauterait vers l'ancien plan.
+		_eased = global_transform
+		_eased_fov = fov
+		_lift = 0.0
+		_rejoining = true
+		_rejoin_left = REJOIN_TIME
+	_in_set = false
+
+
+func in_set() -> bool:
+	return _in_set
+
+
+## Vrai tant que la caméra rejoint son plan après un décor : le cadre sûr n'est garanti qu'une fois arrivée.
+func rejoining() -> bool:
+	return _rejoining
 
 
 func _ready() -> void:
@@ -65,6 +106,11 @@ func _on_target_exited(exited: CameraZone, body: Node3D) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _in_set:
+		var pull: float = 1.0 - exp(-set_smoothing * delta)
+		global_transform = global_transform.interpolate_with(_set_shot, pull)
+		fov = lerpf(fov, _set_fov, pull)
+		return
 	var current: CameraZone = zone()
 	if current == null or target == null:
 		return
@@ -82,7 +128,14 @@ func _physics_process(delta: float) -> void:
 	_update_lift(focus, delta)
 	var lifted: Transform3D = _lifted(_eased, focus, _lift)
 	fov = _eased_fov
-	global_transform = Transform3D(lifted.basis, lifted.origin + _safe_shift(lifted))
+	var wanted: Vector3 = lifted.origin + _safe_shift(lifted)
+	if _rejoining:
+		# Le cadre sûr ne s'applique pas d'un coup : depuis le décor, il téléporterait la caméra.
+		var reached: Vector3 = global_position.move_toward(wanted, max_speed * delta)
+		_rejoin_left -= delta
+		_rejoining = reached.distance_to(wanted) > REJOIN_TOLERANCE and _rejoin_left > 0.0
+		wanted = reached
+	global_transform = Transform3D(lifted.basis, wanted)
 
 
 ## Un pas de `from` vers `to` : amorti, mais borné en déplacement et en rotation.
