@@ -65,6 +65,11 @@ func in_set() -> bool:
 	return _in_set
 
 
+## Vrai tant que la caméra rejoint son plan après un décor : le cadre sûr n'est garanti qu'une fois arrivée.
+func rejoining() -> bool:
+	return _rejoining
+
+
 func _ready() -> void:
 	for node: Node in get_tree().get_nodes_in_group(CameraZone.GROUP):
 		var zone: CameraZone = node as CameraZone

@@ -118,6 +118,9 @@ func _walk_with_stick(place: String) -> bool:
 		# Arrivé : la caméra quitte le village pour le décor de la livraison (#157), le cadre sûr ne vaut plus.
 		if round_scene.phase != RoundScene.Phase.WALK:
 			continue
+		# En sortant du décor la caméra rejoint le village à vitesse bornée : le cadre sûr revient une fois arrivée.
+		if camera.rejoining():
+			continue
 		if not _postman_in_frame():
 			outside.append("%s @ %s" % [place, round_scene.postman().global_position])
 	_stick(Vector2.ZERO)

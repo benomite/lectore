@@ -188,7 +188,9 @@ func test_leaving_a_delivery_set_glides_from_the_set_without_jumping() -> void:
 	assert_lt(camera.global_position.distance_to(set_shot.origin), 0.5, "la caméra est posée dans le décor")
 	camera.leave_set()
 	assert_false(camera.in_set())
-	var step_time: float = Engine.time_scale / float(Engine.physics_ticks_per_second)
+	# Un seul pas de physique par attente : en vitesse accélérée, une attente peut en couvrir plusieurs.
+	Engine.time_scale = 1.0
+	var step_time: float = 1.0 / float(Engine.physics_ticks_per_second)
 	var last: Vector3 = camera.global_position
 	var worst: float = 0.0
 	for frame: int in 20:
