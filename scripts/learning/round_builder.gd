@@ -67,8 +67,9 @@ static func steps(
 			sort_items = SortMailPlan.select(words, plan.sort["items"], plan.seed, plan.sort.get("avoid", []))
 		var sort_request := ExerciseRequest.new(plan.sort["template"], sort_items, 0, null, plan.seed * 10)
 		out.append({"kind": KIND_SORT, "index": 0, "place": POST_OFFICE, "template": plan.sort["template"], "request": sort_request})
-	var order: Array = Array(houses)
-	_shuffle(rng, order)
+	var order: Array = house_order(plan.seed, houses)
+	# `house_order` a son propre tirage : on avance celui d'ici du même pas pour que la suite (décors) ne bouge pas.
+	_shuffle(rng, Array(houses))
 	for i: int in plan.deliveries.size():
 		var delivery: Dictionary = plan.deliveries[i]
 		var template: String = delivery["template"]
@@ -84,6 +85,16 @@ static func steps(
 		out.append({"kind": KIND_DELIVERY, "index": i, "place": place, "template": template, "request": request, "context": context})
 	out.append({"kind": KIND_RETURN, "index": 0, "place": POST_OFFICE, "template": "", "request": null})
 	return out
+
+
+## L'ordre des maisons visitées pour une graine : la livraison i va à `house_order(...)[i]`.
+## Connu avant le tirage des contextes, car chaque maison a son habitant (ContextPicker.character_of).
+static func house_order(seed: int, houses: PackedStringArray) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed + 2
+	var order: Array = Array(houses)
+	_shuffle(rng, order)
+	return order
 
 
 ## Les items de règle d'une livraison : d'abord les noms de la liste de la semaine, puis les autres.
