@@ -115,6 +115,9 @@ func _walk_with_stick(place: String) -> bool:
 		_stick(_stick_toward(goal))
 		sticked_frames += 1
 		await wait_physics_frames(1)
+		# Arrivé : la caméra quitte le village pour le décor de la livraison (#157), le cadre sûr ne vaut plus.
+		if round_scene.phase != RoundScene.Phase.WALK:
+			continue
 		if not _postman_in_frame():
 			outside.append("%s @ %s" % [place, round_scene.postman().global_position])
 	_stick(Vector2.ZERO)
