@@ -37,7 +37,7 @@ func test_found_cards_show_their_riddle_and_text_on_clean_labels() -> void:
 	var album: PostcardAlbum = _album([cards[1]["id"]], cards)
 	assert_eq(album.riddle_labels()[0].text, cards[1]["riddle"])
 	assert_eq(album.text_labels()[0].text, cards[1]["text"])
-	assert_is(album.riddle_labels()[0], WordLabel)
+	assert_true(album.riddle_labels()[0] is WordLabel, "la devinette est sur une étiquette WordLabel")
 
 
 func test_empty_slots_carry_no_text_and_no_symbol() -> void:
