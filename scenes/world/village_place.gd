@@ -90,7 +90,7 @@ func _apply() -> void:
 		_sign.text = place_name if _open else closed_text
 
 
-# --- Décor (formes simples aux couleurs de Palette, comme les décors provisoires de PlaceSet) ---
+# --- Décor (volumes simples en faces peintes, teintées aux couleurs de Palette) ---
 
 
 func _build_pond() -> void:
@@ -101,7 +101,7 @@ func _build_pond() -> void:
 	mesh.bottom_radius = 0.9
 	mesh.height = 0.04
 	water.mesh = mesh
-	water.material_override = _material(Palette.RIVER_BLUE)
+	water.material_override = _material(PaintedFace.GROUND, Palette.RIVER_BLUE)
 	water.scale = Vector3(1.4, 1.0, 0.7)
 	water.position = Vector3(0, 0.03, 0.1)
 	add_child(water)
@@ -133,7 +133,7 @@ func _add_piece(body: StaticBody3D, piece_name: String, size: Vector3, at: Vecto
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	piece.mesh = mesh
-	piece.material_override = _material(color)
+	piece.material_override = _material(PaintedFace.WALL, color)
 	piece.position = at + Vector3.UP * size.y / 2.0
 	body.add_child(piece)
 	var shape := CollisionShape3D.new()
@@ -145,8 +145,8 @@ func _add_piece(body: StaticBody3D, piece_name: String, size: Vector3, at: Vecto
 	body.add_child(shape)
 
 
-func _material(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 1.0
+## Une face peinte (jamais un aplat : invariant n°3), teintée à la couleur du décor.
+func _material(kind: StringName, tint: Color) -> ShaderMaterial:
+	var material: ShaderMaterial = PaintedFace.material(kind)
+	material.set_shader_parameter(&"tint", tint)
 	return material

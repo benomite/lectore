@@ -67,7 +67,7 @@ func _start_round() -> VillagePlace:
 	round_scene.wait_for_speech = false
 	add_child_autofree(round_scene)
 	await wait_physics_frames(2)
-	return round_scene.get_node("Village/WorldView/World/TestVillageWorld/" + PLACE) as VillagePlace
+	return round_scene.get_node("Village/WorldView/World/PostOfficeSquare/" + PLACE) as VillagePlace
 
 
 func _map_names() -> Array:
@@ -157,7 +157,7 @@ func test_the_map_lists_the_place_once_it_is_open() -> void:
 func test_the_closed_sign_and_the_name_are_clean_labels_read_aloud() -> void:
 	var root: Control = VILLAGE.instantiate() as Control
 	add_child_autofree(root)
-	var world: Node3D = root.get_node("WorldView/World/TestVillageWorld") as Node3D
+	var world: Node3D = root.get_node("WorldView/World/PostOfficeSquare") as Node3D
 	var place: VillagePlace = world.get_node(PLACE) as VillagePlace
 	var postman: Node3D = world.get_node("Postman") as Node3D
 	place.configure(lines["closed_sign"], lines["places"][PLACE])
@@ -187,7 +187,7 @@ func test_the_sign_texts_are_in_the_voice_pipeline() -> void:
 func test_the_closed_barrier_stops_the_postman_and_the_open_gate_lets_him_in() -> void:
 	var root: Control = VILLAGE.instantiate() as Control
 	add_child_autofree(root)
-	var world: Node3D = root.get_node("WorldView/World/TestVillageWorld") as Node3D
+	var world: Node3D = root.get_node("WorldView/World/PostOfficeSquare") as Node3D
 	var place: VillagePlace = world.get_node(PLACE) as VillagePlace
 	var postman: Postman = world.get_node("Postman") as Postman
 	var gate_z: float = place.global_position.z - VillagePlace.HALF.y
@@ -208,7 +208,7 @@ func test_the_closed_barrier_stops_the_postman_and_the_open_gate_lets_him_in() -
 func test_the_place_never_blocks_a_delivery_route() -> void:
 	var root: Control = VILLAGE.instantiate() as Control
 	add_child_autofree(root)
-	var world: Node3D = root.get_node("WorldView/World/TestVillageWorld") as Node3D
+	var world: Node3D = root.get_node("WorldView/World/PostOfficeSquare") as Node3D
 	var place: VillagePlace = world.get_node(PLACE) as VillagePlace
 	var start: Vector2 = _ground((world.get_node("PostOffice") as Building).door().global_position)
 	var margin: float = 0.35 + 1.0  # le rayon du facteur et un mètre de bon sens
