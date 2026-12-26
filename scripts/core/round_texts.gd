@@ -136,6 +136,17 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 	# Le nom de chaque habitant, sur son étiquette (cible du bouton de lecture).
 	for character: Dictionary in _json_files(data_root.path_join("characters")):
 		spoken.append(str(character["name"]))
+		# Ce qu'un habitant du village dit à l'enfant qui s'approche (bonjour, puis sa demande).
+		var speech: Dictionary = character.get("speech", {})
+		if not speech.is_empty():
+			spoken.append(str(speech["greeting"]))
+			spoken.append(str(speech["request"]))
+			spoken.append(str((speech["word"] as Dictionary)["text"]))
+
+	# L'album des cartes postales : la devinette et la phrase de chaque carte, sur leurs étiquettes.
+	for card: Variant in _json(data_root.path_join("postcards.json")).get("postcards", []):
+		spoken.append(str((card as Dictionary).get("riddle", "")))
+		spoken.append(str((card as Dictionary).get("text", "")))
 
 	# L'annonce de chaque étape de croissance du village (data/village_growth.json).
 	for step: Variant in _json(data_root.path_join("village_growth.json")).get("steps", []):

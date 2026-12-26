@@ -37,6 +37,8 @@
     "closed_sign": "Fermé… pour l'instant !",
     "title_start": "Partir en tournée",
     "title_quit": "Quitter",
-    "title_parent": "Espace parent"
+    "title_parent": "Espace parent",
+    "title_album": "Mes cartes",
+    "album_back": "Retour"
   }
 }

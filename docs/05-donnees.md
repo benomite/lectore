@@ -141,6 +141,8 @@ Les syllabes des intrus sont calculées (`Syllabifier`). L'id de l'item, clé de
 
 `res://data/characters/<id>.json` : `id`, `name`, `place` (le bâtiment où il vit : `HouseA` boulangerie de Mme Farine, `HouseB` atelier de Zoé au bord de la rivière, `HouseC` jardin de Papi Gaston ; une livraison à cette maison se joue avec ses contextes), `personality` (une phrase), `portrait` (`res://assets/art/perso/<id>_portrait_v1.png`), `color` (le rond qui remplace le portrait tant que l'image n'existe pas). `voice_id` et `model` viendront avec les voix par personnage.
 
+Un habitant qui n'a pas de maison (`place: "Village"`, ex. `leon_pecheur`) se tient dehors à `spot` ([x, z] au sol) et ne reçoit pas de colis : il apparaît quand son étape `inhabitant` de `village_growth.json` est franchie, pour de bon. Son `speech` dit `greeting` puis `request` (une demande qui fait lire `word`, avec ses `syllables`) à l'enfant qui s'approche en temps libre ; la bulle est une étiquette nette, lue par `read_aloud`, et ses textes sont dans `round_texts`.
+
 ## Croissance du village
 
 `res://data/village_growth.json` (schéma `data/schemas/village_growth.schema.json`, vérifié par `tools/validate_data.py`) : ce que le village gagne au fil des tournées. `{"version": 1, "steps": [...]}`, chaque étape a :

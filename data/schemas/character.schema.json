@@ -7,7 +7,27 @@
     "version": { "const": 1 },
     "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
     "name": { "type": "string", "minLength": 1 },
-    "place": { "type": "string", "enum": ["HouseA", "HouseB", "HouseC"], "description": "Le bâtiment où vit l'habitant (id du bâtiment du village)." },
+    "place": { "type": "string", "enum": ["HouseA", "HouseB", "HouseC", "Village"], "description": "Le bâtiment où vit l'habitant (id du bâtiment du village), ou `Village` : il vit dehors, à `spot`, et ne reçoit pas de colis." },
+    "spot": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" }, "description": "Où il se tient dans le village, au sol (x, z), pour un habitant `Village`." },
+    "speech": {
+      "type": "object",
+      "required": ["greeting", "request", "word"],
+      "additionalProperties": false,
+      "description": "Ce qu'il dit à l'enfant qui s'approche en temps libre : un bonjour, puis une petite demande qui fait lire `word`.",
+      "properties": {
+        "greeting": { "type": "string", "minLength": 1 },
+        "request": { "type": "string", "minLength": 1 },
+        "word": {
+          "type": "object",
+          "required": ["text", "syllables"],
+          "additionalProperties": false,
+          "properties": {
+            "text": { "type": "string", "minLength": 1 },
+            "syllables": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+          }
+        }
+      }
+    },
     "personality": { "type": "string", "minLength": 1 },
     "portrait": { "type": "string", "pattern": "^res://assets/art/perso/[a-z0-9_]+\\.png$" },
     "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
