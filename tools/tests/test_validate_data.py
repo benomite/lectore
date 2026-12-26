@@ -153,6 +153,18 @@ class ValidateData(unittest.TestCase):
             self.assertGreaterEqual(sum(template in c["templates"] for c in houses), 3, template)
         self.assertGreaterEqual(len({c["character"] for c in houses}), 3)
 
+    def test_a_village_inhabitant_needs_syllables_for_the_word_he_asks_to_read(self):
+        leon = json.loads((ROOT / "data" / "characters" / "leon_pecheur.json").read_text(encoding="utf-8"))
+        self.assertEqual(run("--kind", "character", self.write(leon, "leon.json")).returncode, 0)
+        broken = copy.deepcopy(leon)
+        broken["speech"]["word"]["syllables"] = ["poi", "son"]
+        res = run("--kind", "character", self.write(broken, "leon.json"))
+        self.assertEqual(res.returncode, 1)
+        self.assertIn("ne redonne pas", res.stdout)
+        unplaced = copy.deepcopy(leon)
+        del unplaced["spot"]
+        self.assertEqual(run("--kind", "character", self.write(unplaced, "leon.json")).returncode, 1)
+
     def test_inhabitants_call_the_postman_roro_never_facteur(self):
         # Décision du chef : le facteur est un garçon nommé Roro ; les habitants l'appellent par son nom.
         lines = []

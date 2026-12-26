@@ -17,6 +17,8 @@ enum Phase { IDLE, WALK, EXERCISE, RETURN, FREE }
 const LINES_PATH: String = "res://data/round.json"
 ## Distance (au sol) à une porte pour y être arrivé.
 const DOOR_RADIUS: float = 1.6
+## Calque de l'album : au-dessus du HUD (11), du retour (12) et de la carte du village (13).
+const ALBUM_LAYER: int = 14
 ## Hauteur de la flèche au-dessus de la porte, et son rebond.
 const MARKER_HEIGHT: float = 3.9
 const MARKER_BOB: float = 0.25
@@ -30,6 +32,8 @@ const MAP_BOARD_RADIUS: float = 1.8
 const SPEECH_WAIT_MS: int = 6000
 ## Distance (au sol) à une carte postale cachée pour la ramasser.
 const POSTCARD_RADIUS: float = 1.3
+## Distance (au sol) à un habitant du village pour qu'il parle.
+const VILLAGER_RADIUS: float = 2.0
 
 ## Lance la tournée à l'ouverture de la scène. Les tests la lancent eux-mêmes.
 @export var autostart: bool = true
@@ -57,9 +61,13 @@ var _growth_go: String = ""
 var _marker: Node3D
 var _map: VillageMap
 var _map_board: Node3D
+var _album: PostcardAlbum
 var _riddle: WordLabel
 var _postcard: Node3D
 var _postcard_id: String = ""
+## Les habitants du village (hors maisons) déjà arrivés, par id, et celui à qui le facteur parle.
+var _villagers: Dictionary = {}
+var _talking_to: String = ""
 var _time: float = 0.0
 
 @onready var _world: Node3D = $Village/WorldView/World/PostOfficeSquare
@@ -85,6 +93,15 @@ func _ready() -> void:
 	_return.closed.connect(_on_return_closed)
 	_map = _make_map()
 	_map_board = _make_map_board()
+	_album = PostcardAlbum.new()
+	_album.name = "Album"
+	_album.visible = false
+	_album.closed.connect(_on_album_closed)
+	var album_layer := CanvasLayer.new()  # au-dessus du HUD et du retour : aucun autre texte ne le recouvre
+	album_layer.name = "AlbumLayer"
+	album_layer.layer = ALBUM_LAYER
+	add_child(album_layer)
+	album_layer.add_child(_album)
 	_marker = _make_marker()
 	_marker.visible = false
 	_world.add_child(_marker)
@@ -116,6 +133,8 @@ func start(seed: int = -1) -> void:
 	_return.speaker = speaker
 	# Les décorations gagnées aux tournées d'avant remplissent le bureau (celle d'aujourd'hui, demain).
 	_decor.show_owned(director.call(&"owned_rewards"), director.call(&"all_rewards"))
+	_connect_villagers()
+	refresh_villagers()
 	_connect_postcards()
 	refresh_postcards()
 	refresh_growth()
@@ -243,14 +262,54 @@ func postman() -> Postman:
 ## `read_aloud` lit une étiquette (la carte s'en charge). Près du tableau des cartes postales,
 ## `interact` ou `read_aloud` lit la phrase de chaque carte trouvée.
 func _unhandled_input(event: InputEvent) -> void:
+	if _album.is_open():
+		if event.is_action_pressed(&"interact"):
+			_album.close()
+			get_viewport().set_input_as_handled()
+		return  # `read_aloud` lit l'étiquette visée de l'album (ReadAloud)
 	if event.is_action_pressed(&"interact") and phase == Phase.FREE and near_map_board():
 		toggle_map()
 		get_viewport().set_input_as_handled()
 		return
-	if not (event.is_action_pressed(&"interact") or event.is_action_pressed(&"read_aloud")):
+	if event.is_action_pressed(&"interact") and near_board():
+		open_album()
+		get_viewport().set_input_as_handled()
+		return
+	if not event.is_action_pressed(&"read_aloud"):
 		return
 	if read_board() != "":
 		get_viewport().set_input_as_handled()
+		return
+	var near: String = villager_near_postman()
+	if phase == Phase.FREE and near != "" and door_near_postman() == "":
+		talk_to(near)  # `interact` ou `read_aloud` répète ce qu'il a dit
+		get_viewport().set_input_as_handled()
+
+
+## L'album des cartes postales (ouvert au tableau des cartes, en temps libre).
+func album() -> PostcardAlbum:
+	return _album
+
+
+## Ouvre l'album : les cartes trouvées en gros, les autres en emplacements vides.
+func open_album() -> void:
+	var profile: Node = state()
+	var found: Array = profile.get(&"postcards_found") if profile != null else []
+	var cards: Array = profile.call(&"postcards") if profile != null else []
+	_album.set_texts(str(lines.get("title_album", "")), str(lines.get("album_back", "")))
+	_postman.controlled = false  # le facteur reste en place tant que l'album est ouvert
+	_postman.walk_direction = Vector3.ZERO
+	_album.open(found, cards)
+
+
+## L'album se ferme : le facteur reprend la main (jeu libre seulement, comme avant l'ouverture).
+func _on_album_closed() -> void:
+	_postman.controlled = true
+
+
+## Vrai si le facteur est devant le tableau des cartes (jeu libre, et pas devant une porte).
+func near_board() -> bool:
+	return phase == Phase.FREE and door_near_postman() == "" and _board.is_near(_postman.global_position)
 
 
 func _physics_process(delta: float) -> void:
@@ -271,6 +330,7 @@ func _physics_process(delta: float) -> void:
 		_check_arrival()
 	elif phase == Phase.FREE:
 		_check_postcard()  # sans attendre : la lecture de la phrase se fait dans la coroutine
+		_check_villagers()
 
 
 # --- Cartes postales ---
@@ -290,11 +350,129 @@ func _on_postcard_found(_id: String) -> void:
 ## Jeu libre seulement, et jamais devant une porte : celle du bureau est dans la zone du tableau,
 ## et la consigne ou la devinette gardent la main.
 func read_board() -> String:
-	if phase != Phase.FREE or door_near_postman() != "" or not _board.is_near(_postman.global_position):
+	if _album.is_open() or not near_board():
 		return ""
 	var text: String = _board.reading()
 	_say(text)
 	return text
+
+
+# --- Habitants du village (croissance, data/village_growth.json) ---
+
+
+func _connect_villagers() -> void:
+	var profile: Node = state()
+	if profile != null and profile.has_signal(&"village_grown") and not profile.is_connected(&"village_grown", _on_village_grown):
+		profile.connect(&"village_grown", _on_village_grown)
+
+
+func _on_village_grown(_steps: Array) -> void:
+	refresh_villagers()
+
+
+## Pose dans le village chaque habitant dont l'étape `inhabitant` est franchie (et qui vit dehors :
+## `spot`). Il reste pour de bon : l'historique des tournées ne se vide pas. Sans profil, personne.
+func refresh_villagers() -> void:
+	var profile: Node = state()
+	var unlocked: Array = profile.call(&"unlocked_growth") if profile != null else []
+	for step: Dictionary in _growth_steps(profile):
+		if str(step.get("kind", "")) != "inhabitant" or not unlocked.has(step.get("id", "")):
+			continue
+		var id: String = str(step.get("target", ""))
+		var data: Dictionary = characters.get(id, {})
+		if data.is_empty() or not data.has("spot") or not data.has("speech") or _villagers.has(id):
+			continue
+		var villager: Node3D = _make_villager(data)
+		_world.add_child(villager)
+		_villagers[id] = villager
+
+
+func _growth_steps(profile: Node) -> Array[Dictionary]:
+	if profile == null:
+		return []
+	return profile.call(&"growth_steps")
+
+
+## Les ids des habitants du village présents en ce moment (hors maisons).
+func villager_ids() -> Array[String]:
+	var out: Array[String] = []
+	for id: Variant in _villagers:
+		out.append(str(id))
+	return out
+
+
+## Le nœud d'un habitant du village, null s'il n'a pas (encore) emménagé.
+func villager(id: String) -> Node3D:
+	return _villagers.get(id) as Node3D
+
+
+## L'habitant du village dont le facteur est tout près, "" si personne.
+func villager_near_postman() -> String:
+	for id: Variant in _villagers:
+		var to_villager: Vector3 = (_villagers[id] as Node3D).global_position - _postman.global_position
+		if Vector2(to_villager.x, to_villager.z).length() <= VILLAGER_RADIUS:
+			return str(id)
+	return ""
+
+
+## Ce que dit un habitant : son bonjour, puis sa demande.
+func villager_line(id: String) -> String:
+	var speech: Dictionary = (characters.get(id, {}) as Dictionary).get("speech", {})
+	return (str(speech.get("greeting", "")) + " " + str(speech.get("request", ""))).strip_edges()
+
+
+## Sa bulle sur l'étiquette nette, lue à voix haute. Rend le texte dit.
+func talk_to(id: String) -> String:
+	var text: String = villager_line(id)
+	_say(text)
+	_talking_to = id
+	return text
+
+
+## S'approcher d'un habitant du village le fait parler (comme une porte : pas de bouton à trouver) ;
+## s'en éloigner range sa bulle. Jeu libre seulement.
+func _check_villagers() -> void:
+	var near: String = villager_near_postman()
+	if near == _talking_to:
+		return
+	if near == "":
+		if _bubble.text == villager_line(_talking_to):
+			_bubble.visible = false
+		_talking_to = ""
+		return
+	if door_near_postman() == "":
+		talk_to(near)
+
+
+func _make_villager(data: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Villager_%s" % data["id"]
+	var spot: Array = data["spot"]
+	root.position = Vector3(float(spot[0]), 0.0, float(spot[1]))
+	var body := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.35
+	capsule.height = 1.3
+	body.mesh = capsule
+	body.position = Vector3(0, 0.65, 0)
+	body.material_override = _flat_material(Color(str(data.get("color", "#E9B96E"))))
+	root.add_child(body)
+	var head := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.27
+	sphere.height = 0.54
+	head.mesh = sphere
+	head.position = Vector3(0, 1.55, 0)
+	head.material_override = _flat_material(Palette.PAPER)
+	root.add_child(head)
+	return root
+
+
+func _flat_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 1.0
+	return material
 
 
 # --- Étapes ---
