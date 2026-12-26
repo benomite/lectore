@@ -1,6 +1,7 @@
 class_name GroundPatch
 extends MeshInstance3D
-## Une tache peinte posée à plat sur le sol du village (rivière, pont, rangs de légumes, sentier).
+## Une tache peinte posée à plat sur le sol du village (rivière, pont). Un objet de la place (banc, bac,
+## carré de légumes) n'est jamais une tache plate : il a son volume (#199).
 ## Même aquarelle détachée que les façades (shader `painted_cutout`) : jamais un aplat de couleur,
 ## jamais de lettres (invariant n°4). `tint` teinte la peinture ; `size` est (largeur x, profondeur z).
 

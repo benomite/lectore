@@ -1,6 +1,7 @@
 extends GutTest
 ## #161 : aller à chaque lieu fait partie du plaisir. Chaque chemin de la poste à une maison a de quoi
-## regarder (rivière et pont vers la maison orange, champ vers la verte, sentier vers la jaune), reste
+## regarder (rivière et pont vers la maison orange, carré de légumes vers la verte, boîte aux lettres
+## vers la jaune), reste
 ## court (20 s au plus au pas normal du facteur) et mène bien à la porte. La caméra suit la marche
 ## (plans de zone bout à bout) et le village se charge d'un bloc : pas d'attente entre deux lieux.
 
