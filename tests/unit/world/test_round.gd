@@ -369,3 +369,17 @@ func test_finding_the_last_postcard_removes_the_riddle() -> void:
 	assert_eq(state.next_postcard(), {} as Dictionary)
 	assert_eq(round_scene.riddle_text(), "")
 	assert_eq(round_scene.hidden_postcard_id(), "")
+
+
+func test_no_empty_instruction_label_before_any_instruction() -> void:
+	var label: Control = round_scene.get_node("%Instruction")
+	assert_false(label.visible, "pas de pastille blanche vide sans consigne")
+
+
+func test_instruction_label_shows_when_text_and_hides_when_empty() -> void:
+	var label: Control = round_scene.get_node("%Instruction")
+	round_scene.call(&"_show_instruction", "Va au bureau de poste.")
+	assert_true(label.visible)
+	assert_eq(round_scene.instruction_text(), "Va au bureau de poste.")
+	round_scene.call(&"_show_instruction", "")
+	assert_false(label.visible)
