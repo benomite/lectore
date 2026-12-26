@@ -15,6 +15,20 @@ Méthode retenue, en trois couches :
 3. **Post-traitement par un shader `canvas_item` posé sur le `SubViewportContainer`** (`shaders/watercolor_post.gdshader`) : bavures (distorsion par bruit), bords foncés irréguliers (Sobel sur la luminance), quantification douce, lavis vers le papier, grain papier multiplicatif. Tout est procédural : aucun asset de plus.
 4. **Tous les textes hors du pipeline** : `WordLabel` (étiquette blanche `#FFFFFF`, texte `#2E2520`, coins arrondis, ombre douce) dans un `CanvasLayer` au-dessus du conteneur. Un `WorldText` (Node3D) ne dessine rien lui-même : il **projette** sa position 3D à l'écran (`Camera3D.unproject_position`) et déplace un `WordLabel` dans la couche UI. Ni `Label3D`, ni shader, ni grain sur le texte.
 
+   Couches du post-traitement (une seule passe, #171) et leurs uniforms :
+
+   | Couche | Effet | Uniforms |
+   |---|---|---|
+   | Bavure de forme | distorsion basse fréquence | `bleed_px`, `bleed_scale` |
+   | Bords humides | près d'un bord, la couleur coule vers la moyenne de ses voisins (réutilise les 8 lectures du Sobel) | `wet_bleed` |
+   | Bords / pigment aux bords | Sobel irrégulier ; le pigment s'y concentre (plus foncé, sépia) | `edge_strength`, `edge_width_px`, `edge_color`, `pool_edge` |
+   | Flaques dans les aplats | le pigment s'assombrit en taches là où l'image est plate | `pool_flat`, `pool_scale` |
+   | Quantification + palette | paliers doux, puis attraction vers ocre / sauge / terracotta / bleu doux (le papier est épargné) | `quantize_levels`, `quantize_mix`, `palette_ochre`, `palette_sage`, `palette_terracotta`, `palette_blue`, `palette_mix` |
+   | Lavis | le papier transparaît | `wash`, `paper_color` |
+   | Grain du papier | bruit fin + fibres, plus marqué dans le pigment (granulation) | `grain_strength`, `grain_scale`, `grain_pigment` |
+
+   Coût : une passe, 9 lectures de texture (inchangé), 5 fbm de 3 octaves (15 vnoise, contre 16 avant) + 3 vnoise et 4 distances de palette : du même ordre que l'ancienne version. Non mesuré sur Mac (pas d'affichage côté cook) : voir « À valider ».
+
 Fichiers : `scenes/world/watercolor_test.tscn` (scène du spike), `scenes/world/watercolor_world.tscn` (le monde), `scenes/ui/word_label.tscn`, `scenes/ui/world_text.tscn`, `shaders/`.
 
 ## Pourquoi pas autre chose

@@ -11,19 +11,25 @@
 [ext_resource type="Texture2D" path="res://assets/art/decors/maison_rose_facade_v1.png" id="9_pink"]
 [ext_resource type="Texture2D" path="res://assets/art/decors/maison_verte_facade_v1.png" id="10_green"]
 [ext_resource type="Texture2D" path="res://assets/art/objets/boite_aux_lettres_colis_v1.png" id="11_props"]
+[ext_resource type="Script" path="res://scenes/world/square_dressing.gd" id="12_dressing"]
+[ext_resource type="Script" path="res://scenes/world/square_scenery.gd" id="13_scenery"]
 
 [ext_resource type="Script" path="res://scenes/world/ground_patch.gd" id="12_patch"]
 
 [sub_resource type="BoxShape3D" id="Shape_river"]
-size = Vector3(2, 2, 4.8)
+size = Vector3(2, 2, 3.2)
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
-background_color = Color(0.968627, 0.941176, 0.882353, 1)
+background_color = Color(0.82, 0.88, 0.92, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.560784, 0.54902, 0.768627, 1)
 ambient_light_energy = 0.9
 tonemap_mode = 0
+fog_enabled = true
+fog_light_color = Color(0.86, 0.9, 0.9, 1)
+fog_density = 0.007
+fog_sky_affect = 0.0
 
 [sub_resource type="StandardMaterial3D" id="Mat_ground"]
 albedo_texture = ExtResource("1_ground")
@@ -33,7 +39,7 @@ uv1_scale = Vector3(4, 2, 1)
 texture_filter = 5
 
 [sub_resource type="PlaneMesh" id="Mesh_ground"]
-size = Vector2(46, 22)
+size = Vector2(150, 100)
 
 [sub_resource type="BoxShape3D" id="Shape_long_edge"]
 size = Vector3(38, 2, 1)
@@ -47,7 +53,8 @@ size = Vector3(10, 4, 10)
 [sub_resource type="BoxShape3D" id="Shape_zone_mid"]
 size = Vector3(8, 4, 10)
 
-[node name="TestVillageWorld" type="Node3D"]
+[node name="PostOfficeSquare" type="Node3D"]
+script = ExtResource("12_dressing")
 
 [node name="Environment" type="WorldEnvironment" parent="."]
 environment = SubResource("Env")
@@ -60,7 +67,7 @@ shadow_enabled = true
 shadow_blur = 2.5
 
 [node name="Ground" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0, 1)
+position = Vector3(0, 0, -24)
 mesh = SubResource("Mesh_ground")
 surface_material_override/0 = SubResource("Mat_ground")
 
@@ -116,6 +123,9 @@ painting = ExtResource("9_pink")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 0)
 painting = ExtResource("10_green")
 
+[node name="Scenery" type="Node3D" parent="."]
+script = ExtResource("13_scenery")
+
 [node name="PathDecor" type="Node3D" parent="."]
 
 [node name="ToHouseA" type="Node3D" parent="PathDecor"]
@@ -145,16 +155,16 @@ size = Vector2(2, 7)
 tint = Color(0.45, 0.65, 0.95, 1)
 
 [node name="Bridge" type="MeshInstance3D" parent="PathDecor/ToHouseB"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 1.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 1.9)
 script = ExtResource("12_patch")
 painting = ExtResource("1_ground")
-size = Vector2(3, 2.2)
+size = Vector2(3, 3.8)
 tint = Color(0.85, 0.7, 0.5, 1)
 
 [node name="RiverBanks" type="StaticBody3D" parent="PathDecor/ToHouseB"]
 
 [node name="Shape" type="CollisionShape3D" parent="PathDecor/ToHouseB/RiverBanks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 4.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 5.4)
 shape = SubResource("Shape_river")
 
 [node name="ToHouseC" type="Node3D" parent="PathDecor"]
@@ -198,7 +208,7 @@ collision_layer = 0
 collision_mask = 2
 monitorable = false
 script = ExtResource("4_zone")
-view_offset = Vector3(2.5, 5, 10)
+view_offset = Vector3(2.5, 2.8, 11)
 follow_min = Vector3(-2, 0, -1.5)
 follow_max = Vector3(2, 0, 1)
 
@@ -212,7 +222,7 @@ collision_layer = 0
 collision_mask = 2
 monitorable = false
 script = ExtResource("4_zone")
-view_offset = Vector3(-1.5, 5.5, 10.5)
+view_offset = Vector3(-1.5, 2.8, 11)
 follow_min = Vector3(-2, 0, -1.5)
 follow_max = Vector3(2, 0, 1)
 
@@ -226,7 +236,7 @@ collision_layer = 0
 collision_mask = 2
 monitorable = false
 script = ExtResource("4_zone")
-view_offset = Vector3(1.5, 5.5, 10.5)
+view_offset = Vector3(1.5, 2.8, 11)
 follow_min = Vector3(-2, 0, -1.5)
 follow_max = Vector3(2, 0, 1)
 
@@ -240,7 +250,7 @@ collision_layer = 0
 collision_mask = 2
 monitorable = false
 script = ExtResource("4_zone")
-view_offset = Vector3(-2.5, 5, 10)
+view_offset = Vector3(-2.5, 2.8, 11)
 follow_min = Vector3(-2, 0, -1.5)
 follow_max = Vector3(2, 0, 1)
 

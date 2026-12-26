@@ -17,7 +17,8 @@
           "kind": { "enum": ["light", "inhabitant", "place"] },
           "target": { "type": "string", "minLength": 1 },
           "rounds": { "type": "integer", "minimum": 1 },
-          "text": { "type": "string", "minLength": 1 }
+          "text": { "type": "string", "minLength": 1 },
+          "go": { "type": "string", "minLength": 1 }
         }
       }
     }
