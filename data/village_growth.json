@@ -9,6 +9,7 @@
     { "id": "ouverture_jardin", "kind": "place", "target": "Garden", "rounds": 9, "text": "Le jardin de Papi Gaston est ouvert.", "go": "Va voir le jardin de Papi Gaston !" },
     { "id": "lanterne_gaston", "kind": "light", "target": "HouseC", "rounds": 11, "text": "Papi Gaston a allumé sa lanterne.", "go": "Va voir la maison de Papi Gaston !" },
     { "id": "ouverture_boulangerie", "kind": "place", "target": "Bakery", "rounds": 14, "text": "La boulangerie est ouverte.", "go": "Va voir la boulangerie !" },
+    { "id": "arrivee_leon", "kind": "inhabitant", "target": "leon_pecheur", "rounds": 16, "text": "Léon le pêcheur s'installe au bord de la rivière.", "go": "Va dire bonjour à Léon !" },
     { "id": "lanterne_poste", "kind": "light", "target": "PostOffice", "rounds": 17, "text": "Le bureau de poste brille le soir.", "go": "Va voir le bureau de poste !" },
     { "id": "arrivee_farine", "kind": "inhabitant", "target": "mme_farine", "rounds": 20, "text": "Mme Farine installe sa boutique.", "go": "Va voir la boutique de Mme Farine !" },
     { "id": "ouverture_place", "kind": "place", "target": "Square", "rounds": 24, "text": "La place du village est en fête.", "go": "Va voir la place du village !" }

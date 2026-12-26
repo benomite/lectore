@@ -121,6 +121,21 @@ def check_context_semantics(data, characters_dir):
     return errors
 
 
+def check_character_semantics(data):
+    """Habitant du village (`speech`) : le mot de sa demande a ses syllabes (invariant 5) et y figure."""
+    errors = []
+    speech = data.get("speech")
+    if speech:
+        word = speech["word"]
+        if "".join(word["syllables"]).lower() != word["text"].replace(" ", "").lower():
+            errors.append(f"$.speech.word.syllables: {word['syllables']} ne redonne pas « {word['text']} »")
+        if word["text"] not in speech["request"]:
+            errors.append(f"$.speech.request: la demande ne dit pas le mot « {word['text']} »")
+        if "spot" not in data:
+            errors.append("$.spot: un habitant qui parle a besoin d'une place dans le village (« spot »)")
+    return errors
+
+
 def validate_file(path, kind, characters_dir=ROOT / "data" / "characters"):
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -133,6 +148,8 @@ def validate_file(path, kind, characters_dir=ROOT / "data" / "characters"):
     if kind == "rule" and not errors:
         errors += check_rule_items(data)
         errors += check_rule_origin_and_templates(data, in_catalogue=Path(path).resolve().parent.name == "rules")
+    if kind == "character" and not errors:
+        errors += check_character_semantics(data)
     if kind == "context" and not errors:
         errors += check_context_semantics(data, characters_dir)
     return errors

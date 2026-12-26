@@ -319,7 +319,12 @@ def round_texts(root, week):
 
     # Le nom de chaque habitant, sur son étiquette (cible du bouton de lecture).
     for char_path in sorted((root / "data/characters").glob("*.json")):
-        spoken.append(json.loads(char_path.read_text())["name"])
+        character = json.loads(char_path.read_text())
+        spoken.append(character["name"])
+        # Ce qu'un habitant du village dit à l'enfant qui s'approche (bonjour, puis sa demande).
+        speech = character.get("speech")
+        if speech:
+            spoken += [speech["greeting"], speech["request"], speech["word"]["text"]]
 
     # L'annonce de chaque étape de croissance du village (data/village_growth.json).
     growth_path = root / "data/village_growth.json"
