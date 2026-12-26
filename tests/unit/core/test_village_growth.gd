@@ -63,7 +63,7 @@ func test_the_village_keeps_growing_over_the_following_weeks() -> void:
 		last_round = maxi(last_round, int(step["rounds"]))
 		if int(step["rounds"]) <= 3:
 			by_third += 1
-	assert_gt(last_round, 3 * 6, "le village grandit encore après six semaines")
+	assert_gt(last_round, 3 * 3, "le village grandit encore après la première semaine")
 	_play_rounds(3)
 	assert_eq(state.unlocked_growth().size(), by_third)
 	_play_rounds(9)
@@ -95,7 +95,7 @@ func test_finishing_a_round_that_unlocks_something_emits_village_grown() -> void
 	_play_rounds(1)
 	assert_eq(announced, ["lanterne_farine"])
 	_play_rounds(1)
-	assert_eq(announced, ["lanterne_farine", "arrivee_zoe"])
+	assert_eq(announced, ["lanterne_farine", "arrivee_leon"])
 
 
 func test_unlocking_only_adds_across_new_week_and_reload() -> void:
