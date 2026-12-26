@@ -88,6 +88,7 @@ func _ready() -> void:
 	_marker = _make_marker()
 	_marker.visible = false
 	_world.add_child(_marker)
+	refresh_growth()
 	_riddle = _bubble.duplicate() as WordLabel
 	_riddle.unique_name_in_owner = false
 	_riddle.name = "RiddleCard"
@@ -117,6 +118,7 @@ func start(seed: int = -1) -> void:
 	_decor.show_owned(director.call(&"owned_rewards"), director.call(&"all_rewards"))
 	_connect_postcards()
 	refresh_postcards()
+	refresh_growth()
 	director.call(&"start_round", seed)
 
 
@@ -576,6 +578,18 @@ func _wait_speech() -> void:
 	var started: int = Time.get_ticks_msec()
 	while speech.call(&"is_speaking") and Time.get_ticks_msec() - started < SPEECH_WAIT_MS:
 		await get_tree().process_frame
+
+
+## Le village grandit (#191) : chaque maison dont une étape `light` est débloquée s'allume.
+## Sans effet pour ce qui est déjà allumé ; sans profil, le village reste tel quel.
+func refresh_growth() -> void:
+	var profile: Node = state()
+	if profile == null or not profile.has_method(&"unlocked_growth"):
+		return
+	var unlocked: Array = profile.call(&"unlocked_growth")
+	var steps: Array = profile.call(&"growth_steps")
+	for building: Building in _buildings():
+		building.show_growth(unlocked, steps)
 
 
 ## La carte : un lieu par bâtiment du village (lus dans la scène, pas dans une liste fixe).
