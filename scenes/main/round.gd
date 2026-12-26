@@ -60,7 +60,7 @@ var _postcard: Node3D
 var _postcard_id: String = ""
 var _time: float = 0.0
 
-@onready var _world: Node3D = $Village/WorldView/World/TestVillageWorld
+@onready var _world: Node3D = $Village/WorldView/World/PostOfficeSquare
 @onready var _postman: Postman = _world.get_node("Postman") as Postman
 @onready var _instruction: WordLabel = %Instruction
 @onready var _bubble: WordLabel = %Bubble
