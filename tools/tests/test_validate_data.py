@@ -45,6 +45,15 @@ class ValidateData(unittest.TestCase):
         self.assertEqual(res.returncode, 1, res.stdout)
         self.assertIn("notable", res.stdout)
 
+    def test_village_growth_file_is_checked(self):
+        self.assertIn("village_growth.json", run().stdout)
+        growth = json.loads((ROOT / "data" / "village_growth.json").read_text(encoding="utf-8"))
+        self.assertEqual(run("--kind", "village_growth", self.write(growth, "g.json")).returncode, 0)
+        growth["steps"][0]["kind"] = "garden"
+        res = run("--kind", "village_growth", self.write(growth, "g2.json"))
+        self.assertEqual(res.returncode, 1, res.stdout)
+        self.assertIn("kind", res.stdout)
+
     def test_postcards_file_is_checked(self):
         res = run()
         self.assertIn("postcards.json", res.stdout)
