@@ -52,6 +52,8 @@ var target: String = ""
 
 var _place: PlaceSet = null
 var _wrong_door: String = ""
+## « Va voir la boulangerie ! » : la consigne du temps libre qui mène à la nouveauté du village.
+var _growth_go: String = ""
 var _marker: Node3D
 var _map: VillageMap
 var _map_board: Node3D
@@ -339,7 +341,12 @@ func _arrive() -> void:
 	if step["kind"] == RoundBuilder.KIND_RETURN:
 		_set_phase(Phase.RETURN)
 		_instruction.visible = false
-		_return.open(director.call(&"finish_round"), lines)
+		var summary: Dictionary = director.call(&"finish_round")
+		_growth_go = ""
+		for grown: Variant in summary.get("growth", []):
+			if grown is Dictionary and str((grown as Dictionary).get("go", "")) != "":
+				_growth_go = str((grown as Dictionary)["go"])  # la dernière étape gagnée
+		_return.open(summary, lines)
 		return
 	if step["kind"] == RoundBuilder.KIND_SORT:
 		_play_sfx(&"pickup")  # les colis sont ramassés au bureau de poste
@@ -453,6 +460,13 @@ func _on_return_closed() -> void:
 	_show_next_postcard()
 
 
+## La consigne qui mène à la nouveauté du village, dite une seule fois ; "" sans nouveauté.
+func _take_growth_go() -> String:
+	var go: String = _growth_go
+	_growth_go = ""
+	return go
+
+
 ## Le bouton de la carte est présenté une seule fois : sa phrase, ou "" si elle a déjà été dite.
 func _take_map_intro() -> String:
 	var profile: Node = state()
@@ -475,7 +489,7 @@ func _show_next_postcard() -> void:
 	var card: Dictionary = profile.call(&"next_postcard") if profile != null else {}
 	if card.is_empty():
 		_riddle.visible = false
-		_show_instruction((str(lines.get("free", "")) + " " + _take_map_intro()).strip_edges())
+		_show_instruction((str(lines.get("free", "")) + " " + _take_growth_go() + " " + _take_map_intro()).strip_edges())
 		return
 	_postcard_id = str(card.get("id", ""))
 	var at: Array = card.get("position", [0, 0])
@@ -483,7 +497,7 @@ func _show_next_postcard() -> void:
 	_world.add_child(_postcard)
 	_postcard.global_position = Vector3(float(at[0]), 0.35, float(at[1]))
 	# La devinette garde son texte ; la phrase du bouton de la carte s'écrit à côté, et se lit à la suite.
-	var intro: String = _take_map_intro()
+	var intro: String = (_take_growth_go() + " " + _take_map_intro()).strip_edges()
 	_instruction.text = intro
 	_instruction.visible = intro != ""
 	var riddle: String = str(card.get("riddle", ""))

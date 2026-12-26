@@ -140,6 +140,8 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 	# L'annonce de chaque étape de croissance du village (data/village_growth.json).
 	for step: Variant in _json(data_root.path_join("village_growth.json")).get("steps", []):
 		spoken.append(str((step as Dictionary).get("text", "")))
+		# Puis la consigne du temps libre qui y mène (« Va voir la boulangerie ! »).
+		spoken.append(str((step as Dictionary).get("go", "")))
 
 	var seen: Dictionary = {}
 	var out := PackedStringArray()
