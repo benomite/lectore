@@ -101,7 +101,7 @@ func test_a_round_that_unlocks_nothing_shows_the_screen_as_before() -> void:
 
 
 func test_each_unlocked_step_gets_its_announcement_line_and_only_those() -> void:
-	var steps: Array = _growth_steps(["lanterne_farine", "arrivee_zoe"])
+	var steps: Array = _growth_steps(["lanterne_farine", "arrivee_leon"])
 	var summary: Dictionary = _make_summary({"id": "a", "kind": "stamp", "text": "un timbre"})
 	summary["growth"] = steps
 	screen.open(summary, _lines())

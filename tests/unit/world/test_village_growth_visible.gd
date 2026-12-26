@@ -8,22 +8,23 @@ const ROUND: PackedScene = preload("res://scenes/main/round.tscn")
 const GAME_STATE := preload("res://scripts/core/game_state.gd")
 const PROGRESS := preload("res://scripts/core/progress.gd")
 
-var save_dir: String = ""
-
-
-func before_each() -> void:
-	save_dir = ProjectSettings.globalize_path("res://.godot/test_saves/visible_%d" % Time.get_ticks_usec())
+var save_dirs: Array[String] = []
 
 
 func after_each() -> void:
-	if DirAccess.dir_exists_absolute(save_dir):
-		for f: String in DirAccess.get_files_at(save_dir):
-			DirAccess.remove_absolute(save_dir.path_join(f))
-		DirAccess.remove_absolute(save_dir)
+	for dir: String in save_dirs:
+		if DirAccess.dir_exists_absolute(dir):
+			for f: String in DirAccess.get_files_at(dir):
+				DirAccess.remove_absolute(dir.path_join(f))
+			DirAccess.remove_absolute(dir)
+	save_dirs.clear()
 
 
 func _round_with(rounds: int) -> RoundScene:
 	var state: Node = autofree(GAME_STATE.new())
+	# Un dossier neuf par scène : sinon l'historique des scènes d'avant gonfle le compte des tournées.
+	var save_dir: String = ProjectSettings.globalize_path("res://.godot/test_saves/visible_%d" % Time.get_ticks_usec())
+	save_dirs.append(save_dir)
 	state.save_dir = save_dir
 	state.progress = autofree(PROGRESS.new())
 	for i: int in rounds:
@@ -35,6 +36,7 @@ func _round_with(rounds: int) -> RoundScene:
 	scene.game_state = state
 	add_child_autofree(scene)
 	await wait_physics_frames(2)
+	scene.refresh_villagers()  # `start()` les pose ; la scène n'est pas démarrée ici
 	return scene
 
 

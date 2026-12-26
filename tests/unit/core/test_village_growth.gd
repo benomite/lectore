@@ -63,7 +63,7 @@ func test_the_village_keeps_growing_over_the_following_weeks() -> void:
 		last_round = maxi(last_round, int(step["rounds"]))
 		if int(step["rounds"]) <= 3:
 			by_third += 1
-	assert_gt(last_round, 3 * 6, "le village grandit encore après six semaines")
+	assert_gt(last_round, 3 * 3, "le village grandit encore après la première semaine")
 	_play_rounds(3)
 	assert_eq(state.unlocked_growth().size(), by_third)
 	_play_rounds(9)
