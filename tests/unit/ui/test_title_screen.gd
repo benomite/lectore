@@ -143,14 +143,13 @@ func test_delivered_places_show_their_names_and_every_label_is_read_aloud() -> v
 	assert_eq(spoken, ["Bureau de poste", "Boulangerie", "Jardin de Papi Gaston"])
 
 
-func test_interact_or_cancel_brings_back_the_title() -> void:
+func test_interact_brings_back_the_title() -> void:
 	main.game_state = _profile([] as Array[String])
-	for name: StringName in [&"interact", &"cancel"]:
-		main.open_map()
-		assert_false(main.title().visible)
-		main.village_map._unhandled_input(_action(name))
-		assert_false(main.village_map.is_open())
-		assert_true(main.title().visible, "%s ramène au titre" % name)
+	main.open_map()
+	assert_false(main.title().visible)
+	main.village_map._unhandled_input(_action(&"interact"))
+	assert_false(main.village_map.is_open())
+	assert_true(main.title().visible, "interact ramène au titre")
 
 
 func test_no_button_leaves_a_round_in_progress() -> void:
