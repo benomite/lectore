@@ -326,6 +326,10 @@ def round_texts(root, week):
         if speech:
             spoken += [speech["greeting"], speech["request"], speech["word"]["text"]]
 
+    # L'album des cartes postales : la devinette et la phrase de chaque carte, sur leurs étiquettes.
+    for card in json.loads((root / "data/postcards.json").read_text()).get("postcards", []):
+        spoken += [card.get("riddle", ""), card.get("text", "")]
+
     # L'annonce de chaque étape de croissance du village (data/village_growth.json).
     growth_path = root / "data/village_growth.json"
     if growth_path.is_file():
