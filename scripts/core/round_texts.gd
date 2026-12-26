@@ -137,6 +137,11 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 	for character: Dictionary in _json_files(data_root.path_join("characters")):
 		spoken.append(str(character["name"]))
 
+	# L'album des cartes postales : la devinette et la phrase de chaque carte, sur leurs étiquettes.
+	for card: Variant in _json(data_root.path_join("postcards.json")).get("postcards", []):
+		spoken.append(str((card as Dictionary).get("riddle", "")))
+		spoken.append(str((card as Dictionary).get("text", "")))
+
 	var seen: Dictionary = {}
 	var out := PackedStringArray()
 	for text: String in spoken:

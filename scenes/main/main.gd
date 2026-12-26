@@ -35,11 +35,45 @@ func _ready() -> void:
 	_title.start_requested.connect(start_round)
 	_title.quit_requested.connect(func() -> void: quitter.call())
 	_title.parent_requested.connect(open_parent_space)
+	_title.album_requested.connect(open_album)
 	_title.open()
 
 
 func title() -> TitleScreen:
 	return _title
+
+
+## L'album des cartes postales, ouvert depuis le titre ; « Retour » ramène au titre.
+var album: PostcardAlbum = null
+## Le profil dont l'album lit les cartes trouvées ; par défaut l'autoload GameState (les tests le remplacent).
+var game_state: Node = null
+
+
+## Ouvre l'album depuis le titre.
+func open_album() -> void:
+	if album != null or round_scene != null:
+		return
+	var profile: Node = game_state if game_state != null else get_node_or_null(^"/root/GameState")
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(TitleScreen.LINES_PATH))
+	var lines: Dictionary = data.get("lines", {}) if data is Dictionary else {}
+	album = PostcardAlbum.new()
+	album.name = "Album"
+	album.closed.connect(close_album)
+	add_child(album)
+	album.set_texts(str(lines.get("title_album", "")), str(lines.get("album_back", "")))
+	_title.visible = false
+	var found: Array = profile.get(&"postcards_found") if profile != null else []
+	var cards: Array = profile.call(&"postcards") if profile != null else []
+	album.open(found, cards)
+
+
+func close_album() -> void:
+	if album == null:
+		return
+	remove_child(album)
+	album.queue_free()
+	album = null
+	_title.open()
 
 
 ## Quitte le titre pour la tournée du jour.

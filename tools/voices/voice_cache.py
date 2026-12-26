@@ -321,6 +321,10 @@ def round_texts(root, week):
     for char_path in sorted((root / "data/characters").glob("*.json")):
         spoken.append(json.loads(char_path.read_text())["name"])
 
+    # L'album des cartes postales : la devinette et la phrase de chaque carte, sur leurs étiquettes.
+    for card in json.loads((root / "data/postcards.json").read_text()).get("postcards", []):
+        spoken += [card.get("riddle", ""), card.get("text", "")]
+
     seen, out = set(), []
     for text in spoken:
         for clip in split_clips(text):

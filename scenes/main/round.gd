@@ -55,6 +55,7 @@ var _wrong_door: String = ""
 var _marker: Node3D
 var _map: VillageMap
 var _map_board: Node3D
+var _album: PostcardAlbum
 var _riddle: WordLabel
 var _postcard: Node3D
 var _postcard_id: String = ""
@@ -83,6 +84,10 @@ func _ready() -> void:
 	_return.closed.connect(_on_return_closed)
 	_map = _make_map()
 	_map_board = _make_map_board()
+	_album = PostcardAlbum.new()
+	_album.name = "Album"
+	_album.visible = false
+	add_child(_album)
 	_marker = _make_marker()
 	_marker.visible = false
 	_world.add_child(_marker)
@@ -239,14 +244,42 @@ func postman() -> Postman:
 ## `read_aloud` lit une étiquette (la carte s'en charge). Près du tableau des cartes postales,
 ## `interact` ou `read_aloud` lit la phrase de chaque carte trouvée.
 func _unhandled_input(event: InputEvent) -> void:
+	if _album.is_open():
+		if event.is_action_pressed(&"interact"):
+			_album.close()
+			get_viewport().set_input_as_handled()
+		return  # `read_aloud` lit l'étiquette visée de l'album (ReadAloud)
 	if event.is_action_pressed(&"interact") and phase == Phase.FREE and near_map_board():
 		toggle_map()
 		get_viewport().set_input_as_handled()
 		return
-	if not (event.is_action_pressed(&"interact") or event.is_action_pressed(&"read_aloud")):
+	if event.is_action_pressed(&"interact") and near_board():
+		open_album()
+		get_viewport().set_input_as_handled()
+		return
+	if not event.is_action_pressed(&"read_aloud"):
 		return
 	if read_board() != "":
 		get_viewport().set_input_as_handled()
+
+
+## L'album des cartes postales (ouvert au tableau des cartes, en temps libre).
+func album() -> PostcardAlbum:
+	return _album
+
+
+## Ouvre l'album : les cartes trouvées en gros, les autres en emplacements vides.
+func open_album() -> void:
+	var profile: Node = state()
+	var found: Array = profile.get(&"postcards_found") if profile != null else []
+	var cards: Array = profile.call(&"postcards") if profile != null else []
+	_album.set_texts(str(lines.get("title_album", "")), str(lines.get("album_back", "")))
+	_album.open(found, cards)
+
+
+## Vrai si le facteur est devant le tableau des cartes (jeu libre, et pas devant une porte).
+func near_board() -> bool:
+	return phase == Phase.FREE and door_near_postman() == "" and _board.is_near(_postman.global_position)
 
 
 func _physics_process(delta: float) -> void:
@@ -286,7 +319,7 @@ func _on_postcard_found(_id: String) -> void:
 ## Jeu libre seulement, et jamais devant une porte : celle du bureau est dans la zone du tableau,
 ## et la consigne ou la devinette gardent la main.
 func read_board() -> String:
-	if phase != Phase.FREE or door_near_postman() != "" or not _board.is_near(_postman.global_position):
+	if _album.is_open() or not near_board():
 		return ""
 	var text: String = _board.reading()
 	_say(text)
