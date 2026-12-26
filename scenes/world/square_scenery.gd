@@ -44,15 +44,17 @@ const HILLS: Array[Vector4] = [
 ]
 
 ## La palette chaude des maisons du décor (#199), celle de la rangée de façades : crème ocré, rose
-## terracotta, vert tilleul pâle, ocre soleil (jamais le beige-gris d'un carton).
+## terracotta, vert tilleul pâle, ocre soleil (jamais le beige-gris d'un carton). Ces teintes multiplient
+## l'enduit de Gemini, déjà crème : claires, pour que les maisons du fond ne soient pas plus sombres que
+## celles de devant.
 const WARM_WALLS: Array[Color] = [
-	Color(0.94, 0.82, 0.63),
-	Color(0.9, 0.7, 0.63),
-	Color(0.78, 0.84, 0.64),
-	Color(0.925, 0.77, 0.52),
+	Color(1.0, 0.9, 0.74),
+	Color(1.0, 0.82, 0.76),
+	Color(0.9, 0.96, 0.76),
+	Color(1.0, 0.88, 0.66),
 ]
-## Les toits : terracotta, terracotta sombre, terracotta brunie.
-const WARM_ROOFS: Array[Color] = [Color(0.851, 0.51, 0.42), Color(0.75, 0.45, 0.37), Color(0.71, 0.44, 0.36)]
+## Les toits : terracotta, terracotta sombre, terracotta brunie (sur les tuiles de Gemini, déjà terre cuite).
+const WARM_ROOFS: Array[Color] = [Color(1.0, 0.78, 0.72), Color(0.95, 0.72, 0.66), Color(0.92, 0.7, 0.62)]
 ## Volets (tilleul, bleu rivière), bois des portes, vitres bleu-violet (la couleur des ombres).
 const SHUTTERS: Array[Color] = [Color(0.6, 0.72, 0.5), Color(0.55, 0.68, 0.8)]
 const DOOR_WOOD: Color = Color(0.55, 0.38, 0.27)

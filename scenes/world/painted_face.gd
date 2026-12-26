@@ -12,28 +12,27 @@ const ROOF: StringName = &"roof"
 const GROUND: StringName = &"ground"
 const FOLIAGE: StringName = &"foliage"
 
-## Par sorte de face : la peinture de remplacement (images déjà dans assets/art, en attendant celles
-## de Gemini), le côté de la peinture en mètres du monde, et la teinte qui distingue les sortes entre elles.
+## Par sorte de face : la peinture par défaut (textures de Gemini, assets/art/faces/, #197), le côté de la peinture en mètres du monde, et la teinte qui distingue les sortes entre elles.
 const KINDS: Dictionary = {
 	WALL: {
-		"texture": "res://assets/art/test/maison_facade_v1.png",
+		"texture": "res://assets/art/faces/wall_plaster_v1.png",
 		"tile_size": 3.0,
-		"tint": Color(1.0, 0.93, 0.8),
+		"tint": Color(1.0, 1.0, 1.0),
 	},
 	ROOF: {
-		"texture": "res://assets/art/decors/maison_rose_facade_v1.png",
+		"texture": "res://assets/art/faces/roof_tiles_v1.png",
 		"tile_size": 2.4,
-		"tint": Color(1.0, 0.78, 0.7),
+		"tint": Color(1.0, 1.0, 1.0),
 	},
 	GROUND: {
-		"texture": "res://assets/art/test/sol_chemin_v1.png",
+		"texture": "res://assets/art/faces/ground_cobbles_v1.png",
 		"tile_size": 4.0,
 		"tint": Color(1.0, 1.0, 1.0),
 	},
 	FOLIAGE: {
-		"texture": "res://assets/art/decors/maison_verte_facade_v1.png",
+		"texture": "res://assets/art/faces/foliage_green_v1.png",
 		"tile_size": 2.0,
-		"tint": Color(0.85, 1.0, 0.8),
+		"tint": Color(1.0, 1.0, 1.0),
 		# Un feuillage rond se peint en douceur (#199) : paliers fondus l'un dans l'autre, lumière qui
 		# tourne autour de la boule, ombre portée qui voile sans rayer, raccords de projection fondus.
 		"light": {
@@ -46,8 +45,9 @@ const KINDS: Dictionary = {
 }
 
 ## Le lavis du sol de la place (#199) : la peinture se dilue vers un papier chaud, pour un sol plus clair
-## et plus calme que les maisons (les personnages se détachent dessus).
-const GROUND_WASH: float = 0.65
+## et plus calme que les maisons (les personnages se détachent dessus). Les pavés de Gemini sont gros et
+## très contrastés : il faut les diluer fort pour qu'ils ne restent qu'une trace sous les personnages.
+const GROUND_WASH: float = 0.85
 const GROUND_WASH_COLOR: Color = Color(0.98, 0.95, 0.88)
 
 

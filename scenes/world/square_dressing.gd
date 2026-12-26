@@ -27,8 +27,9 @@ const FOLIAGE_BLOBS: Array[Vector4] = [
 	Vector4(0.1, 2.45, 0.75, 0.8),
 	Vector4(-0.2, 2.6, -0.7, 0.8),
 ]
-## Les tons du feuillage : le vert tilleul de la palette et deux voisins, d'une masse à l'autre.
-const FOLIAGE_TINTS: Array[Color] = [Color(0.655, 0.769, 0.478), Color(0.58, 0.71, 0.43), Color(0.74, 0.8, 0.5)]
+## Les tons du feuillage : le vert tilleul de la palette et deux voisins, d'une masse à l'autre. Ils
+## multiplient la peinture verte de Gemini : clairs, pour un feuillage tendre et pas un vert sombre.
+const FOLIAGE_TINTS: Array[Color] = [Color(0.9, 1.0, 0.75), Color(0.82, 0.94, 0.7), Color(0.96, 1.0, 0.78)]
 
 @export var with_life: bool = true
 
