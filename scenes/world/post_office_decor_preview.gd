@@ -9,7 +9,7 @@ const REWARDS_PATH: String = "res://data/rewards.json"
 func _ready() -> void:
 	var village: Control = (load("res://scenes/world/test_village.tscn") as PackedScene).instantiate() as Control
 	add_child(village)
-	var office: Node = village.get_node("WorldView/World/TestVillageWorld/PostOffice")
+	var office: Node = village.get_node("WorldView/World/PostOfficeSquare/PostOffice")
 	var decor := PostOfficeDecor.new()
 	decor.name = "Decor"
 	office.add_child(decor)
