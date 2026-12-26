@@ -5,8 +5,10 @@ extends GutTest
 ## Les seules actions que le prototype a le droit de lire.
 const PROTOTYPE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_forward", &"move_back", &"interact", &"read_aloud"]
 ## `cancel` (effacer) n'est lu que par la machine à écrire de la grande livraison (#70) : elle l'introduit
-## en jeu, avec le bouton « Effacer » à l'écran. Aucun autre fichier ne doit lire `cancel`.
-const CANCEL_READERS: Array[String] = ["res://scenes/exercises/typewriter/typewriter.gd"]
+## en jeu, avec le bouton « Effacer » à l'écran. Aucun autre fichier ne doit le lire.
+const CANCEL_READERS: Array[String] = [
+	"res://scenes/exercises/typewriter/typewriter.gd",
+]
 const CODE_DIRS: Array[String] = ["res://scenes", "res://scripts"]
 
 

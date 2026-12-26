@@ -275,9 +275,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		open_album()
 		get_viewport().set_input_as_handled()
 		return
-	if not event.is_action_pressed(&"read_aloud"):
+	var reads: bool = event.is_action_pressed(&"read_aloud")
+	if not reads and not event.is_action_pressed(&"interact"):
 		return
-	if read_board() != "":
+	if reads and read_board() != "":
 		get_viewport().set_input_as_handled()
 		return
 	var near: String = villager_near_postman()
