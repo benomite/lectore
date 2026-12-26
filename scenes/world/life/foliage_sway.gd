@@ -61,6 +61,12 @@ func apply_to(mesh: MeshInstance3D) -> ShaderMaterial:
 	var painted: ShaderMaterial = existing as ShaderMaterial
 	var is_painted: bool = painted != null and painted.shader == PaintedFace.SHADER
 	var mat: ShaderMaterial = painted if is_painted else make_material(color)
+	# Un modèle texturé (l'arbre du kit, #224) garde sa texture : la couleur multiplie, blanche.
+	var textured: StandardMaterial3D = existing as StandardMaterial3D
+	if not is_painted and textured != null and textured.albedo_texture != null:
+		mat.set_shader_parameter("albedo_texture", textured.albedo_texture)
+		mat.set_shader_parameter("use_texture", true)
+		mat.set_shader_parameter("albedo", Color.WHITE)
 	mat.set_shader_parameter("strength", strength)
 	mat.set_shader_parameter("flutter", flutter)
 	mat.set_shader_parameter("speed", speed)

@@ -4,6 +4,9 @@ shader_type spatial;
 // reproductibles. Sans texture, une seule couleur de feuillage, éclairée par le soleil de la scène.
 
 uniform vec4 albedo : source_color = vec4(0.655, 0.769, 0.478, 1.0);
+// Un modèle texturé (l'arbre du kit Kenney, #224) garde sa texture : `use_texture` la lit au lieu de la couleur seule.
+uniform sampler2D albedo_texture : source_color, filter_nearest;
+uniform bool use_texture = false;
 uniform float sway_time = 0.0;
 // Amplitude du balancement lent au sommet (mètres) et du frémissement rapide.
 uniform float strength = 0.12;
@@ -27,7 +30,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = albedo.rgb;
+	ALBEDO = use_texture ? texture(albedo_texture, UV).rgb * albedo.rgb : albedo.rgb;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

@@ -64,6 +64,12 @@ func test_no_flat_colored_placeholder_is_drawn() -> void:
 		var material: Material = mesh.get_surface_override_material(0) if mesh.mesh.get_surface_count() > 0 else null
 		if material == null:
 			material = mesh.mesh.surface_get_material(0)
+		if KitModel.is_part_of_kit_model(mesh):
+			# Un modèle du kit Kenney (#224) porte le matériau du kit (sa texture, ou la couleur de l'eau de la
+			# fontaine), ou celui du vent qui reprend la texture : ni aplat posé par le code, ni face peinte.
+			var kit_material: Material = mesh.material_override if mesh.material_override != null else material
+			assert_true(kit_material is StandardMaterial3D or kit_material is ShaderMaterial, "%s : un modèle du kit garde son matériau" % mesh.get_path())
+			continue
 		assert_true(material is ShaderMaterial, "%s est une aquarelle découpée, pas un aplat" % mesh.get_path())
 		if material is ShaderMaterial:
 			assert_not_null((material as ShaderMaterial).get_shader_parameter(&"painting"), "%s a sa peinture" % mesh.name)
