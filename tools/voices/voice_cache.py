@@ -321,6 +321,11 @@ def round_texts(root, week):
     for char_path in sorted((root / "data/characters").glob("*.json")):
         spoken.append(json.loads(char_path.read_text())["name"])
 
+    # L'annonce de chaque étape de croissance du village (data/village_growth.json).
+    growth_path = root / "data/village_growth.json"
+    if growth_path.is_file():
+        spoken += [s.get("text", "") for s in json.loads(growth_path.read_text()).get("steps", [])]
+
     seen, out = set(), []
     for text in spoken:
         for clip in split_clips(text):
