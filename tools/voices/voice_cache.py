@@ -328,7 +328,9 @@ def round_texts(root, week):
     # L'annonce de chaque étape de croissance du village (data/village_growth.json).
     growth_path = root / "data/village_growth.json"
     if growth_path.is_file():
-        spoken += [s.get("text", "") for s in json.loads(growth_path.read_text()).get("steps", [])]
+        for s in json.loads(growth_path.read_text()).get("steps", []):
+            # L'annonce, puis la consigne du temps libre qui y mène.
+            spoken += [s.get("text", ""), s.get("go", "")]
 
     seen, out = set(), []
     for text in spoken:
