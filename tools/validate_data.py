@@ -24,6 +24,7 @@ KINDS = {
     "character": "character.schema.json",
     "rewards": "rewards.schema.json",
     "postcards": "postcards.schema.json",
+    "village_growth": "village_growth.schema.json",
 }
 # Dossier de data/ -> type de schéma.
 FOLDERS = {"weeks": "week", "wordlists": "week", "rules": "rule", "contexts": "context", "characters": "character"}
@@ -189,6 +190,8 @@ def discover(data_dir):
         found.append((data_dir / "rewards.json", "rewards"))
     if (data_dir / "postcards.json").is_file():
         found.append((data_dir / "postcards.json", "postcards"))
+    if (data_dir / "village_growth.json").is_file():
+        found.append((data_dir / "village_growth.json", "village_growth"))
     return found
 
 

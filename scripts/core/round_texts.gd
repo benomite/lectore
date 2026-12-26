@@ -137,6 +137,10 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 	for character: Dictionary in _json_files(data_root.path_join("characters")):
 		spoken.append(str(character["name"]))
 
+	# L'annonce de chaque étape de croissance du village (data/village_growth.json).
+	for step: Variant in _json(data_root.path_join("village_growth.json")).get("steps", []):
+		spoken.append(str((step as Dictionary).get("text", "")))
+
 	var seen: Dictionary = {}
 	var out := PackedStringArray()
 	for text: String in spoken:
