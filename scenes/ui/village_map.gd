@@ -25,6 +25,9 @@ var places: Array[Dictionary] = []
 ## Le texte de chaque lieu, par nom de nœud (data/round.json « places »).
 var names: Dictionary = {}
 
+## Montrer la flèche du facteur. Faux depuis l'écran-titre : pas de facteur dans le village.
+var show_postman: bool = true
+
 var _root: Control
 var _labels_layer: Control
 var _marks: Control
@@ -109,7 +112,22 @@ func rebuild() -> void:
 		_marks.add_child(_disc(at, PLACE_RADIUS if known else FOG_RADIUS, Color(Palette.OCHRE, 0.9) if known else Color(Palette.SEPIA, 0.12)))
 		if known:
 			_add_label(id, at)
+	_postman_mark.visible = show_postman
 	_postman_mark.position = _to_map(_postman_world, area)
+
+
+## Les lieux d'un village : un par bâtiment, position au sol lue dans la scène (hors arbre ou non).
+static func places_of(world: Node) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for node: Node in world.find_children("*", "Node3D", true, false):
+		if node is Building:
+			var at: Vector3 = (node as Building).position
+			var parent: Node = node.get_parent()
+			while parent is Node3D and parent != world.get_parent():
+				at = (parent as Node3D).transform * at
+				parent = parent.get_parent()
+			out.append({"name": String(node.name), "position": Vector2(at.x, at.z)})
+	return out
 
 
 ## Les noms affichés (un par lieu livré), dans l'ordre des lieux.
@@ -173,7 +191,7 @@ func nearest_label(point: Vector2) -> WordLabel:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed(&"interact"):
+	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"cancel"):
 		close()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"read_aloud"):

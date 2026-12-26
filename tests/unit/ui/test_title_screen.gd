@@ -100,6 +100,58 @@ func test_parent_entry_is_visible_but_discreet() -> void:
 	assert_null(main.round_scene, "l'espace parent ne lance pas de tournée")
 
 
+func _profile(places: Array[String]) -> Node:
+	var state: Node = autofree(GAME_STATE.new())
+	state.places = places
+	return state
+
+
+func test_the_map_button_asks_for_the_map_and_is_read_aloud() -> void:
+	var title: TitleScreen = main.title()
+	var asked: Array[bool] = [false]
+	title.map_requested.connect(func() -> void: asked[0] = true)
+	title.map_button().gui_input.emit(_action(&"interact"))
+	assert_true(asked[0])
+	assert_eq(title.map_button().text, "La carte du village")
+	var reader: Node = load("res://scripts/core/read_aloud.gd").new()
+	reader.speaker = func(text: String) -> void: spoken.append(text)
+	add_child_autofree(reader)
+	title.map_button().grab_focus()
+	assert_eq(reader.read_aloud(), "La carte du village")
+
+
+func test_a_fresh_save_shows_only_the_post_office_and_no_postman_arrow() -> void:
+	main.game_state = _profile([] as Array[String])
+	main.title().map_button().gui_input.emit(_action(&"interact"))
+	var map: VillageMap = main.village_map
+	assert_true(map.is_open())
+	assert_false(main.title().visible)
+	assert_eq(map.label_texts(), ["Bureau de poste"] as Array[String])
+	assert_false(map.get_node("Root/Marks/PostmanMark").visible)
+
+
+func test_delivered_places_show_their_names_and_every_label_is_read_aloud() -> void:
+	main.game_state = _profile(["HouseA", "HouseC"] as Array[String])
+	main.open_map()
+	var map: VillageMap = main.village_map
+	map.speaker = func(text: String) -> void: spoken.append(text)
+	assert_eq(map.label_texts(), ["Bureau de poste", "Boulangerie", "Jardin de Papi Gaston"] as Array[String])
+	for place: String in ["PostOffice", "HouseA", "HouseC"]:
+		assert_true(map.aim(place))
+		assert_eq(map.read_aloud(), map.label_for(place).text)
+	assert_eq(spoken, ["Bureau de poste", "Boulangerie", "Jardin de Papi Gaston"])
+
+
+func test_interact_or_cancel_brings_back_the_title() -> void:
+	main.game_state = _profile([] as Array[String])
+	for name: StringName in [&"interact", &"cancel"]:
+		main.open_map()
+		assert_false(main.title().visible)
+		main.village_map._unhandled_input(_action(name))
+		assert_false(main.village_map.is_open())
+		assert_true(main.title().visible, "%s ramène au titre" % name)
+
+
 func test_no_button_leaves_a_round_in_progress() -> void:
 	main.start_round()
 	main.get_viewport().push_input(_action(&"ui_cancel"))

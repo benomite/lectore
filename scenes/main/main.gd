@@ -13,6 +13,7 @@ const AUDIO_SETTINGS: PackedScene = preload("res://scenes/parent/audio_settings.
 const PARENT_KEY: Key = KEY_F10
 const ROUND_SCENE: PackedScene = preload("res://scenes/main/round.tscn")
 const SUIVI_SCENE: PackedScene = preload("res://scenes/parent/suivi_screen.tscn")
+const VILLAGE_WORLD: PackedScene = preload("res://scenes/world/test_village_world.tscn")
 const PARENT_SPACE_SCENE: PackedScene = preload("res://scenes/parent/parent_space.tscn")
 
 ## Lancer vraiment la tournée à l'ouverture de sa scène (les tests s'en passent).
@@ -21,6 +22,10 @@ var autostart_round: bool = true
 var quitter: Callable = _quit_game
 
 var round_scene: RoundScene = null
+## Le profil dont la carte lit les lieux livrés ; par défaut l'autoload GameState (les tests le remplacent).
+var game_state: Node = null
+## La carte du village ouverte depuis le titre (créée à la première demande).
+var village_map: VillageMap = null
 ## L'écran parent « Suivi » (créé à la première demande, ouvert depuis l'espace parent).
 var suivi_screen: SuiviScreen = null
 ## Le réglage du son ouvert (touche F10), ou null.
@@ -35,6 +40,7 @@ func _ready() -> void:
 	_title.start_requested.connect(start_round)
 	_title.quit_requested.connect(func() -> void: quitter.call())
 	_title.parent_requested.connect(open_parent_space)
+	_title.map_requested.connect(open_map)
 	_title.open()
 
 
@@ -50,6 +56,40 @@ func start_round() -> void:
 	round_scene = ROUND_SCENE.instantiate() as RoundScene
 	round_scene.autostart = autostart_round
 	add_child(round_scene)
+
+
+## « La carte du village », depuis le titre : les lieux livrés, sans flèche de facteur ;
+## `interact` ou `cancel` ramène au titre.
+func open_map() -> void:
+	if (village_map != null and village_map.is_open()) or round_scene != null or parent_space != null:
+		return
+	if village_map == null:
+		village_map = _make_map()
+	var state: Node = game_state if game_state != null else get_node_or_null(^"/root/GameState")
+	var known: Array[String] = ["PostOffice"]
+	if state != null:
+		known = state.call(&"known_places")
+	_title.visible = false
+	village_map.open(known, Vector2.ZERO)
+
+
+func close_map() -> void:
+	_title.open()
+
+
+func _make_map() -> VillageMap:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(TitleScreen.LINES_PATH))
+	var lines: Dictionary = data.get("lines", {}) if data is Dictionary else {}
+	var map := VillageMap.new()
+	map.name = "Map"
+	map.show_postman = false
+	map.names = lines.get("places", {})
+	var world: Node = VILLAGE_WORLD.instantiate()
+	map.places = VillageMap.places_of(world)
+	world.free()
+	map.closed.connect(close_map)
+	add_child(map)
+	return map
 
 
 func is_parent_open() -> bool:
