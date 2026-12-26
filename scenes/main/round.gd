@@ -633,7 +633,7 @@ func _close_exercise(results: Array[ExerciseResult]) -> void:
 		exercise.queue_free()
 		exercise = null
 	_leave_place()
-	_instruction.visible = true
+	_instruction.visible = _instruction.text != ""
 	var step: Dictionary = director.call(&"current_step")
 	if step.get("kind", "") == RoundBuilder.KIND_DELIVERY:
 		_play_sfx(&"delivered")
@@ -647,7 +647,7 @@ func _close_exercise(results: Array[ExerciseResult]) -> void:
 func _on_return_closed() -> void:
 	target = ""
 	_set_phase(Phase.FREE)
-	_instruction.visible = true
+	_instruction.visible = _instruction.text != ""
 	_postman.controlled = true
 	_show_next_postcard()
 
