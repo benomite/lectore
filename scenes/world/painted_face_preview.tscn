@@ -1,0 +1,73 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/world/painted_face_preview.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/world/building.tscn" id="2_building"]
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 1
+background_color = Color(0.968627, 0.941176, 0.882353, 1)
+tonemap_mode = 0
+
+[sub_resource type="PlaneMesh" id="Mesh_ground"]
+size = Vector2(26, 14)
+
+[sub_resource type="BoxMesh" id="Mesh_shed"]
+size = Vector3(3, 2.4, 3)
+
+[sub_resource type="PrismMesh" id="Mesh_shed_roof"]
+size = Vector3(2.8, 0.8, 3.6)
+
+[sub_resource type="SphereMesh" id="Mesh_foliage"]
+radius = 1.4
+height = 2.8
+
+[sub_resource type="CylinderMesh" id="Mesh_trunk"]
+top_radius = 0.22
+bottom_radius = 0.3
+height = 1.8
+
+[node name="PaintedFacePreview" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-38, -50, 0)
+light_color = Color(1, 0.85098, 0.627451, 1)
+light_energy = 1.3
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9379, 0.3469, 0, -0.3469, 0.9379, 0, 5.5, 11)
+fov = 40.0
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -1)
+mesh = SubResource("Mesh_ground")
+
+[node name="House" parent="." instance=ExtResource("2_building")]
+transform = Transform3D(0.8192, 0, 0.5736, 0, 1, 0, -0.5736, 0, 0.8192, -3.5, 0, 0)
+painted_volume = true
+
+[node name="Shed" type="Node3D" parent="."]
+transform = Transform3D(0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, 0.9397, 0.5, 0, -1.5)
+
+[node name="Walls" type="MeshInstance3D" parent="Shed"]
+position = Vector3(0, 1.2, 0)
+mesh = SubResource("Mesh_shed")
+
+[node name="Roof" type="MeshInstance3D" parent="Shed"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 2.8, 0)
+mesh = SubResource("Mesh_shed_roof")
+
+[node name="Tree" type="Node3D" parent="."]
+position = Vector3(4.5, 0, 0)
+
+[node name="Trunk" type="MeshInstance3D" parent="Tree"]
+position = Vector3(0, 0.9, 0)
+mesh = SubResource("Mesh_trunk")
+
+[node name="Foliage" type="MeshInstance3D" parent="Tree"]
+position = Vector3(0, 3.0, 0)
+mesh = SubResource("Mesh_foliage")

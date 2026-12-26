@@ -52,6 +52,8 @@ var target: String = ""
 
 var _place: PlaceSet = null
 var _wrong_door: String = ""
+## « Va voir la boulangerie ! » : la consigne du temps libre qui mène à la nouveauté du village.
+var _growth_go: String = ""
 var _marker: Node3D
 var _map: VillageMap
 var _map_board: Node3D
@@ -60,7 +62,7 @@ var _postcard: Node3D
 var _postcard_id: String = ""
 var _time: float = 0.0
 
-@onready var _world: Node3D = $Village/WorldView/World/TestVillageWorld
+@onready var _world: Node3D = $Village/WorldView/World/PostOfficeSquare
 @onready var _postman: Postman = _world.get_node("Postman") as Postman
 @onready var _instruction: WordLabel = %Instruction
 @onready var _bubble: WordLabel = %Bubble
@@ -86,6 +88,7 @@ func _ready() -> void:
 	_marker = _make_marker()
 	_marker.visible = false
 	_world.add_child(_marker)
+	refresh_growth()
 	_riddle = _bubble.duplicate() as WordLabel
 	_riddle.unique_name_in_owner = false
 	_riddle.name = "RiddleCard"
@@ -115,6 +118,7 @@ func start(seed: int = -1) -> void:
 	_decor.show_owned(director.call(&"owned_rewards"), director.call(&"all_rewards"))
 	_connect_postcards()
 	refresh_postcards()
+	refresh_growth()
 	director.call(&"start_round", seed)
 
 
@@ -339,7 +343,12 @@ func _arrive() -> void:
 	if step["kind"] == RoundBuilder.KIND_RETURN:
 		_set_phase(Phase.RETURN)
 		_instruction.visible = false
-		_return.open(director.call(&"finish_round"), lines)
+		var summary: Dictionary = director.call(&"finish_round")
+		_growth_go = ""
+		for grown: Variant in summary.get("growth", []):
+			if grown is Dictionary and str((grown as Dictionary).get("go", "")) != "":
+				_growth_go = str((grown as Dictionary)["go"])  # la dernière étape gagnée
+		_return.open(summary, lines)
 		return
 	if step["kind"] == RoundBuilder.KIND_SORT:
 		_play_sfx(&"pickup")  # les colis sont ramassés au bureau de poste
@@ -453,6 +462,13 @@ func _on_return_closed() -> void:
 	_show_next_postcard()
 
 
+## La consigne qui mène à la nouveauté du village, dite une seule fois ; "" sans nouveauté.
+func _take_growth_go() -> String:
+	var go: String = _growth_go
+	_growth_go = ""
+	return go
+
+
 ## Le bouton de la carte est présenté une seule fois : sa phrase, ou "" si elle a déjà été dite.
 func _take_map_intro() -> String:
 	var profile: Node = state()
@@ -475,7 +491,7 @@ func _show_next_postcard() -> void:
 	var card: Dictionary = profile.call(&"next_postcard") if profile != null else {}
 	if card.is_empty():
 		_riddle.visible = false
-		_show_instruction((str(lines.get("free", "")) + " " + _take_map_intro()).strip_edges())
+		_show_instruction((str(lines.get("free", "")) + " " + _take_growth_go() + " " + _take_map_intro()).strip_edges())
 		return
 	_postcard_id = str(card.get("id", ""))
 	var at: Array = card.get("position", [0, 0])
@@ -483,7 +499,7 @@ func _show_next_postcard() -> void:
 	_world.add_child(_postcard)
 	_postcard.global_position = Vector3(float(at[0]), 0.35, float(at[1]))
 	# La devinette garde son texte ; la phrase du bouton de la carte s'écrit à côté, et se lit à la suite.
-	var intro: String = _take_map_intro()
+	var intro: String = (_take_growth_go() + " " + _take_map_intro()).strip_edges()
 	_instruction.text = intro
 	_instruction.visible = intro != ""
 	var riddle: String = str(card.get("riddle", ""))
@@ -562,6 +578,18 @@ func _wait_speech() -> void:
 	var started: int = Time.get_ticks_msec()
 	while speech.call(&"is_speaking") and Time.get_ticks_msec() - started < SPEECH_WAIT_MS:
 		await get_tree().process_frame
+
+
+## Le village grandit (#191) : chaque maison dont une étape `light` est débloquée s'allume.
+## Sans effet pour ce qui est déjà allumé ; sans profil, le village reste tel quel.
+func refresh_growth() -> void:
+	var profile: Node = state()
+	if profile == null or not profile.has_method(&"unlocked_growth"):
+		return
+	var unlocked: Array = profile.call(&"unlocked_growth")
+	var steps: Array = profile.call(&"growth_steps")
+	for building: Building in _buildings():
+		building.show_growth(unlocked, steps)
 
 
 ## La carte : un lieu par bâtiment du village (lus dans la scène, pas dans une liste fixe).
