@@ -101,7 +101,7 @@ func _build_pond() -> void:
 	mesh.bottom_radius = 0.9
 	mesh.height = 0.04
 	water.mesh = mesh
-	water.material_override = _material(PaintedFace.GROUND, Palette.RIVER_BLUE)
+	water.set_surface_override_material(0, _material(PaintedFace.GROUND, Palette.RIVER_BLUE))
 	water.scale = Vector3(1.4, 1.0, 0.7)
 	water.position = Vector3(0, 0.03, 0.1)
 	add_child(water)
@@ -133,7 +133,7 @@ func _add_piece(body: StaticBody3D, piece_name: String, size: Vector3, at: Vecto
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	piece.mesh = mesh
-	piece.material_override = _material(PaintedFace.WALL, color)
+	piece.set_surface_override_material(0, _material(PaintedFace.WALL, color))
 	piece.position = at + Vector3.UP * size.y / 2.0
 	body.add_child(piece)
 	var shape := CollisionShape3D.new()

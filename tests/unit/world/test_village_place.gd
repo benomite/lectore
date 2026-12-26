@@ -193,7 +193,10 @@ func test_the_closed_barrier_stops_the_postman_and_the_open_gate_lets_him_in() -
 	var gate_z: float = place.global_position.z - VillagePlace.HALF.y
 	postman.controlled = false
 	for open: bool in [false, true]:
-		place.refresh([PLACE] as Array[String] if open else [] as Array[String])
+		var open_ids: Array[String] = []
+		if open:
+			open_ids.append(PLACE)
+		place.refresh(open_ids)
 		await wait_physics_frames(2)
 		postman.global_position = Vector3(place.global_position.x, 0.0, gate_z - 1.2)
 		postman.walk_direction = Vector3(0, 0, 1)

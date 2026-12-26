@@ -37,7 +37,7 @@ func _ready() -> void:
 
 
 func _progress() -> Node:
-	if progress == null:
+	if progress == null and is_inside_tree():
 		progress = get_node_or_null("/root/Progress")
 	return progress
 
