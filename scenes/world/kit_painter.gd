@@ -1,0 +1,125 @@
+class_name KitPainter
+extends RefCounted
+## Peint un modèle du kit Kenney Fantasy Town (#222) à l'aquarelle : `KitPainter.paint(modèle)` parcourt
+## le modèle instancié et remplace ses matériaux (une palette plate) par un matériau `kit_watercolor` choisi
+## selon la famille de surface (mur de pierre, mur de bois, toit, sol, bois, feuillage, métal, eau).
+## Les peintures sont celles de Gemini (assets/art/faces/). Aucun texte dans ces images (invariant n°4) ;
+## les étiquettes ne passent jamais par ce matériau (invariant n°3).
+
+const SHADER: Shader = preload("res://shaders/kit_watercolor.gdshader")
+const PALETTE: Texture2D = preload("res://assets/models/kenney_fantasy_town/Textures/colormap.png")
+
+const STONE_WALL: StringName = &"stone_wall"
+const WOOD_WALL: StringName = &"wood_wall"
+const ROOF: StringName = &"roof"
+const GROUND: StringName = &"ground"
+const WOOD_PROPS: StringName = &"wood_props"
+const FOLIAGE: StringName = &"foliage"
+const METAL: StringName = &"metal"
+const WATER: StringName = &"water"
+
+## Par famille : la peinture, son échelle en mètres, la teinte, et les réglages propres (lumière, palette).
+const FAMILIES: Dictionary = {
+	STONE_WALL: {"texture": "res://assets/art/faces/wall_stone_v1.png", "tile_size": 2.5, "tint": Color(1.0, 1.0, 1.0)},
+	WOOD_WALL: {"texture": "res://assets/art/faces/wall_wood_v1.png", "tile_size": 2.5, "tint": Color(1.0, 1.0, 1.0)},
+	ROOF: {"texture": "res://assets/art/faces/roof_tiles_v1.png", "tile_size": 2.4, "tint": Color(1.0, 1.0, 1.0)},
+	GROUND: {"texture": "res://assets/art/faces/ground_path_v1.png", "tile_size": 4.0, "tint": Color(1.0, 1.0, 1.0)},
+	WOOD_PROPS: {"texture": "res://assets/art/faces/wall_wood_v1.png", "tile_size": 1.5, "tint": Color(0.9, 0.82, 0.74)},
+	FOLIAGE: {
+		"texture": "res://assets/art/faces/foliage_green_v1.png",
+		"tile_size": 2.0,
+		"tint": Color(1.0, 1.0, 1.0),
+		"palette_mix": 0.2,
+		"light": {"step_softness": 0.5, "light_wrap": 0.6, "shadow_weight": 0.35, "blend_sharpness": 3.0},
+	},
+	METAL: {"texture": "res://assets/art/faces/roof_slate_v1.png", "tile_size": 1.0, "tint": Color(0.85, 0.88, 1.0)},
+	WATER: {
+		"texture": "res://assets/art/faces/wall_plaster_v1.png",
+		"tile_size": 3.0,
+		"tint": Color(0.7, 0.85, 1.0),
+		"palette_mix": 0.2,
+		"light": {"step_softness": 0.5, "shadow_weight": 0.3},
+	},
+}
+
+## Famille d'un modèle selon son nom : les règles sont testées dans l'ordre, la première dont un préfixe
+## convient gagne. Chaque règle : [famille, préfixes].
+const RULES: Array = [
+	[FOLIAGE, ["tree", "hedge"]],
+	[ROOF, ["roof"]],
+	[GROUND, ["road"]],
+	[WOOD_WALL, ["wall-wood"]],
+	[WOOD_PROPS, ["planks", "poles", "pillar-wood", "stairs-wood", "stairs-wide-wood", "stall", "cart", "fence", "balcony", "overhang", "wheel", "banner", "windmill", "watermill"]],
+	[METAL, ["lantern", "blade"]],
+	[STONE_WALL, ["wall", "pillar-stone", "stairs", "fountain", "chimney", "rock"]],
+]
+
+
+## La famille d'un modèle du kit, d'après son nom (`wall-wood-door`, `wall-wood-door.glb` ou un chemin).
+## Un nom inconnu se peint comme un mur de pierre.
+static func family_for(model_name: String) -> StringName:
+	var base: String = model_name
+	if model_name.contains(".") or model_name.contains("/"):
+		base = model_name.get_file().get_basename()
+	base = base.to_lower()
+	for rule: Array in RULES:
+		for prefix: String in rule[1]:
+			if base.begins_with(prefix):
+				return rule[0]
+	return STONE_WALL
+
+
+## Un matériau neuf pour cette famille.
+static func material(family: StringName) -> ShaderMaterial:
+	assert(FAMILIES.has(family), "famille de surface inconnue : %s" % family)
+	var spec: Dictionary = FAMILIES[family]
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = SHADER
+	mat.set_shader_parameter(&"painting", load(spec["texture"] as String))
+	mat.set_shader_parameter(&"kit_palette", PALETTE)
+	mat.set_shader_parameter(&"tile_size", spec["tile_size"])
+	mat.set_shader_parameter(&"tint", spec["tint"])
+	if spec.has("palette_mix"):
+		mat.set_shader_parameter(&"palette_mix", spec["palette_mix"])
+	var light: Dictionary = spec.get("light", {})
+	for param: String in light:
+		mat.set_shader_parameter(StringName(param), light[param])
+	return mat
+
+
+## Peint tout le modèle : chaque surface reçoit le matériau de la famille du modèle (`family` la force si
+## elle est donnée) ; une surface dont le matériau d'origine s'appelle « Water » reçoit celui de l'eau.
+## Rend le nombre de surfaces peintes.
+static func paint(model: Node, family: StringName = &"") -> int:
+	var fam: StringName = family
+	if fam == &"":
+		var source: String = model.scene_file_path if model.scene_file_path != "" else String(model.name)
+		fam = family_for(source)
+	var painted: int = 0
+	for node: Node in _mesh_nodes(model):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		for i: int in mi.mesh.get_surface_count():
+			var original: Material = mi.mesh.surface_get_material(i)
+			var surface_family: StringName = WATER if original != null and original.resource_name == "Water" else fam
+			mi.set_surface_override_material(i, material(surface_family))
+			painted += 1
+	return painted
+
+
+## Rend ses matériaux d'origine au modèle.
+static func unpaint(model: Node) -> void:
+	for node: Node in _mesh_nodes(model):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		for i: int in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(i, null)
+
+
+static func _mesh_nodes(root: Node) -> Array[Node]:
+	var found: Array[Node] = []
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+			found.append(n)
+		stack.append_array(n.get_children())
+	return found
