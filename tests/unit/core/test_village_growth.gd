@@ -143,5 +143,6 @@ func test_every_announcement_is_a_round_text_so_it_can_be_read_aloud() -> void:
 	var clips: Array = Array(RoundTexts.round_texts(fixture["week"]))
 	var normalized: Array = clips.map(func(c: String) -> String: return Speech.normalize(c))
 	for step: Dictionary in state.growth_steps():
-		for clip: String in Speech.split_clips(str(step["text"])):
+		assert_ne(str(step.get("go", "")), "", "%s : la consigne du temps libre manque" % step["id"])
+		for clip: String in Speech.split_clips(str(step["text"]) + " " + str(step.get("go", ""))):
 			assert_true(normalized.has(Speech.normalize(clip)), "pas de voix pour « %s »" % clip)

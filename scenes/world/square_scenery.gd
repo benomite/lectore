@@ -1,0 +1,252 @@
+class_name SquareScenery
+extends Node3D
+## Le décor en volume de la place du bureau de poste (#169, direction B) : tout ce qui n'est ni un
+## bâtiment livrable, ni le facteur. Formes simples seulement (boîtes, prismes, cylindres, boules),
+## posées en faces peintes (`PaintedFace`) teintées avec la palette du jeu, sans aucun texte.
+##
+## - `Streets` : cinq rues quittent la place entre les maisons, tout droit puis en tournant ; chaque
+##   rue a un `Mouth` (repère à son embouchure) et des maisons de chaque côté ;
+## - `Backdrop` : les toits du village au loin ;
+## - `Horizon` : les collines du fond, qui ferment l'image ;
+## - `Props` : la fontaine (qui arrête le facteur) et un banc.
+## Aucun de ces volumes n'est un `Building` : la carte du village ne lit que les lieux livrables.
+
+## Abscisses des rues, dans les trouées de la rangée de façades (z = 0), et sens du virage (-1 : vers
+## l'ouest, 1 : vers l'est).
+const STREETS: Array[Dictionary] = [
+	{"name": "StreetWest", "x": -17.2, "turn": -1.0},
+	{"name": "StreetPost", "x": -8.4, "turn": -1.0},
+	{"name": "StreetCenter", "x": 0.0, "turn": 1.0},
+	{"name": "StreetHouses", "x": 8.5, "turn": 1.0},
+	{"name": "StreetEast", "x": 17.2, "turn": 1.0},
+]
+const STREET_WIDTH: float = 3.0
+## La rue part droit devant (vers le fond) sur cette longueur, puis tourne.
+const STREET_STRAIGHT: float = 11.0
+const STREET_BEND: float = 16.0
+const STREET_TURN_DEGREES: float = 40.0
+const STREET_RAISE: float = 0.03
+## La fontaine, au milieu de la place : assez au fond pour ne pas barrer la ligne des portes, assez
+## loin du bord sud pour qu'on puisse la contourner.
+const FOUNTAIN_Z: float = 4.9
+const FOUNTAIN_RADIUS: float = 1.0
+
+## Collines du fond : position (x, z), rayon, hauteur du sommet.
+const HILLS: Array[Vector4] = [
+	Vector4(-84.0, -56.0, 22.0, 8.0),
+	Vector4(-58.0, -54.0, 22.0, 8.0),
+	Vector4(-34.0, -58.0, 20.0, 9.5),
+	Vector4(-10.0, -56.0, 20.0, 7.5),
+	Vector4(14.0, -60.0, 22.0, 9.0),
+	Vector4(38.0, -56.0, 20.0, 8.5),
+	Vector4(62.0, -54.0, 22.0, 8.0),
+	Vector4(86.0, -58.0, 22.0, 9.0),
+]
+
+var streets: Array[Node3D] = []
+var mouths: Array[Marker3D] = []
+var hills: Array[MeshInstance3D] = []
+var backdrop_houses: Array[Node3D] = []
+var fountain: StaticBody3D
+
+
+func _ready() -> void:
+	_build_streets()
+	_build_backdrop()
+	_build_horizon()
+	_build_props()
+
+
+func _holder(holder_name: String) -> Node3D:
+	var holder: Node3D = Node3D.new()
+	holder.name = holder_name
+	add_child(holder)
+	return holder
+
+
+## Une face peinte teintée : la peinture de remplacement de la sorte, la teinte de la palette.
+static func face(kind: StringName, tint: Color) -> ShaderMaterial:
+	var material: ShaderMaterial = PaintedFace.material(kind)
+	material.set_shader_parameter(&"tint", tint)
+	return material
+
+
+func _mesh(mesh: Mesh, material: Material, at: Vector3, shadow: bool = true) -> MeshInstance3D:
+	var instance: MeshInstance3D = MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = at
+	instance.set_surface_override_material(0, material)
+	if not shadow:
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return instance
+
+
+## Une maison basse : boîte + toit en prisme (arête le long de la façade, comme `Building`). L'origine
+## est au pied du centre du mur de façade ; la façade regarde +z.
+func make_house(width: float, depth: float, height: float, wall: Color, roof: Color, roof_height: float = 0.9) -> Node3D:
+	var house: Node3D = Node3D.new()
+	var walls: BoxMesh = BoxMesh.new()
+	walls.size = Vector3(width, height, depth)
+	var walls_node: MeshInstance3D = _mesh(walls, face(PaintedFace.WALL, wall), Vector3(0.0, height * 0.5, -depth * 0.5))
+	walls_node.name = "Walls"
+	house.add_child(walls_node)
+	var prism: PrismMesh = PrismMesh.new()
+	prism.size = Vector3(depth + 0.4, roof_height, width + 0.6)
+	var roof_node: MeshInstance3D = _mesh(prism, face(PaintedFace.ROOF, roof), Vector3(0.0, height + roof_height * 0.5, -depth * 0.5))
+	roof_node.name = "Roof"
+	roof_node.basis = Basis(Vector3.UP, PI * 0.5)
+	house.add_child(roof_node)
+	return house
+
+
+# --- Les rues -----------------------------------------------------------------------------------
+
+func _build_streets() -> void:
+	var holder: Node3D = _holder("Streets")
+	var ground_tint: Color = Palette.OCHRE.lerp(Palette.PAPER, 0.35)
+	for i: int in STREETS.size():
+		var spec: Dictionary = STREETS[i]
+		var x: float = float(spec["x"])
+		var turn: float = float(spec["turn"])
+		var street: Node3D = Node3D.new()
+		street.name = String(spec["name"])
+		street.position = Vector3(x, 0.0, 0.0)
+		holder.add_child(street)
+		streets.append(street)
+		var mouth: Marker3D = Marker3D.new()
+		mouth.name = "Mouth"
+		mouth.position = Vector3(0.0, 0.1, -0.6)
+		street.add_child(mouth)
+		mouths.append(mouth)
+		# Le tronçon droit, qui sort de la place entre deux maisons.
+		var straight: BoxMesh = BoxMesh.new()
+		straight.size = Vector3(STREET_WIDTH, 0.04, STREET_STRAIGHT)
+		var straight_node: MeshInstance3D = _mesh(straight, face(PaintedFace.GROUND, ground_tint), Vector3(0.0, STREET_RAISE, -STREET_STRAIGHT * 0.5), false)
+		straight_node.name = "Straight"
+		street.add_child(straight_node)
+		# Le virage : le tronçon suivant tourne et disparaît derrière les toits.
+		var bend: BoxMesh = BoxMesh.new()
+		bend.size = Vector3(STREET_WIDTH, 0.04, STREET_BEND)
+		var yaw: float = deg_to_rad(STREET_TURN_DEGREES) * -turn
+		var bend_basis: Basis = Basis(Vector3.UP, yaw)
+		var bend_node: MeshInstance3D = _mesh(bend, face(PaintedFace.GROUND, ground_tint), Vector3(0.0, STREET_RAISE, -STREET_STRAIGHT) + bend_basis * Vector3(0.0, 0.0, -STREET_BEND * 0.5), false)
+		bend_node.name = "Bend"
+		bend_node.basis = bend_basis
+		street.add_child(bend_node)
+		_line_street_with_houses(street, i)
+
+
+## Une maison de chaque côté du tronçon droit, la façade tournée vers la rue.
+func _line_street_with_houses(street: Node3D, index: int) -> void:
+	var walls: Array[Color] = [Palette.PAPER, Palette.OCHRE.lerp(Palette.PAPER, 0.4), Palette.TERRACOTTA.lerp(Palette.PAPER, 0.5), Palette.LINDEN.lerp(Palette.PAPER, 0.5), Palette.RIVER_BLUE.lerp(Palette.PAPER, 0.55)]
+	var roofs: Array[Color] = [Palette.TERRACOTTA, Palette.SEPIA.lerp(Palette.TERRACOTTA, 0.5), Palette.TERRACOTTA.darkened(0.15)]
+	for side: int in 2:
+		var side_sign: float = -1.0 if side == 0 else 1.0
+		var width: float = 3.4 + 0.5 * float((index + side) % 3)
+		var height: float = 2.6 + 0.5 * float((index * 2 + side) % 3)
+		var house: Node3D = make_house(width, 2.3, height, walls[(index + side * 2) % walls.size()], roofs[(index + side) % roofs.size()], 1.0)
+		house.name = "House%s" % ("West" if side == 0 else "East")
+		# La façade (+z) doit regarder la rue : la maison de l'ouest tourne vers l'est, et inversement.
+		house.rotation.y = -side_sign * PI * 0.5
+		house.position = Vector3(side_sign * (STREET_WIDTH * 0.5 + 0.2), 0.0, -8.0 - 0.5 * float(side))
+		street.add_child(house)
+		backdrop_houses.append(house)
+
+
+# --- Les toits du village, au loin ---------------------------------------------------------------
+
+func _build_backdrop() -> void:
+	var holder: Node3D = _holder("Backdrop")
+	var walls: Array[Color] = [Palette.PAPER, Palette.OCHRE.lerp(Palette.PAPER, 0.5), Palette.TERRACOTTA.lerp(Palette.PAPER, 0.6), Palette.RIVER_BLUE.lerp(Palette.PAPER, 0.6)]
+	for i: int in 13:
+		var x: float = -48.0 + 8.0 * float(i)
+		var house: Node3D = make_house(4.0 + float(i % 3), 3.4, 3.4 + 0.8 * float((i * 5) % 4), walls[i % walls.size()], Palette.TERRACOTTA.darkened(0.1 * float(i % 3)), 1.3)
+		house.name = "Roofs%d" % i
+		house.position = Vector3(x + 1.5 * float(i % 2), 0.0, -30.0 - 3.0 * float(i % 3))
+		house.rotation.y = 0.18 * float((i % 5) - 2)
+		holder.add_child(house)
+		backdrop_houses.append(house)
+
+
+# --- L'horizon -----------------------------------------------------------------------------------
+
+func _build_horizon() -> void:
+	var holder: Node3D = _holder("Horizon")
+	for i: int in HILLS.size():
+		var spec: Vector4 = HILLS[i]
+		var ball: SphereMesh = SphereMesh.new()
+		ball.radius = 1.0
+		ball.height = 2.0
+		var tint: Color = Palette.LINDEN.darkened(0.12 + 0.05 * float(i % 3)).lerp(Palette.RIVER_BLUE, 0.25)
+		var hill: MeshInstance3D = _mesh(ball, face(PaintedFace.FOLIAGE, tint), Vector3(spec.x, 0.0, spec.y), false)
+		hill.name = "Hill%d" % i
+		# Une calotte : large, basse, son pied enfoncé dans le sol.
+		hill.scale = Vector3(spec.z, spec.w, spec.z * 0.6)
+		holder.add_child(hill)
+		hills.append(hill)
+
+
+# --- Les accessoires -----------------------------------------------------------------------------
+
+func _build_props() -> void:
+	var holder: Node3D = _holder("Props")
+	fountain = _make_fountain()
+	fountain.position = Vector3(0.0, 0.0, FOUNTAIN_Z)
+	holder.add_child(fountain)
+	var bench: Node3D = _make_bench()
+	bench.position = Vector3(9.0, 0.0, 2.7)
+	holder.add_child(bench)
+
+
+## La fontaine : un bassin bas qui arrête le facteur (corps bas, qui ne cache jamais sa tête), un
+## fût et une vasque.
+func _make_fountain() -> StaticBody3D:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Fountain"
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var cylinder_shape: CylinderShape3D = CylinderShape3D.new()
+	cylinder_shape.radius = FOUNTAIN_RADIUS
+	cylinder_shape.height = 0.7
+	shape.shape = cylinder_shape
+	shape.position = Vector3(0.0, 0.35, 0.0)
+	body.add_child(shape)
+	var stone: Color = Palette.PAPER.darkened(0.08)
+	var basin: CylinderMesh = CylinderMesh.new()
+	basin.top_radius = FOUNTAIN_RADIUS
+	basin.bottom_radius = FOUNTAIN_RADIUS
+	basin.height = 0.7
+	body.add_child(_mesh(basin, face(PaintedFace.WALL, stone), Vector3(0.0, 0.35, 0.0)))
+	var water: CylinderMesh = CylinderMesh.new()
+	water.top_radius = FOUNTAIN_RADIUS - 0.18
+	water.bottom_radius = FOUNTAIN_RADIUS - 0.18
+	water.height = 0.05
+	body.add_child(_mesh(water, face(PaintedFace.GROUND, Palette.RIVER_BLUE), Vector3(0.0, 0.69, 0.0), false))
+	var column: CylinderMesh = CylinderMesh.new()
+	column.top_radius = 0.14
+	column.bottom_radius = 0.2
+	column.height = 1.1
+	body.add_child(_mesh(column, face(PaintedFace.WALL, stone), Vector3(0.0, 1.2, 0.0)))
+	var bowl: CylinderMesh = CylinderMesh.new()
+	bowl.top_radius = 0.55
+	bowl.bottom_radius = 0.2
+	bowl.height = 0.25
+	body.add_child(_mesh(bowl, face(PaintedFace.WALL, stone), Vector3(0.0, 1.85, 0.0)))
+	return body
+
+
+## Un banc de bois : une assise, un dossier, deux pieds.
+func _make_bench() -> Node3D:
+	var bench: Node3D = Node3D.new()
+	bench.name = "Bench"
+	var wood: Color = Palette.SEPIA.lerp(Palette.OCHRE, 0.45)
+	var seat: BoxMesh = BoxMesh.new()
+	seat.size = Vector3(1.8, 0.1, 0.5)
+	bench.add_child(_mesh(seat, face(PaintedFace.WALL, wood), Vector3(0.0, 0.45, 0.0)))
+	var back: BoxMesh = BoxMesh.new()
+	back.size = Vector3(1.8, 0.45, 0.08)
+	bench.add_child(_mesh(back, face(PaintedFace.WALL, wood), Vector3(0.0, 0.78, -0.24)))
+	for foot_x: float in [-0.75, 0.75]:
+		var foot: BoxMesh = BoxMesh.new()
+		foot.size = Vector3(0.1, 0.45, 0.45)
+		bench.add_child(_mesh(foot, face(PaintedFace.WALL, wood), Vector3(foot_x, 0.22, 0.0)))
+	return bench

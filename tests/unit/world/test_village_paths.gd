@@ -29,7 +29,7 @@ func before_each() -> void:
 	Engine.time_scale = 1.0
 	root = SCENE.instantiate() as Control
 	add_child_autofree(root)
-	world = root.get_node("WorldView/World/TestVillageWorld") as Node3D
+	world = root.get_node("WorldView/World/PostOfficeSquare") as Node3D
 	postman = world.get_node("Postman") as Postman
 	clock = GameClock.new()
 	world.add_child(clock)

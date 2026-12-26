@@ -1,17 +1,17 @@
 {
   "version": 1,
   "steps": [
-    { "id": "lanterne_farine", "kind": "light", "target": "HouseA", "rounds": 1, "text": "Mme Farine a allumé sa lanterne." },
-    { "id": "arrivee_zoe", "kind": "inhabitant", "target": "zoe_peintre", "rounds": 2, "text": "Zoé s'installe dans le village." },
-    { "id": "ouverture_riviere", "kind": "place", "target": "Riverside", "rounds": 3, "text": "Le bord de la rivière est ouvert." },
-    { "id": "lanterne_zoe", "kind": "light", "target": "HouseB", "rounds": 5, "text": "Zoé a allumé sa lanterne." },
-    { "id": "arrivee_gaston", "kind": "inhabitant", "target": "papi_gaston", "rounds": 7, "text": "Papi Gaston emménage près du potager." },
-    { "id": "ouverture_jardin", "kind": "place", "target": "Garden", "rounds": 9, "text": "Le jardin de Papi Gaston est ouvert." },
-    { "id": "lanterne_gaston", "kind": "light", "target": "HouseC", "rounds": 11, "text": "Papi Gaston a allumé sa lanterne." },
-    { "id": "ouverture_etang", "kind": "place", "target": "Pond", "rounds": 12, "text": "L'étang est ouvert." },
-    { "id": "ouverture_boulangerie", "kind": "place", "target": "Bakery", "rounds": 14, "text": "La boulangerie est ouverte." },
-    { "id": "lanterne_poste", "kind": "light", "target": "PostOffice", "rounds": 17, "text": "Le bureau de poste brille le soir." },
-    { "id": "arrivee_farine", "kind": "inhabitant", "target": "mme_farine", "rounds": 20, "text": "Mme Farine installe sa boutique." },
-    { "id": "ouverture_place", "kind": "place", "target": "Square", "rounds": 24, "text": "La place du village est en fête." }
+    { "id": "lanterne_farine", "kind": "light", "target": "HouseA", "rounds": 1, "text": "Mme Farine a allumé sa lanterne.", "go": "Va voir la boulangerie !" },
+    { "id": "arrivee_zoe", "kind": "inhabitant", "target": "zoe_peintre", "rounds": 2, "text": "Zoé s'installe dans le village.", "go": "Va dire bonjour à Zoé !" },
+    { "id": "ouverture_riviere", "kind": "place", "target": "Riverside", "rounds": 3, "text": "Le bord de la rivière est ouvert.", "go": "Va voir le bord de la rivière !" },
+    { "id": "lanterne_zoe", "kind": "light", "target": "HouseB", "rounds": 5, "text": "Zoé a allumé sa lanterne.", "go": "Va voir l'atelier de Zoé !" },
+    { "id": "arrivee_gaston", "kind": "inhabitant", "target": "papi_gaston", "rounds": 7, "text": "Papi Gaston emménage près du potager.", "go": "Va dire bonjour à Papi Gaston !" },
+    { "id": "ouverture_jardin", "kind": "place", "target": "Garden", "rounds": 9, "text": "Le jardin de Papi Gaston est ouvert.", "go": "Va voir le jardin de Papi Gaston !" },
+    { "id": "lanterne_gaston", "kind": "light", "target": "HouseC", "rounds": 11, "text": "Papi Gaston a allumé sa lanterne.", "go": "Va voir la maison de Papi Gaston !" },
+    { "id": "ouverture_etang", "kind": "place", "target": "Pond", "rounds": 12, "text": "L'étang est ouvert.", "go": "Va voir l'étang !" },
+    { "id": "ouverture_boulangerie", "kind": "place", "target": "Bakery", "rounds": 14, "text": "La boulangerie est ouverte.", "go": "Va voir la boulangerie !" },
+    { "id": "lanterne_poste", "kind": "light", "target": "PostOffice", "rounds": 17, "text": "Le bureau de poste brille le soir.", "go": "Va voir le bureau de poste !" },
+    { "id": "arrivee_farine", "kind": "inhabitant", "target": "mme_farine", "rounds": 20, "text": "Mme Farine installe sa boutique.", "go": "Va voir la boutique de Mme Farine !" },
+    { "id": "ouverture_place", "kind": "place", "target": "Square", "rounds": 24, "text": "La place du village est en fête.", "go": "Va voir la place du village !" }
   ]
 }
