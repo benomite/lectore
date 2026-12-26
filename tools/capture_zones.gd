@@ -1,7 +1,9 @@
 extends SceneTree
 ## Une capture par plan de caméra de la place du bureau de poste (#169) : le facteur est posé au centre
 ## de chaque `CameraZone`, le plan se pose, l'image est prise. Vraie fenêtre requise (pas de --headless).
-## Usage : godot --path . --resolution 1280x720 -s res://tools/capture_zones.gd -- <dossier de sortie>
+## Usage : godot --path . --resolution 1280x720 -s res://tools/capture_zones.gd -- <dossier de sortie> [<scène>]
+## <scène> : res://scenes/world/test_village.tscn par défaut ; res://scenes/main/round.tscn montre la
+## place telle qu'en tournée (#211 : tableaux du bureau de poste, flèche, vie), sans ouvrir le tri.
 
 const SCENE: String = "res://scenes/world/test_village.tscn"
 const SETTLE_FRAMES: int = 120
@@ -14,12 +16,20 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var out: String = args[0]
+	var scene_path: String = args[1] if args.size() > 1 else SCENE
 	DirAccess.make_dir_recursive_absolute(out)
-	var ui: Node = (load(SCENE) as PackedScene).instantiate()
+	var ui: Node = (load(scene_path) as PackedScene).instantiate()
+	# Une tournée ouverte seule lancerait le tri, qui couvre la place : on la laisse au temps de la marche.
+	if ui is RoundScene:
+		(ui as RoundScene).autostart = false
 	root.add_child(ui)
 	for i: int in 10:
 		await process_frame
-	var world: Node3D = ui.get_node("WorldView/World/PostOfficeSquare") as Node3D
+	var world: Node3D = ui.find_child("PostOfficeSquare", true, false) as Node3D
+	if world == null:
+		push_error("capture_zones : pas de place du bureau de poste dans %s" % scene_path)
+		quit(1)
+		return
 	var postman: Postman = world.get_node("Postman") as Postman
 	postman.controlled = false
 	var shots: int = 0

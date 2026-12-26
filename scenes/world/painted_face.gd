@@ -28,6 +28,13 @@ const KINDS: Dictionary = {
 		"texture": "res://assets/art/faces/ground_cobbles_v1.png",
 		"tile_size": 4.0,
 		"tint": Color(1.0, 1.0, 1.0),
+		# L'ombre portée sur le sol (#211) : un voile doux, à peine plus froid que le sol au soleil, qui
+		# suit le flou de l'ombre (paliers fondus). L'ombre bleu-violet saturée des murs, posée à plat sur
+		# un sol clair, se lisait comme une flaque d'eau au pied des maisons, des arbres et de la fontaine.
+		"light": {
+			"step_softness": 0.5,
+			"shadow_color": Color(0.52, 0.47, 0.47),
+		},
 	},
 	FOLIAGE: {
 		"texture": "res://assets/art/faces/foliage_green_v1.png",
@@ -44,10 +51,10 @@ const KINDS: Dictionary = {
 	},
 }
 
-## Le lavis du sol de la place (#199) : la peinture se dilue vers un papier chaud, pour un sol plus clair
-## et plus calme que les maisons (les personnages se détachent dessus). Les pavés de Gemini sont gros et
-## très contrastés : il faut les diluer fort pour qu'ils ne restent qu'une trace sous les personnages.
-const GROUND_WASH: float = 0.85
+## Le lavis du sol de la place (#199) : la peinture se dilue un peu vers un papier chaud, pour un sol un
+## peu plus calme que les maisons. Léger (#211) : à 0,85 les pavés disparaissaient, la place n'était plus
+## qu'un aplat beige ; les pavés peints restent lisibles, comme dans docs/captures/197/.
+const GROUND_WASH: float = 0.25
 const GROUND_WASH_COLOR: Color = Color(0.98, 0.95, 0.88)
 
 
@@ -67,7 +74,8 @@ static func material(kind: StringName, painting: Texture2D = null, tile_size: fl
 	return mat
 
 
-## Le sol de la place, lavé (#199) : même peinture, diluée vers un papier chaud.
+## Le sol de la place, lavé (#199) : même peinture, diluée vers un papier chaud. Les rues qui en partent
+## prennent le même (#211) : les pavés continuent, pas de dalle d'une autre couleur.
 static func washed_ground(painting: Texture2D = null) -> ShaderMaterial:
 	var mat: ShaderMaterial = material(GROUND, painting)
 	mat.set_shader_parameter(&"wash", GROUND_WASH)

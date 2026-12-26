@@ -2,8 +2,8 @@ extends GutTest
 ## #199 : ce qui faisait encore carton sur la place. Vues des 4 zones de caméra, les maisons du fond et
 ## des rues sont peintes dans la palette chaude de la rangée de façades (porte, fenêtres, cheminée) ;
 ## les couronnes d'arbres sont éclairées sans bande dure et les troncs se lisent comme des troncs ;
-## chaque objet est ce qu'il est (banc, carré de légumes) ou n'est plus là ; le sol est plus clair et
-## plus calme que les maisons.
+## chaque objet est ce qu'il est (banc, carré de légumes) ou n'est plus là ; le sol est un peu lavé
+## (ses pavés restent lisibles depuis #211).
 
 const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
 ## Saturation minimale d'un mur « chaud » : en dessous, c'est le beige-gris d'un carton (papier : 0,09).
@@ -243,24 +243,10 @@ func test_the_bench_reads_as_a_bench() -> void:
 
 
 # --- Le sol ---------------------------------------------------------------------------------------
+# Le sol « plus calme que les maisons » (lavis à 0,85) effaçait les pavés : #211 les rend à la place, voir
+# `test_the_square_shows_its_painted_cobbles` (test_square_in_round.gd).
 
-func test_the_ground_is_lighter_and_calmer_than_every_house() -> void:
-	var ground: ShaderMaterial = _material(world.get_node("Ground") as MeshInstance3D)
-	assert_not_null(ground, "le sol est en face peinte")
-	var floor_stats: Vector2 = _albedo_stats(ground)
-	var walls: Array[ShaderMaterial] = []
-	for house: Node3D in scenery.backdrop_houses:
-		walls.append(_material(house.get_node("Walls") as MeshInstance3D))
-	for building: Node in world.find_children("*", "Building", true, false):
-		walls.append(_material(building.get_node("Walls") as MeshInstance3D))
-	for mat: ShaderMaterial in walls:
-		var house_stats: Vector2 = _albedo_stats(mat)
-		assert_gt(floor_stats.x, house_stats.x + 0.04,"le sol (%.2f) est plus clair que les murs (%.2f)" % [floor_stats.x, house_stats.x])
-		assert_lt(floor_stats.y, house_stats.y * 0.6, "le sol (%.2f) est plus calme que les murs (%.2f)" % [floor_stats.y, house_stats.y])
-
-
-func test_the_wash_lightens_and_calms_the_ground_painting() -> void:
+func test_the_wash_lightens_the_ground_painting_a_little() -> void:
 	var raw: Vector2 = _albedo_stats(PaintedFace.material(PaintedFace.GROUND))
 	var washed: Vector2 = _albedo_stats(PaintedFace.washed_ground())
-	assert_gt(washed.x, raw.x + 0.1, "le lavis éclaircit le sol (%.2f → %.2f)" % [raw.x, washed.x])
-	assert_lt(washed.y, raw.y * 0.5, "le lavis calme le sol (%.2f → %.2f)" % [raw.y, washed.y])
+	assert_gt(washed.x, raw.x, "le lavis éclaircit le sol (%.2f → %.2f)" % [raw.x, washed.x])
