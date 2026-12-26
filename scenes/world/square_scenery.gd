@@ -43,11 +43,27 @@ const HILLS: Array[Vector4] = [
 	Vector4(86.0, -58.0, 22.0, 9.0),
 ]
 
+## La palette chaude des maisons du décor (#199), celle de la rangée de façades : crème ocré, rose
+## terracotta, vert tilleul pâle, ocre soleil (jamais le beige-gris d'un carton).
+const WARM_WALLS: Array[Color] = [
+	Color(0.94, 0.82, 0.63),
+	Color(0.9, 0.7, 0.63),
+	Color(0.78, 0.84, 0.64),
+	Color(0.925, 0.77, 0.52),
+]
+## Les toits : terracotta, terracotta sombre, terracotta brunie.
+const WARM_ROOFS: Array[Color] = [Color(0.851, 0.51, 0.42), Color(0.75, 0.45, 0.37), Color(0.71, 0.44, 0.36)]
+## Volets (tilleul, bleu rivière), bois des portes, vitres bleu-violet (la couleur des ombres).
+const SHUTTERS: Array[Color] = [Color(0.6, 0.72, 0.5), Color(0.55, 0.68, 0.8)]
+const DOOR_WOOD: Color = Color(0.55, 0.38, 0.27)
+const WINDOW_GLASS: Color = Color(0.42, 0.45, 0.62)
+
 var streets: Array[Node3D] = []
 var mouths: Array[Marker3D] = []
 var hills: Array[MeshInstance3D] = []
 var backdrop_houses: Array[Node3D] = []
 var fountain: StaticBody3D
+var _detail_materials: Dictionary = {}
 
 
 func _ready() -> void:
@@ -81,8 +97,9 @@ func _mesh(mesh: Mesh, material: Material, at: Vector3, shadow: bool = true) -> 
 	return instance
 
 
-## Une maison basse : boîte + toit en prisme (arête le long de la façade, comme `Building`). L'origine
-## est au pied du centre du mur de façade ; la façade regarde +z.
+## Une maison basse : boîte + toit en prisme (arête le long de la façade, comme `Building`), et sur la
+## façade ce qui en fait une maison peinte (#199) : une porte de bois, des fenêtres à volets, une
+## cheminée. L'origine est au pied du centre du mur de façade ; la façade regarde +z.
 func make_house(width: float, depth: float, height: float, wall: Color, roof: Color, roof_height: float = 0.9) -> Node3D:
 	var house: Node3D = Node3D.new()
 	var walls: BoxMesh = BoxMesh.new()
@@ -96,7 +113,41 @@ func make_house(width: float, depth: float, height: float, wall: Color, roof: Co
 	roof_node.name = "Roof"
 	roof_node.basis = Basis(Vector3.UP, PI * 0.5)
 	house.add_child(roof_node)
+	_paint_facade(house, width, height)
+	# La cheminée sort du versant arrière, un peu au-dessus de l'arête.
+	var chimney: MeshInstance3D = _detail("Chimney", Vector3(0.45, 1.2, 0.45), roof.lerp(Palette.SEPIA, 0.15), Vector3(width * 0.28, height + roof_height * 0.5 + 0.35, -depth * 0.5 - 0.4))
+	chimney.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	house.add_child(chimney)
 	return house
+
+
+## La porte et les fenêtres de la façade (z = 0) : une porte à droite, une fenêtre à volets à gauche au
+## rez-de-chaussée, et deux fenêtres à l'étage quand la maison est assez haute.
+func _paint_facade(house: Node3D, width: float, height: float) -> void:
+	house.add_child(_detail("Door", Vector3(0.8, 1.5, 0.08), DOOR_WOOD, Vector3(width * 0.25, 0.75, 0.02)))
+	var shutter: Color = SHUTTERS[int(width * 10.0 + height * 10.0) % SHUTTERS.size()]
+	var windows: Array[Vector2] = [Vector2(-width * 0.25, 1.45)]
+	if height >= 3.4:
+		windows.append(Vector2(-width * 0.25, height - 0.85))
+		windows.append(Vector2(width * 0.25, height - 0.85))
+	for i: int in windows.size():
+		var at: Vector2 = windows[i]
+		house.add_child(_detail("Window%d" % i, Vector3(0.6, 0.75, 0.06), WINDOW_GLASS, Vector3(at.x, at.y, 0.02)))
+		for side: float in [-1.0, 1.0]:
+			var shutter_name: String = "Shutter%d%s" % [i, "L" if side < 0.0 else "R"]
+			house.add_child(_detail(shutter_name, Vector3(0.3, 0.75, 0.05), shutter, Vector3(at.x + side * 0.47, at.y, 0.03)))
+
+
+## Un détail peint d'une maison (porte, fenêtre, volet, cheminée) : une petite boîte en face peinte. Un
+## matériau par couleur, partagé par toutes les maisons du décor.
+func _detail(part_name: String, size: Vector3, tint: Color, at: Vector3) -> MeshInstance3D:
+	if not _detail_materials.has(tint):
+		_detail_materials[tint] = face(PaintedFace.WALL, tint)
+	var box: BoxMesh = BoxMesh.new()
+	box.size = size
+	var part: MeshInstance3D = _mesh(box, _detail_materials[tint] as Material, at, false)
+	part.name = part_name
+	return part
 
 
 # --- Les rues -----------------------------------------------------------------------------------
@@ -138,13 +189,11 @@ func _build_streets() -> void:
 
 ## Une maison de chaque côté du tronçon droit, la façade tournée vers la rue.
 func _line_street_with_houses(street: Node3D, index: int) -> void:
-	var walls: Array[Color] = [Palette.PAPER, Palette.OCHRE.lerp(Palette.PAPER, 0.4), Palette.TERRACOTTA.lerp(Palette.PAPER, 0.5), Palette.LINDEN.lerp(Palette.PAPER, 0.5), Palette.RIVER_BLUE.lerp(Palette.PAPER, 0.55)]
-	var roofs: Array[Color] = [Palette.TERRACOTTA, Palette.SEPIA.lerp(Palette.TERRACOTTA, 0.5), Palette.TERRACOTTA.darkened(0.15)]
 	for side: int in 2:
 		var side_sign: float = -1.0 if side == 0 else 1.0
 		var width: float = 3.4 + 0.5 * float((index + side) % 3)
 		var height: float = 2.6 + 0.5 * float((index * 2 + side) % 3)
-		var house: Node3D = make_house(width, 2.3, height, walls[(index + side * 2) % walls.size()], roofs[(index + side) % roofs.size()], 1.0)
+		var house: Node3D = make_house(width, 2.3, height, WARM_WALLS[(index + side * 2) % WARM_WALLS.size()], WARM_ROOFS[(index + side) % WARM_ROOFS.size()], 1.0)
 		house.name = "House%s" % ("West" if side == 0 else "East")
 		# La façade (+z) doit regarder la rue : la maison de l'ouest tourne vers l'est, et inversement.
 		house.rotation.y = -side_sign * PI * 0.5
@@ -157,10 +206,9 @@ func _line_street_with_houses(street: Node3D, index: int) -> void:
 
 func _build_backdrop() -> void:
 	var holder: Node3D = _holder("Backdrop")
-	var walls: Array[Color] = [Palette.PAPER, Palette.OCHRE.lerp(Palette.PAPER, 0.5), Palette.TERRACOTTA.lerp(Palette.PAPER, 0.6), Palette.RIVER_BLUE.lerp(Palette.PAPER, 0.6)]
 	for i: int in 13:
 		var x: float = -48.0 + 8.0 * float(i)
-		var house: Node3D = make_house(4.0 + float(i % 3), 3.4, 3.4 + 0.8 * float((i * 5) % 4), walls[i % walls.size()], Palette.TERRACOTTA.darkened(0.1 * float(i % 3)), 1.3)
+		var house: Node3D = make_house(4.0 + float(i % 3), 3.4, 3.4 + 0.8 * float((i * 5) % 4), WARM_WALLS[(i + 1) % WARM_WALLS.size()], WARM_ROOFS[i % WARM_ROOFS.size()], 1.3)
 		house.name = "Roofs%d" % i
 		house.position = Vector3(x + 1.5 * float(i % 2), 0.0, -30.0 - 3.0 * float(i % 3))
 		house.rotation.y = 0.18 * float((i % 5) - 2)
