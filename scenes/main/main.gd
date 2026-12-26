@@ -13,7 +13,7 @@ const AUDIO_SETTINGS: PackedScene = preload("res://scenes/parent/audio_settings.
 const PARENT_KEY: Key = KEY_F10
 const ROUND_SCENE: PackedScene = preload("res://scenes/main/round.tscn")
 const SUIVI_SCENE: PackedScene = preload("res://scenes/parent/suivi_screen.tscn")
-const VILLAGE_WORLD: PackedScene = preload("res://scenes/world/test_village_world.tscn")
+const VILLAGE_WORLD: PackedScene = preload("res://scenes/world/post_office_square.tscn")
 const PARENT_SPACE_SCENE: PackedScene = preload("res://scenes/parent/parent_space.tscn")
 
 ## Lancer vraiment la tournée à l'ouverture de sa scène (les tests s'en passent).
@@ -22,8 +22,6 @@ var autostart_round: bool = true
 var quitter: Callable = _quit_game
 
 var round_scene: RoundScene = null
-## Le profil dont la carte lit les lieux livrés ; par défaut l'autoload GameState (les tests le remplacent).
-var game_state: Node = null
 ## La carte du village ouverte depuis le titre (créée à la première demande).
 var village_map: VillageMap = null
 ## L'écran parent « Suivi » (créé à la première demande, ouvert depuis l'espace parent).
@@ -51,7 +49,7 @@ func title() -> TitleScreen:
 
 ## L'album des cartes postales, ouvert depuis le titre ; « Retour » ramène au titre.
 var album: PostcardAlbum = null
-## Le profil dont l'album lit les cartes trouvées ; par défaut l'autoload GameState (les tests le remplacent).
+## Le profil que la carte et l'album lisent (lieux livrés, cartes trouvées) ; par défaut l'autoload GameState (les tests le remplacent).
 var game_state: Node = null
 
 
