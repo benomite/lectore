@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://scenes/world/square_scenery.gd" id="13_scenery"]
 
 [ext_resource type="Script" path="res://scenes/world/ground_patch.gd" id="12_patch"]
+[ext_resource type="Script" path="res://scenes/world/village_place.gd" id="13_place"]
 [ext_resource type="Script" path="res://scenes/world/vegetable_bed.gd" id="14_bed"]
 
 [sub_resource type="BoxShape3D" id="Shape_river"]
@@ -166,6 +167,11 @@ shape = SubResource("Shape_river")
 [node name="VegetableBed" type="MeshInstance3D" parent="PathDecor/ToHouseC"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.6, 0, 3.9)
 script = ExtResource("14_bed")
+
+[node name="Pond" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, 5.7)
+script = ExtResource("13_place")
+place_id = "Pond"
 
 [node name="Postman" parent="." instance=ExtResource("3_postman")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 1.8)

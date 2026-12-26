@@ -45,6 +45,15 @@ class ValidateData(unittest.TestCase):
         self.assertEqual(res.returncode, 1, res.stdout)
         self.assertIn("notable", res.stdout)
 
+    def test_village_growth_file_is_checked(self):
+        self.assertIn("village_growth.json", run().stdout)
+        growth = json.loads((ROOT / "data" / "village_growth.json").read_text(encoding="utf-8"))
+        self.assertEqual(run("--kind", "village_growth", self.write(growth, "g.json")).returncode, 0)
+        growth["steps"][0]["kind"] = "garden"
+        res = run("--kind", "village_growth", self.write(growth, "g2.json"))
+        self.assertEqual(res.returncode, 1, res.stdout)
+        self.assertIn("kind", res.stdout)
+
     def test_postcards_file_is_checked(self):
         res = run()
         self.assertIn("postcards.json", res.stdout)
@@ -143,6 +152,18 @@ class ValidateData(unittest.TestCase):
         for template in ("find_address", "parcel_count", "fix_label"):
             self.assertGreaterEqual(sum(template in c["templates"] for c in houses), 3, template)
         self.assertGreaterEqual(len({c["character"] for c in houses}), 3)
+
+    def test_a_village_inhabitant_needs_syllables_for_the_word_he_asks_to_read(self):
+        leon = json.loads((ROOT / "data" / "characters" / "leon_pecheur.json").read_text(encoding="utf-8"))
+        self.assertEqual(run("--kind", "character", self.write(leon, "leon.json")).returncode, 0)
+        broken = copy.deepcopy(leon)
+        broken["speech"]["word"]["syllables"] = ["poi", "son"]
+        res = run("--kind", "character", self.write(broken, "leon.json"))
+        self.assertEqual(res.returncode, 1)
+        self.assertIn("ne redonne pas", res.stdout)
+        unplaced = copy.deepcopy(leon)
+        del unplaced["spot"]
+        self.assertEqual(run("--kind", "character", self.write(unplaced, "leon.json")).returncode, 1)
 
     def test_inhabitants_call_the_postman_roro_never_facteur(self):
         # Décision du chef : le facteur est un garçon nommé Roro ; les habitants l'appellent par son nom.

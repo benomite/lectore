@@ -31,10 +31,15 @@
       "PostOffice": "Bureau de poste",
       "HouseA": "Boulangerie",
       "HouseB": "Atelier de la rivière",
-      "HouseC": "Jardin de Papi Gaston"
+      "HouseC": "Jardin de Papi Gaston",
+      "Pond": "L'étang"
     },
+    "closed_sign": "Fermé… pour l'instant !",
     "title_start": "Partir en tournée",
     "title_quit": "Quitter",
-    "title_parent": "Espace parent"
+    "title_parent": "Espace parent",
+    "title_map": "La carte du village",
+    "title_album": "Mes cartes",
+    "album_back": "Retour"
   }
 }

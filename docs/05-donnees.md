@@ -141,6 +141,21 @@ Les syllabes des intrus sont calculées (`Syllabifier`). L'id de l'item, clé de
 
 `res://data/characters/<id>.json` : `id`, `name`, `place` (le bâtiment où il vit : `HouseA` boulangerie de Mme Farine, `HouseB` atelier de Zoé au bord de la rivière, `HouseC` jardin de Papi Gaston ; une livraison à cette maison se joue avec ses contextes), `personality` (une phrase), `portrait` (`res://assets/art/perso/<id>_portrait_v1.png`), `color` (le rond qui remplace le portrait tant que l'image n'existe pas). `voice_id` et `model` viendront avec les voix par personnage.
 
+Un habitant qui n'a pas de maison (`place: "Village"`, ex. `leon_pecheur`) se tient dehors à `spot` ([x, z] au sol) et ne reçoit pas de colis : il apparaît quand son étape `inhabitant` de `village_growth.json` est franchie, pour de bon. Son `speech` dit `greeting` puis `request` (une demande qui fait lire `word`, avec ses `syllables`) à l'enfant qui s'approche en temps libre ; la bulle est une étiquette nette, lue par `read_aloud`, et ses textes sont dans `round_texts`.
+
+## Croissance du village
+
+`res://data/village_growth.json` (schéma `data/schemas/village_growth.schema.json`, vérifié par `tools/validate_data.py`) : ce que le village gagne au fil des tournées. `{"version": 1, "steps": [...]}`, chaque étape a :
+- `id` : identifiant unique (`a-z`, chiffres, `_`) ;
+- `kind` : `light` (une maison s'allume), `inhabitant` (quelqu'un emménage) ou `place` (un lieu ouvre) ;
+- `target` : le nom du nœud de la maison ou du lieu (`HouseA`, `Riverside`, `Pond`…), ou l'id de l'habitant (`zoe_peintre`) ;
+- `rounds` : le nombre de tournées finies (tout l'historique, pas seulement la semaine) qui la débloque ;
+- `text` : l'annonce en français (« Mme Farine a allumé sa lanterne. »). Elle entre dans `RoundTexts` / `voice_cache.py` (donc dans `tests/fixtures/round_texts.json`) : elle se lit à voix haute comme les répliques de tournée.
+
+Un lieu de sorte `place` qui a un nœud `VillagePlace` dans le monde (`Pond`, l'étang) commence fermé : clôture, barrière et panneau « Fermé… pour l'instant ! » (`lines.closed_sign` de `data/round.json`). L'étape débloquée (`GameState.open_places()`), la barrière disparaît, le panneau porte son nom (`lines.places.<target>`), et la carte du village le liste.
+
+Rythme : ~3 tournées par semaine ; une étape de chaque sorte avant la 3e tournée, puis une toutes les 2 à 4 tournées sur environ huit semaines. Une étape ne se perd jamais : `GameState.unlocked_growth()` compte l'historique des tournées, que `start_new_week()` ne vide pas, et rien n'est sauvegardé en plus. `GameState.new_growth_since(n)` rend les étapes franchies entre `n` tournées et l'historique actuel ; `finish_round` émet `village_grown(steps)` quand il y en a.
+
 ## Progression
 
 `user://save/progress.json`

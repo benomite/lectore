@@ -8,6 +8,8 @@ extends Control
 signal start_requested
 signal quit_requested
 signal parent_requested
+signal map_requested
+signal album_requested
 
 const LINES_PATH: String = "res://data/round.json"
 const START_FONT_SIZE: int = 84
@@ -21,6 +23,8 @@ var greet: bool = true
 @onready var _start: WordLabel = %Start
 @onready var _quit: WordLabel = %Quit
 @onready var _parent: WordLabel = %Parent
+@onready var _map: WordLabel = %Map
+@onready var _album: WordLabel = %Album
 
 
 func _ready() -> void:
@@ -29,20 +33,30 @@ func _ready() -> void:
 	_start.text = str(lines.get("title_start", ""))
 	_quit.text = str(lines.get("title_quit", ""))
 	_parent.text = str(lines.get("title_parent", ""))
+	_map.text = str(lines.get("title_map", ""))
+	_map.get_node("Text").add_theme_font_size_override("font_size", SMALL_FONT_SIZE)
+	_album.text = str(lines.get("title_album", ""))
+	_album.get_node("Text").add_theme_font_size_override("font_size", SMALL_FONT_SIZE)
 	_start.get_node("Text").add_theme_font_size_override("font_size", START_FONT_SIZE)
 	_quit.get_node("Text").add_theme_font_size_override("font_size", SMALL_FONT_SIZE * 2)
 	_parent.get_node("Text").add_theme_font_size_override("font_size", SMALL_FONT_SIZE)
 	_parent.modulate = Color(1, 1, 1, 0.6)
-	for button: WordLabel in [_start, _quit, _parent]:
+	for button: WordLabel in [_start, _quit, _parent, _album, _map]:
 		button.focus_mode = Control.FOCUS_ALL
 		button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_album.gui_input.connect(_on_button_input.bind(album_requested))
 	_start.gui_input.connect(_on_button_input.bind(start_requested))
 	_quit.gui_input.connect(_on_button_input.bind(quit_requested))
 	_parent.gui_input.connect(_on_button_input.bind(parent_requested))
 	_start.focus_neighbor_bottom = _start.get_path_to(_quit)
 	_quit.focus_neighbor_top = _quit.get_path_to(_start)
-	_quit.focus_neighbor_bottom = _quit.get_path_to(_parent)
-	_parent.focus_neighbor_top = _parent.get_path_to(_quit)
+	_map.gui_input.connect(_on_button_input.bind(map_requested))
+	_quit.focus_neighbor_bottom = _quit.get_path_to(_album)
+	_album.focus_neighbor_top = _album.get_path_to(_quit)
+	_album.focus_neighbor_bottom = _album.get_path_to(_map)
+	_map.focus_neighbor_top = _map.get_path_to(_album)
+	_map.focus_neighbor_bottom = _map.get_path_to(_parent)
+	_parent.focus_neighbor_top = _parent.get_path_to(_map)
 
 
 ## Montre l'écran : le bouton de départ a le focus, et le bouton de lecture le relit.
@@ -67,6 +81,14 @@ func quit_button() -> WordLabel:
 
 func parent_button() -> WordLabel:
 	return _parent
+
+
+func map_button() -> WordLabel:
+	return _map
+
+
+func album_button() -> WordLabel:
+	return _album
 
 
 func _on_button_input(event: InputEvent, pressed_signal: Signal) -> void:

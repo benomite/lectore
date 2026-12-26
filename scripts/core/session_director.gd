@@ -119,9 +119,11 @@ func finish_round() -> Dictionary:
 	var reward: Dictionary = {}
 	var notable: Dictionary = {}
 	var stamps: int = 1
+	var growth: Array = []
 	if state != null:
 		var rewards_data: Dictionary = _read_json(REWARDS_PATH)
 		var history: Array = state.call(&"history")
+		var rounds_before: int = history.size()
 		reward = RoundBuilder.reward_for(rewards_data.get("rewards", []), state.get(&"rewards"), history.size())
 		if reward.has("id"):
 			state.call(&"add_reward", str(reward["id"]))
@@ -131,8 +133,9 @@ func finish_round() -> Dictionary:
 				state.call(&"add_reward", str(notable["id"]))
 		state.call(&"finish_round", plan, week, results, (Time.get_ticks_msec() - _started_ms) / 1000.0, 0.0)
 		stamps = (state.call(&"history") as Array).size()
+		growth = state.call(&"new_growth_since", rounds_before)
 	summary = {"stamps": maxi(1, stamps), "reward": reward, "errors": errors,
-		"big_delivery_success": big_delivery_success, "notable": notable}
+		"big_delivery_success": big_delivery_success, "notable": notable, "growth": growth}
 	current = steps.size()
 	round_finished.emit(summary)
 	return summary
