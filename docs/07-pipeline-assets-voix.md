@@ -64,6 +64,10 @@ La place (#175) est habillée par `scenes/world/square_dressing.gd` : sol, murs,
 
 Les illustrations découpées (personnages, objets, façades) gardent un fond papier repeint exactement de la couleur `paper_color` de `painted_cutout.gdshader` (`#F7F0E1`), pour que le shader le détache ; changer de peinture, c'est changer le fichier, pas le shader (`Building.wall_painting` / `roof_painting` pour un bâtiment).
 
+### Modèles 3D : kit libre Kenney (#212)
+
+Décision du chef (2026-12-26) : le village est construit avec de vrais modèles 3D, plus avec des volumes générés par le code. Base : **Fantasy Town Kit 2.0 de Kenney** (www.kenney.nl), licence **CC0** (domaine public, `assets/models/kenney_fantasy_town/License.txt`), 160 modèles GLB modulaires (murs de pierre et de bois avec portes et fenêtres, toits, cheminées, fontaines, étals, charrettes, lanternes, arbres, haies, clôtures, routes, moulins) et une seule texture partagée `Textures/colormap.png`. Le style aquarelle vient de nos matériaux (`PaintedFace`, textures Gemini de `assets/art/faces/`) posés sur ces modèles, et du post-traitement. Plus tard, quelques pièces vedettes (bureau de poste, maisons des habitants, personnages) seront générées en 3D par IA à partir des illustrations Gemini.
+
 ## Voix
 
 Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie**). Godot n'appelle ElevenLabs que depuis l'espace parent, jamais pendant une tournée ([ADR 0003](decisions/0003-voix-depuis-espace-parent.md)).
