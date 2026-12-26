@@ -374,6 +374,7 @@ func _connect_villagers() -> void:
 
 func _on_village_grown(_steps: Array) -> void:
 	refresh_villagers()
+	_refresh_village_places()
 
 
 ## Pose dans le village chaque habitant dont l'étape `inhabitant` est franchie (et qui vit dehors :
@@ -838,10 +839,6 @@ func _watch_growth() -> void:
 	var profile: Node = state()
 	if profile != null and profile.has_signal(&"village_grown") and not profile.is_connected(&"village_grown", _on_village_grown):
 		profile.connect(&"village_grown", _on_village_grown)
-
-
-func _on_village_grown(_steps: Array) -> void:
-	_refresh_village_places()
 
 
 func _make_decor() -> PostOfficeDecor:
