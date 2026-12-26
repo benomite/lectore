@@ -55,8 +55,10 @@ func test_no_house_of_the_scenery_is_a_card_or_a_plain_box() -> void:
 			var instance: MeshInstance3D = node as MeshInstance3D
 			assert_false(instance.mesh is QuadMesh or instance.mesh is PlaneMesh, "%s/%s : pas une carte" % [house.name, instance.name])
 			# Le seul volume simple : le pignon (un prisme qui ferme le haut du mur), jamais un mur ni un toit.
-			if instance.mesh is BoxMesh or instance.mesh is PrismMesh:
-				assert_true(String(instance.name).contains("Gable"), "%s/%s : un mur ou un toit est un module du kit" % [house.name, instance.name])
+			# Il ne se reconnaît pas à son nom (Godot renomme le second pignon) mais à sa forme : un prisme mince.
+			assert_false(instance.mesh is BoxMesh, "%s/%s : un mur ou un toit est un module du kit, pas une boîte" % [house.name, instance.name])
+			if instance.mesh is PrismMesh:
+				assert_lte((instance.mesh as PrismMesh).size.z, 0.15, "%s/%s : un prisme mince (un pignon), pas un toit" % [house.name, instance.name])
 		for piece: Node in house.get_node("Model").get_children():
 			if piece.has_meta(&"kit"):
 				kit_pieces += 1

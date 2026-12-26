@@ -115,8 +115,8 @@ func test_from_every_camera_zone_every_visible_house_is_painted_in_the_warm_pale
 				var kind: String = String(piece.get_meta(&"kit", ""))
 				doors += 1 if kind.ends_with("door") else 0
 				shutters += 1 if kind.ends_with("window-shutters") else 0
-				for node: Node in _mesh_nodes(piece):
-					var mat: ShaderMaterial = (node as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+				for mesh_node: Node in _mesh_nodes(piece):
+					var mat: ShaderMaterial = (mesh_node as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
 					assert_not_null(mat, "%s/%s : peint à l'aquarelle" % [where, piece.name])
 					if mat == null:
 						continue
