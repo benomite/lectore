@@ -1,6 +1,10 @@
 {
   "tools": [
-    { "name": "capture", "command": "tools/capture_proof.py", "hosts": [] },
+    {
+      "name": "capture",
+      "command": "tools/capture_proof.py",
+      "hosts": ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"]
+    },
     {
       "name": "npm-install",
       "command": ".claude/brigade/worktree-setup.sh",

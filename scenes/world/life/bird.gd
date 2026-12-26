@@ -62,6 +62,7 @@ func land_on(spot: Vector3, perch_index: int) -> void:
 	global_position = spot
 	perch = perch_index
 	state = State.LANDED
+	visible = true
 	rested = 0.0
 	_set_wings(0.0)
 
@@ -75,6 +76,7 @@ func fly_to(spot: Vector3, lands: bool, perch_index: int = -1) -> void:
 	_lands = lands
 	perch = perch_index
 	state = State.FLYING
+	visible = true
 	if was_landed:
 		took_off.emit()
 
@@ -109,7 +111,10 @@ func _fly(delta: float) -> void:
 			_set_wings(0.0)
 			landed.emit()
 		else:
+			# Parti au loin, hors de l'image (#211) : il ne reste pas suspendu dans le ciel comme une
+			# tache sombre ; il réapparaît en volant quand un perchoir se libère (`fly_to`).
 			state = State.HOVERING
+			visible = false
 
 
 func _set_wings(phase: float) -> void:
