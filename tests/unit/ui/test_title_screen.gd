@@ -113,6 +113,7 @@ func test_the_map_button_asks_for_the_map_and_is_read_aloud() -> void:
 	title.map_button().gui_input.emit(_action(&"interact"))
 	assert_true(asked[0])
 	assert_eq(title.map_button().text, "La carte du village")
+	main.village_map.close()
 	var reader: Node = load("res://scripts/core/read_aloud.gd").new()
 	reader.speaker = func(text: String) -> void: spoken.append(text)
 	add_child_autofree(reader)
