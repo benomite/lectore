@@ -31,9 +31,17 @@ class ToolDeclaration(unittest.TestCase):
             self.assertRegex(tool["name"], r"^[a-z0-9._-]+$")
             self.assertIsInstance(tool["hosts"], list)
 
+    def test_capture_hosts_open_the_godot_download_for_the_worktree_setup(self):
+        # The pass prepares the folder through the worktree setup, "through the gate opened for the
+        # tool's hosts": with no host on `capture`, the Godot download got a 403 (#209).
+        (tool,) = [t for t in self.data["tools"] if t["name"] == "capture"]
+        self.assertTrue(
+            {"github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"}
+            <= set(tool["hosts"])
+        )
+
     def test_capture_is_a_repository_file_without_network(self):
         (tool,) = [t for t in self.data["tools"] if t["name"] == "capture"]
-        self.assertEqual(tool["hosts"], [])
         command = tool["command"]
         self.assertNotIn(" ", command)  # le fichier seul, pas de shell
         self.assertFalse(command.startswith("/"))

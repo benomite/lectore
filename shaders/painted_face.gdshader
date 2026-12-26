@@ -18,6 +18,16 @@ uniform vec4 shadow_color : source_color = vec4(0.52, 0.48, 0.78, 1.0);
 uniform int light_steps : hint_range(1, 6) = 2;
 uniform float step_softness : hint_range(0.0, 0.5) = 0.04;
 uniform float sun_strength : hint_range(0.0, 2.0) = 0.8;
+// Lumière enveloppante (#199) : 0 = la face s'éteint à 90° du soleil ; plus haut, la lumière tourne
+// autour du volume (un feuillage rond se peint en douceur, sans bande dure à travers la boule).
+uniform float light_wrap : hint_range(0.0, 1.0) = 0.0;
+// Part de l'ombre portée dans la lumière (#199) : 1 = ombre pleine ; plus bas, l'ombre portée ne fait
+// que voiler la face (pas de rayure d'ombre nette en travers d'un feuillage).
+uniform float shadow_weight : hint_range(0.0, 1.0) = 1.0;
+// Lavis (#199) : la peinture se dilue vers `wash_color` (0 = peinture pure). Un sol lavé est plus clair
+// et plus calme, pour que les personnages et les maisons s'en détachent.
+uniform vec4 wash_color : source_color = vec4(0.969, 0.941, 0.882, 1.0);
+uniform float wash : hint_range(0.0, 1.0) = 0.0;
 
 // Vent (feuillage, #175) : même réglage que shaders/foliage_sway.gdshader, posé par `FoliageSway`. Sans
 // force (valeur par défaut), le volume ne bouge pas. Le temps vient du script, pas de TIME.
@@ -61,13 +71,15 @@ vec3 triplanar(vec3 p, vec3 n) {
 }
 
 void fragment() {
-	ALBEDO = triplanar(world_pos, normalize(world_normal)) * tint.rgb;
+	vec3 paint = triplanar(world_pos, normalize(world_normal)) * tint.rgb;
+	ALBEDO = mix(paint, wash_color.rgb, wash);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }
 
 void light() {
-	float lit = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION;
+	float facing = (dot(NORMAL, LIGHT) + light_wrap) / (1.0 + light_wrap);
+	float lit = clamp(facing, 0.0, 1.0) * mix(1.0, ATTENUATION, shadow_weight);
 	// Paliers : floor() donne des marches, smoothstep() en adoucit juste le bord.
 	float scaled = lit * float(light_steps);
 	float band = (floor(scaled) + smoothstep(0.5 - step_softness, 0.5 + step_softness, fract(scaled))) / float(light_steps);
