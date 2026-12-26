@@ -8,7 +8,8 @@ extends Node3D
 ##   rue a un `Mouth` (repère à son embouchure) et des maisons de chaque côté ;
 ## - `Backdrop` : les toits du village au loin ;
 ## - `Horizon` : les collines du fond, qui ferment l'image ;
-## - `Props` : la fontaine (qui arrête le facteur) et un banc.
+## - `Props` : le mobilier en modèles du kit Kenney (#224) : la fontaine (qui arrête le facteur), des
+##   bancs, des lanternes, un étal et une charrette, des bacs à fleurs et des haies.
 ## Aucun de ces volumes n'est un `Building` : la carte du village ne lit que les lieux livrables.
 
 ## Abscisses des rues, dans les trouées de la rangée de façades (z = 0), et sens du virage (-1 : vers
@@ -30,6 +31,38 @@ const STREET_RAISE: float = 0.03
 ## loin du bord sud pour qu'on puisse la contourner.
 const FOUNTAIN_Z: float = 4.9
 const FOUNTAIN_RADIUS: float = 1.0
+
+## Le mobilier en modèles du kit Kenney (#224). Les bancs : x, z, cap (radians), échelle. Le banc du kit
+## est une planche longue de 0,94 m posée le long de z : cap PI/2 la couche le long de x.
+const BENCHES: Array[Vector4] = [
+	Vector4(9.0, 2.7, PI * 0.5, 2.0),
+	Vector4(-6.6, 6.5, PI * 0.5, 2.0),
+	Vector4(16.0, 2.4, 0.0, 2.0),
+]
+## Les lanternes : le long du bord sud, et une de chaque côté de la fontaine.
+const LANTERN_SPOTS: Array[Vector3] = [
+	Vector3(-15.5, 0.0, 6.8), Vector3(-9.4, 0.0, 6.8), Vector3(9.4, 0.0, 6.8), Vector3(15.5, 0.0, 6.8),
+	Vector3(-2.7, 0.0, 6.2), Vector3(2.7, 0.0, 6.2),
+]
+## Le coin du marché, loin des chemins vers les portes : l'étal à l'est, la charrette à l'ouest.
+const STALL_SPOT: Vector3 = Vector3(12.5, 0.0, 6.35)
+const STALL_SCALE: float = 1.5
+const CART_SPOT: Vector3 = Vector3(-16.0, 0.0, 6.2)
+const CART_SCALE: float = 1.2
+const STOOL_SPOTS: Array[Vector3] = [Vector3(10.7, 0.0, 6.5), Vector3(14.4, 0.0, 6.4)]
+## Les bacs à fleurs, contre les façades de chaque côté d'une porte (poste à -13, maisons à -4, 4 et 13).
+const FLOWER_BOX_SPOTS: Array[Vector3] = [
+	Vector3(-14.7, 0.0, 0.4), Vector3(-11.3, 0.0, 0.4),
+	Vector3(-5.4, 0.0, 0.3), Vector3(-2.6, 0.0, 0.3),
+	Vector3(2.6, 0.0, 0.3), Vector3(5.4, 0.0, 0.3),
+	Vector3(11.6, 0.0, 0.3), Vector3(14.4, 0.0, 0.3),
+]
+## Les haies, aux deux bouts de la place, juste derrière les bords : x, cap, z. Le modèle est mince le long
+## de x et décalé de son origine : à l'ouest il s'ouvre vers l'est, à l'est (cap PI) vers l'ouest.
+const HEDGE_SPOTS: Array[Vector3] = [
+	Vector3(-18.9, 0.0, 1.0), Vector3(-18.9, 0.0, 2.6), Vector3(-18.9, 0.0, 4.2),
+	Vector3(18.9, PI, 1.0), Vector3(18.9, PI, 2.6), Vector3(18.9, PI, 4.2),
+]
 
 ## Collines du fond : position (x, z), rayon, hauteur du sommet.
 const HILLS: Array[Vector4] = [
@@ -65,6 +98,12 @@ var mouths: Array[Marker3D] = []
 var hills: Array[MeshInstance3D] = []
 var backdrop_houses: Array[Node3D] = []
 var fountain: StaticBody3D
+var stall: StaticBody3D
+var cart: StaticBody3D
+var benches: Array[Node3D] = []
+var lanterns: Array[Node3D] = []
+var flower_boxes: Array[Node3D] = []
+var hedges: Array[Node3D] = []
 var _detail_materials: Dictionary = {}
 
 
@@ -245,13 +284,24 @@ func _build_props() -> void:
 	fountain = _make_fountain()
 	fountain.position = Vector3(0.0, 0.0, FOUNTAIN_Z)
 	holder.add_child(fountain)
-	var bench: Node3D = _make_bench()
-	bench.position = Vector3(9.0, 0.0, 2.7)
-	holder.add_child(bench)
+	_build_benches(holder)
+	_build_lanterns(holder)
+	_build_market(holder)
+	_build_flower_boxes(holder)
+	_build_hedges(holder)
 
 
-## La fontaine : un bassin bas qui arrête le facteur (corps bas, qui ne cache jamais sa tête), un
-## fût et une vasque.
+## Un groupe nommé de modèles du kit, rangé sous `holder`.
+func _group(holder: Node3D, group_name: String) -> Node3D:
+	var group: Node3D = Node3D.new()
+	group.name = group_name
+	holder.add_child(group)
+	return group
+
+
+## La fontaine du kit (#224) : sa vasque ronde à jet d'eau, de deux mètres de large, au milieu de la place.
+## Un corps bas arrête le facteur (il ne cache jamais sa tête) : c'est le seul obstacle plein de la place,
+## avec l'étal et la charrette en bord de place.
 func _make_fountain() -> StaticBody3D:
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "Fountain"
@@ -262,43 +312,90 @@ func _make_fountain() -> StaticBody3D:
 	shape.shape = cylinder_shape
 	shape.position = Vector3(0.0, 0.35, 0.0)
 	body.add_child(shape)
-	var stone: Color = Palette.PAPER.darkened(0.08)
-	var basin: CylinderMesh = CylinderMesh.new()
-	basin.top_radius = FOUNTAIN_RADIUS
-	basin.bottom_radius = FOUNTAIN_RADIUS
-	basin.height = 0.7
-	body.add_child(_mesh(basin, face(PaintedFace.WALL, stone), Vector3(0.0, 0.35, 0.0)))
-	var water: CylinderMesh = CylinderMesh.new()
-	water.top_radius = FOUNTAIN_RADIUS - 0.18
-	water.bottom_radius = FOUNTAIN_RADIUS - 0.18
-	water.height = 0.05
-	body.add_child(_mesh(water, face(PaintedFace.GROUND, Palette.RIVER_BLUE), Vector3(0.0, 0.69, 0.0), false))
-	var column: CylinderMesh = CylinderMesh.new()
-	column.top_radius = 0.14
-	column.bottom_radius = 0.2
-	column.height = 1.1
-	body.add_child(_mesh(column, face(PaintedFace.WALL, stone), Vector3(0.0, 1.2, 0.0)))
-	var bowl: CylinderMesh = CylinderMesh.new()
-	bowl.top_radius = 0.55
-	bowl.bottom_radius = 0.2
-	bowl.height = 0.25
-	body.add_child(_mesh(bowl, face(PaintedFace.WALL, stone), Vector3(0.0, 1.85, 0.0)))
+	body.add_child(KitModel.place("fountain-round-detail", Vector3.ZERO, 0.0, FOUNTAIN_RADIUS))
 	return body
 
 
-## Un banc de bois : une assise, un dossier, deux pieds.
-func _make_bench() -> Node3D:
-	var bench: Node3D = Node3D.new()
-	bench.name = "Bench"
-	var wood: Color = Palette.SEPIA.lerp(Palette.OCHRE, 0.45)
-	var seat: BoxMesh = BoxMesh.new()
-	seat.size = Vector3(1.8, 0.1, 0.5)
-	bench.add_child(_mesh(seat, face(PaintedFace.WALL, wood), Vector3(0.0, 0.45, 0.0)))
-	var back: BoxMesh = BoxMesh.new()
-	back.size = Vector3(1.8, 0.45, 0.08)
-	bench.add_child(_mesh(back, face(PaintedFace.WALL, wood), Vector3(0.0, 0.78, -0.24)))
-	for foot_x: float in [-0.75, 0.75]:
-		var foot: BoxMesh = BoxMesh.new()
-		foot.size = Vector3(0.1, 0.45, 0.45)
-		bench.add_child(_mesh(foot, face(PaintedFace.WALL, wood), Vector3(foot_x, 0.22, 0.0)))
-	return bench
+## Des bancs du kit (#224), sans corps : on passe devant. Le banc d'origine reste là où il était.
+func _build_benches(holder: Node3D) -> void:
+	var group: Node3D = _group(holder, "Benches")
+	for i: int in BENCHES.size():
+		var spec: Vector4 = BENCHES[i]
+		var bench: Node3D = KitModel.place("stall-bench", Vector3(spec.x, 0.0, spec.y), spec.z, spec.w)
+		bench.name = "Bench" if i == 0 else "Bench%d" % i
+		group.add_child(bench)
+		benches.append(bench)
+
+
+## Des lanternes du kit le long du bord sud et près de la fontaine (#224).
+func _build_lanterns(holder: Node3D) -> void:
+	var group: Node3D = _group(holder, "Lanterns")
+	for i: int in LANTERN_SPOTS.size():
+		var lantern: Node3D = KitModel.place("lantern", LANTERN_SPOTS[i], 0.0, 1.3)
+		lantern.name = "Lantern%d" % i
+		group.add_child(lantern)
+		lanterns.append(lantern)
+
+
+## Le coin du marché (#224) : un étal à auvent et une charrette, en bord de place, chacun avec un corps
+## réduit à son pied (le facteur les contourne) ; deux tabourets et des caisses les accompagnent.
+func _build_market(holder: Node3D) -> void:
+	var group: Node3D = _group(holder, "Market")
+	stall = _solid(KitModel.place("stall-red", STALL_SPOT, PI, STALL_SCALE), Vector3(1.2, 1.0, 1.2) * STALL_SCALE * 0.9)
+	stall.name = "Stall"
+	group.add_child(stall)
+	cart = _solid(KitModel.place("cart-high", CART_SPOT, -0.5, CART_SCALE), Vector3(1.0, 1.0, 1.5) * CART_SCALE * 0.9)
+	cart.name = "Cart"
+	group.add_child(cart)
+	for i: int in STOOL_SPOTS.size():
+		var stool: Node3D = KitModel.place("stall-stool", STOOL_SPOTS[i], 0.7 * float(i), 1.8)
+		stool.name = "Stool%d" % i
+		group.add_child(stool)
+
+
+## Un modèle du kit dans un corps plein de la boîte `size` (centrée sur son pied), pour qu'on le contourne.
+func _solid(model: Node3D, size: Vector3) -> StaticBody3D:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.position = model.position
+	body.rotation.y = model.rotation.y
+	model.position = Vector3.ZERO
+	model.rotation = Vector3.ZERO
+	body.add_child(model)
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = Vector3(0.0, size.y * 0.5, 0.0)
+	body.add_child(shape)
+	return body
+
+
+## Les bacs à fleurs (#224). Le kit n'en a pas : un bac est une demi-caisse de bois du kit, remplie de
+## deux brins de haie du kit, qui font le feuillage ; posé contre la façade, de chaque côté d'une porte.
+func _build_flower_boxes(holder: Node3D) -> void:
+	var group: Node3D = _group(holder, "FlowerBoxes")
+	for i: int in FLOWER_BOX_SPOTS.size():
+		var spot: Vector3 = FLOWER_BOX_SPOTS[i]
+		var box: Node3D = Node3D.new()
+		box.name = "FlowerBox%d" % i
+		box.position = spot
+		var crate: Node3D = KitModel.place("wall-wood-block-half", Vector3.ZERO, 0.0, 1.0)
+		crate.scale = Vector3(0.9, 0.7, 0.4)
+		box.add_child(crate)
+		for j: int in 2:
+			var leaves: Node3D = KitModel.place("hedge-large", Vector3(-0.22 + 0.44 * float(j), 0.35, 0.0), PI * 0.5, 0.6)
+			leaves.name = "Leaves%d" % j
+			box.add_child(leaves)
+		group.add_child(box)
+		flower_boxes.append(box)
+
+
+## Les haies du kit (#224) qui ferment les deux bouts de la place, derrière le bord que le facteur ne passe pas.
+func _build_hedges(holder: Node3D) -> void:
+	var group: Node3D = _group(holder, "Hedges")
+	for i: int in HEDGE_SPOTS.size():
+		var spec: Vector3 = HEDGE_SPOTS[i]
+		var hedge: Node3D = KitModel.place("hedge-large", Vector3(spec.x, 0.0, spec.z), spec.y, 1.6)
+		hedge.name = "Hedge%d" % i
+		group.add_child(hedge)
+		hedges.append(hedge)
