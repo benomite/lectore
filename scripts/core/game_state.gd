@@ -37,7 +37,7 @@ func _ready() -> void:
 
 
 func _progress() -> Node:
-	if progress == null:
+	if progress == null and is_inside_tree():
 		progress = get_node_or_null("/root/Progress")
 	return progress
 
@@ -183,6 +183,16 @@ func unlocked_growth() -> Array[String]:
 	for step: Dictionary in growth_steps():
 		if int(step.get("rounds", 0)) <= done:
 			out.append(str(step.get("id", "")))
+	return out
+
+
+## Les lieux ouverts : le `target` de chaque étape `place` débloquée (`Pond`…). Un lieu ouvert le reste.
+func open_places() -> Array[String]:
+	var unlocked: Array[String] = unlocked_growth()
+	var out: Array[String] = []
+	for step: Dictionary in growth_steps():
+		if str(step.get("kind", "")) == "place" and unlocked.has(str(step.get("id", ""))):
+			out.append(str(step.get("target", "")))
 	return out
 
 
