@@ -13,6 +13,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/objets/boite_aux_lettres_colis_v1.png" id="11_props"]
 
 [ext_resource type="Script" path="res://scenes/world/ground_patch.gd" id="12_patch"]
+[ext_resource type="Script" path="res://scenes/world/village_place.gd" id="13_place"]
 
 [sub_resource type="BoxShape3D" id="Shape_river"]
 size = Vector3(2, 2, 4.8)
@@ -186,6 +187,11 @@ script = ExtResource("12_patch")
 painting = ExtResource("1_ground")
 size = Vector2(4, 0.5)
 tint = Color(0.55, 0.85, 0.5, 1)
+
+[node name="Pond" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, 5.7)
+script = ExtResource("13_place")
+place_id = "Pond"
 
 [node name="Postman" parent="." instance=ExtResource("3_postman")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 1.8)

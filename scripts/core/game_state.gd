@@ -186,6 +186,16 @@ func unlocked_growth() -> Array[String]:
 	return out
 
 
+## Les lieux ouverts : le `target` de chaque étape `place` débloquée (`Pond`…). Un lieu ouvert le reste.
+func open_places() -> Array[String]:
+	var unlocked: Array[String] = unlocked_growth()
+	var out: Array[String] = []
+	for step: Dictionary in growth_steps():
+		if str(step.get("kind", "")) == "place" and unlocked.has(str(step.get("id", ""))):
+			out.append(str(step.get("target", "")))
+	return out
+
+
 ## Les étapes que franchit le passage de `previous_count` à l'historique actuel : celles de la
 ## dernière tournée (ou des dernières, si plusieurs ont été jouées depuis).
 func new_growth_since(previous_count: int) -> Array[Dictionary]:

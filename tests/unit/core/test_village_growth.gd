@@ -114,6 +114,17 @@ func test_unlocking_only_adds_across_new_week_and_reload() -> void:
 		assert_true(relaunched.unlocked_growth().has(id))
 
 
+func test_open_places_are_the_targets_of_the_unlocked_place_steps() -> void:
+	assert_eq(state.open_places(), [] as Array[String], "une sauvegarde neuve : tout est fermé")
+	_play_rounds(30)
+	var expected: Array[String] = []
+	for step: Dictionary in state.growth_steps():
+		if step["kind"] == "place":
+			expected.append(str(step["target"]))
+	assert_eq(state.open_places(), expected)
+	assert_true(state.open_places().has("Pond"))
+
+
 func test_data_is_well_formed() -> void:
 	var seen: Dictionary = {}
 	var steps: Array[Dictionary] = state.growth_steps()

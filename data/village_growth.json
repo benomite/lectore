@@ -8,6 +8,7 @@
     { "id": "arrivee_gaston", "kind": "inhabitant", "target": "papi_gaston", "rounds": 7, "text": "Papi Gaston emménage près du potager." },
     { "id": "ouverture_jardin", "kind": "place", "target": "Garden", "rounds": 9, "text": "Le jardin de Papi Gaston est ouvert." },
     { "id": "lanterne_gaston", "kind": "light", "target": "HouseC", "rounds": 11, "text": "Papi Gaston a allumé sa lanterne." },
+    { "id": "ouverture_etang", "kind": "place", "target": "Pond", "rounds": 12, "text": "L'étang est ouvert." },
     { "id": "ouverture_boulangerie", "kind": "place", "target": "Bakery", "rounds": 14, "text": "La boulangerie est ouverte." },
     { "id": "lanterne_poste", "kind": "light", "target": "PostOffice", "rounds": 17, "text": "Le bureau de poste brille le soir." },
     { "id": "arrivee_farine", "kind": "inhabitant", "target": "mme_farine", "rounds": 20, "text": "Mme Farine installe sa boutique." },

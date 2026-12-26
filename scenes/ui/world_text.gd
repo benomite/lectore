@@ -37,7 +37,7 @@ func _process(_delta: float) -> void:
 	if _label == null:
 		return
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null or camera.is_position_behind(global_position):
+	if camera == null or not is_visible_in_tree() or camera.is_position_behind(global_position):
 		_label.visible = false
 		return
 	_label.visible = true

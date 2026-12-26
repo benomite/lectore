@@ -82,6 +82,7 @@ func _ready() -> void:
 	_return.visible = false
 	_return.closed.connect(_on_return_closed)
 	_map = _make_map()
+	_setup_village_places()
 	_map_board = _make_map_board()
 	_marker = _make_marker()
 	_marker.visible = false
@@ -111,6 +112,7 @@ func start(seed: int = -1) -> void:
 	if not director.is_connected(&"step_started", _on_step_started):
 		director.connect(&"step_started", _on_step_started)
 	_return.speaker = speaker
+	_watch_growth()
 	# Les décorations gagnées aux tournées d'avant remplissent le bureau (celle d'aujourd'hui, demain).
 	_decor.show_owned(director.call(&"owned_rewards"), director.call(&"all_rewards"))
 	_connect_postcards()
@@ -143,6 +145,8 @@ func toggle_map() -> bool:
 	var profile: Node = state()
 	if profile != null:
 		known = profile.call(&"known_places")
+	_refresh_village_places()
+	known.append_array(_open_places())  # un lieu ouvert se montre sur la carte, livré ou non
 	_map.open(known, _postman_ground())
 	return true
 
@@ -263,6 +267,8 @@ func _physics_process(delta: float) -> void:
 	var sound: Node = get_node_or_null(^"/root/Sound")
 	if sound != null:
 		sound.call(&"set_river_gain", AudioMix.river_gain(_postman.global_position))
+	for village_place: VillagePlace in _village_places():
+		village_place.update_near(_postman.global_position)
 	if phase == Phase.WALK:
 		_check_arrival()
 	elif phase == Phase.FREE:
@@ -564,16 +570,72 @@ func _wait_speech() -> void:
 		await get_tree().process_frame
 
 
-## La carte : un lieu par bâtiment du village (lus dans la scène, pas dans une liste fixe).
+## La carte : un lieu par bâtiment du village (lus dans la scène, pas dans une liste fixe), puis
+## les lieux qui ont ouvert (`_refresh_village_places`).
 func _make_map() -> VillageMap:
 	var map := VillageMap.new()
 	map.name = "Map"
 	map.names = lines.get("places", {})
 	map.speaker = func(text: String) -> void: speaker.call(text)
-	for building: Building in _buildings():
-		map.places.append({"name": String(building.name), "position": Vector2(building.global_position.x, building.global_position.z)})
 	add_child(map)
+	_map = map
+	_refresh_village_places()
 	return map
+
+
+## Les lieux qui s'ouvrent au fil des tournées (clôture, barrière, panneaux), lus dans la scène.
+func _village_places() -> Array[VillagePlace]:
+	var out: Array[VillagePlace] = []
+	for node: Node in _world.find_children("*", "", true, false):
+		if node is VillagePlace:
+			out.append(node as VillagePlace)
+	return out
+
+
+## Les panneaux du lieu : « Fermé… pour l'instant ! » et son nom (data/round.json).
+func _setup_village_places() -> void:
+	var names: Dictionary = lines.get("places", {})
+	for village_place: VillagePlace in _village_places():
+		village_place.configure(str(lines.get("closed_sign", "")), str(names.get(village_place.place_id, village_place.place_id)))
+	_refresh_village_places()
+	_watch_growth()
+
+
+## Les lieux ouverts du profil (`GameState.open_places`) ; rien sans profil.
+func _open_places() -> Array[String]:
+	var out: Array[String] = []
+	var profile: Node = state()
+	if profile != null and profile.has_method(&"open_places"):
+		out.append_array(profile.call(&"open_places"))
+	return out
+
+
+## Ouvre les lieux dont l'étape est débloquée, et les met sur la carte (une fois ouverts seulement).
+func _refresh_village_places() -> void:
+	var open: Array[String] = _open_places()
+	var on_map: Array[Dictionary] = []
+	for building: Building in _buildings():
+		on_map.append({"name": String(building.name), "position": Vector2(building.global_position.x, building.global_position.z)})
+	for village_place: VillagePlace in _village_places():
+		village_place.refresh(open)
+		if village_place.is_open():
+			on_map.append({"name": village_place.place_id, "position": Vector2(village_place.global_position.x, village_place.global_position.z)})
+	if _map != null:
+		_map.places.clear()
+		_map.places.append_array(on_map)
+		if _map.is_open():
+			_map.rebuild()
+
+
+## Quand le village grandit, les lieux se rafraîchissent (connecté une seule fois).
+func _watch_growth() -> void:
+	var profile: Node = state()
+	if profile != null and profile.has_signal(&"village_grown") and not profile.is_connected(&"village_grown", _on_village_grown):
+		profile.connect(&"village_grown", _on_village_grown)
+
+
+func _on_village_grown(_steps: Array) -> void:
+	_refresh_village_places()
 
 
 func _make_decor() -> PostOfficeDecor:
