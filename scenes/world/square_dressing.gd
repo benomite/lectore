@@ -31,6 +31,13 @@ const FOLIAGE_BLOBS: Array[Vector4] = [
 ## multiplient la peinture verte de Gemini : clairs, pour un feuillage tendre et pas un vert sombre.
 const FOLIAGE_TINTS: Array[Color] = [Color(0.9, 1.0, 0.75), Color(0.82, 0.94, 0.7), Color(0.96, 1.0, 0.78)]
 
+## Les ombres de nuages sur la place (#211) : un voile qui passe, plus léger que l'ombre d'une maison ; à
+## pleine force (0,4) elles posaient de grandes taches grises sur le sol.
+const CLOUD_STRENGTH: float = 0.18
+## Où fuit un oiseau qui n'a plus de perchoir libre (#211) : assez loin pour sortir de l'image, au lieu
+## de rester suspendu dans le ciel.
+const BIRD_ESCAPE_DISTANCE: float = 40.0
+
 @export var with_life: bool = true
 
 var trees: Array[Node3D] = []
@@ -163,6 +170,9 @@ func _add_birds() -> void:
 	flock.name = "Flock"
 	flock.postman_path = NodePath("../Postman")
 	flock.count = 4
+	# La volée est déjà posée quand la tournée commence (#211) : elle ne traverse pas le ciel au départ.
+	flock.arrive_flying = false
+	flock.escape_distance = BIRD_ESCAPE_DISTANCE
 	var perches: Node3D = Node3D.new()
 	perches.name = "Perches"
 	flock.add_child(perches)
@@ -178,5 +188,6 @@ func _add_light() -> void:
 	light.name = "Light"
 	light.sun = get_node_or_null(^"Sun") as DirectionalLight3D
 	light.cloud_area = Vector2(46.0, 22.0)
+	light.cloud_strength = CLOUD_STRENGTH
 	light.position = Vector3(0.0, 0.0, 1.0)
 	add_child(light)

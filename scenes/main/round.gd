@@ -20,11 +20,15 @@ const DOOR_RADIUS: float = 1.6
 ## Hauteur de la flèche au-dessus de la porte, et son rebond.
 const MARKER_HEIGHT: float = 3.9
 const MARKER_BOB: float = 0.25
-## Place du tableau des cartes postales, sur la façade du bureau de poste (repère du bâtiment).
-const BOARD_POSITION: Vector3 = Vector3(-2.4, 1.7, 1.3)
-## Le tableau de la carte, de l'autre côté de la porte du bureau de poste (repère du bâtiment), et
+## Pied du tableau des cartes postales (repère du bâtiment) : un panneau sur poteaux, planté au sol à
+## gauche de la façade du bureau de poste, juste derrière la boîte aux lettres (#211 : il flottait en l'air).
+const BOARD_POSITION: Vector3 = Vector3(-2.4, 0.0, 0.4)
+## Pied du tableau de la carte, de l'autre côté de la porte du bureau de poste (repère du bâtiment), et
 ## la distance (au sol) à laquelle `interact` l'ouvre. Il n'y a pas de bouton de carte (invariant n°8).
-const MAP_BOARD_POSITION: Vector3 = Vector3(2.4, 1.7, 1.3)
+const MAP_BOARD_POSITION: Vector3 = Vector3(2.4, 0.0, 0.4)
+## Le panneau de la carte (largeur, hauteur) et la feuille peinte qui y est punaisée.
+const MAP_PANEL: Vector2 = Vector2(1.0, 0.74)
+const MAP_SHEET: Vector2 = Vector2(0.84, 0.58)
 const MAP_BOARD_RADIUS: float = 1.8
 ## Attente maximale de la fin d'une réplique avant l'étape suivante.
 const SPEECH_WAIT_MS: int = 6000
@@ -583,22 +587,33 @@ func _make_decor() -> PostOfficeDecor:
 	return decor
 
 
-## Le tableau de la carte : un panneau de bois et une feuille claire, sans texte.
+## Le tableau de la carte (#211) : un panneau de bois peint sur poteaux (`NoticeBoard`), planté au sol,
+## et punaisée dessus une carte du village peinte en formes simples (la rivière, la rue, les maisons, un
+## jardin), sans aucun texte. Jamais une feuille blanche vide.
 func _make_map_board() -> Node3D:
 	var root := Node3D.new()
 	root.name = "MapBoard"
 	root.position = MAP_BOARD_POSITION
-	for part: Array in [[Vector3(1.1, 0.8, 0.06), Palette.SEPIA], [Vector3(0.9, 0.62, 0.02), Palette.PAPER]]:
-		var piece := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = part[0]
-		piece.mesh = mesh
-		var material := StandardMaterial3D.new()
-		material.albedo_color = part[1]
-		material.roughness = 1.0
-		piece.material_override = material
-		piece.position = Vector3(0, 0, 0.04 if part[1] == Palette.PAPER else 0.0)
-		root.add_child(piece)
+	var face: Vector3 = NoticeBoard.build(root, MAP_PANEL)
+	var sheet: MeshInstance3D = NoticeBoard.part("Sheet", Vector3(MAP_SHEET.x, MAP_SHEET.y, 0.02), PostcardBoard.CARD_PAPER)
+	sheet.position = face + Vector3(0.0, 0.0, 0.01)
+	root.add_child(sheet)
+	# Ce qui est dessiné sur la carte : (nom, taille sur la feuille, centre sur la feuille, angle, couleur).
+	var drawing: Array[Array] = [
+		["River", Vector2(0.09, 0.56), Vector2(0.06, 0.0), 0.35, Palette.RIVER_BLUE],
+		["Street", Vector2(0.8, 0.07), Vector2(0.0, -0.1), 0.0, Palette.OCHRE],
+		["Garden", Vector2(0.2, 0.14), Vector2(0.27, 0.15), 0.0, Palette.LINDEN],
+		["House0", Vector2(0.09, 0.08), Vector2(-0.3, 0.02), 0.0, Palette.TERRACOTTA],
+		["House1", Vector2(0.09, 0.08), Vector2(-0.14, 0.04), 0.0, Palette.TERRACOTTA],
+		["House2", Vector2(0.09, 0.08), Vector2(0.26, -0.2), 0.0, Palette.TERRACOTTA],
+	]
+	for spec: Array in drawing:
+		var mark_size: Vector2 = spec[1]
+		var at: Vector2 = spec[2]
+		var mark: MeshInstance3D = NoticeBoard.part(String(spec[0]), Vector3(mark_size.x, mark_size.y, 0.01), spec[4] as Color)
+		mark.position = face + Vector3(at.x, at.y, 0.025)
+		mark.rotation.z = float(spec[3])
+		root.add_child(mark)
 	_world.get_node("PostOffice").add_child(root)
 	return root
 

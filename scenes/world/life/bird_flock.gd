@@ -15,6 +15,8 @@ extends Node3D
 @export var rest_seconds: float = 4.0
 ## D'où ils arrivent (décalage depuis leur perchoir) : ils traversent la place en volant.
 @export var arrival_offset: Vector3 = Vector3(-9.0, 3.0, 0.0)
+## Faux : la volée est déjà posée sur ses perchoirs au départ (une place où l'on arrive, #211).
+@export var arrive_flying: bool = true
 ## Jusqu'où ils fuient, dans le ciel, quand aucun perchoir n'est libre.
 @export var escape_distance: float = 10.0
 @export var auto_step: bool = true
@@ -43,10 +45,13 @@ func _ready() -> void:
 		var bird: Bird = Bird.new()
 		bird.name = "Bird%d" % i
 		add_child(bird)
+		birds.append(bird)
+		if not arrive_flying:
+			bird.land_on(perches[spot], spot)
+			continue
 		bird.global_position = perches[spot] + arrival_offset + Vector3(0.0, 0.0, i * 0.7)
 		bird.state = Bird.State.FLYING
 		bird.fly_to(perches[spot], true, spot)
-		birds.append(bird)
 
 
 func _process(delta: float) -> void:

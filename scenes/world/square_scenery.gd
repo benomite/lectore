@@ -156,7 +156,9 @@ func _detail(part_name: String, size: Vector3, tint: Color, at: Vector3) -> Mesh
 
 func _build_streets() -> void:
 	var holder: Node3D = _holder("Streets")
-	var ground_tint: Color = Palette.OCHRE.lerp(Palette.PAPER, 0.35)
+	# Les pavés de la place continuent dans les rues (#211) : même sol lavé. Une teinte ocre à part en
+	# faisait des dalles rouge-brun posées devant les maisons.
+	var paving: ShaderMaterial = PaintedFace.washed_ground()
 	for i: int in STREETS.size():
 		var spec: Dictionary = STREETS[i]
 		var x: float = float(spec["x"])
@@ -174,7 +176,7 @@ func _build_streets() -> void:
 		# Le tronçon droit, qui sort de la place entre deux maisons.
 		var straight: BoxMesh = BoxMesh.new()
 		straight.size = Vector3(STREET_WIDTH, 0.04, STREET_STRAIGHT)
-		var straight_node: MeshInstance3D = _mesh(straight, face(PaintedFace.GROUND, ground_tint), Vector3(0.0, STREET_RAISE, -STREET_STRAIGHT * 0.5), false)
+		var straight_node: MeshInstance3D = _mesh(straight, paving, Vector3(0.0, STREET_RAISE, -STREET_STRAIGHT * 0.5), false)
 		straight_node.name = "Straight"
 		street.add_child(straight_node)
 		# Le virage : le tronçon suivant tourne et disparaît derrière les toits.
@@ -182,7 +184,7 @@ func _build_streets() -> void:
 		bend.size = Vector3(STREET_WIDTH, 0.04, STREET_BEND)
 		var yaw: float = deg_to_rad(STREET_TURN_DEGREES) * -turn
 		var bend_basis: Basis = Basis(Vector3.UP, yaw)
-		var bend_node: MeshInstance3D = _mesh(bend, face(PaintedFace.GROUND, ground_tint), Vector3(0.0, STREET_RAISE, -STREET_STRAIGHT) + bend_basis * Vector3(0.0, 0.0, -STREET_BEND * 0.5), false)
+		var bend_node: MeshInstance3D = _mesh(bend, paving, Vector3(0.0, STREET_RAISE, -STREET_STRAIGHT) + bend_basis * Vector3(0.0, 0.0, -STREET_BEND * 0.5), false)
 		bend_node.name = "Bend"
 		bend_node.basis = bend_basis
 		street.add_child(bend_node)
