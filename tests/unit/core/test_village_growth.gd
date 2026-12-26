@@ -95,7 +95,7 @@ func test_finishing_a_round_that_unlocks_something_emits_village_grown() -> void
 	_play_rounds(1)
 	assert_eq(announced, ["lanterne_farine"])
 	_play_rounds(1)
-	assert_eq(announced, ["lanterne_farine", "arrivee_zoe"])
+	assert_eq(announced, ["lanterne_farine", "arrivee_leon"])
 
 
 func test_unlocking_only_adds_across_new_week_and_reload() -> void:
