@@ -152,3 +152,29 @@ func test_far_from_the_board_nothing_is_read() -> void:
 	scene.postman().global_position = scene.board().global_position + Vector3(30, 0, 0)
 	_press(&"interact", scene)
 	assert_eq(spoken.size(), 0)
+
+
+func test_open_album_sits_above_the_hud_and_the_return_screen() -> void:
+	var scene: RoundScene = await _round_scene()
+	var layer: CanvasLayer = scene.album().get_parent() as CanvasLayer
+	assert_not_null(layer, "l'album est dans un calque à lui")
+	assert_gt(layer.layer, (scene.get_node("HudLayer") as CanvasLayer).layer)
+	assert_gt(layer.layer, (scene.get_node("ReturnLayer") as CanvasLayer).layer)
+
+
+func test_the_postman_stays_still_while_the_album_is_open_and_is_freed_on_close() -> void:
+	state.postcards_found.append(str(state.postcards()[0]["id"]))
+	var scene: RoundScene = await _round_scene()
+	scene.phase = RoundScene.Phase.FREE
+	scene.postman().global_position = scene.board().global_position
+	_press(&"interact", scene)
+	assert_true(scene.album().is_open())
+	assert_false(scene.postman().controlled, "le stick ne commande plus le facteur")
+	Input.action_press(&"move_right")
+	var before: Vector3 = scene.postman().global_position
+	await wait_physics_frames(3)
+	Input.action_release(&"move_right")
+	assert_eq(scene.postman().walk_direction, Vector3.ZERO)
+	assert_eq(scene.postman().global_position, before, "le facteur n'a pas bougé")
+	_press(&"interact", scene)
+	assert_true(scene.postman().controlled, "l'album fermé, le facteur reprend la main")

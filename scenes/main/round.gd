@@ -17,6 +17,8 @@ enum Phase { IDLE, WALK, EXERCISE, RETURN, FREE }
 const LINES_PATH: String = "res://data/round.json"
 ## Distance (au sol) à une porte pour y être arrivé.
 const DOOR_RADIUS: float = 1.6
+## Calque de l'album : au-dessus du HUD (11), du retour (12) et de la carte du village (13).
+const ALBUM_LAYER: int = 14
 ## Hauteur de la flèche au-dessus de la porte, et son rebond.
 const MARKER_HEIGHT: float = 3.9
 const MARKER_BOB: float = 0.25
@@ -89,7 +91,12 @@ func _ready() -> void:
 	_album = PostcardAlbum.new()
 	_album.name = "Album"
 	_album.visible = false
-	add_child(_album)
+	_album.closed.connect(_on_album_closed)
+	var album_layer := CanvasLayer.new()  # au-dessus du HUD et du retour : aucun autre texte ne le recouvre
+	album_layer.name = "AlbumLayer"
+	album_layer.layer = ALBUM_LAYER
+	add_child(album_layer)
+	album_layer.add_child(_album)
 	_marker = _make_marker()
 	_marker.visible = false
 	_world.add_child(_marker)
@@ -278,7 +285,14 @@ func open_album() -> void:
 	var found: Array = profile.get(&"postcards_found") if profile != null else []
 	var cards: Array = profile.call(&"postcards") if profile != null else []
 	_album.set_texts(str(lines.get("title_album", "")), str(lines.get("album_back", "")))
+	_postman.controlled = false  # le facteur reste en place tant que l'album est ouvert
+	_postman.walk_direction = Vector3.ZERO
 	_album.open(found, cards)
+
+
+## L'album se ferme : le facteur reprend la main (jeu libre seulement, comme avant l'ouverture).
+func _on_album_closed() -> void:
+	_postman.controlled = true
 
 
 ## Vrai si le facteur est devant le tableau des cartes (jeu libre, et pas devant une porte).
