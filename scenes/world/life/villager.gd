@@ -24,8 +24,8 @@ signal resumed
 @export var pause_seconds: float = 1.5
 ## Faux : il ne bouge que par `step` (aperçu et tests déterministes).
 @export var auto_step: bool = true
-## La peinture montrée. Faute de peinture dédiée, on emprunte le facteur (feuille de trois vues).
-@export var painting: Texture2D = preload("res://assets/art/perso/facteur_turnaround_v1.png")
+## La peinture montrée : une villageoise (feuille de trois vues, mêmes tiers que le facteur), #197.
+@export var painting: Texture2D = preload("res://assets/art/perso/villageoise_turnaround_v1.png")
 
 ## Distance parcourue sur le chemin.
 var offset: float = 0.0
