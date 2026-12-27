@@ -153,7 +153,8 @@ func test_walking_away_from_a_door_only_scolds_for_doors_not_stood_at_when_leavi
 			met_new_door = met_new_door or near.any(func(door: String) -> bool: return not allowed.has(door))
 			if round_scene.bubble_text() == scold:
 				assert_true(met_new_door, "la phrase n'apparait qu'après une porte nouvelle croisée")
-		await _fail_everything(round_scene.exercise)
+		if round_scene.phase == RoundScene.Phase.EXERCISE:
+			await _fail_everything(round_scene.exercise)
 	assert_eq(round_scene.phase, RoundScene.Phase.RETURN)
 
 
