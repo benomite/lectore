@@ -88,12 +88,14 @@ size_flags_horizontal = 4
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="Icon" type="Panel" parent="Center/Column/Reward"]
+[node name="Icon" type="TextureRect" parent="Center/Column/Reward"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(112, 112)
+custom_minimum_size = Vector2(160, 160)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
 
 [node name="RewardName" parent="Center/Column/Reward" instance=ExtResource("2_label")]
 unique_name_in_owner = true

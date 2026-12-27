@@ -34,17 +34,22 @@ func test_the_reward_is_shown_big_with_its_name_and_read_aloud() -> void:
 	assert_true(name_label.is_in_group(WordLabel.TARGET_GROUP), "le bouton de lecture la lit")
 	assert_eq(spoken.size(), 1)
 	assert_string_contains(spoken[0], "un timbre du moulin")
-	var icon: Panel = screen.get_node("%Icon") as Panel
+	var icon: TextureRect = screen.get_node("%Icon") as TextureRect
 	assert_gte(icon.custom_minimum_size.x, 100.0, "une grande icône")
 
 
-func test_each_kind_of_reward_has_its_own_color() -> void:
-	var colors: Dictionary = {}
-	for kind: String in ["stamp", "decoration", "bike_part"]:
-		screen.open(_make_summary({"id": kind, "kind": kind, "text": "un objet"}), _lines())
-		var style: StyleBoxFlat = (screen.get_node("%Icon") as Panel).get_theme_stylebox(&"panel") as StyleBoxFlat
-		colors[style.bg_color] = true
-	assert_eq(colors.size(), 3)
+func test_each_reward_shows_its_own_painting() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rewards.json"))
+	var seen: Dictionary = {}
+	for list: String in ["rewards", "notable"]:
+		for entry: Dictionary in data[list]:
+			assert_true(ResourceLoader.exists(RoundReturn.REWARD_PICTURE_PATH % entry["id"]), "une peinture pour " + entry["id"])
+	for entry: Dictionary in data["rewards"]:
+		screen.open(_make_summary(entry), _lines())
+		var texture: Texture2D = (screen.get_node("%Icon") as TextureRect).texture
+		assert_not_null(texture, "l'image de " + entry["id"])
+		seen[texture.resource_path] = true
+	assert_eq(seen.size(), data["rewards"].size(), "une image par récompense")
 
 
 func test_the_stamp_lands_with_a_happy_sound() -> void:
