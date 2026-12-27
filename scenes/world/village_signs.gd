@@ -14,8 +14,7 @@ const BOARD_HEIGHTS: Array[float] = [0.95, 1.8, 2.65]
 const STREET_BOARD: int = 2
 const PLACE_BOARD_HEIGHT: float = 2.65
 const POST_TOP_MARGIN: float = 0.5
-const CROSSING_Z: float = 1.0
-const PLACE_SIGN_Z: float = 0.9
+const SIGN_Z: float = 0.9
 
 const CROSSINGS: Array[Dictionary] = [
 	{"x": -8.5, "street": "bakery", "arrows": [["PostOffice", LEFT], ["HouseA", RIGHT]]},
@@ -36,7 +35,7 @@ func build(streets: Dictionary, places: Dictionary) -> void:
 	for crossing: Dictionary in CROSSINGS:
 		_build_crossing(crossing, streets, places)
 	for place_id: String in PLACE_X:
-		var root: Node3D = _add_post("PlacePost_%s" % place_id, Vector3(float(PLACE_X[place_id]), 0.0, PLACE_SIGN_Z), PLACE_BOARD_HEIGHT)
+		var root: Node3D = _add_post("PlacePost_%s" % place_id, Vector3(float(PLACE_X[place_id]), 0.0, SIGN_Z), PLACE_BOARD_HEIGHT)
 		_add_board(root, "Place_%s" % place_id, PLACE_BOARD_HEIGHT, NoticeBoard.WOOD, str(places.get(place_id, "")), "")
 
 
@@ -56,7 +55,7 @@ func update_near(postman_ground: Vector3, shown: bool) -> void:
 
 func _build_crossing(crossing: Dictionary, streets: Dictionary, places: Dictionary) -> void:
 	var street_id: String = str(crossing["street"])
-	var root: Node3D = _add_post("Crossing_%s" % street_id, Vector3(float(crossing["x"]), 0.0, CROSSING_Z), BOARD_HEIGHTS[STREET_BOARD])
+	var root: Node3D = _add_post("Crossing_%s" % street_id, Vector3(float(crossing["x"]), 0.0, SIGN_Z), BOARD_HEIGHTS[STREET_BOARD])
 	_add_board(root, "Street_%s" % street_id, BOARD_HEIGHTS[STREET_BOARD], NoticeBoard.WOOD, str(streets.get(street_id, "")), "")
 	var arrows: Array = crossing["arrows"]
 	for i: int in arrows.size():
