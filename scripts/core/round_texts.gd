@@ -146,6 +146,7 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 				spoken.append(line)
 
 	spoken.append_array(_letter_texts(words, data_root))
+	spoken.append_array(StoryLetter.spoken_texts(StoryLetter.load_data(data_root.path_join("story.json")), words))
 	spoken.append_array(_fixed_lines_of_fix_label())
 	spoken.append_array(_fixed_lines_of_typewriter())
 	spoken.append_array(_fixed_lines_of_syllable_typewriter(words))

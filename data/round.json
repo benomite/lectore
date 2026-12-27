@@ -19,6 +19,7 @@
     "stamp_many": "{n} tampons sur ta carte !",
     "reward": "Tu gagnes {reward} !",
     "notable": "Grande livraison réussie ! Tu reçois un objet rare : {notable} !",
+    "letter_title": "Une lettre pour toi !",
     "continue": "Continuer",
     "free": "Tu peux te promener dans le village : regarde la carte, rends visite aux habitants et trouve les cartes postales cachées.",
     "map_intro": "Va au tableau de la carte, près du bureau de poste, et appuie sur {interact}.",
