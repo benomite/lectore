@@ -197,7 +197,7 @@ func _assert_painted(node: Node, label: String) -> void:
 
 func _assert_beside_the_facade(board: Node3D, office: Building, label: String) -> void:
 	var local: Vector3 = office.to_local(board.global_position)
-	var facade: float = (office as KitHouse).width * 0.5
+	var facade: float = office.facade_half_width()
 	assert_gt(absf(local.x), facade, "%s : à côté de la façade, pas devant ses fenêtres" % label)
 	assert_between(local.z, 0.0, 1.0, "%s : contre la façade, pas au milieu de la place" % label)
 

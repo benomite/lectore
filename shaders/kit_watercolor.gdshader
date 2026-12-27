@@ -13,6 +13,7 @@ uniform float tile_size = 2.0;
 uniform float blend_sharpness = 6.0;
 // Part de la couleur de palette du kit qui nuance la peinture (0 = peinture pure).
 uniform float palette_mix : hint_range(0.0, 1.0) = 0.35;
+uniform bool painted_in_uv = false;
 uniform vec4 shadow_color : source_color = vec4(0.52, 0.48, 0.78, 1.0);
 uniform int light_steps : hint_range(1, 6) = 2;
 uniform float step_softness : hint_range(0.0, 0.5) = 0.06;
@@ -63,7 +64,7 @@ vec3 triplanar(vec3 p, vec3 n) {
 }
 
 void fragment() {
-	vec3 paint = triplanar(world_pos, normalize(world_normal)) * tint.rgb;
+	vec3 paint = (painted_in_uv ? texture(painting, UV).rgb : triplanar(world_pos, normalize(world_normal))) * tint.rgb;
 	vec3 kit = texture(kit_palette, UV).rgb;
 	paint = mix(paint, clamp(paint * kit * 1.6, 0.0, 1.0), palette_mix);
 	ALBEDO = mix(paint, wash_color.rgb, wash);

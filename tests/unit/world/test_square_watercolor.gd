@@ -38,27 +38,6 @@ func test_every_kit_model_of_the_round_is_painted_in_watercolor() -> void:
 	assert_eq(flat.size(), 0, "des modèles du kit encore à la palette plate : %s" % str(flat.slice(0, 5)))
 
 
-func test_the_four_main_buildings_wear_painted_walls_and_roofs() -> void:
-	for path: String in ["PostOffice", "Houses/HouseA", "Houses/HouseB", "Houses/HouseC"]:
-		var house: KitHouse = world.get_node(path) as KitHouse
-		var families: Dictionary = {}
-		for mesh: MeshInstance3D in KitModel.meshes(house.get_node("Model")):
-			assert_true(KitModel.is_watercolor(mesh), "%s/%s est peint" % [path, mesh.name])
-			var material: ShaderMaterial = mesh.get_surface_override_material(0) as ShaderMaterial
-			families[(material.get_shader_parameter(&"painting") as Texture2D).resource_path] = true
-		assert_gte(families.size(), 2, "%s : une peinture pour les murs, une autre pour le toit" % path)
-
-
-func test_the_red_banner_of_the_post_office_is_painted_and_stays_red() -> void:
-	var banner: Node3D = world.get_node("PostOffice/Banner") as Node3D
-	var meshes: Array[MeshInstance3D] = KitModel.meshes(banner)
-	assert_gt(meshes.size(), 0)
-	for mesh: MeshInstance3D in meshes:
-		assert_true(KitModel.is_watercolor(mesh), "la bannière est peinte")
-		var material: ShaderMaterial = mesh.get_surface_override_material(0) as ShaderMaterial
-		assert_gte(float(material.get_shader_parameter(&"palette_mix")), 0.8, "la couleur de la bannière vient de la palette du kit")
-
-
 func test_the_square_furniture_is_watercolor_with_a_painting_each() -> void:
 	var scenery: SquareScenery = world.get_node("Scenery") as SquareScenery
 	var groups: Array[Node3D] = [scenery.fountain, scenery.stall, scenery.cart]

@@ -40,11 +40,6 @@ func _zones() -> Array[CameraZone]:
 	return out
 
 
-## La demi-largeur de la façade d'un bâtiment (#225 : celle de la maison du kit, en cellules).
-func _half_width(building: Building) -> float:
-	return (building as KitHouse).width * 0.5 * building.scale.x
-
-
 ## Pose le facteur au centre de la zone et laisse le plan se poser.
 func _stand_in(zone: CameraZone) -> void:
 	postman.controlled = false
@@ -90,7 +85,7 @@ func test_every_street_mouth_is_between_two_facades() -> void:
 		fronts.append(node as Building)
 	for mouth: Marker3D in scenery.mouths:
 		for building: Building in fronts:
-			var half: float = _half_width(building) + STREET_MARGIN
+			var half: float = building.facade_half_width() + STREET_MARGIN
 			assert_gt(absf(mouth.global_position.x - building.global_position.x), half, "%s ne passe pas à travers %s" % [mouth.get_parent().name, building.name])
 
 
@@ -128,7 +123,7 @@ func test_every_shot_shows_depth_streets_and_horizon() -> void:
 		for node: Node in world.find_children("*", "Building", true, false):
 			var building: Building = node as Building
 			var side: float = absf(camera.global_position.x - building.global_position.x)
-			if camera.is_position_in_frustum(building.global_position + Vector3.UP * 2.0) and side > _half_width(building) + 0.3:
+			if camera.is_position_in_frustum(building.global_position + Vector3.UP * 2.0) and side > building.facade_half_width() + 0.3:
 				with_depth += 1
 		assert_gte(with_depth, 1, "%s : un bâtiment vu de biais, avec son mur de côté" % zone.name)
 		assert_gt(camera.global_position.y, 2.0, "%s : la caméra voit les toits d'en haut" % zone.name)
