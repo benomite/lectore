@@ -87,7 +87,8 @@ func test_mailbox_and_parcel_are_painted_props() -> void:
 func test_postman_is_the_painted_character_sheet() -> void:
 	var sprite: PaintedSprite = postman.get_node("Model/Sprite") as PaintedSprite
 	assert_eq(sprite.painting.resource_path, "res://assets/art/perso/facteur_turnaround_v1.png")
-	assert_eq(postman.get_node("Model").get_child_count(), 1, "plus de pion : un seul dessin")
+	assert_eq(postman.get_node("Model").get_children().filter(func(node: Node) -> bool: return node is MeshInstance3D).size(), 1, "plus de pion : un seul dessin")
+	assert_false(postman.bike().visible, "le vélo n'est là qu'une fois donné")
 
 
 func test_facing_view_picks_front_back_and_side() -> void:

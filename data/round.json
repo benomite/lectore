@@ -22,6 +22,7 @@
     "letter_title": "Une lettre pour toi !",
     "continue": "Continuer",
     "free": "Tu peux te promener dans le village : regarde la carte, rends visite aux habitants et trouve les cartes postales cachées.",
+    "bike_gift": "{prenom}, j'ai un cadeau pour toi : un vélo ! Appuie sur {bell} pour faire sonner sa sonnette.",
     "map_intro": "Va au tableau de la carte, près du bureau de poste, et appuie sur {interact}.",
     "places": {
       "PostOffice": "La Poste",
