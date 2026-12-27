@@ -30,6 +30,20 @@ func test_a_bakery_is_recognised_without_text_bread_sacks_oven_and_flour() -> vo
 	assert_true(dust.emitting, "elle flotte dans l'air")
 
 
+func test_floor_is_wooden_boards_not_the_squares_cobbles() -> void:
+	var boards: ShaderMaterial = place.get_node("Floor").material_override as ShaderMaterial
+	assert_eq(boards.get_shader_parameter(&"painting"), PlaceSet.PLANKS, "le sol est un parquet")
+	for node: Node in place.find_children("*", "MeshInstance3D", true, false):
+		var material: ShaderMaterial = (node as MeshInstance3D).material_override as ShaderMaterial
+		if material != null:
+			assert_ne(material.get_shader_parameter(&"painting"), load("res://assets/art/faces/ground_cobbles_v1.png"), "%s sans pavés" % node.name)
+
+
+func test_wall_is_a_calm_cream_plaster_not_blotchy_pink() -> void:
+	var plaster: ShaderMaterial = place.get_node("Wall").material_override as ShaderMaterial
+	assert_gte(float(plaster.get_shader_parameter(&"wash")), 0.5, "l'enduit est lavé vers la crème")
+
+
 func test_no_text_is_drawn_in_the_set() -> void:
 	# Invariant n°4 : jamais de lettre dans le décor ; tout texte vient du moteur.
 	assert_eq(place.find_children("*", "Label3D", true, false).size(), 0)
