@@ -73,3 +73,53 @@ func test_no_reward_shows_no_reward_box() -> void:
 	screen.open(_make_summary({}), _lines())
 	assert_eq(screen.reward_name_text(), "")
 	assert_false((screen.get_node("%Reward") as Control).visible)
+
+
+# --- #194 : le village grandit, l'écran de retour le dit ---
+
+
+func _growth_steps(ids: Array) -> Array:
+	var out: Array = []
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/village_growth.json"))
+	for step: Dictionary in data["steps"]:
+		if ids.has(step["id"]):
+			out.append(step)
+	return out
+
+
+func test_a_round_that_unlocks_nothing_shows_the_screen_as_before() -> void:
+	var reward: Dictionary = {"id": "timbre_moulin", "kind": "stamp", "text": "un timbre du moulin"}
+	screen.open(_make_summary(reward), _lines())
+	var plain: String = spoken[0]
+	spoken.clear()
+	var with_empty: Dictionary = _make_summary(reward)
+	with_empty["growth"] = []
+	screen.open(with_empty, _lines())
+	assert_eq(screen.growth_texts(), PackedStringArray())
+	assert_false((screen.get_node("%Growth") as Control).visible)
+	assert_eq(spoken[0], plain, "la lecture est inchangée")
+
+
+func test_each_unlocked_step_gets_its_announcement_line_and_only_those() -> void:
+	var steps: Array = _growth_steps(["lanterne_farine", "arrivee_leon"])
+	var summary: Dictionary = _make_summary({"id": "a", "kind": "stamp", "text": "un timbre"})
+	summary["growth"] = steps
+	screen.open(summary, _lines())
+	assert_eq(screen.growth_texts(), PackedStringArray([steps[0]["text"], steps[1]["text"]]))
+	var box: Control = screen.get_node("%Growth") as Control
+	assert_true(box.visible)
+	assert_eq(box.get_child_count(), 2)
+	for label: Node in box.get_children():
+		assert_true(label is WordLabel)
+		assert_true(label.is_in_group(WordLabel.TARGET_GROUP), "le bouton de lecture la lit")
+	assert_string_contains(spoken[0], steps[0]["text"])
+	assert_string_contains(spoken[0], steps[1]["text"])
+	assert_false("Le jardin" in spoken[0], "pas d'étape non débloquée")
+
+
+func test_the_lines_are_replaced_when_the_screen_opens_again() -> void:
+	var summary: Dictionary = _make_summary({})
+	summary["growth"] = _growth_steps(["lanterne_farine"])
+	screen.open(summary, _lines())
+	screen.open(_make_summary({}), _lines())
+	assert_eq(screen.growth_texts(), PackedStringArray())

@@ -19,6 +19,7 @@ const REWARD_NAME_FONT_SIZE: int = 60
 ## Cases d'une carte de tournée ; la onzième tournée commence une carte neuve.
 const CARD_SLOTS: int = 10
 const STAMP_SIZE: Vector2 = Vector2(64, 64)
+const WORD_LABEL: PackedScene = preload("res://scenes/ui/word_label.tscn")
 
 ## Lit un texte à voix haute. Par défaut `Speech.speak` ; les tests le remplacent.
 var speaker: Callable = _speak_with_speech
@@ -40,6 +41,7 @@ var _chime: AudioStreamPlayer
 @onready var _stamp_line: WordLabel = %StampLine
 @onready var _reward_line: WordLabel = %RewardLine
 @onready var _notable_line: WordLabel = %NotableLine
+@onready var _growth_box: VBoxContainer = %Growth
 @onready var _continue: WordLabel = %Continue
 @onready var _backdrop: ColorRect = %Backdrop
 @onready var _reward_box: VBoxContainer = %Reward
@@ -82,11 +84,12 @@ func open(summary: Dictionary, lines: Dictionary) -> void:
 	_notable_line.text = str(lines.get("notable", "{notable}")).replace("{notable}", notable_text)
 	_notable_line.visible = notable_text != ""
 	_continue.text = str(lines.get("continue", ""))
+	var announcements: PackedStringArray = _fill_growth(summary.get("growth", []))
 	_fill_reward()
 	_fill_card()
 	visible = true
 	_opened_ms = Time.get_ticks_msec()
-	var spoken: String = " ".join(PackedStringArray([_title.text, _stamp_line.text, _reward_line.text if _reward_line.visible else "", _notable_line.text if _notable_line.visible else ""])).strip_edges()
+	var spoken: String = " ".join(PackedStringArray([_title.text, _stamp_line.text, _reward_line.text if _reward_line.visible else "", _notable_line.text if _notable_line.visible else "", " ".join(announcements)])).strip_edges()
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")
 	if reader != null:
 		reader.call(&"set_instruction", spoken)
@@ -119,6 +122,35 @@ func reward_line_text() -> String:
 ## Le nom de la récompense, écrit en grand sur son étiquette nette ; "" sans récompense.
 func reward_name_text() -> String:
 	return _reward_name.text if _reward_box.visible else ""
+
+
+## Une ligne par étape de croissance débloquée par la tournée (sa phrase d'annonce), sur une
+## étiquette nette lue par le bouton de lecture. Rend les phrases, dans l'ordre ; rien sans étape.
+func _fill_growth(steps: Array) -> PackedStringArray:
+	for child: Node in _growth_box.get_children():
+		_growth_box.remove_child(child)
+		child.free()
+	var out := PackedStringArray()
+	for step: Variant in steps:
+		var text: String = str((step as Dictionary).get("text", "")) if step is Dictionary else ""
+		if text == "":
+			continue
+		var label: WordLabel = WORD_LABEL.instantiate() as WordLabel
+		_growth_box.add_child(label)
+		label.text = text
+		out.append(text)
+	_growth_box.visible = not out.is_empty()
+	return out
+
+
+## Les phrases d'annonce affichées, dans l'ordre ; vide quand la tournée ne débloque rien.
+func growth_texts() -> PackedStringArray:
+	var out := PackedStringArray()
+	if not _growth_box.visible:
+		return out
+	for child: Node in _growth_box.get_children():
+		out.append((child as WordLabel).text)
+	return out
 
 
 ## La récompense est montrée en grand : une icône du genre de l'objet et son nom.

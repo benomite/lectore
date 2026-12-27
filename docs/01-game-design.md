@@ -51,6 +51,7 @@ L'erreur est enregistrée dans la progression du mot ([02](02-moteur-exercices.m
 Le jeu libre est ce qui donne envie de revenir : un beau village où l'on se repère et où l'on trouve des choses. Il fait lire sans en avoir l'air.
 
 - **Se repérer** : une carte du village que l'enfant complète en livrant, des panneaux de rue à lire, des raccourcis à découvrir.
+- **Des lieux qui ouvrent** : certains lieux sont fermés au départ (clôture, barrière, panneau « Fermé… pour l'instant ! ») et s'ouvrent au fil des tournées, comme l'étang du coin sud-ouest du village ; une fois ouvert, son nom se lit sur un panneau et il paraît sur la carte. Un lieu fermé n'est jamais sur un trajet de livraison.
 - **Collectionner** : timbres, cartes postales cachées dans le décor (chacune avec une phrase courte à lire), pièces pour le vélo et la sacoche.
 - **Décorer** : le bureau de poste se remplit des récompenses gagnées.
 - **Le vélo** : débloqué après quelques tournées. Le plaisir de manette : vitesse, sonnette, petits sauts sur les bosses.

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "leon_pecheur",
+  "name": "Léon",
+  "place": "Village",
+  "spot": [-2.6, 3.0],
+  "personality": "Pêcheur patient et rieur, assis au bord de la rivière avec son seau, qui adore qu'on lui lise les mots.",
+  "portrait": "res://assets/art/perso/leon_pecheur_portrait_v1.png",
+  "color": "#C98B5A",
+  "speech": {
+    "greeting": "Bonjour Roro ! Moi, c'est Léon, le pêcheur.",
+    "request": "Peux-tu lire le mot sur mon seau, s'il te plaît ? Il dit : poisson.",
+    "word": { "text": "poisson", "syllables": ["pois", "son"] }
+  }
+}

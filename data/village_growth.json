@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "steps": [
+    { "id": "lanterne_farine", "kind": "light", "target": "HouseA", "rounds": 1, "text": "Mme Farine a allumé sa lanterne.", "go": "Va voir la boulangerie !" },
+    { "id": "arrivee_leon", "kind": "inhabitant", "target": "leon_pecheur", "rounds": 2, "text": "Léon le pêcheur s'installe au bord de la rivière.", "go": "Va dire bonjour à Léon !" },
+    { "id": "ouverture_etang", "kind": "place", "target": "Pond", "rounds": 3, "text": "L'étang est ouvert.", "go": "Va voir l'étang !" },
+    { "id": "lanterne_zoe", "kind": "light", "target": "HouseB", "rounds": 5, "text": "Zoé a allumé sa lanterne.", "go": "Va voir l'atelier de Zoé !" },
+    { "id": "lanterne_gaston", "kind": "light", "target": "HouseC", "rounds": 8, "text": "Papi Gaston a allumé sa lanterne.", "go": "Va voir la maison de Papi Gaston !" },
+    { "id": "lanterne_poste", "kind": "light", "target": "PostOffice", "rounds": 12, "text": "Le bureau de poste brille le soir.", "go": "Va voir le bureau de poste !" }
+  ]
+}

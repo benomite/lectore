@@ -5,7 +5,12 @@ extends Node
 ## Une carte postale vient d'être trouvée (le tableau du bureau de poste se met à jour).
 signal postcard_found(id: String)
 
+## Le village vient de grandir : `steps` sont les étapes (dictionnaires de `data/village_growth.json`)
+## que la tournée qui vient de finir a débloquées. Les scènes se rafraîchissent.
+signal village_grown(steps: Array)
+
 const POSTCARDS_PATH: String = "res://data/postcards.json"
+const GROWTH_PATH: String = "res://data/village_growth.json"
 
 var save_dir: String = "user://save"
 ## Progression par mot ; par défaut l'autoload Progress (injectable pour les tests).
@@ -32,7 +37,7 @@ func _ready() -> void:
 
 
 func _progress() -> Node:
-	if progress == null:
+	if progress == null and is_inside_tree():
 		progress = get_node_or_null("/root/Progress")
 	return progress
 
@@ -151,8 +156,56 @@ func set_audio_volumes(music: float, sfx: float) -> void:
 
 ## Une tournée est finie : on la garde dans l'historique et on sauvegarde l'état.
 func finish_round(plan: SessionPlan, week: String, results: Array, duration_s: float, free_time_s: float) -> void:
+	var before: int = history().size()
 	SaveStore.append_round(save_dir, SaveStore.round_entry(plan, week, results, duration_s, free_time_s))
 	save_all()
+	var grown: Array[Dictionary] = new_growth_since(before)
+	if not grown.is_empty():
+		village_grown.emit(grown)
+
+
+## Toutes les étapes de croissance du village, dans l'ordre de `data/village_growth.json`.
+func growth_steps() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(GROWTH_PATH))
+	if data is Dictionary:
+		for step: Variant in (data as Dictionary).get("steps", []):
+			if step is Dictionary:
+				out.append(step)
+	return out
+
+
+## Les ids des étapes débloquées. Elles se comptent sur tout l'historique des tournées (que
+## `start_new_week()` ne vide pas) : une étape débloquée le reste, et rien n'est sauvegardé en plus.
+func unlocked_growth() -> Array[String]:
+	var done: int = history().size()
+	var out: Array[String] = []
+	for step: Dictionary in growth_steps():
+		if int(step.get("rounds", 0)) <= done:
+			out.append(str(step.get("id", "")))
+	return out
+
+
+## Les lieux ouverts : le `target` de chaque étape `place` débloquée (`Pond`…). Un lieu ouvert le reste.
+func open_places() -> Array[String]:
+	var unlocked: Array[String] = unlocked_growth()
+	var out: Array[String] = []
+	for step: Dictionary in growth_steps():
+		if str(step.get("kind", "")) == "place" and unlocked.has(str(step.get("id", ""))):
+			out.append(str(step.get("target", "")))
+	return out
+
+
+## Les étapes que franchit le passage de `previous_count` à l'historique actuel : celles de la
+## dernière tournée (ou des dernières, si plusieurs ont été jouées depuis).
+func new_growth_since(previous_count: int) -> Array[Dictionary]:
+	var done: int = history().size()
+	var out: Array[Dictionary] = []
+	for step: Dictionary in growth_steps():
+		var rounds: int = int(step.get("rounds", 0))
+		if rounds > previous_count and rounds <= done:
+			out.append(step)
+	return out
 
 
 func history() -> Array[Dictionary]:
