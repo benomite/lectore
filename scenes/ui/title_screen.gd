@@ -1,9 +1,9 @@
 class_name TitleScreen
 extends Control
-## L'écran-titre (docs/01 « Contrôles ») : le bureau de poste en aquarelle et un gros bouton
-## « Partir en tournée ». L'enfant lance et quitte seul, manette en main : le bouton d'action
-## suffit pour partir ; le bas de l'écran offre « Quitter » ; l'entrée de l'espace parent est
-## petite et discrète. Chaque bouton est un WordLabel : le bouton de lecture le lit.
+## L'écran-titre (docs/01 « Contrôles ») : le nom du jeu sur la vraie place du village en aquarelle,
+## un gros bouton « Partir en tournée » et, dessous, « La carte du village », « Mes cartes » et
+## « Quitter » d'une même taille. L'entrée de l'espace parent est plus petite, dans le coin.
+## Chaque texte est un WordLabel : le bouton de lecture le lit.
 
 signal start_requested
 signal quit_requested
@@ -12,14 +12,18 @@ signal map_requested
 signal album_requested
 
 const LINES_PATH: String = "res://data/round.json"
+const NAME_FONT_SIZE: int = 110
 const START_FONT_SIZE: int = 84
-const SMALL_FONT_SIZE: int = 28
+const MENU_FONT_SIZE: int = 44
+const PARENT_FONT_SIZE: int = 30
 
 ## Lit un texte à voix haute. Par défaut `Speech.speak` ; les tests le remplacent.
 var speaker: Callable = _speak_with_speech
 ## Dire le bouton de départ à l'ouverture (les tests s'en passent).
 var greet: bool = true
 
+@onready var _village: Control = %Village
+@onready var _name: WordLabel = %Name
 @onready var _start: WordLabel = %Start
 @onready var _quit: WordLabel = %Quit
 @onready var _parent: WordLabel = %Parent
@@ -30,33 +34,51 @@ var greet: bool = true
 func _ready() -> void:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(LINES_PATH))
 	var lines: Dictionary = data.get("lines", {}) if data is Dictionary else {}
+	_name.text = str(lines.get("title_name", ""))
 	_start.text = str(lines.get("title_start", ""))
 	_quit.text = str(lines.get("title_quit", ""))
 	_parent.text = str(lines.get("title_parent", ""))
 	_map.text = str(lines.get("title_map", ""))
-	_map.set_font_size(SMALL_FONT_SIZE)
 	_album.text = str(lines.get("title_album", ""))
-	_album.set_font_size(SMALL_FONT_SIZE)
+	_name.set_font_size(NAME_FONT_SIZE)
 	_start.set_font_size(START_FONT_SIZE)
-	_quit.set_font_size(SMALL_FONT_SIZE * 2)
-	_parent.set_font_size(SMALL_FONT_SIZE)
-	_parent.modulate = Color(1, 1, 1, 0.6)
-	for button: WordLabel in [_start, _quit, _parent, _album, _map]:
+	for button: WordLabel in [_quit, _map, _album]:
+		button.set_font_size(MENU_FONT_SIZE)
+	_parent.set_font_size(PARENT_FONT_SIZE)
+	for button: WordLabel in [_name, _start, _quit, _parent, _album, _map]:
 		button.focus_mode = Control.FOCUS_ALL
 		button.mouse_filter = Control.MOUSE_FILTER_STOP
 	_album.gui_input.connect(_on_button_input.bind(album_requested))
 	_start.gui_input.connect(_on_button_input.bind(start_requested))
 	_quit.gui_input.connect(_on_button_input.bind(quit_requested))
 	_parent.gui_input.connect(_on_button_input.bind(parent_requested))
-	_start.focus_neighbor_bottom = _start.get_path_to(_quit)
-	_quit.focus_neighbor_top = _quit.get_path_to(_start)
 	_map.gui_input.connect(_on_button_input.bind(map_requested))
-	_quit.focus_neighbor_bottom = _quit.get_path_to(_album)
-	_album.focus_neighbor_top = _album.get_path_to(_quit)
-	_album.focus_neighbor_bottom = _album.get_path_to(_map)
-	_map.focus_neighbor_top = _map.get_path_to(_album)
-	_map.focus_neighbor_bottom = _map.get_path_to(_parent)
+	_link_focus()
+	_still_village()
+
+
+func _link_focus() -> void:
+	_name.focus_neighbor_bottom = _name.get_path_to(_start)
+	_start.focus_neighbor_top = _start.get_path_to(_name)
+	_start.focus_neighbor_bottom = _start.get_path_to(_map)
+	_map.focus_neighbor_top = _map.get_path_to(_start)
+	_album.focus_neighbor_top = _album.get_path_to(_start)
+	_quit.focus_neighbor_top = _quit.get_path_to(_start)
+	_map.focus_neighbor_right = _map.get_path_to(_album)
+	_album.focus_neighbor_left = _album.get_path_to(_map)
+	_album.focus_neighbor_right = _album.get_path_to(_quit)
+	_quit.focus_neighbor_left = _quit.get_path_to(_album)
+	for button: WordLabel in [_map, _album, _quit]:
+		button.focus_neighbor_bottom = button.get_path_to(_parent)
 	_parent.focus_neighbor_top = _parent.get_path_to(_map)
+
+
+## Le village du fond est une image vivante, sans facteur à piloter ni clic à prendre.
+func _still_village() -> void:
+	var postman: Postman = _village.get_node("WorldView/World/PostOfficeSquare/Postman") as Postman
+	postman.controlled = false
+	(_village.get_node("WorldView") as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	(_village.get_node("WorldView/World") as SubViewport).render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
 
 
 ## Montre l'écran : le bouton de départ a le focus, et le bouton de lecture le relit.
@@ -69,6 +91,10 @@ func open() -> void:
 		_start.grab_focus()
 	if greet:
 		speaker.call(_start.text)
+
+
+func name_label() -> WordLabel:
+	return _name
 
 
 func start_button() -> WordLabel:

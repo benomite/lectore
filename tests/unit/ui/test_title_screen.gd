@@ -77,8 +77,11 @@ func test_title_says_its_start_button_when_it_opens() -> void:
 
 func test_quit_works_with_the_gamepad() -> void:
 	var title: TitleScreen = main.title()
-	# Bas de la croix : le focus passe de « Partir » à « Quitter », le bouton d'action ferme.
-	var next: Control = title.start_button().find_valid_focus_neighbor(SIDE_BOTTOM)
+	var map: Control = title.start_button().find_valid_focus_neighbor(SIDE_BOTTOM)
+	assert_eq(map, title.map_button())
+	var album: Control = map.find_valid_focus_neighbor(SIDE_RIGHT)
+	assert_eq(album, title.album_button())
+	var next: Control = album.find_valid_focus_neighbor(SIDE_RIGHT)
 	assert_eq(next, title.quit_button())
 	next.grab_focus()
 	title.quit_button().gui_input.emit(_action(&"interact"))
@@ -92,12 +95,50 @@ func test_parent_entry_is_visible_but_discreet() -> void:
 	assert_true(parent_button.is_visible_in_tree())
 	assert_ne(parent_button.text, "")
 	assert_lt(parent_button.size.y, title.start_button().size.y / 2.0)
-	assert_lt(parent_button.modulate.a, 1.0)
+	assert_eq(parent_button.modulate, Color.WHITE, "pas grisé : il a l'air disponible")
+	assert_lt(parent_button.font_size(), title.quit_button().font_size())
 	var asked: Array[bool] = [false]
 	main.parent_requested.connect(func() -> void: asked[0] = true)
 	parent_button.gui_input.emit(_action(&"interact"))
 	assert_true(asked[0])
 	assert_null(main.round_scene, "l'espace parent ne lance pas de tournée")
+
+
+func test_the_title_shows_the_game_name_over_the_painted_village() -> void:
+	var title: TitleScreen = main.title()
+	assert_eq(title.name_label().text, "Lectore")
+	var village: Control = title.get_node("%Village")
+	assert_true(village.is_visible_in_tree())
+	var world: SubViewport = village.get_node("WorldView/World")
+	assert_not_null(world.get_node("PostOfficeSquare"))
+	assert_eq((village.get_node("WorldView") as CanvasItem).material.shader.resource_path, "res://shaders/watercolor_post.gdshader")
+	assert_false(world.get_node("PostOfficeSquare/Postman").controlled, "le facteur du fond ne marche pas")
+	assert_eq(title.name_label().get_parent(), title, "le nom est sur son étiquette, au-dessus du village")
+	assert_gt(title.name_label().get_index(), village.get_index())
+
+
+func test_the_menu_buttons_are_one_family_of_the_same_size_and_inside_the_screen() -> void:
+	var title: TitleScreen = main.title()
+	var family: Array[WordLabel] = [title.map_button(), title.album_button(), title.quit_button()]
+	var screen: Rect2 = Rect2(Vector2.ZERO, title.size)
+	for button: WordLabel in family:
+		assert_eq(button.font_size(), TitleScreen.MENU_FONT_SIZE)
+		assert_gte(button.size.y, 56.0, "assez haut pour un doigt d'enfant")
+		assert_true(screen.encloses(button.get_global_rect()), button.text)
+		assert_eq(button.get_global_rect().position.y, family[0].get_global_rect().position.y, "sur une même rangée")
+	assert_gt(title.start_button().font_size(), TitleScreen.MENU_FONT_SIZE)
+	assert_gt(title.map_button().get_global_rect().position.x, 0.0)
+
+
+func test_every_text_of_the_title_is_read_aloud() -> void:
+	var reader: Node = load("res://scripts/core/read_aloud.gd").new()
+	reader.speaker = func(text: String) -> void: spoken.append(text)
+	add_child_autofree(reader)
+	var title: TitleScreen = main.title()
+	for label: WordLabel in [title.name_label(), title.map_button(), title.album_button()]:
+		label.grab_focus()
+		assert_eq(reader.read_aloud(), label.text)
+	assert_eq(spoken, ["Lectore", "La carte du village", "Mes cartes"])
 
 
 func _profile(places: Array[String]) -> Node:
