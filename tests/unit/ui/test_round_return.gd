@@ -53,7 +53,7 @@ func test_each_reward_shows_its_own_painting() -> void:
 
 
 func test_the_stamp_lands_with_a_happy_sound() -> void:
-	screen.open(_make_summary({"id": "a", "kind": "stamp", "text": "un timbre"}), _lines())
+	screen.open(_make_summary({"id": "timbre_moulin", "kind": "stamp", "text": "un timbre"}), _lines())
 	assert_eq(screen.chimes_played, 0, "pas de son avant que le tampon se pose")
 	watch_signals(screen)
 	await wait_seconds(1.0)
@@ -107,7 +107,7 @@ func test_a_round_that_unlocks_nothing_shows_the_screen_as_before() -> void:
 
 func test_each_unlocked_step_gets_its_announcement_line_and_only_those() -> void:
 	var steps: Array = _growth_steps(["lanterne_farine", "arrivee_leon"])
-	var summary: Dictionary = _make_summary({"id": "a", "kind": "stamp", "text": "un timbre"})
+	var summary: Dictionary = _make_summary({"id": "timbre_moulin", "kind": "stamp", "text": "un timbre"})
 	summary["growth"] = steps
 	screen.open(summary, _lines())
 	assert_eq(screen.growth_texts(), PackedStringArray([steps[0]["text"], steps[1]["text"]]))
@@ -128,3 +128,22 @@ func test_the_lines_are_replaced_when_the_screen_opens_again() -> void:
 	screen.open(summary, _lines())
 	screen.open(_make_summary({}), _lines())
 	assert_eq(screen.growth_texts(), PackedStringArray())
+
+
+func test_a_notable_reward_shows_its_painting_beside_its_line() -> void:
+	var notable: Dictionary = {"id": "casquette_doree", "text": "une casquette dorée de facteur"}
+	screen.open({"stamps": 1, "reward": {}, "notable": notable}, _lines())
+	var icon: TextureRect = screen.get_node("%NotableIcon") as TextureRect
+	assert_true(icon.visible)
+	assert_eq(icon.texture.resource_path, RoundReturn.REWARD_PICTURE_PATH % "casquette_doree")
+	assert_string_contains(screen.notable_line_text(), "une casquette dorée de facteur")
+
+
+func test_a_missing_painting_shows_the_name_alone_and_warns() -> void:
+	var reward: Dictionary = {"id": "sans_peinture", "kind": "stamp", "text": "un timbre sans peinture"}
+	screen.open(_make_summary(reward), _lines())
+	var icon: TextureRect = screen.get_node("%Icon") as TextureRect
+	assert_null(icon.texture)
+	assert_false(icon.visible)
+	assert_eq(screen.reward_name_text(), "Un timbre sans peinture")
+	assert_engine_error("pas de peinture pour « sans_peinture »")

@@ -36,12 +36,16 @@ static func request_for(template_id: String, count: int) -> ExerciseRequest:
 ## Le bilan d'une tournée d'exemple, dans la forme de SessionDirector.finish_round().
 static func round_summary() -> Dictionary:
 	var reward: Dictionary = {}
+	var notable: Dictionary = {}
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(REWARDS_PATH))
 	if data is Dictionary:
 		var list: Array = (data as Dictionary).get("rewards", [])
 		if not list.is_empty() and list[0] is Dictionary:
 			reward = list[0]
-	return {"stamps": 3, "reward": reward}
+		var notables: Array = (data as Dictionary).get("notable", [])
+		if not notables.is_empty() and notables[0] is Dictionary:
+			notable = notables[0]
+	return {"stamps": 3, "reward": reward, "notable": notable}
 
 
 ## Les répliques de data/round.json.

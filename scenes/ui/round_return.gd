@@ -36,6 +36,7 @@ var _chime: AudioStreamPlayer
 @onready var _stamp_line: WordLabel = %StampLine
 @onready var _reward_line: WordLabel = %RewardLine
 @onready var _notable_line: WordLabel = %NotableLine
+@onready var _notable_icon: TextureRect = %NotableIcon
 @onready var _growth_box: VBoxContainer = %Growth
 @onready var _continue: WordLabel = %Continue
 @onready var _backdrop: ColorRect = %Backdrop
@@ -78,6 +79,7 @@ func open(summary: Dictionary, lines: Dictionary) -> void:
 	notable_text = str(notable.get("text", ""))
 	_notable_line.text = str(lines.get("notable", "{notable}")).replace("{notable}", notable_text)
 	_notable_line.visible = notable_text != ""
+	_fill_picture(_notable_icon, str(notable.get("id", "")))
 	_continue.text = str(lines.get("continue", ""))
 	var announcements: PackedStringArray = _fill_growth(summary.get("growth", []))
 	_fill_reward()
@@ -154,7 +156,7 @@ func _fill_reward() -> void:
 	if not _reward_box.visible:
 		return
 	_reward_name.text = reward_text.left(1).to_upper() + reward_text.substr(1)
-	_reward_icon.texture = _reward_picture()
+	_fill_picture(_reward_icon, reward_id)
 	if is_inside_tree():
 		# Elle arrive après le tampon : petite explosion de taille, puis elle se pose.
 		_reward_box.pivot_offset = _reward_box.get_combined_minimum_size() / 2.0
@@ -164,9 +166,12 @@ func _fill_reward() -> void:
 		tween.tween_property(_reward_box, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func _reward_picture() -> Texture2D:
-	var path: String = REWARD_PICTURE_PATH % reward_id
-	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+func _fill_picture(icon: TextureRect, id: String) -> void:
+	var path: String = REWARD_PICTURE_PATH % id
+	icon.texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	icon.visible = icon.texture != null and id != ""
+	if icon.texture == null and id != "":
+		push_warning("RoundReturn : pas de peinture pour « %s » (%s)" % [id, path])
 
 
 ## L'enfant continue (bouton d'action sur `Continuer`, clic, ou test).

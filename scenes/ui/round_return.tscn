@@ -102,10 +102,27 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="NotableLine" parent="Center/Column" instance=ExtResource("2_label")]
+[node name="Notable" type="HBoxContainer" parent="Center/Column"]
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="NotableIcon" type="TextureRect" parent="Center/Column/Notable"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NotableLine" parent="Center/Column/Notable" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
+max_width = 1600.0
 
 [node name="Growth" type="VBoxContainer" parent="Center/Column"]
 unique_name_in_owner = true
