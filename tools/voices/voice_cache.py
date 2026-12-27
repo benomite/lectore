@@ -208,12 +208,12 @@ def _fixed_lines_of_typewriter(root):
 
 def letter_texts(root, week):
     """Les phrases de la lettre de la grande livraison (data/letters/*.json), avec chaque mot de la
-    semaine à la place du blanc : l'appel, la fin et la consigne « lettre écrite » en plus.
+    semaine à la place du blanc : la consigne « lettre écrite » en plus.
     Le jeu lit la lettre phrase après phrase (Typewriter._read_finished_letter)."""
     out = []
     for path in sorted((Path(root) / "data/letters").glob("*.json")):
         letter = json.loads(path.read_text())
-        out += [letter.get(k, "") for k in ("greeting", "closing", "done")]
+        out.append(letter.get("done", ""))
         templates = [letter.get(k, "") for k in ("first", "last")] + list(letter.get("frames", []))
         for template in templates:
             if "{word}" in template:

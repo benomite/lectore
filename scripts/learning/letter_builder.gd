@@ -4,21 +4,20 @@ extends RefCounted
 ## sont les mots de la semaine. Le texte vient de phrases à trous génériques (data/letters/lettre.json) :
 ## aucune lettre n'est écrite à la main pour une semaine. Logique pure.
 ##
-## Une phrase : { "template": String (avec `{word}` pour un blanc), "word_id": String ("" sans blanc) }.
-## Chaque phrase fait 10 mots au plus (contrainte d'écriture de docs/02).
+## Une phrase : { "template": String (avec `{word}` pour le mot de la semaine), "word_id": String }.
+## Chaque phrase fait 10 mots au plus (contrainte d'écriture de docs/02) et porte un seul mot.
+## La lettre est courte : 4 à 6 phrases, d'où `MAX_SENTENCES` mots au plus (voir SessionPlanner).
 
 const PLACEHOLDER: String = "{word}"
 const MAX_WORDS_PER_SENTENCE: int = 10
+const MAX_SENTENCES: int = 5
 
 
-## Les phrases de la lettre, dans l'ordre : l'appel, un blanc par mot de la semaine, la fin.
+## Les phrases de la lettre, dans l'ordre : une par mot, la première ouvre la lettre, la dernière la clôt.
 ## `words` : les mots (Dictionary avec `id`, ou ids) ; `letter` : le JSON de data/letters.
 static func sentences(letter: Dictionary, words: Array) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var frames: Array = letter.get("frames", [])
-	var greeting: String = str(letter.get("greeting", ""))
-	if greeting != "":
-		out.append({"template": greeting, "word_id": ""})
 	for i: int in words.size():
 		var template: String
 		if i == 0 and str(letter.get("first", "")) != "":
@@ -30,9 +29,6 @@ static func sentences(letter: Dictionary, words: Array) -> Array[Dictionary]:
 		else:
 			template = PLACEHOLDER + "."
 		out.append({"template": template, "word_id": ExerciseRequest.item_id_of(words[i])})
-	var closing: String = str(letter.get("closing", ""))
-	if closing != "":
-		out.append({"template": closing, "word_id": ""})
 	return out
 
 

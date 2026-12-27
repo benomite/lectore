@@ -1,11 +1,10 @@
 class_name Typewriter
 extends Exercise
 ## Gabarit `typewriter` (docs/02) : écrire seul. Le mot est dicté (lu à voix haute, à volonté) ;
-## l'enfant l'écrit lettre à lettre sur la machine à écrire de la poste, à cadran (direction B de
-## docs/captures/55/direction.md) : on pousse le stick vers la lettre, l'aiguille la montre, elle
-## s'affiche en grand au centre, `interact` la tape, `cancel` efface. Clavier : les flèches (ou
-## WASD) tournent l'aiguille d'un cran, Espace tape, Échap efface. Les accents sont à part, sur un
-## deuxième cadran derrière un bouton.
+## l'enfant l'écrit lettre à lettre sur la machine à écrire de la poste : un clavier de touches
+## lisibles qui ne se chevauchent jamais, dont une touche est mise en avant. On pousse le stick (ou
+## les flèches, ou WASD) pour passer à la touche voisine, `interact` (Espace) la tape, `cancel`
+## (Échap) efface. Les accents sont à part, sur un deuxième clavier derrière un bouton.
 ##
 ## Le mot est validé tout seul quand tous les blancs sont remplis. Aucune pression de temps.
 ## Erreur : réplique drôle, mot relu, indice (première lettre, puis plus de lettres), nouvel essai.
@@ -21,14 +20,30 @@ const REPLAY_LABEL: String = "Réécouter"
 const ACCENTS_LABEL: String = "Accents"
 const LETTERS_LABEL: String = "Lettres"
 const ERASE_LABEL: String = "Effacer"
-const DIAL_RADIUS: float = 220.0
-## Tailles de la lettre dictée, de la plus grande à la plus petite (voir `_fit_letter_height`).
-const LETTER_FONT_SIZES: Array[int] = [48, 40, 34, 30, 26, 24]
-## Le mot de la démo (scène lancée seule, par exemple pour une capture).
-const DEMO_WORD: Dictionary = {"id": "chapeau", "text": "chapeau", "syllables": ["cha", "peau"]}
+## Taille des phrases de la lettre et des touches : celle des grandes étiquettes du jeu (la carte du village).
+const READABLE_FONT_SIZE: int = 40
+## Taille des consignes, indices et boutons, à droite du clavier.
+const SIDE_FONT_SIZE: int = 32
+## Touches par ligne du clavier ; chaque touche est un carré d'au moins `KEY_SIZE`.
+const KEY_COLUMNS: int = 7
+const KEY_SIZE: Vector2 = Vector2(64.0, 64.0)
+const KEY_MARGIN: Vector2 = Vector2(8.0, 4.0)
+## La phrase qu'on écrit garde son étiquette pleine ; les autres restent lisibles mais s'effacent.
+const QUIET_SENTENCE: Color = Color(1.0, 1.0, 1.0, 0.55)
+## Poussée du stick répétée toutes les `STICK_REPEAT_SECONDS` tant qu'il reste dans le même sens.
+const STICK_REPEAT_SECONDS: float = 0.3
+## Les mots de la démo (scène lancée seule, par exemple pour une capture).
+const DEMO_WORDS: Array[Dictionary] = [
+	{"id": "chapeau", "text": "chapeau", "syllables": ["cha", "peau"]},
+	{"id": "gateau", "text": "gâteau", "syllables": ["gâ", "teau"]},
+	{"id": "cheval", "text": "cheval", "syllables": ["che", "val"]},
+	{"id": "bateau", "text": "bateau", "syllables": ["ba", "teau"]},
+	{"id": "maison", "text": "maison", "syllables": ["mai", "son"]},
+]
+const DEMO_LETTER_PATH: String = "res://data/letters/lettre.json"
 ## Durée maximale d'attente d'une lecture : un pilote de voix muet ne bloque jamais l'exercice.
 const SPEECH_TIMEOUT_MS: int = 15000
-const LETTER_SCENE: PackedScene = preload("res://scenes/ui/word_label.tscn")
+const LABEL_SCENE: PackedScene = preload("res://scenes/ui/word_label.tscn")
 
 signal letter_typed(letter: String)
 
@@ -40,9 +55,9 @@ var lines: Dictionary = {}
 var current_id: String = ""
 ## Ce que l'enfant a tapé pour l'item en cours.
 var typed: String = ""
-## Le cadran montre les accents plutôt que les lettres.
+## Le clavier montre les accents plutôt que les lettres.
 var accents_mode: bool = false
-## La case du cadran que l'aiguille montre.
+## La touche mise en avant.
 var selected: int = 0
 
 ## La lettre dictée (grande livraison, docs/02) : les phrases de LetterBuilder, dont les blancs sont
@@ -53,19 +68,22 @@ var _letter_done_line: String = ""
 var _words: Dictionary = {}  # item_id -> { "text": String, "syllables": PackedStringArray }
 var _order: PackedStringArray = []
 var _symbols: Array[WordLabel] = []
+var _sentences: Array[WordLabel] = []
+var _text_column_width: float = 0.0
+var _stick_direction: Vector2i = Vector2i.ZERO
+var _stick_wait: float = 0.0
 var _line_index: int = 0
 var _revealed: int = 0
 ## Vrai pendant qu'une réponse se joue (réaction, relecture, indice) : les touches attendent.
 var _busy: bool = false
 
 @onready var _instruction: WordLabel = %Instruction
-@onready var _letter: WordLabel = %LetterText
+@onready var _letter: VBoxContainer = %LetterSentences
 @onready var _paper: WordLabel = %Paper
 @onready var _model: WordLabel = %Model
 @onready var _hint: WordLabel = %Hint
 @onready var _bubble: WordLabel = %Bubble
-@onready var _ring: Control = %Ring
-@onready var _center: WordLabel = %CenterLetter
+@onready var _keys: GridContainer = %Keys
 @onready var _replay: WordLabel = %Replay
 @onready var _accents: WordLabel = %AccentsButton
 @onready var _erase: WordLabel = %Erase
@@ -73,50 +91,27 @@ var _busy: bool = false
 
 
 func _ready() -> void:
-	_ring.draw.connect(_draw_needle)
-	_center.resized.connect(_on_center_resized)
 	_make_button(_replay, REPLAY_LABEL, replay)
 	_make_button(_accents, ACCENTS_LABEL, toggle_accents)
 	_make_button(_erase, ERASE_LABEL, erase)
-	_leave_room_for_the_dial()
+	_leave_room_for_the_keys()
 	if get_parent() == get_tree().root:
 		_backdrop.visible = true
 		_start_demo.call_deferred()
 
 
-## La lettre et les consignes passent à la ligne avant de pousser le cadran hors de l'écran.
-func _leave_room_for_the_dial() -> void:
+## Le clavier garde sa largeur ; la lettre prend le reste de l'écran et passe à la ligne dedans,
+## les consignes et les indices passent à la ligne dans la largeur du clavier.
+func _leave_room_for_the_keys() -> void:
+	var keys_width: float = KEY_COLUMNS * KEY_SIZE.x + (KEY_COLUMNS - 1) * _keys.get_theme_constant(&"h_separation")
 	var layout: HBoxContainer = $Layout
-	var text_column: float = get_viewport().get_visible_rect().size.x - 2.0 * WordLabel.SCREEN_MARGIN \
-		- _ring.custom_minimum_size.x - layout.get_theme_constant(&"separation")
-	var column: VBoxContainer = $Layout/Letter
-	for label: Node in column.get_children():
-		(label as WordLabel).max_width = text_column
-	column.minimum_size_changed.connect(_fit_letter_height)
-
-
-## Une longue lettre (dix mots, dix lignes) s'écrit plus petit, juste assez pour que la colonne
-## entière (consigne, lettre, mot en cours, indices, Réécouter) tienne en hauteur à l'écran.
-func _fit_letter_height() -> void:
-	if not _letter.visible:
-		return
-	var column: VBoxContainer = $Layout/Letter
-	var shown: Array[Control] = []
-	for child: Node in column.get_children():
-		if (child as Control).visible:
-			shown.append(child as Control)
-	var room: float = get_viewport().get_visible_rect().size.y - 2.0 * WordLabel.SCREEN_MARGIN \
-		- column.get_theme_constant(&"separation") * (shown.size() - 1)
-	for label: Control in shown:
-		if label != _letter:
-			room -= label.get_combined_minimum_size().y
-	var fitting: int = LETTER_FONT_SIZES[-1]
-	for font_size: int in LETTER_FONT_SIZES:
-		if _letter.height_at(font_size) <= room:
-			fitting = font_size
-			break
-	if fitting != _letter.font_size():
-		_letter.set_font_size(fitting)
+	_text_column_width = get_viewport().get_visible_rect().size.x - 2.0 * WordLabel.SCREEN_MARGIN \
+		- keys_width - layout.get_theme_constant(&"separation")
+	_paper.max_width = _text_column_width
+	_paper.set_font_size(READABLE_FONT_SIZE)
+	for label: WordLabel in [_instruction, _hint, _model, _bubble, _replay, _accents, _erase]:
+		label.max_width = keys_width
+		label.set_font_size(SIDE_FONT_SIZE)
 
 
 func _on_start() -> void:
@@ -131,8 +126,9 @@ func _on_start() -> void:
 	if request.context is Dictionary and (request.context as Dictionary).get("letter") is Array:
 		letter = request.context["letter"]
 		_letter_done_line = str(request.context.get("done", ""))
-	_letter.visible = not letter.is_empty()
-	_rebuild_ring()
+	_rebuild_sentences()
+	_paper.visible = letter.is_empty()
+	_rebuild_keys()
 	_next_item()
 
 
@@ -147,7 +143,7 @@ func type_letter(letter: String) -> bool:
 	if typed.length() >= limit:
 		return false
 	typed += letter
-	# Le cadran n'a pas de touche espace : un mot de deux mots (« il faut ») prend son espace seul.
+	# Le clavier n'a pas de touche espace : un mot de deux mots (« il faut ») prend son espace seul.
 	var expected: String = _text(current_id).strip_edges()
 	while typed.length() < limit and expected[typed.length()] == " ":
 		typed += " "
@@ -169,7 +165,7 @@ func erase() -> void:
 	_refresh_paper()
 
 
-## Tape la case que montre l'aiguille (`interact`).
+## Tape la touche mise en avant (`interact`).
 func press_selected() -> void:
 	var symbol: String = selected_symbol()
 	if symbol != "":
@@ -183,20 +179,20 @@ func replay() -> void:
 	await _speak(_text(current_id))
 
 
-## Bascule entre le cadran des lettres et celui des accents.
+## Bascule entre le clavier des lettres et celui des accents.
 func toggle_accents() -> void:
 	accents_mode = not accents_mode
 	selected = 0
-	_rebuild_ring()
+	_rebuild_keys()
 
 
-## Montre la case `index` du cadran (le stick, ou un clic).
+## Met en avant la touche `index` (le stick, ou un clic).
 func select(index: int) -> void:
 	if _symbols.is_empty():
 		return
 	selected = clampi(index, 0, _symbols.size() - 1)
-	_center.text = selected_symbol()
-	_ring.queue_redraw()
+	for i: int in _symbols.size():
+		_symbols[i].self_modulate = Palette.OCHRE if i == selected else Color.WHITE
 
 
 func selected_symbol() -> String:
@@ -205,12 +201,22 @@ func selected_symbol() -> String:
 	return _symbols[selected].text
 
 
-## Les caractères du cadran, dans l'ordre.
-func ring_symbols() -> PackedStringArray:
+## Les caractères du clavier, dans l'ordre.
+func key_symbols() -> PackedStringArray:
 	var out := PackedStringArray()
 	for label: WordLabel in _symbols:
 		out.append(label.text)
 	return out
+
+
+## Les touches du clavier, dans l'ordre.
+func key_labels() -> Array[WordLabel]:
+	return _symbols
+
+
+## Les phrases de la lettre, une étiquette chacune, dans l'ordre. Vide hors grande livraison.
+func sentence_labels() -> Array[WordLabel]:
+	return _sentences
 
 
 func instruction_text() -> String:
@@ -218,9 +224,9 @@ func instruction_text() -> String:
 
 
 ## La lettre telle qu'elle est écrite pour l'instant : mots finis en clair, mot en cours en
-## lettres tapées, les autres en blancs. "" hors grande livraison.
+## lettres tapées, les autres en blancs, une phrase par ligne. "" hors grande livraison.
 func letter_text() -> String:
-	return _letter.text if _letter.visible else ""
+	return "\n".join(_sentences.map(func(label: WordLabel) -> String: return label.text))
 
 
 func paper_text() -> String:
@@ -346,45 +352,43 @@ func _refresh_paper() -> void:
 ## Redessine la lettre : le mot en cours s'écrit à sa place, les mots finis restent en clair.
 ## Un mot dont la réponse a été montrée n'apparaît qu'une fois recopié (flow fini).
 func _refresh_letter() -> void:
-	if letter.is_empty():
-		return
-	_letter.text = _compose_letter(false)
-	_letter.spoken_text = _compose_spoken_letter()
-
-
-func _compose_letter(finished: bool) -> String:
-	var lines := PackedStringArray()
-	for sentence: Dictionary in letter:
+	for i: int in _sentences.size():
+		var sentence: Dictionary = letter[i]
 		var id: String = str(sentence["word_id"])
-		var shown: String = ""
-		if id != "":
-			var flow: RetryFlow = _flows.get(id)
-			if finished or (flow != null and flow.done):
-				shown = _text(id)
-			elif id == current_id:
-				shown = TypewriterLogic.slots_text(typed, _text(id))
-			else:
-				shown = TypewriterLogic.slots_text("", _text(id))
-		lines.append(LetterBuilder.render(sentence, shown))
-	return "\n".join(lines)
+		var flow: RetryFlow = _flows.get(id)
+		var written: bool = flow != null and flow.done
+		var shown: String = TypewriterLogic.slots_text("", _text(id))
+		if written:
+			shown = _text(id)
+		elif id == current_id:
+			shown = TypewriterLogic.slots_text(typed, _text(id))
+		_sentences[i].text = LetterBuilder.render(sentence, shown)
+		_sentences[i].spoken_text = _sentences[i].text if written else _text(id)
+		_focus_sentence(_sentences[i], id == current_id)
 
 
-## Ce que le bouton de lecture dit de la lettre : seulement les phrases dont le mot est écrit
-## (lire un blanc ferait entendre « souligné »).
-func _compose_spoken_letter() -> String:
-	var parts := PackedStringArray()
+## La phrase qu'on écrit est en avant ; les autres restent lisibles, mais s'effacent.
+func _focus_sentence(label: WordLabel, focused: bool) -> void:
+	label.modulate = Color.WHITE if focused else QUIET_SENTENCE
+	label.self_modulate = Palette.OCHRE if focused else Color.WHITE
+
+
+func _rebuild_sentences() -> void:
+	for label: WordLabel in _sentences:
+		_letter.remove_child(label)
+		label.queue_free()
+	_sentences.clear()
+	_letter.visible = not letter.is_empty()
 	for sentence: Dictionary in letter:
-		var id: String = str(sentence["word_id"])
-		if id == "":
-			parts.append(LetterBuilder.render(sentence, ""))
-		else:
-			var flow: RetryFlow = _flows.get(id)
-			if flow != null and flow.done:
-				parts.append(LetterBuilder.render(sentence, _text(id)))
-	return " ".join(parts)
+		var label: WordLabel = LABEL_SCENE.instantiate() as WordLabel
+		_letter.add_child(label)
+		label.max_width = _text_column_width
+		label.set_font_size(READABLE_FONT_SIZE)
+		_sentences.append(label)
 
 
-## Tous les mots sont écrits : la lettre finie est montrée en entier puis lue, phrase après phrase.
+## Tous les mots sont écrits : la lettre finie est montrée en entier puis lue, phrase après phrase,
+## la phrase lue en avant.
 func _read_finished_letter() -> void:
 	if letter.is_empty() or _order.is_empty():
 		return
@@ -392,19 +396,22 @@ func _read_finished_letter() -> void:
 	_hint.visible = false
 	_model.visible = false
 	_bubble.visible = false
-	_paper.visible = false
 	_replay.spoken_text = ""
-	_letter.text = _compose_letter(true)
 	var sentences := PackedStringArray()
-	for sentence: Dictionary in letter:
-		sentences.append(LetterBuilder.render(sentence, _text(str(sentence["word_id"])) if str(sentence["word_id"]) != "" else ""))
-	_letter.spoken_text = " ".join(sentences)
-	_set_read_aloud_instruction(_letter.spoken_text)
+	for i: int in _sentences.size():
+		var written: String = LetterBuilder.render(letter[i], _text(str(letter[i]["word_id"])))
+		_sentences[i].text = written
+		_sentences[i].spoken_text = written
+		_focus_sentence(_sentences[i], false)
+		sentences.append(written)
+	_set_read_aloud_instruction(" ".join(sentences))
 	if _letter_done_line != "":
 		_instruction.text = _letter_done_line
 		await _speak(_letter_done_line)
-	for line: String in sentences:
-		await _speak(line)
+	for i: int in sentences.size():
+		_focus_sentence(_sentences[i], true)
+		await _speak(sentences[i])
+		_focus_sentence(_sentences[i], false)
 	_busy = false
 
 
@@ -415,39 +422,32 @@ func _reveal(count: int) -> void:
 	_hint.visible = true
 
 
-## Le cadran : une étiquette blanche par caractère, en cercle, le premier en haut.
-func _rebuild_ring() -> void:
+## Le clavier : une étiquette blanche par caractère, rangée par lignes de `KEY_COLUMNS` touches.
+## Une touche est un carré d'au moins `KEY_SIZE`, en grande écriture : deux touches ne se chevauchent jamais.
+func _rebuild_keys() -> void:
 	for label: WordLabel in _symbols:
-		_ring.remove_child(label)
+		_keys.remove_child(label)
 		label.queue_free()
 	_symbols.clear()
+	_keys.columns = KEY_COLUMNS
 	var chars: PackedStringArray = TypewriterLogic.ACCENTS if accents_mode else TypewriterLogic.LETTERS
-	var center: Vector2 = _ring.custom_minimum_size / 2.0
 	for i: int in chars.size():
-		var label: WordLabel = LETTER_SCENE.instantiate() as WordLabel
-		label.text = chars[i]
+		var label: WordLabel = LABEL_SCENE.instantiate() as WordLabel
 		label.mouse_filter = Control.MOUSE_FILTER_STOP
 		label.gui_input.connect(_on_symbol_input.bind(i))
-		_ring.add_child(label)
-		var size: Vector2 = label.get_combined_minimum_size()
-		label.size = size
-		label.position = center + TypewriterLogic.position_at(i, chars.size(), DIAL_RADIUS) - size / 2.0
+		label.custom_minimum_size = KEY_SIZE
+		_keys.add_child(label)
+		var frame: StyleBoxFlat = label.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
+		frame.content_margin_left = KEY_MARGIN.x
+		frame.content_margin_right = KEY_MARGIN.x
+		frame.content_margin_top = KEY_MARGIN.y
+		frame.content_margin_bottom = KEY_MARGIN.y
+		label.add_theme_stylebox_override(&"panel", frame)
+		label.text = chars[i]
+		label.set_font_size(READABLE_FONT_SIZE)
 		_symbols.append(label)
 	_accents.text = LETTERS_LABEL if accents_mode else ACCENTS_LABEL
 	select(0)
-
-
-func _on_center_resized() -> void:
-	_center.pivot_offset = _center.size / 2.0
-
-
-func _draw_needle() -> void:
-	if _symbols.is_empty():
-		return
-	var center: Vector2 = _ring.custom_minimum_size / 2.0
-	var tip: Vector2 = center + TypewriterLogic.position_at(selected, _symbols.size(), DIAL_RADIUS * 0.72)
-	_ring.draw_line(center, tip, Palette.TERRACOTTA, 8.0)
-	_ring.draw_circle(tip, 10.0, Palette.TERRACOTTA)
 
 
 func _on_symbol_input(event: InputEvent, index: int) -> void:
@@ -472,11 +472,21 @@ func _on_button_input(event: InputEvent, action: Callable) -> void:
 		action.call()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
-	var index: int = TypewriterLogic.index_at(stick, _symbols.size())
-	if index >= 0 and index != selected:
-		select(index)
+	_push_stick(TypewriterLogic.direction_of(stick), delta)
+
+
+## Un cran à chaque poussée du stick, répété tant qu'il reste poussé dans le même sens.
+func _push_stick(direction: Vector2i, delta: float) -> void:
+	if direction == Vector2i.ZERO:
+		_stick_direction = direction
+		return
+	_stick_wait -= delta
+	if direction != _stick_direction or _stick_wait <= 0.0:
+		_stick_direction = direction
+		_stick_wait = STICK_REPEAT_SECONDS
+		select(TypewriterLogic.move(selected, direction, _symbols.size(), KEY_COLUMNS))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -485,16 +495,26 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"cancel"):
 		erase()
 	elif event is InputEventKey:
-		# Clavier : les flèches (ou WASD) tournent l'aiguille d'un cran.
-		if event.is_action_pressed(&"move_right", true) or event.is_action_pressed(&"move_back", true):
-			select(TypewriterLogic.step(selected, 1, _symbols.size()))
-		elif event.is_action_pressed(&"move_left", true) or event.is_action_pressed(&"move_forward", true):
-			select(TypewriterLogic.step(selected, -1, _symbols.size()))
-		else:
+		var direction: Vector2i = _arrow_direction(event)
+		if direction == Vector2i.ZERO:
 			return
+		select(TypewriterLogic.move(selected, direction, _symbols.size(), KEY_COLUMNS))
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## Les flèches (ou WASD) : le sens d'une touche de déplacement pressée (répétée si on la tient).
+static func _arrow_direction(event: InputEvent) -> Vector2i:
+	if event.is_action_pressed(&"move_right", true):
+		return Vector2i.RIGHT
+	if event.is_action_pressed(&"move_left", true):
+		return Vector2i.LEFT
+	if event.is_action_pressed(&"move_back", true):
+		return Vector2i.DOWN
+	if event.is_action_pressed(&"move_forward", true):
+		return Vector2i.UP
+	return Vector2i.ZERO
 
 
 func _say(text: String) -> void:
@@ -552,6 +572,8 @@ func _speak_with_speech(text: String) -> void:
 	await SpeechWait.until_done(self, speech, SPEECH_TIMEOUT_MS)
 
 
-## Scène lancée seule : un mot de démonstration, pour la jouer ou la capturer.
+## Scène lancée seule : une lettre de démonstration, pour la jouer ou la capturer.
 func _start_demo() -> void:
-	start(ExerciseRequest.new("typewriter", [DEMO_WORD], 0, null, 1))
+	var letter_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DEMO_LETTER_PATH))
+	var context := {"lines": _load_lines(null), "letter": LetterBuilder.sentences(letter_data, DEMO_WORDS), "done": letter_data["done"]}
+	start(ExerciseRequest.new("typewriter", DEMO_WORDS, 0, context, 1))

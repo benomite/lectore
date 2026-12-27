@@ -228,8 +228,7 @@ static func _sort_mail_labels(words: Array) -> PackedStringArray:
 static func _letter_texts(words: Array, data_root: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	for letter: Dictionary in _json_files(data_root.path_join("letters")):
-		for key: String in ["greeting", "closing", "done"]:
-			out.append(str(letter.get(key, "")))
+		out.append(str(letter.get("done", "")))
 		var templates: Array = [letter.get("first", ""), letter.get("last", "")]
 		templates.append_array(letter.get("frames", []))
 		for template: Variant in templates:

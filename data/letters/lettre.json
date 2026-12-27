@@ -1,19 +1,13 @@
 {
   "version": 1,
   "id": "lettre",
-  "greeting": "Cher facteur, aide-moi à écrire ma lettre.",
-  "first": "Le premier mot est {word}.",
+  "first": "Cher facteur, voici un mot : {word}.",
   "frames": [
-    "Ensuite, écris {word}.",
-    "Puis je voudrais le mot {word}.",
-    "Après, il y a {word}.",
-    "Écris aussi {word}.",
-    "J'aime beaucoup le mot {word}.",
-    "N'oublie pas {word}.",
-    "Voici encore {word}.",
-    "Tu peux écrire {word}."
+    "Ma voisine m'a dit : {word}.",
+    "J'ai lu sur l'affiche : {word}.",
+    "Au marché, j'ai entendu : {word}.",
+    "Ce soir, je veux écrire : {word}."
   ],
-  "last": "Le dernier mot est {word}.",
-  "closing": "Merci beaucoup, facteur ! À bientôt.",
+  "last": "Merci, facteur ! Mon dernier mot : {word}.",
   "done": "Ta lettre est écrite. Écoute-la."
 }

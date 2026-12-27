@@ -61,8 +61,9 @@ func test_big_delivery_round_is_one_typewriter_step_with_every_word_then_return(
 	var request: ExerciseRequest = steps[0]["request"]
 	assert_eq(steps[0]["template"], "typewriter")
 	assert_eq(request.template_id, "typewriter")
-	assert_eq(request.item_ids().size(), week["words"].size(), "les 10 mots de la semaine")
-	assert_eq(_word_ids(request.context["letter"]).size(), week["words"].size(), "la lettre porte un blanc par mot")
+	assert_eq(request.item_ids().size(), LetterBuilder.MAX_SENTENCES, "une lettre courte : quelques mots de la semaine")
+	assert_eq(_word_ids(request.context["letter"]).size(), LetterBuilder.MAX_SENTENCES, "la lettre porte un mot par phrase")
+	assert_between(request.context["letter"].size(), 4, 6, "4 à 6 phrases")
 	assert_true(registry.has(steps[0]["template"]), "le gabarit existe")
 	assert_gt(RoundBuilder.estimate_seconds(steps), 0)
 

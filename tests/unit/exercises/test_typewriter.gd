@@ -1,5 +1,5 @@
 extends GutTest
-## Le gabarit `typewriter` : le mot dicté s'écrit seul sur la machine à cadran. Consigne et mot lus
+## Le gabarit `typewriter` : le mot dicté s'écrit seul sur la machine à écrire. Consigne et mot lus
 ## (et relus à volonté) ; une erreur donne réaction, mot relu, indice, nouvel essai ; au dernier
 ## essai le mot est montré, lu, et l'enfant le recopie ; un résultat par mot.
 
@@ -93,8 +93,8 @@ func test_every_displayed_word_is_readable_by_the_read_aloud_button() -> void:
 	assert_eq(replay.read_text(), "chapeau", "« Réécouter » fait entendre le mot")
 	var paper: WordLabel = exercise.get_node("%Paper")
 	assert_eq(paper.read_text(), "chapeau", "la feuille aussi")
-	for symbol: String in exercise.ring_symbols():
-		assert_true(exercise.get_node("%Ring").get_children().any(func(n: Node) -> bool: return n is WordLabel and (n as WordLabel).text == symbol))
+	for symbol: String in exercise.key_symbols():
+		assert_true(exercise.get_node("%Keys").get_children().any(func(n: Node) -> bool: return n is WordLabel and (n as WordLabel).text == symbol))
 
 
 func test_typing_the_word_returns_one_successful_result() -> void:
@@ -119,7 +119,7 @@ func test_one_result_per_word() -> void:
 	assert_eq(spoken[-1], "gâteau")
 	await _type("g")
 	exercise.toggle_accents()
-	exercise.select(exercise.ring_symbols().find("â"))
+	exercise.select(exercise.key_symbols().find("â"))
 	_press(&"interact")
 	exercise.toggle_accents()
 	await _type("teau")
@@ -128,15 +128,15 @@ func test_one_result_per_word() -> void:
 	assert_true(exercise.results()[1].success)
 
 
-func test_accents_have_their_own_dial() -> void:
+func test_accents_have_their_own_keyboard() -> void:
 	await _start([GATEAU])
-	assert_eq(exercise.ring_symbols().size(), 26)
-	assert_false(exercise.ring_symbols().has("â"))
+	assert_eq(exercise.key_symbols().size(), 26)
+	assert_false(exercise.key_symbols().has("â"))
 	exercise.toggle_accents()
 	assert_true(exercise.accents_mode)
-	assert_true(exercise.ring_symbols().has("â"))
+	assert_true(exercise.key_symbols().has("â"))
 	exercise.toggle_accents()
-	assert_eq(exercise.ring_symbols().size(), 26, "le bouton ramène aux lettres")
+	assert_eq(exercise.key_symbols().size(), 26, "le bouton ramène aux lettres")
 	await _type("gateau")
 	assert_signal_not_emitted(exercise, "finished")
 	assert_eq(exercise.hint_text(), "g _ _ _ _ _", "gateau sans accent n'est pas gâteau : indice, on réessaie")
@@ -199,16 +199,36 @@ func test_cancel_erases_the_last_letter_without_counting_an_attempt() -> void:
 	assert_eq(exercise.results()[0].attempts, 1)
 
 
-func test_stick_and_interact_type_the_letter_the_needle_shows() -> void:
+func test_stick_and_interact_type_the_highlighted_key() -> void:
 	await _start()
-	var c: int = TypewriterLogic.LETTERS.find("c")
-	exercise.select(TypewriterLogic.index_at(TypewriterLogic.position_at(c, 26, 1.0), 26))
-	assert_eq(exercise.selected_symbol(), "c", "le stick poussé vers c montre c")
+	exercise.select(TypewriterLogic.LETTERS.find("c"))
+	assert_eq(exercise.selected_symbol(), "c")
 	_press(&"interact")
 	assert_eq(exercise.typed, "c")
 
 
-func test_keyboard_arrows_turn_the_needle_one_step() -> void:
+func test_stick_moves_the_highlight_one_key_then_repeats_while_held() -> void:
+	await _start()
+	exercise._push_stick(Vector2i.RIGHT, 0.0)
+	assert_eq(exercise.selected_symbol(), "b", "une poussée, un cran")
+	exercise._push_stick(Vector2i.RIGHT, 0.1)
+	assert_eq(exercise.selected_symbol(), "b", "tenu : pas de deuxième cran avant la répétition")
+	exercise._push_stick(Vector2i.RIGHT, Typewriter.STICK_REPEAT_SECONDS)
+	assert_eq(exercise.selected_symbol(), "c", "tenu assez longtemps : le cran se répète")
+	exercise._push_stick(Vector2i.ZERO, 0.0)
+	exercise._push_stick(Vector2i.DOWN, 0.0)
+	assert_eq(exercise.selected_symbol(), TypewriterLogic.LETTERS[2 + Typewriter.KEY_COLUMNS], "bas : la touche de la ligne dessous")
+
+
+func test_the_highlighted_key_is_the_only_one_marked() -> void:
+	await _start()
+	exercise.select(5)
+	var marked: Array = exercise.key_labels().filter(func(key: WordLabel) -> bool: return key.self_modulate != Color.WHITE)
+	assert_eq(marked.size(), 1)
+	assert_eq(marked[0].text, TypewriterLogic.LETTERS[5])
+
+
+func test_keyboard_arrows_move_the_highlight_one_key() -> void:
 	await _start()
 	var key := InputEventKey.new()
 	key.pressed = true
@@ -218,7 +238,10 @@ func test_keyboard_arrows_turn_the_needle_one_step() -> void:
 	key.physical_keycode = KEY_LEFT
 	exercise._unhandled_input(key)
 	exercise._unhandled_input(key)
-	assert_eq(exercise.selected_symbol(), "z", "le cadran boucle")
+	assert_eq(exercise.selected_symbol(), "z", "le clavier boucle")
+	key.physical_keycode = KEY_DOWN
+	exercise._unhandled_input(key)
+	assert_eq(exercise.selected_symbol(), "e", "bas depuis z : la colonne de z, en haut du clavier")
 
 
 func test_letters_are_ignored_once_the_word_is_full_and_between_words() -> void:
@@ -247,13 +270,13 @@ func _start_letter(items: Array) -> void:
 
 func test_the_letter_shows_blanks_then_each_written_word_in_place() -> void:
 	await _start_letter([CHAPEAU, GATEAU])
-	assert_string_contains(exercise.letter_text(), "Cher facteur")
-	assert_string_contains(exercise.letter_text(), "Le premier mot est _ _ _ _ _ _ _.", "le mot en cours est un blanc par lettre")
+	assert_string_contains(exercise.letter_text(), "Cher facteur, voici un mot")
+	assert_string_contains(exercise.letter_text(), "voici un mot : _ _ _ _ _ _ _.", "le mot en cours est un blanc par lettre")
 	assert_false(exercise.letter_text().contains("chapeau"), "la réponse n'est jamais montrée d'avance")
 	await _type("cha")
 	assert_string_contains(exercise.letter_text(), "c h a _ _ _ _")
 	await _type("peau")
-	assert_string_contains(exercise.letter_text(), "Le premier mot est chapeau.", "le mot écrit prend sa place")
+	assert_string_contains(exercise.letter_text(), "voici un mot : chapeau.", "le mot écrit prend sa place")
 	assert_false(exercise.letter_text().contains("gâteau"), "le mot suivant n'est pas encore écrit")
 
 
@@ -272,20 +295,58 @@ func test_the_finished_letter_is_shown_and_read_aloud_sentence_by_sentence() -> 
 	await _type("chapeau")
 	await _type("g")
 	exercise.toggle_accents()
-	exercise.select(exercise.ring_symbols().find("â"))
+	exercise.select(exercise.key_symbols().find("â"))
 	_press(&"interact")
 	exercise.toggle_accents()
 	spoken.clear()
 	await _type("teau")
 	await wait_process_frames(2)
 	assert_signal_emitted(exercise, "finished")
-	assert_string_contains(exercise.letter_text(), "Le dernier mot est gâteau.")
+	assert_string_contains(exercise.letter_text(), "Mon dernier mot : gâteau.")
 	assert_string_contains(exercise.letter_text(), "chapeau")
 	assert_true(spoken.has("Ta lettre est écrite. Écoute-la."))
-	assert_true(spoken.has("Le premier mot est chapeau."), "la lettre finie est lue")
-	assert_eq(spoken[-1], "Merci beaucoup, facteur ! À bientôt.")
-	var label: WordLabel = exercise.get_node("%LetterText")
-	assert_string_contains(label.read_text(), "Le dernier mot est gâteau.", "le bouton de lecture lit la lettre")
+	assert_true(spoken.has("Cher facteur, voici un mot : chapeau."), "la lettre finie est lue")
+	assert_eq(spoken[-1], "Merci, facteur ! Mon dernier mot : gâteau.")
+	for label: WordLabel in exercise.sentence_labels():
+		assert_eq(label.read_text(), label.text, "le bouton de lecture lit chaque phrase de la lettre")
+
+
+func test_only_the_sentence_being_typed_is_highlighted_the_others_are_quiet() -> void:
+	await _start_letter([CHAPEAU, GATEAU])
+	var labels: Array[WordLabel] = exercise.sentence_labels()
+	assert_eq(labels.size(), 2)
+	assert_eq(labels[0].modulate, Color.WHITE, "la phrase du mot en cours est pleine")
+	assert_ne(labels[0].self_modulate, Color.WHITE, "et mise en avant")
+	assert_eq(labels[1].modulate, Typewriter.QUIET_SENTENCE, "l'autre est lisible mais discrète")
+	assert_gt(labels[1].modulate.a, 0.4, "assez pour rester lisible")
+	assert_eq(labels[1].self_modulate, Color.WHITE)
+	await _type("chapeau")
+	assert_eq(labels[0].modulate, Typewriter.QUIET_SENTENCE, "le mot écrit, sa phrase s'efface")
+	assert_eq(labels[1].modulate, Color.WHITE, "la phrase suivante passe en avant")
+
+
+func test_the_letter_and_the_keys_are_written_in_the_normal_label_size() -> void:
+	await _start_letter([CHAPEAU, GATEAU])
+	await wait_process_frames(2)
+	for label: WordLabel in exercise.sentence_labels():
+		assert_gte(label.font_size(), Typewriter.READABLE_FONT_SIZE, "phrase : %s" % label.text)
+	for key: WordLabel in exercise.key_labels():
+		assert_gte(key.font_size(), Typewriter.READABLE_FONT_SIZE, "touche %s" % key.text)
+		assert_gte(key.size.x, Typewriter.KEY_SIZE.x, "touche %s assez large" % key.text)
+		assert_gte(key.size.y, Typewriter.KEY_SIZE.y, "touche %s assez haute" % key.text)
+
+
+func test_no_two_keys_overlap_on_either_keyboard() -> void:
+	await _start_letter([CHAPEAU, GATEAU])
+	await wait_process_frames(2)
+	for accents: bool in [false, true]:
+		if exercise.accents_mode != accents:
+			exercise.toggle_accents()
+			await wait_process_frames(2)
+		var keys: Array[WordLabel] = exercise.key_labels()
+		for a: int in keys.size():
+			for b: int in range(a + 1, keys.size()):
+				assert_false(keys[a].get_global_rect().intersects(keys[b].get_global_rect()), "« %s » et « %s » se chevauchent" % [keys[a].text, keys[b].text])
 
 
 func test_a_shown_answer_leaves_a_blank_until_the_child_copies_it() -> void:
@@ -301,7 +362,7 @@ func test_a_shown_answer_leaves_a_blank_until_the_child_copies_it() -> void:
 func test_a_two_word_item_takes_its_space_alone() -> void:
 	await _start_letter([IL_FAUT])
 	await _type("il")
-	assert_eq(exercise.typed, "il ", "pas de touche espace sur le cadran")
+	assert_eq(exercise.typed, "il ", "pas de touche espace sur le clavier")
 	_press(&"cancel")
 	assert_eq(exercise.typed, "i", "effacer reprend la lettre d'avant l'espace")
 	await _type("l")
