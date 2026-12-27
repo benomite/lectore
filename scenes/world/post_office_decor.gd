@@ -1,7 +1,8 @@
 class_name PostOfficeDecor
 extends Node3D
 ## Les décorations gagnées, posées autour du bureau de poste (docs/01 « Décorer ») : le bureau se
-## remplit à mesure des récompenses. À poser en enfant du bâtiment. Formes simples, sans texte.
+## remplit à mesure des récompenses. À poser en enfant du bâtiment. Des modèles du kit Kenney peints à
+## l'aquarelle (`KitModel`, #227) : ni cylindre ni sphère faits en code, ni aplat de couleur. Sans texte.
 
 ## Récompenses de genre `decoration` connues du monde : id → { position locale, constructeur }.
 ## Une décoration gagnée sans forme ici n'est pas dessinée (le jeu continue).
@@ -36,42 +37,20 @@ func _make(id: String) -> Node3D:
 	var root := Node3D.new()
 	match id:
 		"plante_guichet":
-			root.add_child(_part(_cylinder(0.22, 0.28, 0.4), Vector3(0, 0.2, 0), Palette.TERRACOTTA))
-			root.add_child(_part(_sphere(0.34), Vector3(0, 0.62, 0), Palette.SYLLABLE_A))
+			# Un pot : une demi-caisse de bois du kit, et une touffe de haie du kit qui en sort.
+			var pot: Node3D = KitModel.place("wall-wood-block-half", Vector3.ZERO, 0.0, 0.45)
+			pot.name = "Pot"
+			root.add_child(pot)
+			var leaves: Node3D = KitModel.place("hedge-large", Vector3(0.0, 0.22, 0.0), PI * 0.5, 0.4)
+			leaves.name = "Leaves"
+			root.add_child(leaves)
 		"drapeau_poste":
-			root.add_child(_part(_cylinder(0.04, 0.04, 2.6), Vector3(0, 1.3, 0), Palette.SEPIA))
-			var flag: MeshInstance3D = _part(_box(Vector3(0.9, 0.55, 0.03)), Vector3(0.47, 2.25, 0), Palette.TERRACOTTA)
+			# Un mât de bois du kit, une bannière du kit accrochée en haut.
+			var pole: Node3D = KitModel.place("pillar-wood", Vector3.ZERO, 0.0, 1.0)
+			pole.name = "Pole"
+			pole.scale = Vector3(0.6, 2.6, 0.6)
+			root.add_child(pole)
+			var flag: Node3D = KitModel.place("banner-green", Vector3(0.0, 1.9, 0.0), 0.0, 1.0)
+			flag.name = "Flag"
 			root.add_child(flag)
 	return root
-
-
-func _part(mesh: Mesh, at: Vector3, color: Color) -> MeshInstance3D:
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.position = at
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 1.0
-	instance.material_override = material
-	return instance
-
-
-func _cylinder(top: float, bottom: float, height: float) -> CylinderMesh:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = top
-	mesh.bottom_radius = bottom
-	mesh.height = height
-	return mesh
-
-
-func _sphere(radius: float) -> SphereMesh:
-	var mesh := SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = radius * 2.0
-	return mesh
-
-
-func _box(size: Vector3) -> BoxMesh:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	return mesh

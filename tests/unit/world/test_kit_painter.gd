@@ -27,6 +27,8 @@ func test_models_map_to_their_surface_family() -> void:
 		"tree": KitPainter.FOLIAGE,
 		"hedge-large": KitPainter.FOLIAGE,
 		"lantern": KitPainter.METAL,
+		"banner-red": KitPainter.CLOTH,
+		"banner-green": KitPainter.CLOTH,
 		"mystery-thing": KitPainter.STONE_WALL,
 	}
 	for model: String in expected:

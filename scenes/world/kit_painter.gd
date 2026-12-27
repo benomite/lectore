@@ -17,6 +17,7 @@ const WOOD_PROPS: StringName = &"wood_props"
 const FOLIAGE: StringName = &"foliage"
 const METAL: StringName = &"metal"
 const WATER: StringName = &"water"
+const CLOTH: StringName = &"cloth"
 
 ## Par famille : la peinture, son échelle en mètres, la teinte, et les réglages propres (lumière, palette).
 const FAMILIES: Dictionary = {
@@ -24,7 +25,10 @@ const FAMILIES: Dictionary = {
 	WOOD_WALL: {"texture": "res://assets/art/faces/wall_wood_v1.png", "tile_size": 2.5, "tint": Color(1.0, 1.0, 1.0)},
 	ROOF: {"texture": "res://assets/art/faces/roof_tiles_v1.png", "tile_size": 2.4, "tint": Color(1.0, 1.0, 1.0)},
 	GROUND: {"texture": "res://assets/art/faces/ground_path_v1.png", "tile_size": 4.0, "tint": Color(1.0, 1.0, 1.0)},
-	WOOD_PROPS: {"texture": "res://assets/art/faces/wall_wood_v1.png", "tile_size": 1.5, "tint": Color(0.9, 0.82, 0.74)},
+	# Le bois du mobilier laisse passer un peu plus de la palette du kit : l'auvent rouge d'un étal reste rouge.
+	WOOD_PROPS: {"texture": "res://assets/art/faces/wall_wood_v1.png", "tile_size": 1.5, "tint": Color(0.9, 0.82, 0.74), "palette_mix": 0.55},
+	# Une bannière : un lavis d'enduit dont la couleur (rouge, verte) vient surtout de la palette du kit.
+	CLOTH: {"texture": "res://assets/art/faces/wall_plaster_v1.png", "tile_size": 1.0, "tint": Color(1.0, 1.0, 1.0), "palette_mix": 0.9},
 	FOLIAGE: {
 		"texture": "res://assets/art/faces/foliage_green_v1.png",
 		"tile_size": 2.0,
@@ -47,9 +51,10 @@ const FAMILIES: Dictionary = {
 const RULES: Array = [
 	[FOLIAGE, ["tree", "hedge"]],
 	[ROOF, ["roof"]],
+	[CLOTH, ["banner"]],
 	[GROUND, ["road"]],
 	[WOOD_WALL, ["wall-wood"]],
-	[WOOD_PROPS, ["planks", "poles", "pillar-wood", "stairs-wood", "stairs-wide-wood", "stall", "cart", "fence", "balcony", "overhang", "wheel", "banner", "windmill", "watermill"]],
+	[WOOD_PROPS, ["planks", "poles", "pillar-wood", "stairs-wood", "stairs-wide-wood", "stall", "cart", "fence", "balcony", "overhang", "wheel","windmill", "watermill"]],
 	[METAL, ["lantern", "blade"]],
 	[STONE_WALL, ["wall", "pillar-stone", "stairs", "fountain", "chimney", "rock"]],
 ]

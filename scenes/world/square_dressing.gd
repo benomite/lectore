@@ -37,6 +37,8 @@ var sways: Array[FoliageSway] = []
 func _ready() -> void:
 	_paint_ground()
 	_paint_buildings()
+	# Les modèles du kit posés dans la scène (la bannière rouge de la poste) reçoivent l'aquarelle comme les autres.
+	KitModel.paint_scene_models(self)
 	_plant_trees()
 	if with_life:
 		_add_villager()

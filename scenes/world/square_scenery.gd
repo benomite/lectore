@@ -123,7 +123,6 @@ var benches: Array[Node3D] = []
 var lanterns: Array[Node3D] = []
 var flower_boxes: Array[Node3D] = []
 var hedges: Array[Node3D] = []
-var _detail_materials: Dictionary = {}
 
 
 func _ready() -> void:
