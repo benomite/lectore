@@ -33,8 +33,10 @@ func _ready() -> void:
 
 
 func _build_garden() -> void:
-	_add_part(self, "Floor", _box(Vector3(16, 0.2, 12)), Vector3(0, -0.1, 0.5), floor_color)
-	_add_part(self, "Path", _box(Vector3(1.5, 0.03, 9)), Vector3(-1.0, 0.01, 1.0), GROUND_PATH)
+	# L'herbe court jusqu'au ciel, derrière la haie : le plan de la caméra ne voit que le jardin (#259).
+	_add_sky()
+	_paint(_add_part(self, "Floor", _box(Vector3(40, 0.2, 21)), Vector3(0, -0.1, -4.0), floor_color), PaintedFace.GROUND, GRASS)
+	_paint(_add_part(self, "Path", _box(Vector3(1.5, 0.03, 9)), Vector3(-1.0, 0.01, 1.0), GROUND_PATH), PaintedFace.GROUND, EARTH)
 	_build_fence_and_hedge()
 	for i: int in BEDS.size():
 		_build_bed("VegetableBed%d" % (i + 1), BEDS[i], i)
@@ -51,15 +53,15 @@ func _build_fence_and_hedge() -> void:
 	add_child(fence)
 	for i: int in 15:
 		var x: float = -7.0 + i
-		_add_part(fence, "Post%d" % i, _box(Vector3(0.14, 1.1, 0.1)), Vector3(x, 0.55, -3.3), WOOD)
-	_add_part(fence, "RailTop", _box(Vector3(14.2, 0.1, 0.06)), Vector3(0, 0.9, -3.22), WOOD_DARK)
-	_add_part(fence, "RailLow", _box(Vector3(14.2, 0.1, 0.06)), Vector3(0, 0.4, -3.22), WOOD_DARK)
+		_paint(_add_part(fence, "Post%d" % i, _box(Vector3(0.14, 1.1, 0.1)), Vector3(x, 0.55, -3.3), WOOD), PaintedFace.WALL, PLANKS)
+	_paint(_add_part(fence, "RailTop", _box(Vector3(14.2, 0.1, 0.06)), Vector3(0, 0.9, -3.22), WOOD_DARK), PaintedFace.WALL, PLANKS)
+	_paint(_add_part(fence, "RailLow", _box(Vector3(14.2, 0.1, 0.06)), Vector3(0, 0.4, -3.22), WOOD_DARK), PaintedFace.WALL, PLANKS)
 	var hedge := Node3D.new()
 	hedge.name = "Hedge"
 	add_child(hedge)
-	_add_part(hedge, "Body", _box(Vector3(16, 1.6, 1.0)), Vector3(0, 0.8, -4.2), HEDGE)
+	_paint(_add_part(hedge, "Body", _box(Vector3(16, 1.6, 1.0)), Vector3(0, 0.8, -4.2), HEDGE), PaintedFace.FOLIAGE)
 	for i: int in 9:
-		_add_part(hedge, "Bush%d" % i, _sphere(0.7), Vector3(-7.0 + 1.75 * i, 1.55, -4.2), HEDGE if i % 2 == 0 else LEAF)
+		_paint(_add_part(hedge, "Bush%d" % i, _sphere(0.7), Vector3(-7.0 + 1.75 * i, 1.55, -4.2), HEDGE if i % 2 == 0 else LEAF), PaintedFace.FOLIAGE)
 	# Deux tournesols derrière la clôture : on est chez un jardinier.
 	for x: float in [2.6, 6.0]:
 		var sunflower := Node3D.new()
@@ -77,7 +79,7 @@ func _build_bed(bed_name: String, at: Vector3, kind: int) -> void:
 	bed.name = bed_name
 	bed.position = at
 	add_child(bed)
-	_add_part(bed, "Soil", _box(Vector3(2.6, 0.3, 1.2)), Vector3(0, 0.15, 0), SOIL)
+	_paint(_add_part(bed, "Soil", _box(Vector3(2.6, 0.3, 1.2)), Vector3(0, 0.15, 0), SOIL), PaintedFace.GROUND, EARTH)
 	_add_part(bed, "Border", _box(Vector3(2.8, 0.18, 1.4)), Vector3(0, 0.09, 0), WOOD_DARK)
 	for row: int in 2:
 		var z: float = -0.28 + 0.56 * row
@@ -104,9 +106,9 @@ func _build_hen_house(at: Vector3) -> void:
 	house.position = at
 	add_child(house)
 	_add_part(house, "Legs", _box(Vector3(1.6, 0.3, 1.2)), Vector3(0, 0.15, 0), WOOD_DARK)
-	_add_part(house, "Walls", _box(Vector3(1.8, 1.2, 1.4)), Vector3(0, 0.9, 0), WOOD)
-	_add_part(house, "RoofLeft", _box(Vector3(1.2, 0.1, 1.7)), Vector3(-0.5, 1.75, 0), Palette.TERRACOTTA, Vector3(0, 0, 28))
-	_add_part(house, "RoofRight", _box(Vector3(1.2, 0.1, 1.7)), Vector3(0.5, 1.75, 0), Palette.TERRACOTTA, Vector3(0, 0, -28))
+	_paint(_add_part(house, "Walls", _box(Vector3(1.8, 1.2, 1.4)), Vector3(0, 0.9, 0), WOOD), PaintedFace.WALL, PLANKS)
+	_paint(_add_part(house, "RoofLeft", _box(Vector3(1.2, 0.1, 1.7)), Vector3(-0.5, 1.75, 0), Palette.TERRACOTTA, Vector3(0, 0, 28)), PaintedFace.ROOF)
+	_paint(_add_part(house, "RoofRight", _box(Vector3(1.2, 0.1, 1.7)), Vector3(0.5, 1.75, 0), Palette.TERRACOTTA, Vector3(0, 0, -28)), PaintedFace.ROOF)
 	_add_part(house, "Hatch", _box(Vector3(0.45, 0.55, 0.05)), Vector3(0.1, 0.75, 0.72), Palette.SEPIA)
 	_add_part(house, "Ramp", _box(Vector3(0.4, 0.05, 0.9)), Vector3(0.1, 0.3, 1.1), WOOD_DARK, Vector3(-18, 0, 0))
 	_add_part(house, "NestBox", _box(Vector3(0.5, 0.4, 0.4)), Vector3(-1.1, 0.8, 0.2), WOOD_DARK)
