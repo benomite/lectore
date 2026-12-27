@@ -58,7 +58,7 @@ func test_each_reward_shows_its_own_painting() -> void:
 	var seen: Dictionary = {}
 	for list: String in ["rewards", "notable"]:
 		for entry: Dictionary in data[list]:
-			assert_true(ResourceLoader.exists(RoundReturn.REWARD_PICTURE_PATH % entry["id"]), "une peinture pour " + entry["id"])
+			assert_true(ResourceLoader.exists(RewardPicture.PATH % entry["id"]), "une peinture pour " + entry["id"])
 	for entry: Dictionary in data["rewards"]:
 		screen.open(_make_summary(entry), _lines())
 		var texture: Texture2D = (screen.get_node("%Icon") as TextureRect).texture
@@ -150,7 +150,7 @@ func test_a_notable_reward_shows_its_painting_beside_its_line() -> void:
 	screen.open({"stamps": 1, "reward": {}, "notable": notable}, _lines())
 	var icon: TextureRect = screen.get_node("%NotableIcon") as TextureRect
 	assert_true(icon.visible)
-	assert_eq(_painting_path(icon.texture), RoundReturn.REWARD_PICTURE_PATH % "casquette_doree")
+	assert_eq(_painting_path(icon.texture), RewardPicture.PATH % "casquette_doree")
 	assert_string_contains(screen.notable_line_text(), "une casquette dorée de facteur")
 	assert_gte(icon.custom_minimum_size.y, (screen.get_node("%Icon") as TextureRect).custom_minimum_size.y, "au moins aussi grande que la récompense")
 

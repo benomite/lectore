@@ -328,6 +328,7 @@ def round_texts(root, week):
 
     # L'étiquette de la récompense, seule : le bouton de lecture la dit sans la phrase autour.
     spoken += rewards
+    spoken += notables
 
     spoken += [p for w in week["words"] for p in fix_label_pieces(w)]
     spoken += [p for w in week["words"] for p in syllable_typewriter_pieces(w)]

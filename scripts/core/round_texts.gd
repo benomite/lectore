@@ -65,6 +65,8 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 	# L'étiquette de la récompense, seule : le bouton de lecture la dit sans la phrase autour.
 	for r: String in rewards:
 		spoken.append(r)
+	for r: String in notables:
+		spoken.append(r)
 
 	for w: Dictionary in words:
 		spoken.append_array(_fix_label_pieces(w))
