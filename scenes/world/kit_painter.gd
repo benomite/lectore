@@ -45,6 +45,12 @@ const FAMILIES: Dictionary = {
 		"light": {"step_softness": 0.5, "shadow_weight": 0.3},
 	},
 }
+const PAINTED_IN_UV: Dictionary = {
+	"tile_size": 1.0,
+	"tint": Color(1.0, 1.0, 1.0),
+	"palette_mix": 0.0,
+	"light": {"step_softness": 0.35, "light_wrap": 0.3, "shadow_weight": 0.6},
+}
 
 ## Famille d'un modèle selon son nom : les règles sont testées dans l'ordre, la première dont un préfixe
 ## convient gagne. Chaque règle : [famille, préfixes].
@@ -78,9 +84,19 @@ static func family_for(model_name: String) -> StringName:
 static func material(family: StringName) -> ShaderMaterial:
 	assert(FAMILIES.has(family), "famille de surface inconnue : %s" % family)
 	var spec: Dictionary = FAMILIES[family]
+	return _material(load(spec["texture"] as String) as Texture2D, spec)
+
+
+static func painted_in_uv(painting: Texture2D) -> ShaderMaterial:
+	var mat: ShaderMaterial = _material(painting, PAINTED_IN_UV)
+	mat.set_shader_parameter(&"painted_in_uv", true)
+	return mat
+
+
+static func _material(painting: Texture2D, spec: Dictionary) -> ShaderMaterial:
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = SHADER
-	mat.set_shader_parameter(&"painting", load(spec["texture"] as String))
+	mat.set_shader_parameter(&"painting", painting)
 	mat.set_shader_parameter(&"kit_palette", PALETTE)
 	mat.set_shader_parameter(&"tile_size", spec["tile_size"])
 	mat.set_shader_parameter(&"tint", spec["tint"])

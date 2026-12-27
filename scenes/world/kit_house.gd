@@ -38,8 +38,6 @@ const FRONT_YAW: float = -PI * 0.5
 const BACK_YAW: float = PI * 0.5
 const LEFT_YAW: float = PI
 const RIGHT_YAW: float = 0.0
-## La chaussée devant la porte : où le facteur se présente.
-const DOOR_STANDOFF: float = 1.0
 
 @export_range(1, 8) var width: int = 3:
 	set(value):

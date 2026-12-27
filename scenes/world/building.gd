@@ -14,6 +14,7 @@ var lit: bool = false
 
 const LANTERN_POSITION: Vector3 = Vector3(1.05, 1.85, 0.2)
 const LANTERN_COLOR: Color = Color(1.0, 0.78, 0.38)
+const DOOR_STANDOFF: float = 1.0
 
 
 ## Vrai : les murs et le toit sont dessinés avec des faces peintes (shader `painted_face`) ; faux : ils
@@ -40,6 +41,10 @@ func _ready() -> void:
 
 func door() -> Marker3D:
 	return $Door as Marker3D
+
+
+func facade_half_width() -> float:
+	return ((get_node("Shape") as CollisionShape3D).shape as BoxShape3D).size.x * 0.5 * scale.x
 
 
 ## Vrai si une étape `light` débloquée vise ce bâtiment (son nom de nœud).

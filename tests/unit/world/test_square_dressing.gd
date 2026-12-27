@@ -37,9 +37,7 @@ func test_every_house_volume_and_roof_is_painted_face() -> void:
 	assert_eq(buildings.size(), 4)
 	for building: Node in buildings:
 		assert_true((building as Building).painted_volume, "%s est habillé" % building.name)
-		# #225 : les maisons sont assemblées avec le kit (matériaux du kit, ni volume peint ni boîte de remplissage).
-		assert_true(building is KitHouse, "%s est une maison du kit" % building.name)
-		assert_gt(KitModel.meshes(building.get_node("Model")).size(), 10, "%s : murs et toit en modules" % building.name)
+		assert_true(building is HeroBuilding, "%s est un bâtiment vedette" % building.name)
 		assert_null(building.get_node_or_null("Walls"), "%s : plus de boîte de murs" % building.name)
 		assert_null(building.get_node_or_null("Roof"), "%s : plus de prisme de toit" % building.name)
 

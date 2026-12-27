@@ -37,33 +37,20 @@ func _visible_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
 		_visible_meshes(child, out)
 
 
-func test_post_office_and_three_houses_are_kit_houses_that_each_look_different() -> void:
-	var buildings: Array[KitHouse] = [world.get_node("PostOffice") as KitHouse]
-	for house: String in HOUSES:
-		buildings.append(world.get_node("Houses/" + house) as KitHouse)
-	for building: KitHouse in buildings:
-		assert_not_null(building, "chaque bâtiment est assemblé avec le kit")
-	for i: int in buildings.size():
-		assert_gt(KitModel.meshes(buildings[i].get_node("Model")).size(), 10, "%s est fait de modules" % buildings[i].name)
-		for j: int in range(i + 1, buildings.size()):
-			var a: KitHouse = buildings[i]
-			var b: KitHouse = buildings[j]
-			assert_ne(a.roof_color, b.roof_color, "%s et %s : pas le même toit" % [a.name, b.name])
-			assert_ne([a.width, a.depth, a.floors, a.roof_model], [b.width, b.depth, b.floors, b.roof_model], "%s et %s : pas la même forme" % [a.name, b.name])
-	var walls: Array[int] = []
-	for house: String in HOUSES:
-		walls.append((world.get_node("Houses/" + house) as KitHouse).wall)
-	walls.sort()
-	assert_eq(walls, [KitHouse.Wall.STONE, KitHouse.Wall.WOOD, KitHouse.Wall.PLASTER], "trois matériaux de mur pour trois maisons")
+func test_post_office_and_three_houses_are_each_their_own_model() -> void:
+	var models: Dictionary = {}
+	var buildings: Array[Node] = [world.get_node("PostOffice")]
+	buildings.append_array(world.get_node("Houses").get_children())
+	for building: Node in buildings:
+		assert_true(building is HeroBuilding, "%s est un bâtiment vedette" % building.name)
+		models[(building as HeroBuilding).model.resource_path] = true
+	assert_eq(models.size(), 4, "quatre bâtiments, quatre modèles")
 
 
-func test_post_office_is_the_biggest_and_most_recognisable_building() -> void:
-	var office: KitHouse = world.get_node("PostOffice") as KitHouse
+func test_post_office_is_the_tallest_building_and_keeps_its_props() -> void:
+	var office: HeroBuilding = world.get_node("PostOffice") as HeroBuilding
 	for house: String in HOUSES:
-		var other: KitHouse = world.get_node("Houses/" + house) as KitHouse
-		assert_gt(office.width * office.depth, other.width * other.depth, "la poste est plus large que %s" % house)
-		assert_ne(office.roof_color, other.roof_color, "la poste a sa couleur")
-	assert_not_null(office.get_node_or_null("Banner"), "une bannière rouge la signale")
+		assert_gt(office.height, (world.get_node("Houses/" + house) as HeroBuilding).height, "la poste domine %s" % house)
 	assert_true(office.get_node("Postbox") is PaintedSprite and office.get_node("Parcel") is PaintedSprite, "elle garde sa boîte et son colis")
 
 
@@ -85,16 +72,6 @@ func test_no_flat_colored_placeholder_is_drawn() -> void:
 		assert_true(material is ShaderMaterial, "%s est une aquarelle découpée, pas un aplat" % mesh.get_path())
 		if material is ShaderMaterial:
 			assert_not_null((material as ShaderMaterial).get_shader_parameter(&"painting"), "%s a sa peinture" % mesh.name)
-	# #175 : les volumes des bâtiments sont dessinés en faces peintes (et portent toujours les ombres).
-	var buildings: Array[Node] = [world.get_node("PostOffice")]
-	buildings.append_array(world.get_node("Houses").get_children())
-	for building: Node in buildings:
-		if building is KitHouse:
-			continue # #225 : une maison du kit est faite de modules, pas de volumes peints
-		for volume: String in ["Walls", "Roof"]:
-			var part: MeshInstance3D = building.get_node(volume) as MeshInstance3D
-			assert_eq(part.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "%s/%s est dessiné" % [building.name, volume])
-			assert_true(part.get_surface_override_material(0) is ShaderMaterial, "%s/%s est en face peinte" % [building.name, volume])
 
 
 func test_mailbox_and_parcel_are_painted_props() -> void:
