@@ -223,7 +223,7 @@ func bike_gift_line() -> String:
 func _line_naming_button(line_id: String, action: StringName) -> String:
 	var hints: Node = get_node_or_null(^"/root/InputHints")
 	var device: StringName = hints.get(&"profile") if hints != null else InputHints.KEYBOARD
-	return str(lines.get(line_id, "")).replace("{%s}" % action, InputHints.glyph_for(device, action))
+	return PostmanName.fill(str(lines.get(line_id, "")).replace("{%s}" % action, InputHints.glyph_for(device, action)))
 
 
 ## Le lieu (nom du bâtiment) dont le facteur est devant la porte, "" s'il n'est devant aucune.

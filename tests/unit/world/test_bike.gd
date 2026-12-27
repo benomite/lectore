@@ -194,6 +194,6 @@ func test_every_clip_of_the_gift_has_a_voice_for_every_pad() -> void:
 	var clips: Array = Array(RoundTexts.round_texts(fixture["week"])).map(func(c: String) -> String: return Speech.normalize(c))
 	var raw: String = str(JSON.parse_string(FileAccess.get_file_as_string(RoundScene.LINES_PATH))["lines"]["bike_gift"])
 	for profile: StringName in InputHints.GLYPHS:
-		var gift: String = raw.replace("{bell}", InputHints.glyph_for(profile, &"bell"))
+		var gift: String = PostmanName.fill(raw.replace("{bell}", InputHints.glyph_for(profile, &"bell")))
 		for clip: String in Speech.split_clips(gift):
 			assert_true(clips.has(Speech.normalize(clip)), "pas de voix pour « %s »" % clip)
