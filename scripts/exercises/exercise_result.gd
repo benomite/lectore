@@ -16,6 +16,19 @@ var wrong: Array[String] = []
 var duration_s: float = 0.0
 
 
+static func from_dict(data: Dictionary) -> ExerciseResult:
+	var result := ExerciseResult.new()
+	result.item_id = str(data.get("item_id", ""))
+	result.success = bool(data.get("success", false))
+	result.attempts = int(data.get("attempts", 0))
+	for help: Variant in data.get("help_used", []):
+		result.help_used.append(str(help))
+	for answer: Variant in data.get("wrong", []):
+		result.wrong.append(str(answer))
+	result.duration_s = float(data.get("duration_s", 0.0))
+	return result
+
+
 func to_dict() -> Dictionary:
 	return {
 		"item_id": item_id,

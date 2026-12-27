@@ -154,6 +154,12 @@ func start(seed: int = -1) -> void:
 	director.call(&"start_round", seed)
 
 
+## La tournée quitte l'écran : le directeur la garde à son étape.
+func leave_for_later() -> void:
+	if director != null:
+		director.call(&"save_for_later")
+
+
 ## La carte du village (ouverte au tableau de la carte, en temps libre).
 func village_map() -> VillageMap:
 	return _map
