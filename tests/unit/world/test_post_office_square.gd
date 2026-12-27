@@ -40,6 +40,11 @@ func _zones() -> Array[CameraZone]:
 	return out
 
 
+## La demi-largeur de la façade d'un bâtiment (#225 : celle de la maison du kit, en cellules).
+func _half_width(building: Building) -> float:
+	return (building as KitHouse).width * 0.5 * building.scale.x
+
+
 ## Pose le facteur au centre de la zone et laisse le plan se poser.
 func _stand_in(zone: CameraZone) -> void:
 	postman.controlled = false
@@ -70,9 +75,9 @@ func test_streets_leave_the_square_and_turn_out_of_sight() -> void:
 	assert_eq(scenery.mouths.size(), scenery.streets.size(), "une embouchure par rue")
 	var turns: Dictionary = {}
 	for street: Node3D in scenery.streets:
-		var straight: MeshInstance3D = street.get_node("Straight") as MeshInstance3D
-		var bend: MeshInstance3D = street.get_node("Bend") as MeshInstance3D
-		assert_gt((straight.mesh as BoxMesh).size.z, 8.0, "%s s'enfonce derrière les maisons" % street.name)
+		var straight: Node3D = street.get_node("Straight") as Node3D
+		var bend: Node3D = street.get_node("Bend") as Node3D
+		assert_gt(straight.get_child_count(), 8 * 4, "%s s'enfonce derrière les maisons (plus de 8 rangées de dalles)" % street.name)
 		assert_gt(absf(bend.rotation.y), 0.3, "%s tourne" % street.name)
 		turns[signf(bend.rotation.y)] = true
 		assert_lt(straight.global_position.z, 0.0, "%s est derrière la rangée de façades" % street.name)
@@ -85,7 +90,7 @@ func test_every_street_mouth_is_between_two_facades() -> void:
 		fronts.append(node as Building)
 	for mouth: Marker3D in scenery.mouths:
 		for building: Building in fronts:
-			var half: float = 1.8 * building.scale.x + STREET_MARGIN
+			var half: float = _half_width(building) + STREET_MARGIN
 			assert_gt(absf(mouth.global_position.x - building.global_position.x), half, "%s ne passe pas à travers %s" % [mouth.get_parent().name, building.name])
 
 
@@ -123,7 +128,7 @@ func test_every_shot_shows_depth_streets_and_horizon() -> void:
 		for node: Node in world.find_children("*", "Building", true, false):
 			var building: Building = node as Building
 			var side: float = absf(camera.global_position.x - building.global_position.x)
-			if camera.is_position_in_frustum(building.global_position + Vector3.UP * 2.0) and side > 1.8 * building.scale.x + 0.3:
+			if camera.is_position_in_frustum(building.global_position + Vector3.UP * 2.0) and side > _half_width(building) + 0.3:
 				with_depth += 1
 		assert_gte(with_depth, 1, "%s : un bâtiment vu de biais, avec son mur de côté" % zone.name)
 		assert_gt(camera.global_position.y, 2.0, "%s : la caméra voit les toits d'en haut" % zone.name)

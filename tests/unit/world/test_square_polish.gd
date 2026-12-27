@@ -104,99 +104,47 @@ func test_from_every_camera_zone_every_visible_house_is_painted_in_the_warm_pale
 		assert_eq(camera.zone(), zone, "%s : le plan est pris" % zone.name)
 		var seen: int = 0
 		for house: Node3D in scenery.backdrop_houses:
-			var walls: MeshInstance3D = house.get_node("Walls") as MeshInstance3D
-			var roof: MeshInstance3D = house.get_node("Roof") as MeshInstance3D
-			if not (camera.is_position_in_frustum(walls.global_position) or camera.is_position_in_frustum(roof.global_position)):
+			if not camera.is_position_in_frustum(house.global_position + Vector3.UP * 2.0):
 				continue
 			seen += 1
 			var where: String = "%s, %s" % [zone.name, house.name]
-			assert_not_null(_material(walls), "%s : murs peints" % where)
-			assert_not_null(_material(roof), "%s : toit peint" % where)
-			if _material(walls) == null or _material(roof) == null:
-				continue
-			assert_true(SquareScenery.WARM_WALLS.has(_tint(walls)), "%s : murs dans la palette chaude (%s)" % [where, _tint(walls)])
-			assert_true(SquareScenery.WARM_ROOFS.has(_tint(roof)), "%s : toit de terre cuite (%s)" % [where, _tint(roof)])
-			assert_not_null(house.get_node_or_null("Door"), "%s : une porte" % where)
-			assert_not_null(house.get_node_or_null("Window0"), "%s : une fenêtre" % where)
-			assert_not_null(house.get_node_or_null("Shutter0L"), "%s : des volets" % where)
-			assert_not_null(house.get_node_or_null("Chimney"), "%s : une cheminée" % where)
+			var roofs: int = 0
+			var doors: int = 0
+			var shutters: int = 0
+			for piece: Node in house.get_node("Model").get_children():
+				var kind: String = String(piece.get_meta(&"kit", ""))
+				doors += 1 if kind.ends_with("door") else 0
+				shutters += 1 if kind.ends_with("window-shutters") else 0
+				for mesh_node: Node in _mesh_nodes(piece):
+					var mat: ShaderMaterial = (mesh_node as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+					assert_not_null(mat, "%s/%s : peint à l'aquarelle" % [where, piece.name])
+					if mat == null:
+						continue
+					var tint: Color = mat.get_shader_parameter(&"tint")
+					if kind.begins_with("roof"):
+						roofs += 1
+						assert_true(SquareScenery.WARM_ROOFS.has(tint), "%s : toit de terre cuite (%s)" % [where, tint])
+					elif kind.begins_with("wall"):
+						assert_true(SquareScenery.WARM_WALLS.has(tint), "%s : murs dans la palette chaude (%s)" % [where, tint])
+			assert_gt(roofs, 0, "%s : un toit en modules du kit" % where)
+			assert_eq(doors, 1, "%s : une porte" % where)
+			assert_gt(shutters, 0, "%s : des fenêtres à volets" % where)
 		assert_gte(seen, 3, "%s : des maisons du fond sont dans le cadre" % zone.name)
 
 
-func test_house_details_sit_on_the_facade_and_inside_the_wall() -> void:
+func _mesh_nodes(root: Node) -> Array[Node]:
+	var found: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
+	if root is MeshInstance3D:
+		found.append(root)
+	return found
+
+
+func test_house_doors_sit_on_the_facade() -> void:
 	for house: Node3D in scenery.backdrop_houses:
-		var box: BoxMesh = (house.get_node("Walls") as MeshInstance3D).mesh as BoxMesh
-		for part_name: String in ["Door", "Window0", "Shutter0L", "Shutter0R"]:
-			var part: MeshInstance3D = house.get_node(part_name) as MeshInstance3D
-			var size: Vector3 = (part.mesh as BoxMesh).size
-			assert_almost_eq(part.position.z, 0.0, 0.05, "%s/%s est sur la façade" % [house.name, part_name])
-			assert_lte(absf(part.position.x) + size.x * 0.5, box.size.x * 0.5, "%s/%s ne dépasse pas du mur" % [house.name, part_name])
-			assert_lte(part.position.y + size.y * 0.5, box.size.y, "%s/%s reste sous le toit" % [house.name, part_name])
-
-
-# --- Les arbres ----------------------------------------------------------------------------------
-
-## La lumière en paliers du shader `painted_face` (fonction `light()`), pour une face éclairée à `lit`.
-static func _band(lit: float, steps: int, softness: float) -> float:
-	var scaled: float = lit * float(steps)
-	var band: float = (floorf(scaled) + smoothstep(0.5 - softness, 0.5 + softness, scaled - floorf(scaled))) / float(steps)
-	return clampf(band, 0.0, 1.0)
-
-
-func test_tree_crowns_are_lit_softly_with_no_hard_band_across_them() -> void:
-	assert_gt(dressing.trees.size(), 2)
-	for tree: Node3D in dressing.trees:
-		var blobs: int = 0
-		for child: Node in tree.get_children():
-			if not String(child.name).begins_with("Foliage"):
+		for piece: Node in house.get_node("Model").get_children():
+			if not String(piece.get_meta(&"kit", "")).ends_with("door"):
 				continue
-			blobs += 1
-			var mat: ShaderMaterial = _material(child as MeshInstance3D)
-			assert_not_null(mat, "%s/%s : feuillage peint" % [tree.name, child.name])
-			var steps: int = int(mat.get_shader_parameter(&"light_steps")) if mat.get_shader_parameter(&"light_steps") != null else 2
-			var softness: float = float(mat.get_shader_parameter(&"step_softness"))
-			# Pas de marche : de part et d'autre de chaque palier, la lumière ne saute pas.
-			var worst: float = 0.0
-			for i: int in range(1, 100):
-				var lit: float = float(i) / 100.0
-				worst = maxf(worst, absf(_band(lit + 0.01, steps, softness) - _band(lit, steps, softness)))
-			assert_lt(worst, 0.06, "%s/%s : aucune bande dure à travers la couronne (saut %.2f)" % [tree.name, child.name, worst])
-			assert_gt(float(mat.get_shader_parameter(&"light_wrap")), 0.0, "%s/%s : la lumière tourne autour de la boule" % [tree.name, child.name])
-			assert_lt(float(mat.get_shader_parameter(&"shadow_weight")), 0.5, "%s/%s : l'ombre portée voile sans rayer" % [tree.name, child.name])
-			var tint: Color = mat.get_shader_parameter(&"tint")
-			assert_gt(tint.g, tint.r, "%s/%s : un feuillage vert" % [tree.name, child.name])
-			assert_gt(tint.g, tint.b + 0.2, "%s/%s : un feuillage vert" % [tree.name, child.name])
-		assert_gte(blobs, 4, "%s : une couronne ronde de plusieurs masses" % tree.name)
-
-
-func test_the_old_hard_step_would_draw_a_band() -> void:
-	# Garde-fou du test précédent : l'ancien réglage (palier net, 0,04) dessine bien une marche.
-	var worst: float = 0.0
-	for i: int in range(1, 100):
-		var lit: float = float(i) / 100.0
-		worst = maxf(worst, absf(_band(lit + 0.01, 2, 0.04) - _band(lit, 2, 0.04)))
-	assert_gt(worst, 0.12, "un palier net fait une bande")
-
-
-func test_trunks_read_as_trunks() -> void:
-	var darkest_wall: float = 1.0
-	for wall: Color in SquareScenery.WARM_WALLS:
-		darkest_wall = minf(darkest_wall, _luminance(wall))
-	for tree: Node3D in dressing.trees:
-		var trunk: MeshInstance3D = tree.get_node("Trunk") as MeshInstance3D
-		var cylinder: CylinderMesh = trunk.mesh as CylinderMesh
-		assert_gte(cylinder.bottom_radius, 0.25, "%s : un tronc épais, pas une baguette" % tree.name)
-		assert_gt(cylinder.bottom_radius, cylinder.top_radius, "%s : le tronc s'affine vers le haut" % tree.name)
-		var bark: Color = _tint(trunk)
-		assert_true(bark.r > bark.g and bark.g > bark.b, "%s : un tronc brun (%s)" % [tree.name, bark])
-		assert_lt(_luminance(bark), darkest_wall - 0.25, "%s : l'écorce est plus sombre que les murs" % tree.name)
-		var lowest_crown: float = INF
-		for child: Node in tree.get_children():
-			if String(child.name).begins_with("Foliage"):
-				lowest_crown = minf(lowest_crown, (child as Node3D).position.y)
-		assert_gt(trunk.position.y + cylinder.height * 0.5, lowest_crown, "%s : le tronc entre dans la couronne" % tree.name)
-		assert_not_null(tree.get_node_or_null("Root"), "%s : un pied évasé" % tree.name)
-		assert_not_null(tree.get_node_or_null("Branch0"), "%s : des branches" % tree.name)
+			assert_almost_eq((piece as Node3D).position.z, -0.5, 0.01, "%s : la porte est dans le mur de façade" % house.name)
 
 
 # --- Les objets de la place ----------------------------------------------------------------------
@@ -234,12 +182,38 @@ func test_the_postman_walks_around_the_vegetable_bed() -> void:
 	assert_gt(postman.global_position.z, bed.global_position.z, "le bac arrête le facteur")
 
 
-func test_the_bench_reads_as_a_bench() -> void:
-	var bench: Node3D = scenery.get_node("Props/Bench") as Node3D
-	var parts: Array[Node] = bench.find_children("*", "MeshInstance3D", true, false)
-	assert_gte(parts.size(), 4, "une assise, un dossier et des pieds")
-	for part: Node in parts:
-		assert_not_null(_material(part as MeshInstance3D), "le banc est peint")
+func _kit_meshes(nodes: Array[Node3D]) -> int:
+	var count: int = 0
+	for node: Node3D in nodes:
+		count += KitModel.meshes(node).size()
+	return count
+
+
+func test_the_square_is_furnished_with_kit_models() -> void:
+	assert_gte(scenery.benches.size(), 2, "des bancs")
+	assert_gte(scenery.lanterns.size(), 4, "des lanternes")
+	assert_gte(scenery.flower_boxes.size(), 4, "des bacs à fleurs")
+	assert_gte(scenery.hedges.size(), 2, "des haies")
+	assert_not_null(scenery.stall, "un étal")
+	assert_not_null(scenery.cart, "une charrette")
+	assert_not_null(scenery.get_node_or_null("Props/Benches/Bench"), "le banc d'origine est toujours là")
+	for group: Array[Node3D] in [scenery.benches, scenery.lanterns, scenery.hedges, scenery.flower_boxes]:
+		assert_gte(_kit_meshes(group), group.size(), "chaque pièce est un modèle du kit")
+	assert_gt(KitModel.meshes(scenery.fountain).size(), 0, "la fontaine est un modèle du kit")
+
+
+func test_only_the_fountain_the_stall_and_the_cart_have_a_body() -> void:
+	var bodies: Array[Node] = scenery.get_node("Props").find_children("*", "CollisionObject3D", true, false)
+	assert_eq(bodies.size(), 3, "fontaine, étal, charrette : rien d'autre ne barre le facteur")
+	for body: Node in bodies:
+		assert_true(body == scenery.fountain or body == scenery.stall or body == scenery.cart, "%s est attendu" % body.name)
+
+
+func test_the_market_stays_off_the_paths_to_the_doors() -> void:
+	for body: Node3D in [scenery.stall, scenery.cart]:
+		for id: String in ["HouseA", "HouseB", "HouseC"]:
+			var door: Vector3 = (world.get_node("Houses/%s" % id) as Building).door().global_position
+			assert_gt(Vector2(body.global_position.x, body.global_position.z).distance_to(Vector2(door.x, door.z)), 3.0, "%s ne barre pas la porte de %s" % [body.name, id])
 
 
 # --- Le sol ---------------------------------------------------------------------------------------

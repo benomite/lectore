@@ -57,10 +57,17 @@ func apply_to(mesh: MeshInstance3D) -> ShaderMaterial:
 			existing = mesh.mesh.surface_get_material(0)
 	if existing is StandardMaterial3D:
 		color = (existing as StandardMaterial3D).albedo_color
-	# Un feuillage en face peinte (PaintedFace) garde sa peinture : le vent se règle sur son matériau.
+	# Un feuillage en face peinte (PaintedFace) ou en aquarelle du kit (KitPainter) garde sa peinture : le vent
+	# se règle sur son matériau (chaque maillage a le sien : l'ancrage et la portée sont ceux du maillage).
 	var painted: ShaderMaterial = existing as ShaderMaterial
-	var is_painted: bool = painted != null and painted.shader == PaintedFace.SHADER
+	var is_painted: bool = painted != null and (painted.shader == PaintedFace.SHADER or painted.shader == KitPainter.SHADER)
 	var mat: ShaderMaterial = painted if is_painted else make_material(color)
+	# Un modèle texturé (l'arbre du kit, #224) garde sa texture : la couleur multiplie, blanche.
+	var textured: StandardMaterial3D = existing as StandardMaterial3D
+	if not is_painted and textured != null and textured.albedo_texture != null:
+		mat.set_shader_parameter("albedo_texture", textured.albedo_texture)
+		mat.set_shader_parameter("use_texture", true)
+		mat.set_shader_parameter("albedo", Color.WHITE)
 	mat.set_shader_parameter("strength", strength)
 	mat.set_shader_parameter("flutter", flutter)
 	mat.set_shader_parameter("speed", speed)

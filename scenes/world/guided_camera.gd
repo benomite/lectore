@@ -31,6 +31,8 @@ extends Camera3D
 ## Délai maximal (s) et écart toléré (m) pour rejoindre le plan après un décor, le facteur continuant de marcher.
 const REJOIN_TIME: float = 3.0
 const REJOIN_TOLERANCE: float = 0.05
+## Écart (m) toléré entre le plan amorti et le plan de la zone pour que le retour soit fini.
+const REJOIN_SETTLED: float = 0.5
 
 ## Zones qui contiennent le facteur, la plus récente en dernier.
 var _zones: Array[CameraZone] = []
@@ -133,7 +135,10 @@ func _physics_process(delta: float) -> void:
 		# Le cadre sûr ne s'applique pas d'un coup : depuis le décor, il téléporterait la caméra.
 		var reached: Vector3 = global_position.move_toward(wanted, max_speed * delta)
 		_rejoin_left -= delta
-		_rejoining = reached.distance_to(wanted) > REJOIN_TOLERANCE and _rejoin_left > 0.0
+		# Le plan amorti doit lui aussi avoir rejoint le plan de la zone : sinon la caméra, « arrivée » sur un plan
+		# encore au milieu du village, repartirait d'un coup vers le facteur dès la fin du délai (#225).
+		var settled: bool = _eased.origin.distance_to(shot.origin) < REJOIN_SETTLED
+		_rejoining = (reached.distance_to(wanted) > REJOIN_TOLERANCE or not settled) and _rejoin_left > 0.0
 		wanted = reached
 	global_transform = Transform3D(lifted.basis, wanted)
 

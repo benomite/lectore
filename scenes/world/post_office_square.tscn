@@ -1,15 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="Texture2D" path="res://assets/art/test/sol_chemin_v1.png" id="1_ground"]
-[ext_resource type="PackedScene" path="res://scenes/world/building.tscn" id="2_building"]
+[ext_resource type="PackedScene" path="res://scenes/world/kit_house.tscn" id="2_building"]
 [ext_resource type="PackedScene" path="res://scenes/player/postman.tscn" id="3_postman"]
 [ext_resource type="Script" path="res://scenes/world/camera_zone.gd" id="4_zone"]
 [ext_resource type="Script" path="res://scenes/world/guided_camera.gd" id="5_camera"]
 [ext_resource type="Script" path="res://scenes/world/painted_sprite.gd" id="6_sprite"]
-[ext_resource type="Texture2D" path="res://assets/art/decors/poste_facade_v1.png" id="7_post"]
-[ext_resource type="Texture2D" path="res://assets/art/test/maison_facade_v1.png" id="8_stone"]
-[ext_resource type="Texture2D" path="res://assets/art/decors/maison_rose_facade_v1.png" id="9_pink"]
-[ext_resource type="Texture2D" path="res://assets/art/decors/maison_verte_facade_v1.png" id="10_green"]
+[ext_resource type="PackedScene" path="res://assets/models/kenney_fantasy_town/banner-red.glb" id="15_banner"]
 [ext_resource type="Texture2D" path="res://assets/art/objets/boite_aux_lettres_colis_v1.png" id="11_props"]
 [ext_resource type="Script" path="res://scenes/world/square_dressing.gd" id="12_dressing"]
 [ext_resource type="Script" path="res://scenes/world/square_scenery.gd" id="13_scenery"]
@@ -92,11 +89,23 @@ position = Vector3(18.5, 1, 3)
 shape = SubResource("Shape_short_edge")
 
 [node name="PostOffice" parent="." instance=ExtResource("2_building")]
-transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -13, 0, 0)
-painting = ExtResource("7_post")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 0)
+width = 5
+depth = 3
+floors = 2
+wall = 2
+roof_model = "roof-high"
+roof_color = Color(1, 0.45, 0.4, 1)
+door_column = 2
+chimney = true
+balcony = true
+
+[node name="Banner" parent="PostOffice" instance=ExtResource("15_banner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0.2)
+metadata/kit_model = true
 
 [node name="Postbox" type="MeshInstance3D" parent="PostOffice"]
-position = Vector3(-2.6, 0, 1.2)
+position = Vector3(-1.9, 0, 1.4)
 script = ExtResource("6_sprite")
 painting = ExtResource("11_props")
 region = Rect2(0.11, 0.24, 0.38, 0.54)
@@ -115,15 +124,36 @@ ground = 0.93
 
 [node name="HouseA" parent="Houses" instance=ExtResource("2_building")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 0)
-painting = ExtResource("8_stone")
+width = 3
+depth = 2
+floors = 2
+wall = 0
+roof_model = "roof"
+roof_color = Color(0.7, 0.8, 1, 1)
+door_column = 1
+chimney = true
 
 [node name="HouseB" parent="Houses" instance=ExtResource("2_building")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 0)
-painting = ExtResource("9_pink")
+width = 5
+depth = 2
+floors = 1
+wall = 1
+roof_model = "roof-high"
+roof_color = Color(1, 0.7, 0.45, 1)
+door_column = 2
 
 [node name="HouseC" parent="Houses" instance=ExtResource("2_building")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 0)
-painting = ExtResource("10_green")
+width = 3
+depth = 2
+floors = 3
+wall = 2
+roof_model = "roof-high"
+roof_color = Color(0.7, 0.9, 0.6, 1)
+door_column = 1
+chimney = true
+balcony = true
 
 [node name="Scenery" type="Node3D" parent="."]
 script = ExtResource("13_scenery")
@@ -184,7 +214,7 @@ collision_layer = 0
 collision_mask = 2
 monitorable = false
 script = ExtResource("4_zone")
-view_offset = Vector3(2.5, 2.8, 11)
+view_offset = Vector3(3.6, 2.8, 11)
 follow_min = Vector3(-2, 0, -1.5)
 follow_max = Vector3(2, 0, 1)
 
