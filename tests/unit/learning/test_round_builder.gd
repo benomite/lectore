@@ -164,3 +164,13 @@ func test_reward_never_depends_on_results() -> void:
 	assert_eq(RoundBuilder.reward_for(rewards, [], 0)["id"], "a")
 	assert_eq(RoundBuilder.reward_for(rewards, ["a"], 1)["id"], "b")
 	assert_false(RoundBuilder.reward_for(rewards, ["a", "b"], 5).is_empty(), "tout gagné : on en redonne une")
+
+
+func test_find_address_decoys_are_of_the_family_of_the_asked_word() -> void:
+	for seed in 30:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed
+		var decoys: Array = RoundBuilder._decoys(week["words"], ["cadeau"], rng)
+		assert_eq(decoys.size(), RoundBuilder.DELIVERY_DECOYS)
+		for decoy: Dictionary in decoys:
+			assert_true(str(decoy["text"]).ends_with("eau"), "graine %d : « %s » finit comme cadeau" % [seed, decoy["text"]])

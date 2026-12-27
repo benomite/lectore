@@ -26,6 +26,7 @@ const ITEMS_PER_DELIVERY: int = 3
 const WET_LETTER_ITEMS: int = 6
 ## Maisons en plus de la bonne, pour `find_address` en livraison.
 const DELIVERY_DECOYS: int = 2
+const KINSHIP_SAME_KIND: int = 100
 
 ## Durées estimées (secondes) d'un enfant de 8 ans qui lit lentement, réessais compris en moyenne.
 ## Elles dimensionnent la tournée pour 10 à 15 minutes (docs/01) ; le vrai chrono est dans
@@ -231,11 +232,39 @@ static func _word_items(ids: Array, by_id: Dictionary) -> Array:
 
 static func _decoys(words: Array, items: Array, rng: RandomNumberGenerator) -> Array:
 	var pool: Array = []
+	var targets: Array = []
 	for w: Variant in words:
-		if not items.has(ExerciseRequest.item_id_of(w)):
+		if items.has(ExerciseRequest.item_id_of(w)):
+			targets.append(w)
+		else:
 			pool.append(w)
 	_shuffle(rng, pool)
+	pool.sort_custom(func(a: Variant, b: Variant) -> bool: return _kinship(a, targets) > _kinship(b, targets))
 	return pool.slice(0, DELIVERY_DECOYS)
+
+
+## Plus un mot ressemble à l'un des mots demandés (même nature : mot seul ou expression ; même fin), plus il est de sa famille.
+static func _kinship(word: Variant, targets: Array) -> int:
+	var best: int = 0
+	var text: String = _text_of(word)
+	for target: Variant in targets:
+		var target_text: String = _text_of(target)
+		var score: int = _common_ending(text, target_text)
+		if text.contains(" ") == target_text.contains(" "):
+			score += KINSHIP_SAME_KIND
+		best = maxi(best, score)
+	return best
+
+
+static func _text_of(word: Variant) -> String:
+	return str(word.get("text", "")) if word is Dictionary else str(word)
+
+
+static func _common_ending(a: String, b: String) -> int:
+	var length: int = 0
+	while length < mini(a.length(), b.length()) and a[a.length() - 1 - length] == b[b.length() - 1 - length]:
+		length += 1
+	return length
 
 
 static func _shuffle(rng: RandomNumberGenerator, items: Array) -> void:
