@@ -61,7 +61,7 @@
       { "text": "Dans la boulangerie, je ___ content.", "answer": "suis", "decoys": ["ai", "es"] },
       { "text": "Au potager, j'___ un arrosoir.", "answer": "ai", "decoys": ["suis", "as"] },
       { "text": "Zoé, tu ___ très gentille.", "answer": "es", "decoys": ["as", "est"] },
-      { "text": "Sur la route, tu ___ un beau vélo.", "answer": "as", "decoys": ["es", "a"] },
+      { "text": "Sur la route de la poste, tu ___ un beau vélo.", "answer": "as", "decoys": ["es", "a"] },
       { "text": "Léon et moi, nous ___ à la rivière.", "answer": "sommes", "decoys": ["avons", "êtes"] },
       { "text": "Zoé et moi, nous ___ un grand seau.", "answer": "avons", "decoys": ["sommes", "avez"] },
       { "text": "Madame Farine, vous ___ fatiguée.", "answer": "êtes", "decoys": ["avez", "sommes"] },

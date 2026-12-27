@@ -190,7 +190,7 @@ func test_when_every_parcel_is_sorted_the_exercise_finishes_with_results_for_eac
 	await _start()
 	await _sort_everything_right()
 	assert_signal_emitted(exercise, "finished")
-	assert_eq(spoken[-1], lines["done"], "le facteur peut partir en tournée")
+	assert_eq(spoken[-1], PostmanName.fill(lines["done"]), "le facteur peut partir en tournée")
 	var results: Array[ExerciseResult] = exercise.results()
 	assert_eq(results.size(), WORDS.size())
 	for result: ExerciseResult in results:
