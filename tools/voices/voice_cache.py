@@ -235,6 +235,12 @@ def sort_mail_labels(root, week):
     return [t for t in out if t]
 
 
+def interact_buttons(root):
+    """Le nom du bouton d'action de chaque manette et du clavier (GLYPHS de InputHints), dans l'ordre de la table."""
+    source = (Path(root) / "scripts/core/input_hints.gd").read_text()
+    return re.findall(r'&"interact": "([^"]+)"', source)
+
+
 def round_texts(root, week):
     """Tous les clips qu'une tournée sur `week` peut faire dire (docs/07), sans doublon.
 
@@ -256,6 +262,8 @@ def round_texts(root, week):
             spoken += [line.replace("{reward}", r) for r in rewards]
         elif "{notable}" in line:
             spoken += [line.replace("{notable}", r) for r in notables]
+        elif "{interact}" in line:
+            spoken += [line.replace("{interact}", b) for b in interact_buttons(root)]
         else:
             spoken.append(line)
 

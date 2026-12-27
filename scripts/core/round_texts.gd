@@ -53,6 +53,9 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 		elif "{notable}" in line:
 			for r: String in notables:
 				spoken.append(line.replace("{notable}", r))
+		elif "{interact}" in line:
+			for profile: StringName in InputHints.GLYPHS:
+				spoken.append(line.replace("{interact}", InputHints.glyph_for(profile, &"interact")))
 		else:
 			spoken.append(line)
 

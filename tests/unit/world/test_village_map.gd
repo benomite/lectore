@@ -259,7 +259,8 @@ func test_the_map_line_names_the_button_of_the_controller_picked_up_while_it_is_
 	var on_keyboard: String = round_scene.map_intro_line()
 	assert_string_contains(round_scene.instruction_text(), on_keyboard, "au clavier, la phrase nomme sa touche")
 	hints.call(&"_switch_to", InputHints.DUALSENSE, 0)
-	var on_pad: String = str(round_scene.lines["map_intro"]["dualsense"])
+	var on_pad: String = round_scene.map_intro_line()
+	assert_string_contains(on_pad, "Croix", "le nom du bouton de la manette")
 	assert_string_contains(round_scene.instruction_text(), on_pad, "la manette prise en main : son bouton")
 	assert_false(round_scene.instruction_text().contains(on_keyboard), "plus de touche du clavier")
 	assert_string_contains(str(get_node(^"/root/ReadAloud").get(&"last_instruction")), on_pad, "relue avec le bon bouton")
@@ -268,6 +269,26 @@ func test_the_map_line_names_the_button_of_the_controller_picked_up_while_it_is_
 
 func test_every_device_has_an_intro_line_naming_its_own_button() -> void:
 	await _start_round()
-	var by_device: Dictionary = round_scene.lines["map_intro"]
-	for device: StringName in [InputHints.KEYBOARD, InputHints.XBOX, InputHints.SWITCH_PRO, InputHints.DUALSENSE]:
-		assert_string_contains(str(by_device[String(device)]), InputHints.glyph_for(device, &"interact"), String(device))
+	var hints: Node = get_node(^"/root/InputHints")
+	for device: StringName in [InputHints.KEYBOARD, InputHints.XBOX, InputHints.SWITCH_PRO, InputHints.DUALSENSE, InputHints.GENERIC]:
+		hints.call(&"_switch_to", device, -1)
+		assert_string_contains(round_scene.map_intro_line(), InputHints.glyph_for(device, &"interact"), String(device))
+		assert_false(round_scene.map_intro_line().contains("{"), "aucun repère laissé : %s" % device)
+	hints.call(&"_switch_to", InputHints.KEYBOARD, -1)
+
+
+func test_entering_free_time_says_what_there_is_to_do() -> void:
+	await _start_round()
+	await _play_to_free()
+	var text: String = round_scene.instruction_text()
+	for thing: String in ["carte", "habitants", "cartes postales"]:
+		assert_string_contains(text, thing)
+
+
+func test_the_first_postcard_is_hidden_near_the_post_office() -> void:
+	await _start_round()
+	await _play_to_free()
+	var card: Dictionary = state.next_postcard()
+	var at: Array = card["position"]
+	var from_door: Vector2 = Vector2(float(at[0]), float(at[1])) - Vector2(round_scene.door_of("PostOffice").x, round_scene.door_of("PostOffice").z)
+	assert_lt(from_door.length(), 6.0, "à quelques pas de la porte du bureau de poste")

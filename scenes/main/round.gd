@@ -201,10 +201,7 @@ func _postman_ground() -> Vector2:
 func map_intro_line() -> String:
 	var hints: Node = get_node_or_null(^"/root/InputHints")
 	var device: StringName = hints.get(&"profile") if hints != null else InputHints.KEYBOARD
-	if device == InputHints.GENERIC:
-		device = InputHints.XBOX
-	var by_device: Variant = lines.get("map_intro", {})
-	return str((by_device as Dictionary).get(String(device), "")) if by_device is Dictionary else ""
+	return str(lines.get("map_intro", "")).replace("{interact}", InputHints.glyph_for(device, &"interact"))
 
 
 ## Le lieu (nom du bâtiment) dont le facteur est devant la porte, "" s'il n'est devant aucune.
@@ -652,6 +649,12 @@ func _take_growth_go() -> String:
 	return go
 
 
+## Ce qu'il y a à faire en temps libre (la carte, les habitants, les cartes postales), puis la consigne
+## qui mène à la nouveauté du village et la phrase du bouton de la carte, quand elles sont à dire.
+func _free_time_line() -> String:
+	return (str(lines.get("free", "")) + " " + _take_growth_go() + " " + _take_map_intro()).strip_edges()
+
+
 ## Le bouton de la carte est présenté une seule fois : sa phrase, ou "" si elle a déjà été dite.
 func _take_map_intro() -> String:
 	var profile: Node = state()
@@ -688,15 +691,14 @@ func _show_next_postcard() -> void:
 	var card: Dictionary = profile.call(&"next_postcard") if profile != null else {}
 	if card.is_empty():
 		_riddle.visible = false
-		_show_instruction((str(lines.get("free", "")) + " " + _take_growth_go() + " " + _take_map_intro()).strip_edges())
+		_show_instruction(_free_time_line())
 		return
 	_postcard_id = str(card.get("id", ""))
 	var at: Array = card.get("position", [0, 0])
 	_postcard = _make_postcard()
 	_world.add_child(_postcard)
 	_postcard.global_position = Vector3(float(at[0]), 0.35, float(at[1]))
-	# La devinette garde son texte ; la phrase du bouton de la carte s'écrit à côté, et se lit à la suite.
-	var intro: String = (_take_growth_go() + " " + _take_map_intro()).strip_edges()
+	var intro: String = _free_time_line()
 	_instruction.text = intro
 	_instruction.visible = intro != ""
 	var riddle: String = str(card.get("riddle", ""))

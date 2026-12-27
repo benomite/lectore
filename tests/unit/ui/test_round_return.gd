@@ -35,7 +35,9 @@ func test_the_reward_is_shown_big_with_its_name_and_read_aloud() -> void:
 	assert_eq(spoken.size(), 1)
 	assert_string_contains(spoken[0], "un timbre du moulin")
 	var icon: TextureRect = screen.get_node("%Icon") as TextureRect
-	assert_gte(icon.custom_minimum_size.x, 100.0, "une grande icône")
+	var quarter_of_screen: float = ProjectSettings.get_setting("display/window/size/viewport_height") / 4.0
+	assert_gte(icon.custom_minimum_size.y, quarter_of_screen, "environ le quart de la hauteur de l'écran")
+	assert_gte(icon.custom_minimum_size.x, quarter_of_screen)
 
 
 func test_each_reward_shows_its_own_painting() -> void:
@@ -137,6 +139,7 @@ func test_a_notable_reward_shows_its_painting_beside_its_line() -> void:
 	assert_true(icon.visible)
 	assert_eq(icon.texture.resource_path, RoundReturn.REWARD_PICTURE_PATH % "casquette_doree")
 	assert_string_contains(screen.notable_line_text(), "une casquette dorée de facteur")
+	assert_gte(icon.custom_minimum_size.y, (screen.get_node("%Icon") as TextureRect).custom_minimum_size.y, "au moins aussi grande que la récompense")
 
 
 func test_a_missing_painting_shows_the_name_alone_and_warns() -> void:
