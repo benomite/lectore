@@ -30,16 +30,27 @@
     "free": "Tu peux te promener dans le village : regarde la carte, rends visite aux habitants et trouve les cartes postales cachées.",
     "map_intro": "Va au tableau de la carte, près du bureau de poste, et appuie sur {interact}.",
     "places": {
-      "PostOffice": "Bureau de poste",
-      "HouseA": "Boulangerie",
-      "HouseB": "Atelier de la rivière",
-      "HouseC": "Jardin de Papi Gaston",
-      "HouseD": "Moulin de Basile",
-      "HouseE": "Ferme de Rose",
-      "HouseF": "Bibliothèque de Mila",
-      "Pond": "L'étang"
+      "PostOffice": "La Poste",
+      "HouseA": "Le Pain",
+      "HouseB": "Chez Zoé",
+      "HouseC": "Le Jardin",
+      "HouseD": "Le Moulin",
+      "HouseE": "La Ferme",
+      "HouseF": "La Biblio",
+      "Pond": "L'Étang"
     },
-    "closed_sign": "Fermé… pour l'instant !",
+    "signs": {
+      "streets": {
+        "bakery": "Rue du Pain",
+        "river": "Rue de l'Eau",
+        "garden": "Rue des Fleurs",
+        "pond": "Rue du Canard",
+        "mill": "Rue du Moulin",
+        "farm": "Rue de la Ferme",
+        "library": "Rue des Livres"
+      }
+    },
+    "closed_sign":"Fermé… pour l'instant !",
     "title_name": "Lectore",
     "title_start": "Partir en tournée",
     "title_quit": "Quitter",
