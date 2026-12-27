@@ -4,7 +4,7 @@ extends GutTest
 
 const RULE_ID: String = "etre_avoir_present"
 const CONFUSED_PAIRS: Array = [["a", "est"], ["a", "à"], ["est", "et"]]
-const VILLAGE: PackedStringArray = ["Papi Gaston", "Madame Farine", "Zoé", "Léon", "Roro", "boulangerie", "potager", "rivière", "poste"]
+const VILLAGE: PackedStringArray = ["Papi Gaston", "Madame Farine", "Zoé", "Léon", "facteur", "boulangerie", "potager", "rivière", "poste"]
 
 var rule: Dictionary
 
@@ -75,7 +75,7 @@ func test_the_question_fills_the_gap_with_the_answer_and_reads_the_gap_in_suspen
 
 
 func test_more_help_leaves_one_decoy() -> void:
-	var item: Dictionary = _item_with("Roro ___ un vélo rouge.")
+	var item: Dictionary = _item_with("Le facteur ___ un vélo rouge.")
 	assert_eq((MissingWord.build(item, 0, 3)["choices"] as PackedStringArray).size(), 3)
 	assert_eq((MissingWord.build(item, 2, 3)["choices"] as PackedStringArray).size(), 2)
 

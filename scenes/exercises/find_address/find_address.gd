@@ -272,7 +272,7 @@ static func _load_lines(context: Variant) -> Dictionary:
 		return context["lines"]
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DEFAULT_CONTEXT))
 	if data is Dictionary:
-		return data.get("lines", {})
+		return PostmanName.fill_data(data.get("lines", {}))
 	push_error("FindAddress: contexte par défaut illisible (%s)" % DEFAULT_CONTEXT)
 	return {}
 

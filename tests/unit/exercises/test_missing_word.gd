@@ -69,13 +69,13 @@ func test_the_letter_shows_the_sentence_with_its_gap_and_reads_it_without_the_an
 
 
 func test_the_child_chooses_among_the_confused_words_each_read_in_its_sentence() -> void:
-	_start("Roro ___ un vélo rouge.")
+	_start("Mina ___ un vélo rouge.")
 	var shown: Array = Array(exercise.call(&"choice_texts"))
 	shown.sort()
 	assert_eq(shown, ["a", "est", "à"] as Array)
 	for label: WordLabel in _labels():
 		if shown.has(label.text):
-			assert_eq(label.read_text(), "Roro %s un vélo rouge." % label.text)
+			assert_eq(label.read_text(), "Mina %s un vélo rouge." % label.text)
 			assert_eq("".join(label.syllables), label.text, "le mot a son découpage syllabique")
 
 
@@ -138,12 +138,12 @@ func test_a_wrong_word_makes_the_inhabitant_laugh_rereads_the_sentence_with_its_
 
 
 func test_after_the_last_try_the_answer_fills_the_gap_and_the_child_validates_it() -> void:
-	var q: Dictionary = _start("Roro ___ un vélo rouge.")
+	var q: Dictionary = _start("Mina ___ un vélo rouge.")
 	for i: int in 3:
 		await exercise.call(&"choose", _wrong(q))
 	assert_eq(exercise.call(&"choice_texts"), PackedStringArray([q["answer"]]), "seul le bon mot reste")
-	assert_eq(_sentence_label().text, "Roro a un vélo rouge.")
-	assert_string_contains(spoken[-1], "Roro a un vélo rouge.", "la phrase complète est lue")
+	assert_eq(_sentence_label().text, "Mina a un vélo rouge.")
+	assert_string_contains(spoken[-1], "Mina a un vélo rouge.", "la phrase complète est lue")
 	assert_signal_not_emitted(exercise, "finished")
 
 	await exercise.call(&"choose", q["answer"])

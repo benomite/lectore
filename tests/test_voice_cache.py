@@ -132,7 +132,7 @@ class RoundVoicesTest(unittest.TestCase):
 
     def test_every_context_line_is_covered_with_every_week_word(self):
         for path in (ROOT / "data/contexts").glob("*.json"):
-            for line in vc._lines_of(json.loads(path.read_text())["lines"]):
+            for line in vc._lines_of(vc.load_data(path)["lines"]):
                 for w in WEEK["words"]:
                     for form in (w["text"], w["display"]):
                         self.assertSpoken(line.replace("{word}", form))
@@ -142,7 +142,7 @@ class RoundVoicesTest(unittest.TestCase):
             self.assertSpoken(json.loads(path.read_text())["name"])
         greetings = 0
         for path in (ROOT / "data/contexts").glob("maison_*.json"):
-            lines = json.loads(path.read_text())["lines"]
+            lines = vc.load_data(path)["lines"]
             self.assertSpoken(lines["greeting"])
             greetings += 1
             for line in lines["error"] + lines["success"]:
@@ -177,7 +177,7 @@ class RoundVoicesTest(unittest.TestCase):
                 self.assertSpoken("%s %s" % (item["pronoun"], form))
 
     def test_missing_word_sentences_choices_and_hints_are_covered(self):
-        gaps = json.loads((ROOT / "data/rules/etre_avoir_present.json").read_text())["gaps"]
+        gaps = vc.load_data(ROOT / "data/rules/etre_avoir_present.json")["gaps"]
         for sentence in gaps["sentences"]:
             self.assertSpoken(sentence["text"].replace("___", "\u2026"))  # avant : le trou en suspens
             for word in [sentence["answer"]] + sentence["decoys"]:
@@ -266,7 +266,7 @@ class RoundVoicesTest(unittest.TestCase):
                      "Range chaque colis dans la case du bon son.",
                      "Choisis une case.", "Écoute le début : chapeau.", "Écoute bien le son : gâteau.",
                      "Regarde, il va dans cette case : cheval.",
-                     "Tout le courrier est trié ! Roro part en tournée."):
+                     "Tout le courrier est trié ! Le facteur part en tournée."):
             self.assertSpoken(text)
 
     def test_week_words_are_in_the_list(self):

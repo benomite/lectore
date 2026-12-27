@@ -51,6 +51,7 @@ var _lock_question: Label
 var _lock_answer: LineEdit
 var _lock_error: Label
 var _text: TextEdit
+var _first_name: LineEdit
 var _rule_list: OptionButton
 var _rule_explanation: Label
 var _entry_error: Label
@@ -146,6 +147,20 @@ func prepare() -> bool:
 ## L'éditeur de syllabes du mot `index` de la vérification.
 func editor(index: int) -> SyllableEditor:
 	return _review_list.get_child(index).get_node("Editor") as SyllableEditor
+
+
+## Le parent tape le prénom de l'enfant : il est gardé et le jeu s'en sert tout de suite.
+func set_first_name(value: String) -> void:
+	var state: Node = game_state if game_state != null else get_node_or_null(^"/root/GameState")
+	if state != null:
+		state.call(&"set_first_name", value)
+	else:
+		PostmanName.first_name = value.strip_edges()
+
+
+func _first_name_in_game() -> String:
+	var state: Node = game_state if game_state != null else get_node_or_null(^"/root/GameState")
+	return str(state.get(&"first_name")) if state != null else PostmanName.first_name
 
 
 ## « Valider » : écrit la liste, la rend active (les anciens mots partent en révision) et
@@ -465,6 +480,14 @@ func _build_lock() -> Control:
 func _build_entry() -> Control:
 	var column := _column()
 	column.add_child(_title("Nouvelle semaine"))
+	column.add_child(_label("Prénom de l'enfant (le jeu s'en sert pour nommer le facteur) :"))
+	_first_name = LineEdit.new()
+	_first_name.custom_minimum_size = Vector2(240, 60)
+	_first_name.add_theme_font_size_override("font_size", FONT_SIZE)
+	_first_name.placeholder_text = "Sans prénom, le jeu dit « le facteur »"
+	_first_name.text = _first_name_in_game()
+	_first_name.text_changed.connect(set_first_name)
+	column.add_child(_first_name)
 	column.add_child(_label("Colle ou tape les mots de la dictée, un par ligne."))
 	_text = TextEdit.new()
 	_text.custom_minimum_size = Vector2(0, 340)

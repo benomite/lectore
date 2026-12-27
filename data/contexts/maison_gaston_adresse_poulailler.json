@@ -6,7 +6,7 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Cot cot, Roro ! Mes poules piaillent !",
+    "greeting": "Cot cot, {prenom} ! Mes poules piaillent !",
     "intro": "Cherche mon poulailler : {word}.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
