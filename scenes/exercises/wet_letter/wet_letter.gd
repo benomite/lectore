@@ -318,4 +318,4 @@ func _items_of(rule: Dictionary) -> Array[Dictionary]:
 
 
 func _template_id() -> String:
-	return "wet_letter"
+	return ConjugationChoice.TEMPLATE

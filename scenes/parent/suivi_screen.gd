@@ -1,8 +1,8 @@
 class_name SuiviScreen
 extends Control
 ## Écran parent « Suivi » (docs/06), direction B « le carnet de la semaine » (docs/captures/56/direction.md) :
-## barre du haut, colonne des semaines à gauche, la semaine choisie à droite (cartes de chiffres et
-## tableau des mots, ceux qui résistent en haut). Les données viennent de ParentReport, nourri des
+## barre du haut, colonne des semaines à gauche, la semaine choisie à droite (cartes de chiffres, cadre
+## de la règle de conjugaison jouée, tableau des mots, ceux qui résistent en haut). Les données viennent de ParentReport, nourri des
 ## fiches de Progress et de l'historique de GameState. Clavier : flèches haut/bas pour les semaines,
 ## Échap pour revenir ; souris : un clic sur une semaine, sur « Retour ».
 
@@ -25,6 +25,8 @@ const STATUS_BAR: Dictionary = {
 	ParentReport.RESISTING: Palette.TERRACOTTA, ParentReport.IN_PROGRESS: Palette.OCHRE, ParentReport.ACQUIRED: Palette.SYLLABLE_A,
 }
 const EMPTY_TEXT: String = "Pas encore de tournée cette semaine"
+const RULE_FIRST_TRY_TEXT: String = "Trouvées du premier coup"
+const RULE_AFTER_HINT_TEXT: String = "Trouvées après un indice"
 ## Nombre de « dernières fois » montrées par mot.
 const MARKS_MAX: int = 4
 
@@ -166,7 +168,8 @@ func _records() -> Dictionary:
 	return words if words is Dictionary else {}
 
 
-## Les mots de la semaine choisie : la liste en cours, ou les mots joués cette semaine-là.
+## Les mots de la semaine choisie : la liste en cours, ou les mots joués cette semaine-là (sans les
+## items de la règle, qui ont leur propre cadre).
 func _week_word_ids(week: String) -> Array:
 	var bank: Node = _bank()
 	var ids: Array = []
@@ -174,11 +177,11 @@ func _week_word_ids(week: String) -> Array:
 		for word: Variant in bank.get(&"words"):
 			ids.append(str(word["id"]))
 		return ids
-	for entry: Variant in _history():
-		if entry is Dictionary and str(entry.get("week", "")) == week:
-			for id: Variant in entry.get("words", []):
-				if not ids.has(str(id)):
-					ids.append(str(id))
+	var rule_items: Dictionary = ParentReport.rule_labels(_week_rule(week))
+	for entry: Dictionary in _week_rounds(week):
+		for id: Variant in entry.get("words", []):
+			if not ids.has(str(id)) and not rule_items.has(str(id)):
+				ids.append(str(id))
 	return ids
 
 
@@ -186,6 +189,31 @@ func _word_text(id: String) -> String:
 	var bank: Node = _bank()
 	var word: Variant = bank.call(&"get_word", id) if bank != null else {}
 	return str(word.get("text", id)) if word is Dictionary and not word.is_empty() else id
+
+
+## Les tournées jouées la semaine `week`, dans l'ordre.
+func _week_rounds(week: String) -> Array:
+	return _history().filter(func(entry: Variant) -> bool: return entry is Dictionary and str(entry.get("week", "")) == week)
+
+
+## La règle du catalogue que les tournées de la semaine ont jouée ; {} sans règle.
+func _week_rule(week: String) -> Dictionary:
+	var known: Array = RuleCatalog.list().map(func(rule: Dictionary) -> String: return rule["id"])
+	for entry: Dictionary in _week_rounds(week):
+		var plan_data: Variant = entry.get("plan", {})
+		for delivery: Variant in (plan_data as Dictionary).get("deliveries", []) if plan_data is Dictionary else []:
+			for id: Variant in (delivery as Dictionary).get("items", []):
+				if known.has(str(id)):
+					return RuleCatalog.load_rule(str(id))
+	return {}
+
+
+## Les résultats de la semaine `week`, dans l'ordre de jeu.
+func _week_results(week: String) -> Array:
+	var out: Array = []
+	for entry: Dictionary in _week_rounds(week):
+		out.append_array(entry.get("results", []))
+	return out
 
 
 ## Les rapports d'une semaine, triés : ceux qui résistent d'abord, puis en cours, puis acquis.
@@ -366,6 +394,10 @@ func _draw_detail() -> void:
 		empty.add_child(text)
 		_detail.add_child(empty)
 		return
+	var rule: Dictionary = _week_rule(total["week"])
+	var rule_report: Dictionary = ParentReport.rule_report(rule, _week_results(total["week"]))
+	if not (rule_report["first_try"] as Array).is_empty() or not (rule_report["after_hint"] as Array).is_empty():
+		_detail.add_child(_rule_panel(str(rule.get("title", "")), rule_report))
 	_detail.add_child(_table(reports))
 
 
@@ -385,6 +417,51 @@ func _card(value: String, caption: String, color: Color) -> Control:
 	small.add_theme_color_override("font_color", Palette.TEXT)
 	box.add_child(small)
 	return panel
+
+
+## Le cadre de la règle : les formes trouvées du premier coup, puis celles trouvées après un indice.
+func _rule_panel(title: String, rule_report: Dictionary) -> Control:
+	var panel := PanelContainer.new()
+	panel.name = "Rule"
+	panel.add_theme_stylebox_override("panel", _box(Palette.LABEL_BG, 12, 14))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	panel.add_child(box)
+	var heading := Label.new()
+	heading.text = "Règle : %s" % title
+	heading.add_theme_font_size_override("font_size", 22)
+	heading.add_theme_color_override("font_color", Palette.TEXT)
+	box.add_child(heading)
+	box.add_child(_rule_forms(RULE_FIRST_TRY_TEXT, rule_report["first_try"], ParentReport.ACQUIRED))
+	box.add_child(_rule_forms(RULE_AFTER_HINT_TEXT, rule_report["after_hint"], ParentReport.IN_PROGRESS))
+	return panel
+
+
+func _rule_forms(caption: String, forms: Array[String], status: String) -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	var label := Label.new()
+	label.text = "%s : %d" % [caption, forms.size()]
+	label.add_theme_color_override("font_color", Palette.SEPIA)
+	box.add_child(label)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 6)
+	box.add_child(row)
+	for form: String in forms:
+		row.add_child(_tag(form, status))
+	return box
+
+
+## Une petite étiquette aux couleurs d'un état (ParentReport.RESISTING…).
+func _tag(text: String, status: String) -> Control:
+	var tag := PanelContainer.new()
+	tag.add_theme_stylebox_override("panel", _box(STATUS_FILL[status], 6, 0, 8, 2))
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", STATUS_TEXT[status])
+	tag.add_child(label)
+	return tag
 
 
 func _table(reports: Array[Dictionary]) -> Control:
@@ -467,13 +544,7 @@ func _errors(errors: Array[Dictionary]) -> Control:
 		row.add_child(none)
 		return row
 	for error: Dictionary in errors:
-		var tag := PanelContainer.new()
-		tag.add_theme_stylebox_override("panel", _box(STATUS_FILL[ParentReport.RESISTING], 6, 0, 8, 2))
-		var label := Label.new()
-		label.text = "%s ×%d" % [error["answer"], error["count"]]
-		label.add_theme_color_override("font_color", STATUS_TEXT[ParentReport.RESISTING])
-		tag.add_child(label)
-		row.add_child(tag)
+		row.add_child(_tag("%s ×%d" % [error["answer"], error["count"]], ParentReport.RESISTING))
 	return row
 
 

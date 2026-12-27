@@ -129,8 +129,12 @@ func test_too_few_templates_shortens_round_instead_of_repeating() -> void:
 	var plan: SessionPlan = SessionPlanner.make_plan(5, "discover", words, progress, small, DAY)
 	assert_eq(plan.templates().size(), 2, "deux gabarits, jamais répétés")
 	assert_eq(plan.deliveries.size(), 1)
-	# Des mots à « entendre » n'ont que find_address, déjà pris par le tri : pas de livraison plus dure.
-	assert_eq(SessionPlanner.make_plan(5, "discover", words, {}, small, DAY).deliveries.size(), 0)
+	# Des mots à « entendre », find_address déjà pris par le tri, reconnaissent avec fix_label, et pas plus loin.
+	assert_eq(SessionPlanner.make_plan(5, "discover", words, {}, small, DAY).templates(), PackedStringArray(["find_address", "fix_label"]))
+	small.register("tricky_part", FAKE, PackedStringArray(["rebuild"]))
+	small.register("odd_one_out", FAKE, PackedStringArray(["recognize"]))
+	var hear_plan: SessionPlan = SessionPlanner.make_plan(5, "discover", words, {}, small, DAY)
+	assert_eq(hear_plan.deliveries.size(), 1, "jamais un gabarit d'orthographe à la découverte (#62)")
 	var tiny := ExerciseRegistry.new()
 	tiny.register("find_address", FAKE, PackedStringArray(["hear"]))
 	assert_eq(SessionPlanner.make_plan(5, "discover", words, {}, tiny, DAY).templates(), PackedStringArray(["find_address"]))
@@ -152,19 +156,21 @@ func _all_at(stage: String) -> Dictionary:
 	return progress
 
 
-func test_discover_uses_only_hear_or_recognize_without_rule() -> void:
+func test_discover_gives_words_only_hear_or_recognize_and_meets_the_rule_once() -> void:
 	for stage: String in ["hear", "rebuild", "write"]:
 		for seed in 30:
 			var plan: SessionPlan = _plan(seed, "discover", _all_at(stage))
 			assert_true(plan.templates().size() > 1)
 			for t: String in plan.templates():
 				var stages: PackedStringArray = registry.stages_of(t)
-				assert_true(stages.has("hear") or stages.has("recognize"), "%s à %s" % [t, stage])
-				assert_false(stages.has("rule"))
+				assert_true(stages.has("hear") or stages.has("recognize") or stages.has("rule"), "%s à %s" % [t, stage])
 			var filled: SessionPlan = SessionPlanner.fill_round(plan, words, _all_at(stage), registry)
+			var rules: int = 0
 			for t: String in filled.templates():
-				assert_false(registry.stages_of(t).has("rule"), "fill_round : pas de règle en découverte")
+				if registry.stages_of(t).has("rule"):
+					rules += 1
 				assert_false(t == "tricky_part", "fill_round : jamais plus dur")
+			assert_eq(rules, 1, "la tournée 1 est la première rencontre avec la règle")
 
 
 func test_practice_prefers_rebuild_and_has_a_rule_delivery() -> void:

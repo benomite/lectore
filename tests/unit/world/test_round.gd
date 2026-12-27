@@ -171,8 +171,8 @@ func test_each_house_has_an_inhabitant_who_greets_laughs_kindly_and_thanks() -> 
 		await _fail_everything(exercise)
 		assert_eq(card.puzzled_count, items * (RetryFlow.DEFAULT_MAX_ATTEMPTS), "il réagit à chaque erreur")
 		assert_eq(card.happy_count, items, "et se réjouit à chaque mot fini : la scène finit sur un succès")
-		assert_true(Array(lines["error"]).any(func(line: String) -> bool: return _says(spoken, line)), "une réplique drôle")
-		assert_true(Array(lines["success"]).any(func(line: String) -> bool: return _says(spoken, line)), "un merci")
+		assert_true(Array(lines["error"]).any(func(line: String) -> bool: return _says(spoken, line)), "une réplique drôle (%s, %s)" % [step["template"], spoken])
+		assert_true(Array(lines["success"]).any(func(line: String) -> bool: return _says(spoken, line)), "un merci (%s)" % step["template"])
 		assert_false(card.visible, "il referme sa porte quand la livraison est finie")
 	assert_eq(houses, 3, "un habitant à chacune des trois maisons")
 

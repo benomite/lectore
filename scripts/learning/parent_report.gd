@@ -97,6 +97,37 @@ static func typical_errors(record: Dictionary) -> Array[Dictionary]:
 	return out
 
 
+## Comment l'enfant s'en sort sur une règle de conjugaison : `{first_try, after_hint}`, les formes
+## trouvées du premier coup et celles trouvées après un indice, telles que le jeu les montre
+## (« nous sommes », ou la phrase à trou complétée). `results` : les résultats de la semaine
+## (`ExerciseResult.to_dict`), dans l'ordre de jeu ; un item joué deux fois compte pour sa dernière
+## fois, et un item dont la réponse a été montrée n'est dans aucune des deux listes.
+static func rule_report(rule: Dictionary, results: Array) -> Dictionary:
+	var labels: Dictionary = rule_labels(rule)
+	var last: Dictionary = {}
+	for result: Variant in results:
+		if result is Dictionary and labels.has(str(result.get("item_id", ""))):
+			last[str(result["item_id"])] = result
+	var first_try: Array[String] = []
+	var after_hint: Array[String] = []
+	for id: String in last:
+		var result: Dictionary = last[id]
+		if result.get("success", false) != true:
+			continue
+		(first_try if int(result.get("attempts", 1)) <= 1 else after_hint).append(labels[id])
+	return {"first_try": first_try, "after_hint": after_hint}
+
+
+## Les items d'une règle de conjugaison, lettre mouillée et phrase à trou : id → ce que le jeu en montre.
+static func rule_labels(rule: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for item: Dictionary in ConjugationChoice.items_from_rule(rule):
+		out[item["id"]] = ConjugationChoice.phrase(item)
+	for item: Dictionary in MissingWord.items_from_rule(rule):
+		out[item["id"]] = MissingWord.filled(item["text"], item["answer"])
+	return out
+
+
 ## Tournées et temps de jeu par semaine : `[{week, rounds, duration_s}]`, la plus récente d'abord.
 ## La semaine en cours y figure toujours, même sans tournée.
 static func weekly_totals(history: Array, current_week: String) -> Array[Dictionary]:

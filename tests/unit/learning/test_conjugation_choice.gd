@@ -128,7 +128,7 @@ func test_a_round_on_the_imparfait_rule_delivers_its_items_to_wet_letter() -> vo
 			if step["template"] == "wet_letter":
 				found = true
 				var request: ExerciseRequest = step["request"]
-				assert_eq(request.items.size(), RoundBuilder.ITEMS_PER_DELIVERY)
+				assert_eq(request.items.size(), RoundBuilder.WET_LETTER_ITEMS, "une forme par personne")
 				for item: Dictionary in request.items:
 					assert_eq(item["rule_id"], "imparfait_2e_groupe")
 		assert_true(found, "la livraison de règle joue wet_letter (graine %d)" % seed)
