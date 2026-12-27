@@ -39,7 +39,7 @@ func before_each() -> void:
 	requested.clear()
 	voices = autofree(VoiceGenerator.new())
 	voices.speech = speech
-	voices.fetcher = func(text: String) -> Dictionary:
+	voices.fetcher = func(text: String, _api_key: String) -> Dictionary:
 		requested.append(text)
 		return {"ok": false, "error": "pas de réseau (test)"}
 	space = SPACE.instantiate() as ParentSpace
@@ -273,7 +273,7 @@ func _silent_mp3() -> PackedByteArray:
 	return out
 
 
-func _network_ok(text: String) -> Dictionary:
+func _network_ok(text: String, _api_key: String) -> Dictionary:
 	requested.append(text)
 	return {"ok": true, "bytes": _silent_mp3()}
 

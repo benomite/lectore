@@ -31,6 +31,7 @@ Avec Godot 4.8 et ses modèles d'export installés : `bash tools/export.sh` (ou 
 | [docs/07-pipeline-assets-voix.md](docs/07-pipeline-assets-voix.md) | Images Gemini, post-traitement, voix ElevenLabs, cache audio |
 | [docs/08-feuille-de-route.md](docs/08-feuille-de-route.md) | Jalons et tâches découpées, avec critères d'acceptation |
 | [docs/09-questions-ouvertes.md](docs/09-questions-ouvertes.md) | Ce qui n'est pas encore tranché |
+| [docs/10-installer-a-la-maison.md](docs/10-installer-a-la-maison.md) | Pour le parent : installer le build Mac, saisir la semaine, lancer une tournée |
 | [docs/glossary.md](docs/glossary.md) | Vocabulaire du projet (tournée, gabarit, contexte…) |
 | [docs/decisions/](docs/decisions/) | Décisions d'architecture (ADR) |
 
