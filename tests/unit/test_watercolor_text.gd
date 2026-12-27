@@ -61,10 +61,17 @@ func test_stronger_layers_are_tunable_uniforms() -> void:
 	for wanted: String in ["grain_strength", "grain_pigment", "wet_bleed", "pool_edge", "pool_flat",
 			"palette_mix", "palette_ochre", "palette_sage", "palette_terracotta", "palette_blue"]:
 		assert_true(names.has(wanted), "uniform %s" % wanted)
-	# Un uniform laissé à son défaut renvoie null côté matériau : on lit la valeur seulement si elle est posée.
-	var set_value: Variant = (view.material as ShaderMaterial).get_shader_parameter("grain_strength")
-	if set_value != null:
-		assert_gt(float(set_value), 0.2, "grain bien visible")
+
+
+func test_paper_grain_is_subtle_and_flat_areas_hold_no_grey_blotches() -> void:
+	var view: SubViewportContainer = root.get_node("WorldView") as SubViewportContainer
+	var material: ShaderMaterial = view.material as ShaderMaterial
+	for uniform_name: String in ["grain_strength", "pool_flat"]:
+		var value: Variant = material.get_shader_parameter(uniform_name)
+		if value == null:
+			value = RenderingServer.shader_get_parameter_default(material.shader.get_rid(), uniform_name)
+		assert_gt(float(value), 0.0, "%s reste une couche réglable" % uniform_name)
+		assert_lte(float(value), 0.15 if uniform_name == "grain_strength" else 0.1, "%s : discret" % uniform_name)
 
 
 func test_word_label_stays_outside_the_stronger_filter() -> void:
