@@ -257,6 +257,24 @@ def letter_texts(root, week):
     return [t for t in out if t]
 
 
+def story_texts(root, week):
+    """Les lettres d'histoire du retour (data/story.json) : chaque chapitre de chaque récit, avec chaque
+    mot de la semaine en mot de départ et le suivant derrière lui, puis les mots difficiles seuls."""
+    path = Path(root) / "data/story.json"
+    if not path.is_file():
+        return []
+    data = json.loads(path.read_text())
+    words = [w.get("display") or w["text"] for w in week["words"]]
+    out = []
+    if words:
+        for story in data.get("stories", []):
+            for chapter in story["chapters"]:
+                for first in range(len(words)):
+                    out.append(chapter.replace("{word}", words[first]).replace("{next}", words[(first + 1) % len(words)]))
+        out += list(data.get("hard_words", {}))
+    return out
+
+
 def sort_mail_labels(root, week):
     """Les étiquettes des cases du tri (sort_mail) : la première syllabe de chaque mot de la semaine,
     et les sons proposés (constante SOUNDS de SortMailPlan). Les colis portent les mots, déjà lus."""
@@ -368,6 +386,7 @@ def round_texts(root, week):
                 spoken.append(line)
 
     spoken += letter_texts(root, week)
+    spoken += story_texts(root, week)
     spoken += _fixed_lines_of_fix_label(root)
     spoken += _fixed_lines_of_typewriter(root)
     spoken += _fixed_lines_of_syllable_typewriter(root, week)

@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "Bonjour {prenom} ! Mes brioches t'attendent !",
-    "intro": "Trouve l'étal du marché où c'est écrit : {word}.",
+    "intro": "Trouve le mot {word} sur une étiquette de mon étal.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est la boutique des fromages !",

@@ -80,7 +80,8 @@ func _play_to_free() -> void:
 			RoundScene.Phase.RETURN:
 				var screen: RoundReturn = round_scene.return_screen()
 				screen.min_show_s = 0.0
-				screen.close()
+				while screen.visible:
+					screen.close()
 			RoundScene.Phase.FREE:
 				break
 		if round_scene.phase == RoundScene.Phase.FREE:
