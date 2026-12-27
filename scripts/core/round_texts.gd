@@ -366,4 +366,4 @@ static func _json_files(dir: String) -> Array[Dictionary]:
 
 static func _json(path: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return parsed if parsed is Dictionary else {}
+	return PostmanName.fill_data(parsed) if parsed is Dictionary else {}

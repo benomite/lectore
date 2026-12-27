@@ -6,7 +6,7 @@ Un village d'été au bord d'une rivière, dans le style carnet aquarelle façon
 
 ## Personnages
 
-- **Roro, le facteur** (l'avatar) : un garçon du village, gai, enjoué et joueur, toujours positif, même quand il se trompe. À pied au début, puis à vélo, avec une sacoche qu'on personnalise.
+- **Le facteur** (l'avatar, que le parent nomme du prénom de l'enfant dans l'espace parent ; sans prénom, « le facteur », `{prenom}` dans les données) : un enfant du village, gai, enjoué et joueur, toujours positif, même quand il se trompe. À pied au début, puis à vélo, avec une sacoche qu'on personnalise.
 - **Les habitants** : une douzaine de personnages récurrents, chacun avec un caractère et un lieu. Ils envoient et reçoivent le courrier, réagissent aux erreurs avec humour (« Mais je n'ai pas commandé trois chats ! ») et donnent des petites quêtes.
 - **Le bureau de poste** : la base. On y trie le courrier en début de tournée, on y range timbres et cartes postales, on le décore avec ses récompenses.
 

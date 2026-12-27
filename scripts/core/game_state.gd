@@ -28,6 +28,7 @@ var week_offset: int = 0
 var places: Array[String] = []
 ## Vrai une fois que la carte a été présentée à l'enfant (son bouton, nommé et lu à voix haute).
 var map_introduced: bool = false
+var first_name: String = ""
 
 ## Vrai une fois que l'habitant a donné le vélo (et présenté sa sonnette, une seule fois).
 var bike_given: bool = false
@@ -64,6 +65,8 @@ func load_all() -> void:
 				places.append(str(place))
 	map_introduced = bool(profile.get("map_introduced", false))
 	bike_given = bool(profile.get("bike_given", false))
+	first_name = str(profile.get("first_name", "")).strip_edges()
+	PostmanName.first_name = first_name
 	postcards_found.clear()
 	var found: Variant = profile.get("postcards_found", [])
 	for id: Variant in (found if found is Array else []):
@@ -79,7 +82,7 @@ func load_all() -> void:
 
 
 func save_all() -> bool:
-	var profile: Dictionary = {"version": 1, "rewards": rewards, "postcards_found": postcards_found, "week_offset": week_offset, "places": places, "map_introduced": map_introduced, "bike_given": bike_given, "audio": {"music": music_volume, "sfx": sfx_volume}}
+	var profile: Dictionary = {"version": 1, "rewards": rewards, "postcards_found": postcards_found, "week_offset": week_offset, "places": places, "map_introduced": map_introduced, "bike_given": bike_given, "first_name": first_name, "audio": {"music": music_volume, "sfx": sfx_volume}}
 	var ok: bool = SaveStore.write_json(save_dir, SaveStore.PROFILE_FILE, profile)
 	var prog: Node = _progress()
 	if prog != null:
@@ -193,6 +196,13 @@ func record_postcard_found(id: String) -> void:
 		postcards_found.append(id)
 		save_all()
 		postcard_found.emit(id)
+
+
+## Le parent tape le prénom de l'enfant (espace parent) : le jeu s'en sert partout où il nomme le facteur.
+func set_first_name(value: String) -> void:
+	first_name = value.strip_edges()
+	PostmanName.first_name = first_name
+	save_all()
 
 
 ## Le parent règle les volumes (espace parent) : on les garde pour la prochaine fois.

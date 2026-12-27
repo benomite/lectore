@@ -6,7 +6,7 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Ohé Roro ! Mes carottes dansent !",
+    "greeting": "Ohé {prenom} ! Mes carottes dansent !",
     "intro": "Trouve la barrière du potager où c'est écrit : {word}.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
