@@ -10,6 +10,10 @@ signal stamp_landed
 
 const REWARD_PICTURE_PATH: String = "res://assets/art/objets/reward_%s_v1.png"
 const REWARD_NAME_FONT_SIZE: int = 60
+const SCAN_RESOLUTION: int = 64
+const OPAQUE_ALPHA: float = 0.3
+const PAPER_WHITE_LEVEL: float = 0.93
+const CROP_MARGIN_RATIO: float = 0.03
 
 ## Cases d'une carte de tournée ; la onzième tournée commence une carte neuve.
 const CARD_SLOTS: int = 10
@@ -168,10 +172,37 @@ func _fill_reward() -> void:
 
 func _fill_picture(icon: TextureRect, id: String) -> void:
 	var path: String = REWARD_PICTURE_PATH % id
-	icon.texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	var painting: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	icon.texture = _cropped_to_object(painting) if painting != null else null
 	icon.visible = icon.texture != null and id != ""
 	if icon.texture == null and id != "":
 		push_warning("RoundReturn : pas de peinture pour « %s » (%s)" % [id, path])
+
+
+## La peinture recadrée sur l'objet : les peintures laissent une grande marge blanche, l'objet
+## remplit ainsi sa case au lieu d'y paraître petit.
+func _cropped_to_object(painting: Texture2D) -> Texture2D:
+	var full: Vector2 = painting.get_size()
+	var scan: Image = painting.get_image()
+	scan.convert(Image.FORMAT_RGBA8)
+	scan.resize(SCAN_RESOLUTION, SCAN_RESOLUTION, Image.INTERPOLATE_BILINEAR)
+	var first := Vector2i(SCAN_RESOLUTION, SCAN_RESOLUTION)
+	var last := Vector2i(-1, -1)
+	for y: int in SCAN_RESOLUTION:
+		for x: int in SCAN_RESOLUTION:
+			var pixel: Color = scan.get_pixel(x, y)
+			if pixel.a > OPAQUE_ALPHA and minf(pixel.r, minf(pixel.g, pixel.b)) < PAPER_WHITE_LEVEL:
+				first = Vector2i(mini(first.x, x), mini(first.y, y))
+				last = Vector2i(maxi(last.x, x), maxi(last.y, y))
+	if last.x < 0:
+		return painting
+	var cell: Vector2 = full / float(SCAN_RESOLUTION)
+	var region := Rect2(Vector2(first) * cell, Vector2(last - first + Vector2i.ONE) * cell)
+	region = region.grow(full.x * CROP_MARGIN_RATIO).intersection(Rect2(Vector2.ZERO, full))
+	var cropped := AtlasTexture.new()
+	cropped.atlas = painting
+	cropped.region = region
+	return cropped
 
 
 ## L'enfant continue (bouton d'action sur `Continuer`, clic, ou test).
