@@ -63,7 +63,7 @@ func test_each_reward_shows_its_own_painting() -> void:
 		screen.open(_make_summary(entry), _lines())
 		var texture: Texture2D = (screen.get_node("%Icon") as TextureRect).texture
 		assert_not_null(texture, "l'image de " + entry["id"])
-		seen[texture.resource_path] = true
+		seen[_painting_path(texture)] = true
 	assert_eq(seen.size(), data["rewards"].size(), "une image par récompense")
 
 
