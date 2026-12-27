@@ -112,6 +112,31 @@ func test_the_preview_shows_painted_and_raw_models() -> void:
 	assert_eq(raw, 5, "les mêmes, bruts")
 
 
+func test_kit_houses_are_lit_as_softly_as_the_hero_buildings() -> void:
+	var hero_light: Dictionary = KitPainter.PAINTED_IN_UV["light"]
+	var families: Array[StringName] = [KitPainter.STONE_WALL, KitPainter.WOOD_WALL, KitPainter.ROOF, KitPainter.WOOD_PROPS, KitPainter.METAL, KitPainter.CLOTH]
+	for family: StringName in families:
+		var mat: ShaderMaterial = KitPainter.material(family)
+		for param: StringName in [&"step_softness", &"light_wrap", &"shadow_weight"]:
+			assert_eq(float(mat.get_shader_parameter(param)), float(hero_light[param]), "%s : %s comme les héros" % [family, param])
+		assert_gt(float(mat.get_shader_parameter(&"wash")), 0.0, "%s : un léger lavis" % family)
+
+
+func test_the_flat_kit_palette_barely_shades_the_house_walls_and_roofs() -> void:
+	for family: StringName in [KitPainter.STONE_WALL, KitPainter.WOOD_WALL, KitPainter.ROOF]:
+		var mix: float = float(KitPainter.material(family).get_shader_parameter(&"palette_mix"))
+		assert_lte(mix, 0.2, "%s : la palette plate ne durcit pas la peinture" % family)
+
+
+func test_the_hero_buildings_keep_their_painting_unchanged() -> void:
+	var mat: ShaderMaterial = KitPainter.painted_in_uv(load("res://assets/art/faces/wall_stone_v1.png") as Texture2D)
+	assert_eq(float(mat.get_shader_parameter(&"step_softness")), 0.35)
+	assert_eq(float(mat.get_shader_parameter(&"light_wrap")), 0.3)
+	assert_eq(float(mat.get_shader_parameter(&"shadow_weight")), 0.6)
+	assert_eq(float(mat.get_shader_parameter(&"palette_mix")), 0.0)
+	assert_null(mat.get_shader_parameter(&"wash"), "aucun lavis sur les héros")
+
+
 func test_no_text_goes_through_the_kit_watercolor() -> void:
 	var code: String = (load(SHADER_PATH) as Shader).code
 	assert_false(code.contains("Label") or code.contains("font"), "le shader ne touche à aucun texte")
