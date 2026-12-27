@@ -11,6 +11,7 @@ signal closed
 const COLUMNS: int = 2
 const FONT_SIZE: int = 32
 const SLOT_HEIGHT: float = 150.0
+const LABEL_WIDTH: float = 300.0
 
 ## Ids des cartes montrées, et des emplacements restés vides, dans l'ordre de `data/postcards.json`.
 var listed: Array[String] = []
@@ -172,9 +173,9 @@ func _card(id: String, data: Dictionary) -> Control:
 	text.text = str(data.get("text", ""))
 	for label: WordLabel in [riddle, text]:
 		label.focus_mode = Control.FOCUS_ALL
-		label.get_node("Text").add_theme_font_size_override("font_size", FONT_SIZE)
-		(label.get_node("Text") as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.custom_minimum_size = Vector2(300, 0)
+		label.set_font_size(FONT_SIZE)
+		label.custom_minimum_size = Vector2(LABEL_WIDTH, 0)
+		label.max_width = LABEL_WIDTH
 		box.add_child(label)
 	_riddle_labels.append(riddle)
 	_text_labels.append(text)
