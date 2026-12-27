@@ -20,6 +20,10 @@ func set_instruction(text: String) -> void:
 	last_instruction = text
 
 
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(ACTION):
 		read_aloud()

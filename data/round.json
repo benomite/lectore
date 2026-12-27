@@ -19,6 +19,7 @@
     "stamp_many": "{n} tampons sur ta carte !",
     "reward": "Tu gagnes {reward} !",
     "notable": "Grande livraison réussie ! Tu reçois un objet rare : {notable} !",
+    "letter_title": "Une lettre pour toi !",
     "continue": "Continuer",
     "free": "Tu peux te promener dans le village : regarde la carte, rends visite aux habitants et trouve les cartes postales cachées.",
     "map_intro": "Va au tableau de la carte, près du bureau de poste, et appuie sur {interact}.",
@@ -36,6 +37,9 @@
     "title_parent": "Espace parent",
     "title_map": "La carte du village",
     "title_album": "Mes cartes",
+    "pause_continue": "Continuer",
+    "pause_volume": "Volume du son",
+    "pause_title": "Retour à l'écran titre",
     "album_back": "Retour"
   }
 }

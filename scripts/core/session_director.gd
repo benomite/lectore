@@ -35,8 +35,11 @@ var summary: Dictionary = {}
 var week: String = ""
 ## Posé à true par la grande livraison quand elle est réussie ; remis à false à chaque tournée.
 var big_delivery_success: bool = false
+## La lettre d'histoire que ce tour apporte au retour (StoryLetter.letter_for) ; vide quand il n'en apporte pas.
+var story_letter: Dictionary = {}
 
 var _started_ms: int = 0
+var _words_progress_at_start: Dictionary = {}
 
 
 ## Compose la tournée et lance sa première étape. `seed` < 0 : tirée de l'horloge.
@@ -45,14 +48,20 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	var words: Array = bank.get(&"words") if bank != null else []
 	week = str(bank.get(&"week")) if bank != null else ""
 	var rule_id: String = str(bank.get(&"rule_id")) if bank != null else ""
+	var resumed: Dictionary = _round_to_resume() if seed < 0 and date == "" else {}
+	if not resumed.is_empty():
+		seed = int(resumed["seed"])
+		date = str(resumed["date"])
 	if date == "":
 		date = Time.get_date_string_from_system()
 	if seed < 0:
 		seed = int(Time.get_unix_time_from_system()) % 1000000
-	var words_progress: Dictionary = _progress_words()
+	var words_progress: Dictionary = resumed["words_progress"] if not resumed.is_empty() else _progress_words()
+	_words_progress_at_start = words_progress.duplicate(true)
 	var reg: ExerciseRegistry = _registry()
 	var week_rounds: Array[Dictionary] = _rounds_of_this_week()
 	var role: String = SessionPlanner.role_for(week_rounds.size())
+	story_letter = StoryLetter.letter_for(week, week_rounds.size(), words)
 	words = words + _revision_words(bank, role, words_progress, date)
 	if rule_id != "":
 		words_progress = words_progress.duplicate()
@@ -76,8 +85,32 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	big_delivery_success = false
 	current = 0
 	_started_ms = Time.get_ticks_msec()
+	if not resumed.is_empty():
+		_restore(resumed)
 	step_started.emit(current_step())
 	return plan
+
+
+## Garde la tournée là où elle en est (étape, résultats, progression) pour que la prochaine
+## `start_round` la reprenne. Sans effet hors tournée.
+func save_for_later() -> bool:
+	var state: Node = _dep(game_state, ^"/root/GameState")
+	if state == null or not is_running():
+		return false
+	var played: Array[Dictionary] = []
+	for result: ExerciseResult in results:
+		played.append(result.to_dict())
+	return state.call(&"save_round_resume", {
+		"week": week,
+		"seed": plan.seed,
+		"date": plan.date,
+		"history_size": (state.call(&"history") as Array).size(),
+		"current": current,
+		"results": played,
+		"big_delivery_success": big_delivery_success,
+		"elapsed_s": (Time.get_ticks_msec() - _started_ms) / 1000.0,
+		"words_progress": _words_progress_at_start,
+	})
 
 
 ## L'étape en cours ; vide hors tournée ou une fois la tournée finie.
@@ -140,7 +173,7 @@ func finish_round() -> Dictionary:
 		stamps = (state.call(&"history") as Array).size()
 		growth = state.call(&"new_growth_since", rounds_before)
 	summary = {"stamps": maxi(1, stamps), "reward": reward, "errors": errors,
-		"big_delivery_success": big_delivery_success, "notable": notable, "growth": growth}
+		"big_delivery_success": big_delivery_success, "notable": notable, "growth": growth, "story": story_letter}
 	current = steps.size()
 	round_finished.emit(summary)
 	return summary
@@ -162,6 +195,26 @@ func session_id() -> String:
 
 
 # --- Interne ---
+
+
+func _round_to_resume() -> Dictionary:
+	var state: Node = _dep(game_state, ^"/root/GameState")
+	if state == null:
+		return {}
+	var saved: Dictionary = state.call(&"round_resume")
+	if saved.is_empty() or str(saved.get("week", "")) != week:
+		return {}
+	if int(saved.get("history_size", -1)) != (state.call(&"history") as Array).size():
+		return {}
+	return saved
+
+
+func _restore(saved: Dictionary) -> void:
+	current = clampi(int(saved["current"]), 0, steps.size() - 1)
+	for played: Variant in saved.get("results", []):
+		results.append(ExerciseResult.from_dict(played))
+	big_delivery_success = bool(saved.get("big_delivery_success", false))
+	_started_ms = Time.get_ticks_msec() - int(float(saved.get("elapsed_s", 0.0)) * 1000.0)
 
 
 func _rounds_of_this_week() -> Array[Dictionary]:

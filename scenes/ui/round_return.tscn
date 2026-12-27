@@ -53,48 +53,55 @@ mouse_filter = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Title" parent="Center/Column" instance=ExtResource("2_label")]
+[node name="Summary" type="VBoxContainer" parent="Center/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Title" parent="Center/Column/Summary" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="Card" type="PanelContainer" parent="Center/Column"]
+[node name="Card" type="PanelContainer" parent="Center/Column/Summary"]
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
 theme_override_styles/panel = SubResource("Card")
 
-[node name="Stamps" type="HBoxContainer" parent="Center/Column/Card"]
+[node name="Stamps" type="HBoxContainer" parent="Center/Column/Summary/Card"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 18
 alignment = 1
 
-[node name="StampLine" parent="Center/Column" instance=ExtResource("2_label")]
+[node name="StampLine" parent="Center/Column/Summary" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="RewardLine" parent="Center/Column" instance=ExtResource("2_label")]
+[node name="RewardLine" parent="Center/Column/Summary" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="Pictures" type="HBoxContainer" parent="Center/Column"]
+[node name="Pictures" type="HBoxContainer" parent="Center/Column/Summary"]
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
 theme_override_constants/separation = 16
 
-[node name="Reward" type="HBoxContainer" parent="Center/Column/Pictures"]
+[node name="Reward" type="HBoxContainer" parent="Center/Column/Summary/Pictures"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="Icon" type="TextureRect" parent="Center/Column/Pictures/Reward"]
+[node name="Icon" type="TextureRect" parent="Center/Column/Summary/Pictures/Reward"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(288, 288)
 layout_mode = 2
@@ -103,18 +110,18 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="RewardName" parent="Center/Column/Pictures/Reward" instance=ExtResource("2_label")]
+[node name="RewardName" parent="Center/Column/Summary/Pictures/Reward" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="Notable" type="HBoxContainer" parent="Center/Column/Pictures"]
+[node name="Notable" type="HBoxContainer" parent="Center/Column/Summary/Pictures"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="NotableIcon" type="TextureRect" parent="Center/Column/Pictures/Notable"]
+[node name="NotableIcon" type="TextureRect" parent="Center/Column/Summary/Pictures/Notable"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(288, 288)
 layout_mode = 2
@@ -123,19 +130,52 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NotableLine" parent="Center/Column/Pictures/Notable" instance=ExtResource("2_label")]
+[node name="NotableLine" parent="Center/Column/Summary/Pictures/Notable" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 max_width = 600.0
 
-[node name="Growth" type="VBoxContainer" parent="Center/Column"]
+[node name="Growth" type="VBoxContainer" parent="Center/Column/Summary"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
 theme_override_constants/separation = 10
+
+[node name="Letter" type="VBoxContainer" parent="Center/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="LetterTitle" parent="Center/Column/Letter" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="LetterAuthor" parent="Center/Column/Letter" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="LetterText" parent="Center/Column/Letter" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+max_width = 1000.0
+
+[node name="LetterWords" type="HBoxContainer" parent="Center/Column/Letter"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
 
 [node name="Continue" parent="Center/Column" instance=ExtResource("2_label")]
 unique_name_in_owner = true

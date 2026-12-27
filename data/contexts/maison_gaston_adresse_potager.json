@@ -6,8 +6,8 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Ohé Roro ! Mes carottes dansent !",
-    "intro": "Trouve la barrière du potager où c'est écrit : {word}.",
+    "greeting": "Ohé {prenom} ! Mes carottes dansent !",
+    "intro": "Trouve le mot {word} sur un piquet de mon potager.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est la cabane à outils !",

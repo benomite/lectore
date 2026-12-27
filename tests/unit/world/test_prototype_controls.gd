@@ -9,6 +9,11 @@ const PROTOTYPE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"mov
 const CANCEL_READERS: Array[String] = [
 	"res://scenes/exercises/typewriter/typewriter.gd",
 ]
+## `pause` (Start / +) et `cancel` ferment la carte de pause (#303) : seuls la scène principale et la carte les lisent.
+const PAUSE_READERS: Array[String] = [
+	"res://scenes/main/main.gd",
+	"res://scenes/ui/pause_card.gd",
+]
 const CODE_DIRS: Array[String] = ["res://scenes", "res://scripts"]
 
 
@@ -53,7 +58,9 @@ func test_the_prototype_reads_no_other_button() -> void:
 				if path.ends_with("input_hints.gd"):
 					continue  # il nomme tous les boutons, sans en lire aucun
 				var code: String = FileAccess.get_file_as_string(path)
-				if action == &"cancel" and path in CANCEL_READERS:
+				if action == &"cancel" and (path in CANCEL_READERS or path in PAUSE_READERS):
+					continue
+				if action == &"pause" and path in PAUSE_READERS:
 					continue
 				if code.contains("\"%s\"" % action):
 					extra.append("%s lit « %s »" % [path, action])

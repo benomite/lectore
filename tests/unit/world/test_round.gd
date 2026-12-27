@@ -98,7 +98,8 @@ func test_all_wrong_round_reaches_the_return_with_stamp_and_reward() -> void:
 	assert_ne(str(director.summary["reward"].get("text", "")), "", "une récompense, malgré les erreurs")
 	assert_eq(state.history().size(), 1, "la tournée est dans l'historique")
 	screen.min_show_s = 0.0
-	screen.close()
+	while screen.visible:
+		screen.close()
 	assert_eq(round_scene.phase, RoundScene.Phase.FREE, "puis le temps libre")
 	assert_true(round_scene.postman().controlled, "le facteur marche de nouveau")
 
@@ -369,7 +370,8 @@ func _reach_free() -> void:
 				break
 	var screen: RoundReturn = round_scene.return_screen()
 	screen.min_show_s = 0.0
-	screen.close()
+	while screen.visible:
+		screen.close()
 
 
 func _hide_place(card: Dictionary) -> Vector3:

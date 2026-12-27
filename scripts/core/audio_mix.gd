@@ -15,6 +15,10 @@ const AMBIENCE_LEVEL: float = 0.5
 ## Dessous, le volume est coupé net (silence complet).
 const MUTE_DB: float = -80.0
 
+## Le réglage de la carte de pause : un seul volume de 0 à `LEVELS` crans, appliqué aux effets ;
+## la musique le suit dans la même proportion que ses valeurs par défaut.
+const LEVELS: int = 5
+
 ## La rivière coule le long du bord ouest du village : x du bord, et distance à laquelle on ne
 ## l'entend plus.
 const RIVER_X: float = -18.0
@@ -50,3 +54,18 @@ static func duck_step(current: float, speaking: bool, delta: float) -> float:
 ## L'intensité de la rivière (0 à 1) à une position : pleine au bord de l'eau, muette loin.
 static func river_gain(position: Vector3) -> float:
 	return clampf(1.0 - absf(position.x - RIVER_X) / RIVER_REACH, 0.0, 1.0)
+
+
+## Le cran (0 à `LEVELS`) le plus proche d'un volume d'effets.
+static func level_of(sfx_volume: float) -> int:
+	return clampi(roundi(clampf(sfx_volume, 0.0, 1.0) * LEVELS), 0, LEVELS)
+
+
+## Le volume des effets d'un cran.
+static func sfx_for_level(level: int) -> float:
+	return float(clampi(level, 0, LEVELS)) / LEVELS
+
+
+## Le volume de la musique d'un cran : celui des effets, dans la proportion des valeurs par défaut.
+static func music_for_level(level: int) -> float:
+	return sfx_for_level(level) * DEFAULT_MUSIC / DEFAULT_SFX

@@ -10,6 +10,10 @@ signal stamp_landed
 
 const REWARD_PICTURE_PATH: String = "res://assets/art/objets/reward_%s_v1.png"
 const REWARD_NAME_FONT_SIZE: int = 60
+const SCAN_RESOLUTION: int = 64
+const OPAQUE_ALPHA: float = 0.3
+const PAPER_WHITE_LEVEL: float = 0.93
+const CROP_MARGIN_RATIO: float = 0.03
 
 ## Cases d'une carte de tournée ; la onzième tournée commence une carte neuve.
 const CARD_SLOTS: int = 10
@@ -27,10 +31,19 @@ var notable_text: String = ""
 var reward_id: String = ""
 ## Fois où le carillon du tampon a joué (les tests le comptent).
 var chimes_played: int = 0
+## La lettre d'histoire du tour (StoryLetter.letter_for) ; vide quand le tour n'en apporte pas.
+var story: Dictionary = {}
+var _lines: Dictionary = {}
 
 var _opened_ms: int = 0
 var _chime: AudioStreamPlayer
 
+@onready var _summary: VBoxContainer = %Summary
+@onready var _letter: VBoxContainer = %Letter
+@onready var _letter_title: WordLabel = %LetterTitle
+@onready var _letter_author: WordLabel = %LetterAuthor
+@onready var _letter_text: WordLabel = %LetterText
+@onready var _letter_words: HBoxContainer = %LetterWords
 @onready var _title: WordLabel = %Title
 @onready var _stamp_row: HBoxContainer = %Stamps
 @onready var _stamp_line: WordLabel = %StampLine
@@ -70,6 +83,10 @@ func open(summary: Dictionary, lines: Dictionary) -> void:
 	var reward: Dictionary = summary.get("reward", {})
 	reward_text = str(reward.get("text", ""))
 	reward_id = str(reward.get("id", ""))
+	_lines = lines
+	story = summary.get("story", {})
+	_letter.visible = false
+	_summary.visible = true
 	_title.text = str(lines.get("return_title", ""))
 	_stamp_line.text = str(lines.get("stamp_one", "")) if stamps == 1 \
 		else str(lines.get("stamp_many", "")).replace("{n}", str(stamps))
@@ -86,13 +103,56 @@ func open(summary: Dictionary, lines: Dictionary) -> void:
 	_fill_card()
 	visible = true
 	_opened_ms = Time.get_ticks_msec()
-	var spoken: String = " ".join(PackedStringArray([_title.text, _stamp_line.text, _reward_line.text if _reward_line.visible else "", _notable_line.text if _notable_line.visible else "", " ".join(announcements)])).strip_edges()
+	_say(" ".join(PackedStringArray([_title.text, _stamp_line.text, _reward_line.text if _reward_line.visible else "", _notable_line.text if _notable_line.visible else "", " ".join(announcements)])).strip_edges())
+	if is_inside_tree():
+		_continue.grab_focus()
+
+
+func _say(spoken: String) -> void:
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")
 	if reader != null:
 		reader.call(&"set_instruction", spoken)
 	speaker.call(spoken)
-	if is_inside_tree():
-		_continue.grab_focus()
+
+
+## Vrai quand la page de la lettre d'histoire est à l'écran.
+func is_showing_letter() -> bool:
+	return _letter.visible
+
+
+func letter_text() -> String:
+	return _letter_text.text if _letter.visible else ""
+
+
+func letter_author_text() -> String:
+	return _letter_author.text if _letter.visible else ""
+
+
+## Les mots de la lettre écrits avec leurs syllabes colorées, dans l'ordre.
+func letter_word_labels() -> Array[WordLabel]:
+	var out: Array[WordLabel] = []
+	for child: Node in _letter_words.get_children():
+		out.append(child as WordLabel)
+	return out
+
+
+func _show_letter() -> void:
+	_summary.visible = false
+	_letter.visible = true
+	_letter_title.text = str(_lines.get("letter_title", ""))
+	_letter_author.text = str(story.get("author", ""))
+	_letter_text.text = str(story.get("text", ""))
+	for child: Node in _letter_words.get_children():
+		_letter_words.remove_child(child)
+		child.free()
+	for entry: Variant in story.get("helped", []):
+		var label: WordLabel = WORD_LABEL.instantiate() as WordLabel
+		_letter_words.add_child(label)
+		label.text = str((entry as Dictionary)["text"])
+		label.syllables = PackedStringArray((entry as Dictionary).get("syllables", []))
+		label.colored_syllables = true
+	_opened_ms = Time.get_ticks_msec()
+	_say(_letter_text.text)
 
 
 ## Tampons pleins sur la carte en cours.
@@ -168,15 +228,45 @@ func _fill_reward() -> void:
 
 func _fill_picture(icon: TextureRect, id: String) -> void:
 	var path: String = REWARD_PICTURE_PATH % id
-	icon.texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	var painting: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	icon.texture = _cropped_to_object(painting) if painting != null else null
 	icon.visible = icon.texture != null and id != ""
 	if icon.texture == null and id != "":
 		push_warning("RoundReturn : pas de peinture pour « %s » (%s)" % [id, path])
 
 
+## La peinture recadrée sur l'objet : les peintures laissent une grande marge blanche, l'objet
+## remplit ainsi sa case au lieu d'y paraître petit.
+func _cropped_to_object(painting: Texture2D) -> Texture2D:
+	var full: Vector2 = painting.get_size()
+	var scan: Image = painting.get_image()
+	scan.convert(Image.FORMAT_RGBA8)
+	scan.resize(SCAN_RESOLUTION, SCAN_RESOLUTION, Image.INTERPOLATE_BILINEAR)
+	var first := Vector2i(SCAN_RESOLUTION, SCAN_RESOLUTION)
+	var last := Vector2i(-1, -1)
+	for y: int in SCAN_RESOLUTION:
+		for x: int in SCAN_RESOLUTION:
+			var pixel: Color = scan.get_pixel(x, y)
+			if pixel.a > OPAQUE_ALPHA and minf(pixel.r, minf(pixel.g, pixel.b)) < PAPER_WHITE_LEVEL:
+				first = Vector2i(mini(first.x, x), mini(first.y, y))
+				last = Vector2i(maxi(last.x, x), maxi(last.y, y))
+	if last.x < 0:
+		return painting
+	var cell: Vector2 = full / float(SCAN_RESOLUTION)
+	var region := Rect2(Vector2(first) * cell, Vector2(last - first + Vector2i.ONE) * cell)
+	region = region.grow(full.x * CROP_MARGIN_RATIO).intersection(Rect2(Vector2.ZERO, full))
+	var cropped := AtlasTexture.new()
+	cropped.atlas = painting
+	cropped.region = region
+	return cropped
+
+
 ## L'enfant continue (bouton d'action sur `Continuer`, clic, ou test).
 func close() -> void:
 	if not visible or (Time.get_ticks_msec() - _opened_ms) < min_show_s * 1000.0:
+		return
+	if not story.is_empty() and not _letter.visible:
+		_show_letter()
 		return
 	visible = false
 	closed.emit()

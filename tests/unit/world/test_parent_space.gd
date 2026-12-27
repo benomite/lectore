@@ -108,6 +108,19 @@ func test_the_space_opens_only_behind_the_lock() -> void:
 	assert_eq(space.page, ParentSpace.Page.ENTRY)
 
 
+func test_the_parent_types_the_childs_first_name_once_and_the_game_keeps_it() -> void:
+	_open()
+	assert_eq(space._first_name.text, "", "sans prénom, le champ est vide")
+	space._first_name.text_changed.emit("Mina")
+	assert_eq(state.first_name, "Mina")
+	assert_eq(PostmanName.first_name, "Mina", "le jeu s'en sert tout de suite")
+	var next_launch: Node = autofree(GAME_STATE.new())
+	next_launch.save_dir = state.save_dir
+	next_launch.load_all()
+	assert_eq(next_launch.first_name, "Mina", "gardé pour la prochaine fois")
+	PostmanName.first_name = ""
+
+
 func test_the_rule_list_explains_each_rule_in_a_sentence() -> void:
 	_open()
 	space.select_rule("pluriel_s_x")

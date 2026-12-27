@@ -12,7 +12,7 @@
   },
   "color": "#C98B5A",
   "speech": {
-    "greeting": "Bonjour Roro ! Moi, c'est Léon, le pêcheur.",
+    "greeting": "Bonjour {prenom} ! Moi, c'est Léon, le pêcheur.",
     "request": "Peux-tu lire le mot sur mon seau, s'il te plaît ? Il dit : poisson.",
     "word": { "text": "poisson", "syllables": ["pois", "son"] }
   }

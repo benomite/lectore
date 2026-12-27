@@ -20,6 +20,6 @@
       "Bravo ! Le colis est bien rangé.",
       "Parfait ! Une case de mieux garnie !"
     ],
-    "done": "Tout le courrier est trié ! Roro part en tournée."
+    "done": "Tout le courrier est trié ! {prenom} part en tournée."
   }
 }

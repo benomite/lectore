@@ -40,6 +40,19 @@ func test_the_reward_is_shown_big_with_its_name_and_read_aloud() -> void:
 	assert_gte(icon.custom_minimum_size.x, quarter_of_screen)
 
 
+func _painting_path(texture: Texture2D) -> String:
+	return (texture as AtlasTexture).atlas.resource_path
+
+
+func test_the_painting_is_cropped_to_the_object_so_it_fills_its_box() -> void:
+	screen.open(_make_summary({"id": "timbre_moulin", "kind": "stamp", "text": "un timbre"}), _lines())
+	var cropped: AtlasTexture = (screen.get_node("%Icon") as TextureRect).texture as AtlasTexture
+	var full: Vector2 = cropped.atlas.get_size()
+	assert_lt(cropped.region.size.x, full.x * 0.7, "la marge blanche est retirée en largeur")
+	assert_lt(cropped.region.size.y, full.y * 0.7, "la marge blanche est retirée en hauteur")
+	assert_true(Rect2(Vector2.ZERO, full).encloses(cropped.region), "dans l'image")
+
+
 func test_each_reward_shows_its_own_painting() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rewards.json"))
 	var seen: Dictionary = {}
@@ -50,7 +63,7 @@ func test_each_reward_shows_its_own_painting() -> void:
 		screen.open(_make_summary(entry), _lines())
 		var texture: Texture2D = (screen.get_node("%Icon") as TextureRect).texture
 		assert_not_null(texture, "l'image de " + entry["id"])
-		seen[texture.resource_path] = true
+		seen[_painting_path(texture)] = true
 	assert_eq(seen.size(), data["rewards"].size(), "une image par récompense")
 
 
@@ -137,7 +150,7 @@ func test_a_notable_reward_shows_its_painting_beside_its_line() -> void:
 	screen.open({"stamps": 1, "reward": {}, "notable": notable}, _lines())
 	var icon: TextureRect = screen.get_node("%NotableIcon") as TextureRect
 	assert_true(icon.visible)
-	assert_eq(icon.texture.resource_path, RoundReturn.REWARD_PICTURE_PATH % "casquette_doree")
+	assert_eq(_painting_path(icon.texture), RoundReturn.REWARD_PICTURE_PATH % "casquette_doree")
 	assert_string_contains(screen.notable_line_text(), "une casquette dorée de facteur")
 	assert_gte(icon.custom_minimum_size.y, (screen.get_node("%Icon") as TextureRect).custom_minimum_size.y, "au moins aussi grande que la récompense")
 
@@ -150,3 +163,41 @@ func test_a_missing_painting_shows_the_name_alone_and_warns() -> void:
 	assert_false(icon.visible)
 	assert_eq(screen.reward_name_text(), "Un timbre sans peinture")
 	assert_engine_error("pas de peinture pour « sans_peinture »")
+
+
+# --- #307 : la lettre de l'histoire de la semaine ---
+
+
+func _letter_summary() -> Dictionary:
+	var summary: Dictionary = _make_summary({"id": "timbre_moulin", "kind": "stamp", "text": "un timbre"})
+	summary["story"] = {"author": "Madame Farine", "text": "Cher facteur, une fête arrive au village !", "chapter": 1, "chapters": 3,
+		"helped": [{"text": "fête", "syllables": ["fê", "te"]}]}
+	return summary
+
+
+func test_a_letter_page_follows_the_stamp_page_and_is_read_aloud() -> void:
+	screen.min_show_s = 0.0
+	screen.open(_letter_summary(), _lines())
+	assert_false(screen.is_showing_letter(), "le tampon d'abord")
+	watch_signals(screen)
+	screen.close()
+	assert_true(screen.is_showing_letter(), "puis la lettre")
+	assert_signal_not_emitted(screen, "closed")
+	assert_eq(screen.letter_text(), "Cher facteur, une fête arrive au village !")
+	assert_eq(screen.letter_author_text(), "Madame Farine")
+	assert_eq(spoken[-1], "Cher facteur, une fête arrive au village !", "la lettre est dite à voix haute")
+	var labels: Array[WordLabel] = screen.letter_word_labels()
+	assert_eq(labels.size(), 1)
+	assert_eq(labels[0].syllables, PackedStringArray(["fê", "te"]), "le mot difficile avec ses syllabes")
+	assert_true(labels[0].colored_syllables)
+	screen.close()
+	assert_signal_emitted(screen, "closed")
+
+
+func test_without_a_letter_the_stamp_page_closes_at_once() -> void:
+	screen.min_show_s = 0.0
+	screen.open(_make_summary({"id": "timbre_moulin", "kind": "stamp", "text": "un timbre"}), _lines())
+	watch_signals(screen)
+	screen.close()
+	assert_false(screen.is_showing_letter())
+	assert_signal_emitted(screen, "closed")
