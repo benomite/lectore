@@ -48,6 +48,7 @@ func _ready() -> void:
 	_title.parent_requested.connect(open_parent_space)
 	_title.map_requested.connect(open_map)
 	_title.album_requested.connect(open_album)
+	_title.stamps_requested.connect(open_stamp_album)
 	_title.open()
 
 
@@ -77,6 +78,36 @@ func open_album() -> void:
 	var found: Array = profile.get(&"postcards_found") if profile != null else []
 	var cards: Array = profile.call(&"postcards") if profile != null else []
 	album.open(found, cards)
+
+
+## L'album des timbres, ouvert depuis le titre (le bureau de poste entre deux tournées) ; « Retour » ramène au titre.
+var stamp_album: StampAlbum = null
+
+
+func open_stamp_album() -> void:
+	if stamp_album != null or album != null or round_scene != null:
+		return
+	var profile: Node = game_state if game_state != null else get_node_or_null(^"/root/GameState")
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(TitleScreen.LINES_PATH))
+	var lines: Dictionary = data.get("lines", {}) if data is Dictionary else {}
+	stamp_album = StampAlbum.new()
+	stamp_album.name = "StampAlbum"
+	stamp_album.closed.connect(close_stamp_album)
+	add_child(stamp_album)
+	stamp_album.set_texts(str(lines.get("title_stamps", "")), str(lines.get("album_objects", "")), str(lines.get("album_back", "")))
+	_title.visible = false
+	var owned: Array = profile.get(&"rewards") if profile != null else []
+	var catalogue: Dictionary = profile.call(&"reward_catalogue") if profile != null else {}
+	stamp_album.open(owned, catalogue)
+
+
+func close_stamp_album() -> void:
+	if stamp_album == null:
+		return
+	remove_child(stamp_album)
+	stamp_album.queue_free()
+	stamp_album = null
+	_title.open()
 
 
 func close_album() -> void:
