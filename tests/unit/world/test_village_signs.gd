@@ -10,7 +10,8 @@ var data: Dictionary = {}
 
 
 func before_each() -> void:
-	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/round.json"))["lines"]["signs"]
+	var lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/round.json"))["lines"]
+	data = {"streets": lines["signs"]["streets"], "places": lines["places"]}
 	round_scene = SCENE.instantiate() as RoundScene
 	round_scene.autostart = false
 	round_scene.speaker = func(_text: String) -> void: pass
@@ -105,6 +106,17 @@ func test_a_sign_shows_only_near_the_postman() -> void:
 	signs.update_near(Vector3(-8.5, 0.0, 2.0))
 	assert_true(_sign_named("Street_bakery").visible)
 	assert_false(_sign_named("Street_pond").visible)
+
+
+func test_door_arrow_and_map_say_the_same_name() -> void:
+	var map: VillageMap = round_scene.village_map()
+	for place_id: String in VillageSigns.PLACE_X:
+		assert_eq(_sign_named("Place_%s" % place_id).text, data["places"][place_id])
+		assert_eq(map.names[place_id], data["places"][place_id])
+	for crossing: Dictionary in VillageSigns.CROSSINGS:
+		for i: int in crossing["arrows"].size():
+			var name_text: String = _sign_named("Arrow_%s_%d" % [crossing["street"], i]).spoken_text
+			assert_eq(name_text, data["places"][crossing["arrows"][i][0]])
 
 
 func test_the_voice_pipeline_says_every_sign() -> void:

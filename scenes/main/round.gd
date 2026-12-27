@@ -867,7 +867,7 @@ func _make_signs() -> VillageSigns:
 	var signs := VillageSigns.new()
 	signs.name = "Signs"
 	_world.add_child(signs)
-	signs.build(lines.get("signs", {}))
+	signs.build(lines.get("signs", {}).get("streets", {}), lines.get("places", {}))
 	return signs
 
 

@@ -23,11 +23,11 @@
     "free": "Tu peux te promener dans le village : regarde la carte, rends visite aux habitants et trouve les cartes postales cachées.",
     "map_intro": "Va au tableau de la carte, près du bureau de poste, et appuie sur {interact}.",
     "places": {
-      "PostOffice": "Bureau de poste",
-      "HouseA": "Boulangerie",
-      "HouseB": "Atelier de la rivière",
-      "HouseC": "Jardin de Papi Gaston",
-      "Pond": "L'étang"
+      "PostOffice": "La Poste",
+      "HouseA": "Le Pain",
+      "HouseB": "Chez Zoé",
+      "HouseC": "Le Jardin",
+      "Pond": "L'Étang"
     },
     "signs": {
       "streets": {
@@ -35,13 +35,6 @@
         "river": "Rue de l'Eau",
         "garden": "Rue des Fleurs",
         "pond": "Rue du Canard"
-      },
-      "places": {
-        "PostOffice": "La Poste",
-        "HouseA": "Le Pain",
-        "HouseB": "Chez Zoé",
-        "HouseC": "Le Jardin",
-        "Pond": "L'Étang"
       }
     },
     "closed_sign":"Fermé… pour l'instant !",
