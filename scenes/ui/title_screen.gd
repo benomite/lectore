@@ -1,8 +1,8 @@
 class_name TitleScreen
 extends Control
 ## L'écran-titre (docs/01 « Contrôles ») : le nom du jeu sur la vraie place du village en aquarelle,
-## un gros bouton « Partir en tournée » et, dessous, « La carte du village », « Mes cartes » et
-## « Quitter » d'une même taille. L'entrée de l'espace parent est plus petite, dans le coin.
+## un gros bouton « Partir en tournée » et, dessous, « La carte du village », « Mes cartes »,
+## « Mes timbres » et « Quitter » d'une même taille. L'entrée de l'espace parent est plus petite, dans le coin.
 ## Chaque texte est un WordLabel : le bouton de lecture le lit.
 
 signal start_requested
@@ -10,6 +10,7 @@ signal quit_requested
 signal parent_requested
 signal map_requested
 signal album_requested
+signal stamps_requested
 
 const VILLAGE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const LINES_PATH: String = "res://data/round.json"
@@ -31,6 +32,7 @@ var _village: Control = null
 @onready var _parent: WordLabel = %Parent
 @onready var _map: WordLabel = %Map
 @onready var _album: WordLabel = %Album
+@onready var _stamps: WordLabel = %Stamps
 
 
 func _ready() -> void:
@@ -42,15 +44,17 @@ func _ready() -> void:
 	_parent.text = str(lines.get("title_parent", ""))
 	_map.text = str(lines.get("title_map", ""))
 	_album.text = str(lines.get("title_album", ""))
+	_stamps.text = str(lines.get("title_stamps", ""))
 	_name.set_font_size(NAME_FONT_SIZE)
 	_start.set_font_size(START_FONT_SIZE)
-	for button: WordLabel in [_quit, _map, _album]:
+	for button: WordLabel in [_quit, _map, _album, _stamps]:
 		button.set_font_size(MENU_FONT_SIZE)
 	_parent.set_font_size(PARENT_FONT_SIZE)
-	for button: WordLabel in [_name, _start, _quit, _parent, _album, _map]:
+	for button: WordLabel in [_name, _start, _quit, _parent, _album, _map, _stamps]:
 		button.focus_mode = Control.FOCUS_ALL
 		button.mouse_filter = Control.MOUSE_FILTER_STOP
 	_album.gui_input.connect(_on_button_input.bind(album_requested))
+	_stamps.gui_input.connect(_on_button_input.bind(stamps_requested))
 	_start.gui_input.connect(_on_button_input.bind(start_requested))
 	_quit.gui_input.connect(_on_button_input.bind(quit_requested))
 	_parent.gui_input.connect(_on_button_input.bind(parent_requested))
@@ -69,9 +73,12 @@ func _link_focus() -> void:
 	_quit.focus_neighbor_top = _quit.get_path_to(_start)
 	_map.focus_neighbor_right = _map.get_path_to(_album)
 	_album.focus_neighbor_left = _album.get_path_to(_map)
-	_album.focus_neighbor_right = _album.get_path_to(_quit)
-	_quit.focus_neighbor_left = _quit.get_path_to(_album)
-	for button: WordLabel in [_map, _album, _quit]:
+	_album.focus_neighbor_right = _album.get_path_to(_stamps)
+	_stamps.focus_neighbor_left = _stamps.get_path_to(_album)
+	_stamps.focus_neighbor_top = _stamps.get_path_to(_start)
+	_stamps.focus_neighbor_right = _stamps.get_path_to(_quit)
+	_quit.focus_neighbor_left = _quit.get_path_to(_stamps)
+	for button: WordLabel in [_map, _album, _stamps, _quit]:
 		button.focus_neighbor_bottom = button.get_path_to(_parent)
 	_parent.focus_neighbor_top = _parent.get_path_to(_map)
 
@@ -134,6 +141,10 @@ func map_button() -> WordLabel:
 
 func album_button() -> WordLabel:
 	return _album
+
+
+func stamps_button() -> WordLabel:
+	return _stamps
 
 
 func _on_button_input(event: InputEvent, pressed_signal: Signal) -> void:

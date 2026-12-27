@@ -28,6 +28,7 @@
     "letter_title": "Une lettre pour toi !",
     "continue": "Continuer",
     "free": "Tu peux te promener dans le village : regarde la carte, rends visite aux habitants et trouve les cartes postales cachées.",
+    "bike_gift": "{prenom}, j'ai un cadeau pour toi : un vélo ! Appuie sur {bell} pour faire sonner sa sonnette.",
     "map_intro": "Va au tableau de la carte, près du bureau de poste, et appuie sur {interact}.",
     "places": {
       "PostOffice": "La Poste",
@@ -57,6 +58,8 @@
     "title_parent": "Espace parent",
     "title_map": "La carte du village",
     "title_album": "Mes cartes",
+    "title_stamps": "Mes timbres",
+    "album_objects": "Mes objets",
     "pause_continue": "Continuer",
     "pause_volume": "Volume du son",
     "pause_title": "Retour à l'écran titre",

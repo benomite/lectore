@@ -56,11 +56,16 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 		elif "{interact}" in line:
 			for profile: StringName in InputHints.GLYPHS:
 				spoken.append(line.replace("{interact}", InputHints.glyph_for(profile, &"interact")))
+		elif "{bell}" in line:
+			for profile: StringName in InputHints.GLYPHS:
+				spoken.append(line.replace("{bell}", InputHints.glyph_for(profile, &"bell")))
 		else:
 			spoken.append(line)
 
 	# L'étiquette de la récompense, seule : le bouton de lecture la dit sans la phrase autour.
 	for r: String in rewards:
+		spoken.append(r)
+	for r: String in notables:
 		spoken.append(r)
 
 	for w: Dictionary in words:

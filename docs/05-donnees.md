@@ -169,7 +169,7 @@ Un habitant qui n'a pas de maison (`place: "Village"`, ex. `leon_pecheur`) se ti
 
 `res://data/village_growth.json` (schéma `data/schemas/village_growth.schema.json`, vérifié par `tools/validate_data.py`) : ce que le village gagne au fil des tournées. `{"version": 1, "steps": [...]}`, chaque étape a :
 - `id` : identifiant unique (`a-z`, chiffres, `_`) ;
-- `kind` : `light` (une maison s'allume), `inhabitant` (quelqu'un emménage) ou `place` (un lieu ouvre) ;
+- `kind` : `light` (une maison s'allume), `inhabitant` (quelqu'un emménage), `place` (un lieu ouvre) ou `gift` (l'habitant `target` donne le vélo à la 3e tournée : `GameState.bike_due`, phrase `bike_gift` de `round.json` qui nomme le bouton `bell`) ;
 - `target` : le nom du nœud de la maison ou du lieu (`HouseA`, `Riverside`, `Pond`…), ou l'id de l'habitant (`zoe_peintre`) ;
 - `rounds` : le nombre de tournées finies (tout l'historique, pas seulement la semaine) qui la débloque ;
 - `text` : l'annonce en français (« Mme Farine a allumé sa lanterne. »). Elle entre dans `RoundTexts` / `voice_cache.py` (donc dans `tests/fixtures/round_texts.json`) : elle se lit à voix haute comme les répliques de tournée.

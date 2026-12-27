@@ -10,6 +10,7 @@ signal postcard_found(id: String)
 signal village_grown(steps: Array)
 
 const POSTCARDS_PATH: String = "res://data/postcards.json"
+const REWARDS_PATH: String = "res://data/rewards.json"
 const GROWTH_PATH: String = "res://data/village_growth.json"
 
 var save_dir: String = "user://save"
@@ -30,7 +31,12 @@ var places: Array[String] = []
 var map_introduced: bool = false
 var first_name: String = ""
 
+## Vrai une fois que l'habitant a donné le vélo (et présenté sa sonnette, une seule fois).
+var bike_given: bool = false
+
 const POST_OFFICE: String = "PostOffice"
+## L'étape de croissance (`kind` « gift ») où un habitant donne le vélo : sa cible est le donneur.
+const BIKE_STEP_ID: String = "velo_leon"
 
 var _round_resume: Dictionary = {}
 
@@ -59,6 +65,7 @@ func load_all() -> void:
 			if str(place) != "" and str(place) != POST_OFFICE and not places.has(str(place)):
 				places.append(str(place))
 	map_introduced = bool(profile.get("map_introduced", false))
+	bike_given = bool(profile.get("bike_given", false))
 	first_name = str(profile.get("first_name", "")).strip_edges()
 	PostmanName.first_name = first_name
 	postcards_found.clear()
@@ -76,7 +83,7 @@ func load_all() -> void:
 
 
 func save_all() -> bool:
-	var profile: Dictionary = {"version": 1, "rewards": rewards, "postcards_found": postcards_found, "week_offset": week_offset, "places": places, "map_introduced": map_introduced, "first_name": first_name, "audio": {"music": music_volume, "sfx": sfx_volume}}
+	var profile: Dictionary = {"version": 1, "rewards": rewards, "postcards_found": postcards_found, "week_offset": week_offset, "places": places, "map_introduced": map_introduced, "bike_given": bike_given, "first_name": first_name, "audio": {"music": music_volume, "sfx": sfx_volume}}
 	var ok: bool = SaveStore.write_json(save_dir, SaveStore.PROFILE_FILE, profile)
 	var prog: Node = _progress()
 	if prog != null:
@@ -146,10 +153,32 @@ func mark_map_introduced() -> void:
 		save_all()
 
 
+## L'habitant `giver` doit donner le vélo : l'étape est franchie (3 tournées jouées) et il n'est pas encore donné.
+func bike_due(giver: String) -> bool:
+	if bike_given or not unlocked_growth().has(BIKE_STEP_ID):
+		return false
+	for step: Dictionary in growth_steps():
+		if str(step.get("id", "")) == BIKE_STEP_ID:
+			return str(step.get("target", "")) == giver
+	return false
+
+
+func give_bike() -> void:
+	if not bike_given:
+		bike_given = true
+		save_all()
+
+
 func add_reward(id: String) -> void:
 	if not rewards.has(id):
 		rewards.append(id)
 		save_all()
+
+
+## Le catalogue des récompenses (`data/rewards.json`) : `rewards` (timbres, décorations…) et `notable`.
+func reward_catalogue() -> Dictionary:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(REWARDS_PATH))
+	return data as Dictionary if data is Dictionary else {}
 
 
 ## Toutes les cartes postales cachées, dans l'ordre de `data/postcards.json`.
