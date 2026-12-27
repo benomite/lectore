@@ -29,8 +29,10 @@ static func words() -> Array[Dictionary]:
 
 ## Une demande d'exercice sur les mots d'exemple ; `count` mots au plus.
 static func request_for(template_id: String, count: int) -> ExerciseRequest:
-	var items: Array = words().slice(0, count)
-	return ExerciseRequest.new(template_id, items, 0, null, SAMPLE_SEED)
+	var all_words: Array[Dictionary] = words()
+	var request := ExerciseRequest.new(template_id, all_words.slice(0, count), 0, null, SAMPLE_SEED)
+	request.decoys = all_words.slice(count)
+	return request
 
 
 ## Le bilan d'une tournée d'exemple, dans la forme de SessionDirector.finish_round().

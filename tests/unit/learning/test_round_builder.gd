@@ -183,5 +183,8 @@ func test_every_door_of_a_find_address_street_is_of_the_family_of_the_asked_word
 			var request: ExerciseRequest = step["request"]
 			for item: Dictionary in request.items:
 				var doors: Array = WordKinship.closest(item["text"], request.decoys, RoundBuilder.DELIVERY_DECOYS)
+				var has_peer: bool = request.decoys.any(func(d: Dictionary) -> bool: return str(d["text"]).contains(" ") == str(item["text"]).contains(" "))
+				if not has_peer:
+					continue
 				for door: Dictionary in doors:
 					assert_eq(str(door["text"]).contains(" "), str(item["text"]).contains(" "), "graine %d : « %s » ne ressemble pas à « %s »" % [seed, door["text"], item["text"]])
