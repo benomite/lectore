@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "Cot cot, {prenom} ! Mes poules piaillent !",
-    "intro": "Trouve la porte du poulailler où c'est écrit : {word}.",
+    "intro": "Trouve le mot {word} sur la porte de mon poulailler.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est la niche du chien !",

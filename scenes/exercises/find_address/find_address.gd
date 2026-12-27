@@ -35,7 +35,7 @@ var _line_index: int = 0
 var _busy: bool = false
 
 @onready var _instruction: WordLabel = $Layout/Instruction
-@onready var _street: HBoxContainer = $Layout/Street
+@onready var _street: HFlowContainer = $Layout/Street
 @onready var _bubble: WordLabel = $Layout/Bubble
 
 
