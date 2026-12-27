@@ -44,6 +44,36 @@ func test_wall_is_a_calm_cream_plaster_not_blotchy_pink() -> void:
 	assert_gte(float(plaster.get_shader_parameter(&"wash")), 0.5, "l'enduit est lavé vers la crème")
 
 
+func test_every_piece_of_the_bakery_is_painted_never_a_flat_colour() -> void:
+	var pieces: Array[Node] = place.find_children("*", "MeshInstance3D", true, false)
+	assert_gt(pieces.size(), 40, "le décor est fait de nombreuses pièces")
+	for node: Node in pieces:
+		var material: ShaderMaterial = (node as MeshInstance3D).material_override as ShaderMaterial
+		assert_not_null(material, "%s est peint d'une face aquarelle (pas un aplat)" % node.name)
+		if material != null:
+			assert_not_null(material.get_shader_parameter(&"painting"), "%s a sa peinture" % node.name)
+
+
+func test_shelves_counter_and_oven_are_painted_with_wood_and_stone() -> void:
+	var shelf: ShaderMaterial = place.get_node("Shelf0").material_override as ShaderMaterial
+	assert_eq(shelf.get_shader_parameter(&"painting"), PlaceSet.PLANKS, "une étagère de bois peint")
+	var front: ShaderMaterial = place.get_node("Counter/Front").material_override as ShaderMaterial
+	assert_eq(front.get_shader_parameter(&"painting"), PlaceSet.PLANKS, "un comptoir de bois peint")
+	var oven: ShaderMaterial = place.get_node("Oven/Body").material_override as ShaderMaterial
+	assert_eq(oven.get_shader_parameter(&"painting"), BakerySet.STONE, "un four de pierre peinte")
+
+
+func test_flour_in_the_air_stays_near_the_oven_and_is_subtle() -> void:
+	var dust: CPUParticles3D = (place as BakerySet).flour_dust()
+	var oven: Node3D = place.get_node("Oven") as Node3D
+	assert_lte(dust.amount, 12, "quelques grains seulement")
+	assert_lte(dust.position.distance_to(oven.position), 3.0, "le centre de la farine est près du four")
+	assert_lte(dust.emission_box_extents.x, 1.5, "elle ne s'étend pas sur l'écran")
+	var mote: SphereMesh = dust.mesh as SphereMesh
+	assert_lte((mote.material as StandardMaterial3D).albedo_color.a, 0.4, "des grains à peine visibles")
+	assert_lte(mote.radius, 0.03, "des grains minuscules")
+
+
 func test_no_text_is_drawn_in_the_set() -> void:
 	# Invariant n°4 : jamais de lettre dans le décor ; tout texte vient du moteur.
 	assert_eq(place.find_children("*", "Label3D", true, false).size(), 0)

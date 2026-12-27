@@ -194,7 +194,7 @@ func test_a_fresh_save_shows_only_the_post_office_and_no_postman_arrow() -> void
 	var map: VillageMap = main.village_map
 	assert_true(map.is_open())
 	assert_false(main.title().visible)
-	assert_eq(map.label_texts(), ["Bureau de poste"] as Array[String])
+	assert_eq(map.label_texts(), ["La Poste"] as Array[String])
 	assert_false(map.get_node("Root/Marks/PostmanMark").visible)
 
 
@@ -203,11 +203,11 @@ func test_delivered_places_show_their_names_and_every_label_is_read_aloud() -> v
 	main.open_map()
 	var map: VillageMap = main.village_map
 	map.speaker = func(text: String) -> void: spoken.append(text)
-	assert_eq(map.label_texts(), ["Bureau de poste", "Boulangerie", "Jardin de Papi Gaston"] as Array[String])
+	assert_eq(map.label_texts(), ["La Poste", "Le Pain", "Le Jardin"] as Array[String])
 	for place: String in ["PostOffice", "HouseA", "HouseC"]:
 		assert_true(map.aim(place))
 		assert_eq(map.read_aloud(), map.label_for(place).text)
-	assert_eq(spoken, ["Bureau de poste", "Boulangerie", "Jardin de Papi Gaston"])
+	assert_eq(spoken, ["La Poste", "Le Pain", "Le Jardin"])
 
 
 func test_interact_brings_back_the_title() -> void:
