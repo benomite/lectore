@@ -263,13 +263,22 @@ static func _word_items(ids: Array, by_id: Dictionary) -> Array:
 	return out
 
 
+## Les leurres d'une rue de livraison : pour chaque mot demandé, les mots de la semaine de sa famille.
 static func _decoys(words: Array, items: Array, rng: RandomNumberGenerator) -> Array:
 	var pool: Array = []
+	var targets: Array = []
 	for w: Variant in words:
-		if not items.has(ExerciseRequest.item_id_of(w)):
+		if items.has(ExerciseRequest.item_id_of(w)):
+			targets.append(w)
+		else:
 			pool.append(w)
 	_shuffle(rng, pool)
-	return pool.slice(0, DELIVERY_DECOYS)
+	var out: Array = []
+	for target: Variant in targets:
+		for decoy: Variant in WordKinship.closest(target, pool, DELIVERY_DECOYS):
+			if not out.has(decoy):
+				out.append(decoy)
+	return out
 
 
 static func _shuffle(rng: RandomNumberGenerator, items: Array) -> void:
