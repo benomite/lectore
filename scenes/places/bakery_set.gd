@@ -11,6 +11,11 @@ const CRUST_DARK: Color = Color("#A8672F")
 const BRICK: Color = Color("#B8654B")
 const EMBER: Color = Color("#F2A03D")
 const WOOD: Color = Color("#8A6240")
+const FLOOR_BOARDS_TINT: Color = Color(1.0, 0.8, 0.58)
+const FLOOR_BOARDS_TILE_SIZE: float = 2.4
+const PLASTER_WASH: float = 0.65
+const PLASTER_WASH_COLOR: Color = Color("#F6EBD6")
+const PLASTER_TILE_SIZE: float = 4.0
 
 var _flour_dust: CPUParticles3D = null
 
@@ -37,15 +42,29 @@ func flour_dust() -> CPUParticles3D:
 func _build_walls() -> void:
 	# La boulangerie se tient dans le tiers gauche de l'écran (à gauche de `exercise_frame`) :
 	# le sol et le mur sont larges, le reste est serré autour de x = -3.
-	# Le sol dallé et l'enduit chaud du mur sont peints comme la place (#259), pas posés en aplats.
-	_paint(_box(self, "Floor", Vector3(24, 0.2, 10), Vector3(-2, -0.1, 1), floor_color), PaintedFace.GROUND)
+	_paint(_box(self, "Floor", Vector3(24, 0.2, 10), Vector3(-2, -0.1, 1), floor_color), PaintedFace.WALL, PLANKS)
 	_paint(_box(self, "Wall", Vector3(24, 5, 0.2), Vector3(-2, 2.5, -3.4), wall_color), PaintedFace.WALL)
+	_warm_floor_boards(get_node("Floor") as MeshInstance3D)
+	_calm_plaster(get_node("Wall") as MeshInstance3D)
 	# Un lambris de bois au bas du mur, pour que le fond ne soit pas un aplat.
 	_box(self, "Wainscot", Vector3(24, 1.1, 0.25), Vector3(-2, 0.55, -3.3), WOOD)
 	# Un auvent rayé (bandes alternées), signe de commerce.
 	for i: int in 5:
 		var color: Color = Palette.TERRACOTTA if i % 2 == 0 else FLOUR
 		_box(self, "Awning%d" % i, Vector3(0.8, 0.18, 1.0), Vector3(-5.2 + i * 0.8, 3.9, -2.8), color)
+
+
+func _warm_floor_boards(floor_piece: MeshInstance3D) -> void:
+	var boards: ShaderMaterial = floor_piece.material_override as ShaderMaterial
+	boards.set_shader_parameter(&"tint", FLOOR_BOARDS_TINT)
+	boards.set_shader_parameter(&"tile_size", FLOOR_BOARDS_TILE_SIZE)
+
+
+func _calm_plaster(wall_piece: MeshInstance3D) -> void:
+	var plaster: ShaderMaterial = wall_piece.material_override as ShaderMaterial
+	plaster.set_shader_parameter(&"wash", PLASTER_WASH)
+	plaster.set_shader_parameter(&"wash_color", PLASTER_WASH_COLOR)
+	plaster.set_shader_parameter(&"tile_size", PLASTER_TILE_SIZE)
 
 
 func _build_oven() -> void:
