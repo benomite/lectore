@@ -68,6 +68,19 @@ Les illustrations découpées (personnages, objets, façades) gardent un fond pa
 
 Décision du chef (2026-12-26) : le village est construit avec de vrais modèles 3D, plus avec des volumes générés par le code. Base : **Fantasy Town Kit 2.0 de Kenney** (www.kenney.nl), licence **CC0** (domaine public, `assets/models/kenney_fantasy_town/License.txt`), 160 modèles GLB modulaires (murs de pierre et de bois avec portes et fenêtres, toits, cheminées, fontaines, étals, charrettes, lanternes, arbres, haies, clôtures, routes, moulins) et une seule texture partagée `Textures/colormap.png`. Le style aquarelle vient de nos matériaux (`PaintedFace`, textures Gemini de `assets/art/faces/`) posés sur ces modèles, et du post-traitement. Plus tard, quelques pièces vedettes (bureau de poste, maisons des habitants, personnages) seront générées en 3D par IA à partir des illustrations Gemini.
 
+### Pièces vedettes : modèles 3D générés (Meshy)
+
+Le bureau de poste et les maisons des trois habitants sont des modèles 3D générés par IA avec **Meshy** (offre payante du chef, droits d'usage commercial), rangés dans `assets/models/meshy/` :
+
+| Fichier | Bâtiment | Habitant |
+|---|---|---|
+| `bureau_de_poste.glb` | bureau de poste | — |
+| `boulangerie_mme_farine.glb` | boulangerie | Madame Farine (`HouseA`) |
+| `atelier_zoe.glb` | atelier de peintre au bord de la rivière | Zoé (`HouseB`) |
+| `maison_papi_gaston.glb` | maison du jardinier | Papi Gaston (`HouseC`) |
+
+Méthode, à reprendre pour toute nouvelle pièce : une illustration de face (Gemini ou génération d'image de Meshy, même style aquarelle, vue trois-quarts, fond uni, sans texte), puis une vue de dos du même bâtiment (image-to-image), puis **multi-image-to-3D** avec les deux vues (géométrie `latest`, remaillage à 10 000 triangles). Une seule vue laisse des trous à l'arrière (928 arêtes ouvertes sur le premier essai) ; avec deux vues, les quatre modèles sont fermés (0 arête ouverte). Captures du tour complet : `docs/captures/meshy/`. Chaque modèle mesure environ 1,5 à 1,9 m de haut à l'import : la scène le met à l'échelle. Les textures sont peintes dans le modèle ; aucun texte n'y figure (invariant 4).
+
 ## Voix
 
 Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie**). Godot n'appelle ElevenLabs que depuis l'espace parent, jamais pendant une tournée ([ADR 0003](decisions/0003-voix-depuis-espace-parent.md)).
