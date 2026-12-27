@@ -38,8 +38,13 @@ const SPEECH_WAIT_MS: int = 6000
 const POSTCARD_RADIUS: float = 1.3
 ## Distance (au sol) à un habitant du village pour qu'il parle.
 const VILLAGER_RADIUS: float = 2.0
-## Hauteur (m) du portrait d'un habitant du village posé au sol : un buste, assis à sa place.
-const VILLAGER_HEIGHT: float = 1.4
+## Hauteur (m) de la tête peinte d'un habitant du village, portée par un corps debout.
+const VILLAGER_HEAD_HEIGHT: float = 0.8
+## Le corps d'un habitant du village : un capsule (hauteur, rayon en m) de la couleur de l'habitant, pieds au sol.
+const VILLAGER_BODY_HEIGHT: float = 1.0
+const VILLAGER_BODY_RADIUS: float = 0.24
+## Combien (m) la tête peinte s'enfonce dans le corps : ses épaules cachent la jonction.
+const VILLAGER_HEAD_OVERLAP: float = 0.12
 
 ## Lance la tournée à l'ouverture de la scène. Les tests la lancent eux-mêmes.
 @export var autostart: bool = true
@@ -460,21 +465,46 @@ func _check_villagers() -> void:
 		talk_to(near)
 
 
-## L'habitant du village, peint comme sur sa carte (`InhabitantLook`, #260) : son portrait posé au sol, à
-## sa place, tourné vers la caméra comme le facteur.
+## L'habitant du village : un personnage debout, pieds au sol, tourné vers la caméra comme le facteur. Son
+## corps est un volume de sa couleur ; sa tête est la peinture de sa carte (`InhabitantLook`, #260). Le portrait
+## seul ne flotte jamais sur la place.
 func _make_villager(data: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Villager_%s" % data["id"]
 	var spot: Array = data["spot"]
 	root.position = Vector3(float(spot[0]), 0.0, float(spot[1]))
+	root.add_child(_make_villager_body(Color.html(str(data.get("color", "#C98B5A")))))
 	var painting: Texture2D = InhabitantLook.face(data, InhabitantLook.NEUTRAL)
 	if painting != null:
-		var sprite := PaintedSprite.new()
-		sprite.name = "Painting"
-		root.add_child(sprite)
-		sprite.painting = painting
-		sprite.size = Vector2(VILLAGER_HEIGHT * float(painting.get_width()) / float(painting.get_height()), VILLAGER_HEIGHT)
+		root.add_child(_make_villager_head(painting))
 	return root
+
+
+func _make_villager_body(color: Color) -> MeshInstance3D:
+	var capsule := CapsuleMesh.new()
+	capsule.radius = VILLAGER_BODY_RADIUS
+	capsule.height = VILLAGER_BODY_HEIGHT
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 1.0
+	capsule.material = material
+	var body := MeshInstance3D.new()
+	body.name = "Body"
+	body.mesh = capsule
+	body.position.y = VILLAGER_BODY_HEIGHT / 2.0
+	return body
+
+
+func _make_villager_head(painting: Texture2D) -> Node3D:
+	var head := Node3D.new()
+	head.name = "Head"
+	head.position.y = VILLAGER_BODY_HEIGHT - VILLAGER_HEAD_OVERLAP
+	var sprite := PaintedSprite.new()
+	sprite.name = "Painting"
+	head.add_child(sprite)
+	sprite.painting = painting
+	sprite.size = Vector2(VILLAGER_HEAD_HEIGHT * float(painting.get_width()) / float(painting.get_height()), VILLAGER_HEAD_HEIGHT)
+	return head
 
 
 # --- Étapes ---
