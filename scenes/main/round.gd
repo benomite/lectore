@@ -67,6 +67,7 @@ var _growth_go: String = ""
 ## La phrase du bouton de la carte telle qu'elle est écrite, "" quand elle n'a pas été donnée.
 var _map_intro_shown: String = ""
 var _marker: Node3D
+var _signs: VillageSigns
 var _map: VillageMap
 var _map_board: Node3D
 var _album: PostcardAlbum
@@ -101,6 +102,7 @@ func _ready() -> void:
 	_return.closed.connect(_on_return_closed)
 	_map = _make_map()
 	_setup_village_places()
+	_signs = _make_signs()
 	_map_board = _make_map_board()
 	_album = PostcardAlbum.new()
 	_album.name = "Album"
@@ -245,6 +247,11 @@ func inhabitant() -> InhabitantCard:
 	return _inhabitant
 
 
+## Les panneaux de rue et de lieu du village.
+func signs() -> VillageSigns:
+	return _signs
+
+
 ## Le bureau de poste et ses décorations.
 func decor() -> PostOfficeDecor:
 	return _decor
@@ -341,6 +348,7 @@ func _physics_process(delta: float) -> void:
 		sound.call(&"set_river_gain", AudioMix.river_gain(_postman.global_position))
 	for village_place: VillagePlace in _village_places():
 		village_place.update_near(_postman.global_position)
+	_signs.update_near(_postman.global_position)
 	if phase == Phase.WALK:
 		_check_arrival()
 	elif phase == Phase.FREE:
@@ -853,6 +861,14 @@ func _watch_growth() -> void:
 	var profile: Node = state()
 	if profile != null and profile.has_signal(&"village_grown") and not profile.is_connected(&"village_grown", _on_village_grown):
 		profile.connect(&"village_grown", _on_village_grown)
+
+
+func _make_signs() -> VillageSigns:
+	var signs := VillageSigns.new()
+	signs.name = "Signs"
+	_world.add_child(signs)
+	signs.build(lines.get("signs", {}))
+	return signs
 
 
 func _make_decor() -> PostOfficeDecor:

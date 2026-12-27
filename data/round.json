@@ -29,7 +29,22 @@
       "HouseC": "Jardin de Papi Gaston",
       "Pond": "L'étang"
     },
-    "closed_sign": "Fermé… pour l'instant !",
+    "signs": {
+      "streets": {
+        "bakery": "Rue du Pain",
+        "river": "Rue de l'Eau",
+        "garden": "Rue des Fleurs",
+        "pond": "Rue du Canard"
+      },
+      "places": {
+        "PostOffice": "La Poste",
+        "HouseA": "Le Pain",
+        "HouseB": "Chez Zoé",
+        "HouseC": "Le Jardin",
+        "Pond": "L'Étang"
+      }
+    },
+    "closed_sign":"Fermé… pour l'instant !",
     "title_name": "Lectore",
     "title_start": "Partir en tournée",
     "title_quit": "Quitter",
