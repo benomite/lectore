@@ -22,15 +22,24 @@
     "letter_title": "Une lettre pour toi !",
     "continue": "Continuer",
     "free": "Tu peux te promener dans le village : regarde la carte, rends visite aux habitants et trouve les cartes postales cachées.",
+    "bike_gift": "{prenom}, j'ai un cadeau pour toi : un vélo ! Appuie sur {bell} pour faire sonner sa sonnette.",
     "map_intro": "Va au tableau de la carte, près du bureau de poste, et appuie sur {interact}.",
     "places": {
-      "PostOffice": "Bureau de poste",
-      "HouseA": "Boulangerie",
-      "HouseB": "Atelier de la rivière",
-      "HouseC": "Jardin de Papi Gaston",
-      "Pond": "L'étang"
+      "PostOffice": "La Poste",
+      "HouseA": "Le Pain",
+      "HouseB": "Chez Zoé",
+      "HouseC": "Le Jardin",
+      "Pond": "L'Étang"
     },
-    "closed_sign": "Fermé… pour l'instant !",
+    "signs": {
+      "streets": {
+        "bakery": "Rue du Pain",
+        "river": "Rue de l'Eau",
+        "garden": "Rue des Fleurs",
+        "pond": "Rue du Canard"
+      }
+    },
+    "closed_sign":"Fermé… pour l'instant !",
     "title_name": "Lectore",
     "title_start": "Partir en tournée",
     "title_quit": "Quitter",

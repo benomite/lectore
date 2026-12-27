@@ -91,21 +91,50 @@ func test_the_inhabitant_is_there_once_the_step_is_unlocked_and_stays_in_every_f
 	assert_not_null(after_week.villager(LEON))
 
 
-## #260 : sur la place, Léon a la peinture de sa carte ; #301 : il se tient debout sur un corps, pieds au sol.
-func test_on_the_square_he_stands_as_a_character_wearing_his_painted_face() -> void:
+## #319 : sur la place, Léon est un personnage peint en pied (sa planche de trois vues), sans corps géométrique.
+func test_on_the_square_he_is_a_full_body_painted_character_with_no_geometric_body() -> void:
 	var scene: RoundScene = await _round_after(_unlock_round())
 	var leon: Node3D = scene.villager(LEON)
 	var painted: Array[Node] = leon.find_children("*", "PaintedSprite", true, false)
 	assert_eq(painted.size(), 1, "une peinture")
 	var data: Dictionary = ContextPicker.load_characters()[LEON]
-	var face: PaintedSprite = painted[0] as PaintedSprite
-	assert_eq(face.painting, InhabitantLook.face(data, InhabitantLook.NEUTRAL), "la même peinture que sur sa carte")
-	var body: MeshInstance3D = leon.get_node("Body") as MeshInstance3D
-	assert_not_null(body, "un corps")
-	assert_almost_eq(body.global_position.y - (body.mesh as CapsuleMesh).height / 2.0, 0.0, 0.01, "les pieds touchent le sol")
-	var face_bottom: float = face.global_position.y - face.size.y / 2.0
-	assert_lt(face_bottom, body.global_position.y + (body.mesh as CapsuleMesh).height / 2.0, "la tête repose sur le corps")
-	assert_gt(face_bottom, 0.5, "la tête ne traîne pas au sol : elle est portée en haut du corps")
+	var figure: PaintedSprite = painted[0] as PaintedSprite
+	assert_eq(figure.painting, InhabitantLook.sheet(data), "sa planche pleine hauteur")
+	assert_not_null(figure.painting)
+	assert_eq(leon.find_children("*", "MeshInstance3D", true, false).size(), 1, "aucun volume en plus de la peinture")
+	assert_null(leon.get_node_or_null("Body"))
+	assert_almost_eq(figure.global_position.y + figure.size.y * (0.5 - figure.ground), 0.0, 0.01, "les pieds touchent le sol")
+
+
+func test_every_inhabitant_of_the_village_has_a_painted_three_view_sheet() -> void:
+	var characters: Dictionary = ContextPicker.load_characters()
+	for id: Variant in characters:
+		var sheet: Texture2D = InhabitantLook.sheet(characters[id])
+		assert_not_null(sheet, "%s : une planche" % id)
+		assert_eq(sheet.get_width(), 2049, "%s : trois vues côte à côte" % id)
+
+
+func test_the_view_shown_follows_where_he_faces() -> void:
+	var scene: RoundScene = await _round_after(_unlock_round())
+	var leon: Node3D = scene.villager(LEON)
+	var figure: PaintedSprite = leon.get_node("Painting") as PaintedSprite
+	var postman: Postman = scene.postman()
+	var camera_basis: Basis = scene.get_viewport().get_camera_3d().global_basis if scene.get_viewport().get_camera_3d() != null else Basis.IDENTITY
+	var toward_screen: Vector3 = Vector3(camera_basis.z.x, 0.0, camera_basis.z.z).normalized()
+	var across_screen: Vector3 = Vector3(camera_basis.x.x, 0.0, camera_basis.x.z).normalized()
+	postman.global_position = leon.global_position + toward_screen * 1.0
+	scene._face_postman(leon)
+	assert_eq(figure.region, Postman.SHEET_VIEWS[&"front"], "face au facteur venu vers l'écran")
+	postman.global_position = leon.global_position - toward_screen * 1.0
+	scene._face_postman(leon)
+	assert_eq(figure.region, Postman.SHEET_VIEWS[&"back"], "de dos quand le facteur est derrière lui")
+	postman.global_position = leon.global_position + across_screen * 1.0
+	scene._face_postman(leon)
+	assert_eq(figure.region, Postman.SHEET_VIEWS[&"side"])
+	assert_false(figure.flip_h)
+	postman.global_position = leon.global_position - across_screen * 1.0
+	scene._face_postman(leon)
+	assert_true(figure.flip_h, "profil retourné vers la gauche de l'écran")
 
 
 func test_the_painted_cutout_drops_the_transparent_background_of_a_portrait() -> void:
@@ -113,7 +142,7 @@ func test_the_painted_cutout_drops_the_transparent_background_of_a_portrait() ->
 	assert_true(code.contains("* t.a"), "l'alpha de l'image découpe le portrait : pas de carte carrée")
 
 
-func test_every_inhabitant_stands_on_the_ground_whether_the_portrait_is_a_bust_or_a_half_length() -> void:
+func test_every_inhabitant_stands_on_the_ground_as_a_painted_sheet_with_no_plain_body() -> void:
 	var scene: RoundScene = await _round_after(_unlock_round())
 	var characters: Dictionary = ContextPicker.load_characters()
 	for id: Variant in characters:
@@ -121,13 +150,11 @@ func test_every_inhabitant_stands_on_the_ground_whether_the_portrait_is_a_bust_o
 		data["spot"] = [0.0, 0.0]
 		var standing: Node3D = scene._make_villager(data)
 		add_child_autofree(standing)
-		var body: MeshInstance3D = standing.get_node("Body") as MeshInstance3D
-		var body_height: float = (body.mesh as CapsuleMesh).height
-		assert_almost_eq(body.position.y - body_height / 2.0, 0.0, 0.01, "%s : les pieds touchent le sol" % id)
-		var face: PaintedSprite = standing.find_children("*", "PaintedSprite", true, false)[0] as PaintedSprite
-		var top: float = standing.get_node("Head").position.y + face.size.y
-		assert_almost_eq(top, RoundScene.VILLAGER_HEIGHT, 0.01, "%s : même taille, buste ou mi-corps" % id)
-		assert_gt(body_height, 0.3, "%s : un corps sous le portrait" % id)
+		var figure: PaintedSprite = standing.get_node("Painting") as PaintedSprite
+		assert_eq(figure.painting, InhabitantLook.sheet(data), "%s : sa planche" % id)
+		assert_almost_eq(figure.global_position.y + figure.size.y * (0.5 - figure.ground), 0.0, 0.01, "%s : les pieds touchent le sol" % id)
+		for mesh: Node in standing.find_children("*", "MeshInstance3D", true, false):
+			assert_false((mesh as MeshInstance3D).mesh is CapsuleMesh or (mesh as MeshInstance3D).mesh is BoxMesh, "%s : aucun volume simple" % id)
 
 
 func test_finishing_the_round_that_crosses_the_step_brings_him_in_at_once() -> void:

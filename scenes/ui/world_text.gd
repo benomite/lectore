@@ -13,6 +13,9 @@ const WORD_LABEL: PackedScene = preload("res://scenes/ui/word_label.tscn")
 		if _label != null:
 			_label.text = value
 
+## Ce que le bouton de lecture dit quand ce n'est pas le texte affiché (« → Le Pain » se lit « Le Pain »).
+@export var spoken_text: String = ""
+
 var _label: WordLabel
 var _layer: Control
 
@@ -24,6 +27,7 @@ func _ready() -> void:
 		return
 	_label = WORD_LABEL.instantiate() as WordLabel
 	_label.text = text
+	_label.spoken_text = spoken_text
 	_label.world_anchored = true
 	_layer.add_child(_label)
 
