@@ -57,6 +57,40 @@ MAX_STAMPS = 20  # « {n} tampons » : une voix par nombre de tampons possible
 MAX_COUNT = 5  # PluralChoice.MAX_COUNT
 
 
+POSTMAN_PLACEHOLDER = "{prenom}"
+POSTMAN_FALLBACK = "le facteur"
+
+
+def fill_postman(text, first_name=""):
+    """Port de PostmanName.fill : le prénom de l'enfant, ou « le facteur » (majuscule en début de phrase)."""
+    out = ""
+    rest = text
+    while POSTMAN_PLACEHOLDER in rest:
+        before, rest = rest.split(POSTMAN_PLACEHOLDER, 1)
+        out += before
+        trimmed = out.rstrip(" ")
+        starts_sentence = trimmed == "" or trimmed[-1] in ".!?…"
+        if first_name.strip():
+            out += first_name.strip()
+        else:
+            out += POSTMAN_FALLBACK[0].upper() + POSTMAN_FALLBACK[1:] if starts_sentence else POSTMAN_FALLBACK
+    return out + rest
+
+
+def fill_postman_data(data):
+    if isinstance(data, str):
+        return fill_postman(data)
+    if isinstance(data, list):
+        return [fill_postman_data(v) for v in data]
+    if isinstance(data, dict):
+        return {k: fill_postman_data(v) for k, v in data.items()}
+    return data
+
+
+def load_data(path):
+    return fill_postman_data(json.loads(Path(path).read_text()))
+
+
 def _lines_of(lines):
     """Toutes les répliques d'un dictionnaire `lines` (chaînes, listes, sous-dictionnaires)."""
     if isinstance(lines, str):
@@ -223,6 +257,24 @@ def letter_texts(root, week):
     return [t for t in out if t]
 
 
+def story_texts(root, week):
+    """Les lettres d'histoire du retour (data/story.json) : chaque chapitre de chaque récit, avec chaque
+    mot de la semaine en mot de départ et le suivant derrière lui, puis les mots difficiles seuls."""
+    path = Path(root) / "data/story.json"
+    if not path.is_file():
+        return []
+    data = json.loads(path.read_text())
+    words = [w.get("display") or w["text"] for w in week["words"]]
+    out = []
+    if words:
+        for story in data.get("stories", []):
+            for chapter in story["chapters"]:
+                for first in range(len(words)):
+                    out.append(chapter.replace("{word}", words[first]).replace("{next}", words[(first + 1) % len(words)]))
+        out += list(data.get("hard_words", {}))
+    return out
+
+
 def sort_mail_labels(root, week):
     """Les étiquettes des cases du tri (sort_mail) : la première syllabe de chaque mot de la semaine,
     et les sons proposés (constante SOUNDS de SortMailPlan). Les colis portent les mots, déjà lus."""
@@ -251,7 +303,7 @@ def round_texts(root, week):
     spoken = list(week_texts(week))
     words = list(spoken)
 
-    round_lines = json.loads((root / "data/round.json").read_text())["lines"]
+    round_lines = load_data(root / "data/round.json")["lines"]
     rewards_data = json.loads((root / "data/rewards.json").read_text())
     rewards = [r["text"] for r in rewards_data["rewards"]]
     notables = [r["text"] for r in rewards_data.get("notable", [])]
@@ -278,7 +330,7 @@ def round_texts(root, week):
 
     phrases = []
     for rule_path in sorted((root / "data/rules").glob("*.json")):
-        rule = json.loads(rule_path.read_text())
+        rule = load_data(rule_path)
         if "parcel_count" not in rule.get("templates", []):
             continue
         spoken.append(rule.get("explanation", ""))
@@ -301,7 +353,7 @@ def round_texts(root, week):
     # wet_letter (ConjugationChoice) : la consigne « Le verbe finir, avec nous. », et chaque forme
     # (bonne ou intruse) avec son pronom ; la bonne sert aussi à l'indice « Écoute bien : … ».
     for rule_path in sorted((root / "data/rules").glob("*.json")):
-        rule = json.loads(rule_path.read_text())
+        rule = load_data(rule_path)
         if "wet_letter" not in rule.get("templates", []):
             continue
         spoken.append(rule.get("explanation", ""))
@@ -316,7 +368,7 @@ def round_texts(root, week):
     # missing_word (MissingWord) : la phrase à trou lue en suspens, la phrase avec chaque mot proposé
     # (étiquettes de choix, bonne réponse) et l'indice de chaque bonne réponse.
     for rule_path in sorted((root / "data/rules").glob("*.json")):
-        rule = json.loads(rule_path.read_text())
+        rule = load_data(rule_path)
         if "missing_word" not in rule.get("templates", []):
             continue
         gaps = rule.get("gaps", {})
@@ -327,20 +379,21 @@ def round_texts(root, week):
             spoken += [text.replace("___", word) for word in [sentence["answer"]] + sentence["decoys"]]
 
     for ctx_path in sorted((root / "data/contexts").glob("*.json")):
-        for line in _lines_of(json.loads(ctx_path.read_text()).get("lines", {})):
+        for line in _lines_of(load_data(ctx_path).get("lines", {})):
             if "{word}" in line:
                 spoken += [line.replace("{word}", w) for w in words + phrases]
             else:
                 spoken.append(line)
 
     spoken += letter_texts(root, week)
+    spoken += story_texts(root, week)
     spoken += _fixed_lines_of_fix_label(root)
     spoken += _fixed_lines_of_typewriter(root)
     spoken += _fixed_lines_of_syllable_typewriter(root, week)
 
     # Le nom de chaque habitant, sur son étiquette (cible du bouton de lecture).
     for char_path in sorted((root / "data/characters").glob("*.json")):
-        character = json.loads(char_path.read_text())
+        character = load_data(char_path)
         spoken.append(character["name"])
         # Ce qu'un habitant du village dit à l'enfant qui s'approche (bonjour, puis sa demande).
         speech = character.get("speech")

@@ -6,8 +6,8 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Bonjour Roro ! Mon four sent bon !",
-    "intro": "Trouve la porte où c'est écrit : {word}.",
+    "greeting": "Bonjour {prenom} ! Mon four sent bon !",
+    "intro": "Trouve le mot {word} sur la porte de ma maison.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est la maison des brioches !",

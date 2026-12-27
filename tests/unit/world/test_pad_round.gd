@@ -154,7 +154,8 @@ func test_a_whole_round_on_the_square_is_walked_with_the_stick_and_keeps_the_pos
 	assert_eq(outside, [] as Array[String], "le facteur reste dans le cadre sûr à chaque pas de la tournée")
 	var screen: RoundReturn = round_scene.return_screen()
 	screen.min_show_s = 0.0
-	screen.close()
+	while screen.visible:
+		screen.close()
 	assert_eq(round_scene.phase, RoundScene.Phase.FREE, "puis le temps libre")
 
 

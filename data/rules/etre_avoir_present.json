@@ -47,27 +47,27 @@
       { "text": "Le bateau de Léon ___ tout petit.", "answer": "est", "decoys": ["a"] },
       { "text": "La maison de Zoé ___ bleue.", "answer": "est", "decoys": ["a"] },
       { "text": "Léon ___ un seau plein de poissons.", "answer": "a", "decoys": ["à"] },
-      { "text": "Roro va ___ la boulangerie.", "answer": "à", "decoys": ["a"] },
+      { "text": "{prenom} va ___ la boulangerie.", "answer": "à", "decoys": ["a"] },
       { "text": "Zoé peint un oiseau ___ la fenêtre.", "answer": "à", "decoys": ["a"] },
       { "text": "Papi Gaston ___ un chapeau de paille.", "answer": "a", "decoys": ["à"] },
       { "text": "Le cheval va ___ la rivière.", "answer": "à", "decoys": ["a"] },
       { "text": "Madame Farine ___ dans sa boulangerie.", "answer": "est", "decoys": ["et"] },
       { "text": "Zoé ___ Léon vont à la poste.", "answer": "et", "decoys": ["est"] },
       { "text": "Le pain de Madame Farine est chaud ___ doré.", "answer": "et", "decoys": ["est"] },
-      { "text": "Roro ___ toujours à l'heure.", "answer": "est", "decoys": ["et"] },
-      { "text": "Léon ___ Roro aiment beaucoup la rivière.", "answer": "et", "decoys": ["est"] },
-      { "text": "Roro ___ un vélo rouge.", "answer": "a", "decoys": ["à", "est"] },
+      { "text": "{prenom} ___ toujours à l'heure.", "answer": "est", "decoys": ["et"] },
+      { "text": "Léon ___ {prenom} aiment beaucoup la rivière.", "answer": "et", "decoys": ["est"] },
+      { "text": "{prenom} ___ un vélo rouge.", "answer": "a", "decoys": ["à", "est"] },
       { "text": "Le gâteau de Zoé ___ grand et beau.", "answer": "est", "decoys": ["et", "a"] },
       { "text": "Dans la boulangerie, je ___ content.", "answer": "suis", "decoys": ["ai", "es"] },
       { "text": "Au potager, j'___ un arrosoir.", "answer": "ai", "decoys": ["suis", "as"] },
       { "text": "Zoé, tu ___ très gentille.", "answer": "es", "decoys": ["as", "est"] },
-      { "text": "Roro, tu ___ un beau vélo.", "answer": "as", "decoys": ["es", "a"] },
+      { "text": "Sur la route de la poste, tu ___ un beau vélo.", "answer": "as", "decoys": ["es", "a"] },
       { "text": "Léon et moi, nous ___ à la rivière.", "answer": "sommes", "decoys": ["avons", "êtes"] },
       { "text": "Zoé et moi, nous ___ un grand seau.", "answer": "avons", "decoys": ["sommes", "avez"] },
       { "text": "Madame Farine, vous ___ fatiguée.", "answer": "êtes", "decoys": ["avez", "sommes"] },
       { "text": "Papi Gaston, vous ___ un beau chapeau.", "answer": "avez", "decoys": ["êtes", "avons"] },
       { "text": "Zoé et Léon ___ dans la boulangerie.", "answer": "sont", "decoys": ["ont", "est"] },
-      { "text": "Léon et Roro ___ un seau de poissons.", "answer": "ont", "decoys": ["sont", "a"] }
+      { "text": "Léon et {prenom} ___ un seau de poissons.", "answer": "ont", "decoys": ["sont", "a"] }
     ]
   }
 }

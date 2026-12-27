@@ -6,8 +6,8 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Cot cot ! Salut, Roro !",
-    "intro": "Trouve la porte où c'est écrit : {word}.",
+    "greeting": "Cot cot ! Salut, {prenom} !",
+    "intro": "Trouve le mot {word} sur la porte de ma maison.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Pas de chance ! Ici, c'est le poulailler !",

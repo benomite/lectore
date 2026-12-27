@@ -147,3 +147,70 @@ func test_same_seed_same_street() -> void:
 	add_child_autofree(other)
 	other.start(_request([CHAPEAU], [GATEAU, CHEVAL]))
 	assert_eq(other.visible_addresses(), exercise.visible_addresses())
+
+
+func test_a_street_shows_a_handful_of_addresses_with_the_target_among_them() -> void:
+	var items: Array = [CHAPEAU, GATEAU, CHEVAL, {"id": "bateau", "text": "bateau"}, {"id": "oiseau", "text": "oiseau"}]
+	var decoys: Array = [{"id": "petit", "text": "petit"}, {"id": "maison", "text": "maison"}, {"id": "toujours", "text": "toujours"}]
+	exercise.start(_request(items, decoys))
+	await wait_process_frames(1)
+	for item: Dictionary in items:
+		assert_eq(exercise.current_id, item["id"])
+		var addresses: PackedStringArray = exercise.visible_addresses()
+		assert_lte(addresses.size(), RoundBuilder.DELIVERY_DECOYS + 1, "au plus quelques adresses, pas toute la liste")
+		assert_gte(addresses.size(), 3)
+		assert_true(addresses.has(item["text"]), "la rue porte le mot visé")
+		await exercise.choose(item["text"])
+
+
+func test_in_every_place_the_addresses_are_shown_at_the_normal_word_size_and_stay_on_screen(building: String = use_parameters(PlaceSets.BY_BUILDING.keys())) -> void:
+	var place: PlaceSet = (load(PlaceSets.BY_BUILDING[building]) as PackedScene).instantiate() as PlaceSet
+	var frame: Rect2 = place.exercise_frame
+	place.free()
+	var screen := Control.new()
+	screen.size = Vector2(1280, 720)
+	add_child_autofree(screen)
+	var host := Control.new()
+	screen.add_child(host)
+	ExerciseFrame.anchor_to(host, frame)
+	var reference: WordLabel = (load("res://scenes/ui/word_label.tscn") as PackedScene).instantiate() as WordLabel
+	add_child_autofree(reference)
+	await wait_process_frames(2)
+	for file: String in DirAccess.get_files_at("res://data/contexts"):
+		var context: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/contexts/" + file))
+		if not (context["templates"] as Array).has("find_address") or context["place"] != "maison":
+			continue
+		var opened := SCENE.instantiate() as FindAddress
+		opened.speaker = func(_text: String) -> void: pass
+		host.add_child(opened)
+		ExerciseFrame.fit_layers(opened, frame)
+		var request := ExerciseRequest.new("find_address", [CHAPEAU, GATEAU, CHEVAL], 0, context, 7)
+		request.decoys = [{"id": "ordinateur", "text": "ordinateur"}, {"id": "boulangerie", "text": "boulangerie"}, {"id": "maison", "text": "maison"}]
+		opened.start(request)
+		ExerciseFrame.fit_page(opened, host)
+		await wait_process_frames(2)
+		assert_eq(opened.scale, Vector2.ONE, "%s, %s : la page garde sa taille normale" % [building, file])
+		var frame_rect := Rect2(host.global_position, host.size)
+		for house: Node in opened.get_node("Layout/Street").get_children():
+			var label: WordLabel = house as WordLabel
+			assert_eq(label.font_size() * label.get_global_transform().get_scale().x, float(reference.font_size()), "%s, %s : %s à la taille des autres mots" % [building, file, label.text])
+			assert_true(frame_rect.encloses(label.get_global_rect()), "%s, %s : %s reste dans le cadre" % [building, file, label.text])
+		for text_label: String in ["Instruction", "Bubble"]:
+			var shown: Control = opened.get_node("Layout/" + text_label)
+			if shown.visible:
+				assert_true(frame_rect.encloses(shown.get_global_rect()), "%s, %s : %s reste dans le cadre" % [building, file, text_label])
+		opened.queue_free()
+		await wait_process_frames(1)
+
+
+func test_every_house_find_address_instruction_asks_for_the_word_on_something_of_the_place() -> void:
+	var checked: int = 0
+	for file: String in DirAccess.get_files_at("res://data/contexts"):
+		var context: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/contexts/" + file))
+		if not (context["templates"] as Array).has("find_address") or context["place"] != "maison":
+			continue
+		var intro: String = context["lines"]["intro"]
+		assert_true(intro.begins_with("Trouve le mot {word} sur "), "%s : une phrase qui demande le mot" % file)
+		assert_true(intro.ends_with("."), file)
+		checked += 1
+	assert_eq(checked, 9)

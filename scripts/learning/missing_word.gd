@@ -24,7 +24,7 @@ static func items_from_rule(rule: Dictionary) -> Array[Dictionary]:
 		out.append({
 			"id": WeekImport.make_id(filled(text, answer)),
 			"rule_id": str(rule.get("id", "")),
-			"text": text,
+			"text": PostmanName.fill(text),
 			"answer": answer,
 			"decoys": PackedStringArray(raw.get("decoys", [])),
 			"hint": str(hints.get(answer, "")),
