@@ -107,7 +107,7 @@ func test_the_inhabitants_are_gathered_on_the_square_as_standing_characters() ->
 	assert_eq(guests, expected as Array[String], "tous les habitants sont là")
 	for id: String in guests:
 		var guest: Node3D = round_scene.party_guest(id)
-		assert_not_null(guest.get_node_or_null("Body"), "debout, pas un portrait flottant")
+		assert_not_null(guest.get_node_or_null("Painting"), "debout sur sa planche peinte, pas un portrait flottant")
 		assert_almost_eq(guest.global_position.y, 0.0, 0.01)
 
 
