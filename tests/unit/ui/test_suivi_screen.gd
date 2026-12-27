@@ -162,7 +162,7 @@ func _rule_round(week: String, date: String) -> void:
 		{"item_id": "je_suis", "success": true, "attempts": 1},
 		{"item_id": "nous_avons", "success": true, "attempts": 2},
 		{"item_id": "vous_etes", "success": false, "attempts": 3},
-		{"item_id": "roro_a_un_velo_rouge", "success": true, "attempts": 1},
+		{"item_id": "prenom_a_un_velo_rouge", "success": true, "attempts": 1},
 	]
 	var deliveries: Array = [
 		{"template": "wet_letter", "items": ["etre_avoir_present"]},
@@ -182,7 +182,7 @@ func test_the_week_shows_how_the_child_did_on_the_rule() -> void:
 	assert_true(texts.has("Règle : Être et avoir au présent"))
 	assert_true(texts.has("Trouvées du premier coup : 2"))
 	assert_true(texts.has("je suis"))
-	assert_true(texts.has("Roro a un vélo rouge."))
+	assert_true(texts.has("Le facteur a un vélo rouge."))
 	assert_true(texts.has("Trouvées après un indice : 1"))
 	assert_true(texts.has("nous avons"))
 	assert_false(texts.has("vous êtes"), "la réponse montrée n'est pas une forme trouvée")
