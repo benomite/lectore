@@ -1,7 +1,7 @@
 {
   "title": "Habitant",
   "type": "object",
-  "required": ["version", "id", "name", "place", "personality", "portrait", "expressions", "color"],
+  "required": ["version", "id", "name", "place", "personality", "portrait", "sheet", "expressions", "color"],
   "additionalProperties": false,
   "properties": {
     "version": { "const": 1 },
@@ -30,6 +30,7 @@
     },
     "personality": { "type": "string", "minLength": 1 },
     "portrait": { "type": "string", "pattern": "^res://assets/art/perso/[a-z0-9_]+\\.png$" },
+    "sheet": { "type": "string", "pattern": "^res://assets/art/perso/[a-z0-9_]+_sheet_v[0-9]+\\.png$", "description": "La planche pleine hauteur : trois vues côte à côte (face, profil vers la droite, dos), fond transparent, comme celle du facteur." },
     "expressions": {
       "type": "object",
       "required": ["happy", "puzzled"],
