@@ -132,6 +132,8 @@ func _rebuild() -> void:
 		_model.queue_free()
 	_model = Node3D.new()
 	_model.name = "Model"
+	# Les modules gardent leur palette (pas de face peinte) : le repère le dit aux contrôles du monde.
+	_model.set_meta(KitModel.META, true)
 	add_child(_model)
 	_door_opening = null
 	_build_walls()

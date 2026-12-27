@@ -22,10 +22,10 @@ const MARKER_HEIGHT: float = 3.9
 const MARKER_BOB: float = 0.25
 ## Pied du tableau des cartes postales (repère du bâtiment) : un panneau sur poteaux, planté au sol à
 ## gauche de la façade du bureau de poste, juste derrière la boîte aux lettres (#211 : il flottait en l'air).
-const BOARD_POSITION: Vector3 = Vector3(-2.4, 0.0, 0.4)
+const BOARD_POSITION: Vector3 = Vector3(-2.8, 0.0, 0.4)
 ## Pied du tableau de la carte, de l'autre côté de la porte du bureau de poste (repère du bâtiment), et
 ## la distance (au sol) à laquelle `interact` l'ouvre. Il n'y a pas de bouton de carte (invariant n°8).
-const MAP_BOARD_POSITION: Vector3 = Vector3(2.4, 0.0, 0.4)
+const MAP_BOARD_POSITION: Vector3 = Vector3(2.8, 0.0, 0.4)
 ## Le panneau de la carte (largeur, hauteur) et la feuille peinte qui y est punaisée.
 const MAP_PANEL: Vector2 = Vector2(1.0, 0.74)
 const MAP_SHEET: Vector2 = Vector2(0.84, 0.58)
