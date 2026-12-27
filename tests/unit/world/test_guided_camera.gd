@@ -235,6 +235,19 @@ func test_coming_back_from_a_set_far_behind_the_horizon_ends_on_the_village_with
 	assert_true(_postman_in_safe_frame(), "le facteur est dans le cadre sûr dès que le retour finit")
 
 
+func test_leaving_a_far_set_cuts_to_the_village_so_the_first_frame_shows_the_postman() -> void:
+	await wait_physics_frames(60)
+	var far_shot: Transform3D = Transform3D(Basis.looking_at(Vector3(0.0, -0.2, -1.0), Vector3.UP), PlaceSets.ORIGIN + Vector3(0.0, 2.0, 8.0))
+	camera.enter_set(far_shot, 30.0)
+	await wait_physics_frames(300)
+	camera.leave_set()
+	assert_false(camera.rejoining(), "pas de glissement à travers le vide")
+	assert_true(_postman_in_safe_frame(), "dès l'instant de la sortie, le facteur est dans le cadre")
+	await wait_physics_frames(1)
+	assert_true(_postman_in_safe_frame(), "et à la première image de la marche")
+	assert_lt(camera.global_position.distance_to(camera.zone().framing(postman.global_position).origin), 3.0)
+
+
 func test_following_inside_a_shot_can_be_gentle() -> void:
 	var zone: CameraZone = world.get_node("CameraZones/HouseAZone") as CameraZone
 	var center: Vector3 = zone.global_position
