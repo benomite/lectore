@@ -42,7 +42,6 @@ func flour_dust() -> CPUParticles3D:
 func _build_walls() -> void:
 	# La boulangerie se tient dans le tiers gauche de l'écran (à gauche de `exercise_frame`) :
 	# le sol et le mur sont larges, le reste est serré autour de x = -3.
-	# Un parquet de lattes chaudes et un enduit crème lavé (#291) : l'intérieur d'une boulangerie, sans pavés de la place.
 	_paint(_box(self, "Floor", Vector3(24, 0.2, 10), Vector3(-2, -0.1, 1), floor_color), PaintedFace.WALL, PLANKS)
 	_paint(_box(self, "Wall", Vector3(24, 5, 0.2), Vector3(-2, 2.5, -3.4), wall_color), PaintedFace.WALL)
 	_warm_floor_boards(get_node("Floor") as MeshInstance3D)
