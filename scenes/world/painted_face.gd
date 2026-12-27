@@ -26,7 +26,7 @@ const KINDS: Dictionary = {
 	},
 	GROUND: {
 		"texture": "res://assets/art/faces/ground_cobbles_v1.png",
-		"tile_size": 4.0,
+		"tile_size": 2.4,
 		"tint": Color(1.0, 1.0, 1.0),
 		# L'ombre portée sur le sol (#211) : un voile doux, à peine plus froid que le sol au soleil, qui
 		# suit le flou de l'ombre (paliers fondus). L'ombre bleu-violet saturée des murs, posée à plat sur
@@ -54,8 +54,8 @@ const KINDS: Dictionary = {
 ## Le lavis du sol de la place (#199) : la peinture se dilue un peu vers un papier chaud, pour un sol un
 ## peu plus calme que les maisons. Léger (#211) : à 0,85 les pavés disparaissaient, la place n'était plus
 ## qu'un aplat beige ; les pavés peints restent lisibles, comme dans docs/captures/197/.
-const GROUND_WASH: float = 0.25
-const GROUND_WASH_COLOR: Color = Color(0.98, 0.95, 0.88)
+const GROUND_WASH: float = 0.3
+const GROUND_WASH_COLOR: Color = Color(0.99, 0.97, 0.91)
 
 
 ## Un matériau neuf pour cette sorte de face. `painting` remplace la peinture de remplacement ;

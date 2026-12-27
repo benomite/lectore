@@ -18,17 +18,23 @@ const FOLIAGE: StringName = &"foliage"
 const METAL: StringName = &"metal"
 const WATER: StringName = &"water"
 const CLOTH: StringName = &"cloth"
+const LAMP_POST: StringName = &"lamp_post"
+const BENCH: StringName = &"bench"
+
+## La lumière des maisons du kit (#254) : celle des bâtiments héros (`PAINTED_IN_UV`), marches fondues,
+## lumière qui tourne autour du volume, ombre portée qui voile sans trancher, plus un léger lavis.
+const SOFT_BUILDING_LIGHT: Dictionary = {"step_softness": 0.35, "light_wrap": 0.3, "shadow_weight": 0.6, "wash": 0.1}
 
 ## Par famille : la peinture, son échelle en mètres, la teinte, et les réglages propres (lumière, palette).
 const FAMILIES: Dictionary = {
-	STONE_WALL: {"texture": "res://assets/art/faces/wall_stone_v1.png", "tile_size": 2.5, "tint": Color(1.0, 1.0, 1.0)},
-	WOOD_WALL: {"texture": "res://assets/art/faces/wall_wood_v1.png", "tile_size": 2.5, "tint": Color(1.0, 1.0, 1.0)},
-	ROOF: {"texture": "res://assets/art/faces/roof_tiles_v1.png", "tile_size": 2.4, "tint": Color(1.0, 1.0, 1.0)},
-	GROUND: {"texture": "res://assets/art/faces/ground_path_v1.png", "tile_size": 4.0, "tint": Color(1.0, 1.0, 1.0)},
+	STONE_WALL: {"texture": "res://assets/art/faces/wall_stone_v1.png", "tile_size": 2.5, "tint": Color(1.0, 1.0, 1.0), "palette_mix": 0.15, "light": SOFT_BUILDING_LIGHT},
+	WOOD_WALL: {"texture": "res://assets/art/faces/wall_wood_v1.png", "tile_size": 2.5, "tint": Color(1.0, 1.0, 1.0), "palette_mix": 0.15, "light": SOFT_BUILDING_LIGHT},
+	ROOF: {"texture": "res://assets/art/faces/roof_tiles_v1.png", "tile_size": 2.4, "tint": Color(1.0, 1.0, 1.0), "palette_mix": 0.15, "light": SOFT_BUILDING_LIGHT},
+	GROUND: {"texture": "res://assets/art/faces/ground_path_v1.png", "tile_size": 2.4, "tint": Color(1.0, 1.0, 1.0)},
 	# Le bois du mobilier laisse passer un peu plus de la palette du kit : l'auvent rouge d'un étal reste rouge.
-	WOOD_PROPS: {"texture": "res://assets/art/faces/wall_wood_v1.png", "tile_size": 1.5, "tint": Color(0.9, 0.82, 0.74), "palette_mix": 0.55},
+	WOOD_PROPS: {"texture": "res://assets/art/faces/wall_wood_v1.png", "tile_size": 1.5, "tint": Color(0.9, 0.82, 0.74), "palette_mix": 0.4, "light": SOFT_BUILDING_LIGHT},
 	# Une bannière : un lavis d'enduit dont la couleur (rouge, verte) vient surtout de la palette du kit.
-	CLOTH: {"texture": "res://assets/art/faces/wall_plaster_v1.png", "tile_size": 1.0, "tint": Color(1.0, 1.0, 1.0), "palette_mix": 0.9},
+	CLOTH: {"texture": "res://assets/art/faces/wall_plaster_v1.png", "tile_size": 1.0, "tint": Color(1.0, 1.0, 1.0), "palette_mix": 0.9, "light": SOFT_BUILDING_LIGHT},
 	FOLIAGE: {
 		"texture": "res://assets/art/faces/foliage_green_v1.png",
 		"tile_size": 2.0,
@@ -36,7 +42,9 @@ const FAMILIES: Dictionary = {
 		"palette_mix": 0.2,
 		"light": {"step_softness": 0.5, "light_wrap": 0.6, "shadow_weight": 0.35, "blend_sharpness": 3.0},
 	},
-	METAL: {"texture": "res://assets/art/faces/roof_slate_v1.png", "tile_size": 1.0, "tint": Color(0.85, 0.88, 1.0)},
+	LAMP_POST: {"texture": "res://assets/art/faces/wall_plaster_v1.png", "tile_size": 1.0, "tint": Palette.RIVER_BLUE, "palette_mix": 0.2},
+	BENCH: {"texture": "res://assets/art/faces/wall_wood_v1.png", "tile_size": 1.5, "tint": Palette.TERRACOTTA, "palette_mix": 0.0},
+	METAL: {"texture": "res://assets/art/faces/roof_slate_v1.png", "tile_size": 1.0, "tint": Color(0.85, 0.88, 1.0), "palette_mix": 0.2, "light": SOFT_BUILDING_LIGHT},
 	WATER: {
 		"texture": "res://assets/art/faces/wall_plaster_v1.png",
 		"tile_size": 3.0,
@@ -60,8 +68,10 @@ const RULES: Array = [
 	[CLOTH, ["banner"]],
 	[GROUND, ["road"]],
 	[WOOD_WALL, ["wall-wood"]],
+	[BENCH, ["stall-bench"]],
 	[WOOD_PROPS, ["planks", "poles", "pillar-wood", "stairs-wood", "stairs-wide-wood", "stall", "cart", "fence", "balcony", "overhang", "wheel","windmill", "watermill"]],
-	[METAL, ["lantern", "blade"]],
+	[LAMP_POST, ["lantern"]],
+	[METAL, ["blade"]],
 	[STONE_WALL, ["wall", "pillar-stone", "stairs", "fountain", "chimney", "rock"]],
 ]
 
