@@ -16,6 +16,14 @@ static func face_path(character: Dictionary, expression: StringName) -> String:
 	return str((character.get("expressions", {}) as Dictionary).get(String(expression), ""))
 
 
+## La planche pleine hauteur de `character` (face, profil, dos), ou null tant que l'image n'existe pas.
+static func sheet(character: Dictionary) -> Texture2D:
+	var path: String = str(character.get("sheet", ""))
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
+
+
 ## La peinture de ce visage, ou null tant que l'image n'existe pas.
 static func face(character: Dictionary, expression: StringName) -> Texture2D:
 	var path: String = face_path(character, expression)

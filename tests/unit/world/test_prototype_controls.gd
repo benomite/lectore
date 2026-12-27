@@ -9,6 +9,14 @@ const PROTOTYPE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"mov
 const CANCEL_READERS: Array[String] = [
 	"res://scenes/exercises/typewriter/typewriter.gd",
 ]
+## `bell` (la sonnette) est introduit en jeu par Léon avec le vélo (#306) : seuls le facteur (il sonne), la
+## tournée et les textes de voix (ils nomment le bouton dans la phrase du cadeau) et le son « bell » le citent.
+const BELL_READERS: Array[String] = [
+	"res://scenes/player/postman.gd",
+	"res://scenes/main/round.gd",
+	"res://scripts/core/round_texts.gd",
+	"res://scripts/core/sound_synth.gd",
+]
 ## `pause` (Start / +) et `cancel` ferment la carte de pause (#303) : seuls la scène principale et la carte les lisent.
 const PAUSE_READERS: Array[String] = [
 	"res://scenes/main/main.gd",
@@ -61,6 +69,8 @@ func test_the_prototype_reads_no_other_button() -> void:
 				if action == &"cancel" and (path in CANCEL_READERS or path in PAUSE_READERS):
 					continue
 				if action == &"pause" and path in PAUSE_READERS:
+					continue
+				if action == &"bell" and path in BELL_READERS:
 					continue
 				if code.contains("\"%s\"" % action):
 					extra.append("%s lit « %s »" % [path, action])

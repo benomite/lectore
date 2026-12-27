@@ -132,7 +132,7 @@ func test_data_is_well_formed() -> void:
 	for step: Dictionary in steps:
 		assert_false(seen.has(step["id"]), "id en double : %s" % step["id"])
 		seen[step["id"]] = true
-		assert_true(["light", "inhabitant", "place"].has(step["kind"]))
+		assert_true(["light", "inhabitant", "place", "gift"].has(step["kind"]))
 		assert_ne(str(step["target"]), "")
 		assert_ne(str(step["text"]), "")
 		assert_gte(int(step["rounds"]), 1)
