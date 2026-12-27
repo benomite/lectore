@@ -112,11 +112,22 @@ func test_materials_are_applied_in_one_place() -> void:
 	mesh.material = StandardMaterial3D.new()
 	node.mesh = mesh
 	add_child_autofree(node)
-	KitHouse.apply_material(node, Color(1.0, 0.5, 0.5))
-	var override: StandardMaterial3D = node.get_surface_override_material(0) as StandardMaterial3D
-	assert_not_null(override, "la teinte passe par apply_material")
-	assert_almost_eq(override.albedo_color.g, 0.5, 0.001)
+	KitHouse.apply_material(node, Color(1.0, 0.5, 0.5), KitPainter.ROOF)
+	var override: ShaderMaterial = node.get_surface_override_material(0) as ShaderMaterial
+	assert_not_null(override, "l'aquarelle passe par apply_material")
+	assert_eq(override.shader, KitPainter.SHADER, "c'est l'aquarelle du kit, pas la palette plate")
+	assert_almost_eq((override.get_shader_parameter(&"tint") as Color).g, 0.5, 0.001, "la teinte multiplie la peinture")
 	assert_eq((mesh.material as StandardMaterial3D).albedo_color, Color.WHITE, "le matériau du kit n'est pas modifié")
+
+
+func test_every_module_and_gable_of_a_house_is_watercolor() -> void:
+	var house: KitHouse = _house(4, 3, 2, 2)
+	house.chimney = true
+	var count: int = 0
+	for mesh: MeshInstance3D in KitModel.meshes(house.get_node("Model")):
+		count += 1
+		assert_true(KitModel.is_watercolor(mesh), "%s : peint à l'aquarelle" % mesh.get_path())
+	assert_gt(count, 20, "murs, toit, pignons et cheminée")
 
 
 func test_the_preview_shows_at_least_five_different_variants() -> void:

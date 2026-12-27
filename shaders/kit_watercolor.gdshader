@@ -23,12 +23,34 @@ uniform float shadow_weight : hint_range(0.0, 1.0) = 1.0;
 uniform vec4 wash_color : source_color = vec4(0.969, 0.941, 0.882, 1.0);
 uniform float wash : hint_range(0.0, 1.0) = 0.0;
 
+// Vent (feuillage) : même réglage que shaders/foliage_sway.gdshader, posé par `FoliageSway`. Sans force
+// (valeur par défaut), le modèle ne bouge pas. Le temps vient du script, pas de TIME.
+uniform float sway_time = 0.0;
+uniform float strength = 0.0;
+uniform float flutter = 0.0;
+uniform float speed = 1.2;
+uniform vec2 wind_direction = vec2(1.0, 0.3);
+uniform float anchor_y = 0.0;
+uniform float reach = 1.0;
+
 varying vec3 world_pos;
 varying vec3 world_normal;
 
 void vertex() {
+	// La peinture se pose sur le modèle au repos : elle ne glisse pas quand le feuillage se balance.
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	if (strength > 0.0 || flutter > 0.0) {
+		float h = clamp((VERTEX.y - anchor_y) / max(reach, 0.001), 0.0, 1.0);
+		vec3 origin = MODEL_MATRIX[3].xyz;
+		float phase = origin.x * 0.7 + origin.z * 0.5;
+		float slow = sin(sway_time * speed + phase);
+		float quick = sin(sway_time * speed * 3.1 + phase * 1.7 + VERTEX.x * 4.0 + VERTEX.z * 3.0);
+		vec2 dir = wind_direction / max(length(wind_direction), 0.001);
+		float amount = (strength * slow + flutter * quick) * h;
+		vec3 world_push = vec3(dir.x, 0.0, dir.y) * amount;
+		VERTEX += mat3(inverse(MODEL_MATRIX)) * world_push;
+	}
 }
 
 vec3 triplanar(vec3 p, vec3 n) {

@@ -107,21 +107,32 @@ func _paint_volume() -> void:
 	pass
 
 
-## L'UNIQUE endroit où les matériaux sont posés sur les modules : le kit garde sa palette, seule une teinte
-## est multipliée dessus. Le ticket frère de l'aquarelle ne changera que cette fonction.
-static func apply_material(node: Node, tint: Color) -> void:
+## Les aquarelles du kit déjà faites, une par couple (famille, teinte) : toutes les maisons les partagent,
+## ce qui garde le nombre de matériaux (et de changements d'état de la carte) bas.
+static var _watercolors: Dictionary = {}
+
+
+## Le matériau aquarelle (`KitPainter`) d'une famille, à une teinte près (#227).
+static func watercolor(family: StringName, tint: Color) -> ShaderMaterial:
+	var key: String = "%s/%s" % [family, tint]
+	if not _watercolors.has(key):
+		var mat: ShaderMaterial = KitPainter.material(family)
+		mat.set_shader_parameter(&"tint", (mat.get_shader_parameter(&"tint") as Color) * tint)
+		_watercolors[key] = mat
+	return _watercolors[key] as ShaderMaterial
+
+
+## L'UNIQUE endroit où les matériaux sont posés sur les modules : l'aquarelle du kit (#222, #227) de la
+## famille du module (`family`), multipliée par une teinte. Jamais la palette plate du kit.
+static func apply_material(node: Node, tint: Color, family: StringName = KitPainter.STONE_WALL) -> void:
 	if node is MeshInstance3D:
 		var mesh_node: MeshInstance3D = node as MeshInstance3D
-		if mesh_node.mesh != null and tint != Color.WHITE:
+		if mesh_node.mesh != null:
 			for surface: int in mesh_node.mesh.get_surface_count():
-				var material: Material = mesh_node.mesh.surface_get_material(surface)
-				if material is BaseMaterial3D:
-					var tinted: BaseMaterial3D = (material as BaseMaterial3D).duplicate() as BaseMaterial3D
-					tinted.albedo_color = tinted.albedo_color * tint
-					mesh_node.set_surface_override_material(surface, tinted)
+				mesh_node.set_surface_override_material(surface, watercolor(family, tint))
 		mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for child: Node in node.get_children():
-		apply_material(child, tint)
+		apply_material(child, tint, family)
 
 
 func _rebuild() -> void:
@@ -161,7 +172,7 @@ func _piece(model: String, at: Vector3, yaw: float, tint: Color, parent: Node3D 
 	node.position = at
 	node.rotation.y = yaw
 	(parent if parent != null else _model).add_child(node)
-	apply_material(node, tint)
+	apply_material(node, tint, KitPainter.family_for(model))
 	return node
 
 
@@ -206,9 +217,9 @@ func _build_roof() -> void:
 		gable.mesh = prism_mesh
 		gable.position = Vector3(side * (width * 0.5 - 0.05), eave_y + rise * 0.45, -half)
 		gable.rotation.y = PI * 0.5
-		var gable_material: StandardMaterial3D = StandardMaterial3D.new()
-		gable_material.albedo_color = Color(0.93, 0.86, 0.72) if wall != Wall.WOOD else Color(0.55, 0.4, 0.28)
-		gable.material_override = gable_material
+		# Le pignon est peint comme le mur de la maison (bois ou pierre), pas d'un aplat.
+		var gable_family: StringName = KitPainter.WOOD_WALL if wall == Wall.WOOD else KitPainter.STONE_WALL
+		gable.set_surface_override_material(0, watercolor(gable_family, WALL_TINTS[wall] as Color))
 		_model.add_child(gable)
 
 

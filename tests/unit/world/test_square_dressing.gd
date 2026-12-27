@@ -44,18 +44,18 @@ func test_every_house_volume_and_roof_is_painted_face() -> void:
 		assert_null(building.get_node_or_null("Roof"), "%s : plus de prisme de toit" % building.name)
 
 
-func test_trees_are_kit_models_that_sway_and_keep_their_texture() -> void:
+func test_trees_are_kit_models_that_sway_in_watercolor() -> void:
 	assert_gt(dressing.trees.size(), 2, "des arbres sur la place")
 	assert_eq(dressing.sways.size(), dressing.trees.size(), "chaque arbre a son vent")
 	for tree: Node3D in dressing.trees:
 		var meshes: Array[MeshInstance3D] = KitModel.meshes(tree.get_node("Model"))
 		assert_gt(meshes.size(), 0, "%s : un modèle du kit" % tree.name)
 		for mesh: MeshInstance3D in meshes:
-			var mat: ShaderMaterial = mesh.material_override as ShaderMaterial
+			var mat: ShaderMaterial = mesh.get_surface_override_material(0) as ShaderMaterial
 			assert_not_null(mat, "%s : le vent est sur le feuillage" % tree.name)
+			assert_eq(mat.shader, KitPainter.SHADER, "%s : l'arbre est peint à l'aquarelle du kit" % tree.name)
 			assert_gt(float(mat.get_shader_parameter(&"strength")), 0.0, "le vent souffle sur le feuillage")
-			assert_true(bool(mat.get_shader_parameter(&"use_texture")), "%s : l'arbre garde la texture du kit" % tree.name)
-			assert_not_null(mat.get_shader_parameter(&"albedo_texture"), "%s : la texture du kit est là" % tree.name)
+			assert_not_null(mat.get_shader_parameter(&"kit_palette"), "%s : la palette du kit nuance la peinture" % tree.name)
 		var height: float = (tree.get_node("Model") as Node3D).scale.y * meshes[0].get_aabb().size.y
 		assert_gt(height, 4.0, "%s : un arbre de place, plus haut qu'une maison basse" % tree.name)
 

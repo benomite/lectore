@@ -20,17 +20,37 @@ static func is_part_of_kit_model(node: Node) -> bool:
 	return false
 
 
-## Le modèle `model_name` (sans `.glb`), posé en `at`, tourné de `yaw` radians, agrandi de `scale`.
+## Le modèle `model_name` (sans `.glb`), posé en `at`, tourné de `yaw` radians, agrandi de `scale`, et peint
+## à l'aquarelle du kit (`KitPainter`, #222) : jamais la palette plate du kit (#227).
 static func place(model_name: String, at: Vector3, yaw: float = 0.0, scale: float = 1.0) -> Node3D:
 	var scene: PackedScene = load("%s%s.glb" % [FOLDER, model_name]) as PackedScene
 	assert(scene != null, "KitModel : le modèle %s n'existe pas dans le kit" % model_name)
 	var model: Node3D = scene.instantiate() as Node3D
 	model.name = model_name.to_pascal_case()
 	model.set_meta(META, true)
+	KitPainter.paint(model, KitPainter.family_for(model_name))
 	model.position = at
 	model.rotation.y = yaw
 	model.scale = Vector3.ONE * scale
 	return model
+
+
+## Peint à l'aquarelle les modèles du kit posés dans une scène (`.tscn`) sous `root` et marqués `META` :
+## ceux qui n'ont pas encore de matériau aquarelle (ceux de `place` et des maisons le sont déjà).
+static func paint_scene_models(root: Node) -> void:
+	for node: Node in root.get_children():
+		if node.has_meta(META) and not KitModel.meshes(node).is_empty() and not is_watercolor(KitModel.meshes(node)[0]):
+			KitPainter.paint(node)
+		else:
+			paint_scene_models(node)
+
+
+## Vrai si ce maillage est peint à l'aquarelle du kit (la surface 0, ou le matériau qui la remplace).
+static func is_watercolor(mesh: MeshInstance3D) -> bool:
+	var material: Material = mesh.material_override
+	if material == null and mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
+		material = mesh.get_surface_override_material(0)
+	return material is ShaderMaterial and (material as ShaderMaterial).shader == KitPainter.SHADER
 
 
 ## Tous les maillages d'un modèle.
