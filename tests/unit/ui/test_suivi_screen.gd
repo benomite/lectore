@@ -8,6 +8,7 @@ const WORD_BANK := preload("res://scripts/core/word_bank.gd")
 const PROGRESS := preload("res://scripts/core/progress.gd")
 const GAME_STATE := preload("res://scripts/core/game_state.gd")
 const WEEK_PATH: String = "res://tests/fixtures/week_ce2.json"
+const MIN_READABLE_FONT_SIZE: int = 28
 
 var screen: SuiviScreen
 var bank: Node
@@ -243,7 +244,7 @@ func test_the_screens_use_the_game_palette_and_readable_text() -> void:
 	_fixture_save()
 	await _open()
 	assert_eq(screen.theme.default_font_size, ParentTheme.BODY_FONT_SIZE)
-	assert_gte(ParentTheme.BODY_FONT_SIZE, TitleScreen.SMALL_FONT_SIZE)
+	assert_gte(ParentTheme.BODY_FONT_SIZE, MIN_READABLE_FONT_SIZE)
 	assert_eq((screen.theme.get_stylebox("normal", "Button") as StyleBoxFlat).bg_color, Palette.LABEL_BG)
 	assert_eq(screen.theme.get_color("font_color", "Label"), Palette.TEXT)
 	assert_null(_small_label(screen), "aucun texte plus petit que le texte du jeu")
