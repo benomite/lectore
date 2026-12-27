@@ -17,6 +17,8 @@ enum Phase { IDLE, WALK, EXERCISE, RETURN, FREE, PARTY }
 const LINES_PATH: String = "res://data/round.json"
 ## Distance (au sol) à une porte pour y être arrivé.
 const DOOR_RADIUS: float = 1.6
+const STILL_SPEED: float = 0.3
+const STOP_AT_DOOR_S: float = 0.3
 ## Calque de l'album : au-dessus du HUD (11), du retour (12) et de la carte du village (13).
 const ALBUM_LAYER: int = 14
 ## Hauteur de la flèche au-dessus de la porte, et son rebond.
@@ -44,6 +46,13 @@ const VILLAGER_SHEET_SIZE: Vector2 = Vector2(1.17, 1.98)
 const VILLAGER_SHEET_GROUND: float = 1085.0 / 1152.0
 ## Temps (s) avant que `interact` puisse finir la fête : l'appui qui ferme le retour ne la ferme pas aussitôt.
 const PARTY_MIN_SECONDS: float = 1.5
+## Où Pompon, le chat du bureau de poste, attend le facteur au début de la tournée.
+const POMPON_HOME: Vector3 = Vector3(-13.6, 0.0, 2.6)
+## Combien de pas derrière le facteur il trotte, à quelle distance de la porte il s'arrête, et à quelle
+## distance il vient se frotter.
+const POMPON_FOLLOW_DISTANCE: float = 1.8
+const POMPON_DOOR_DISTANCE: float = 1.0
+const POMPON_RUB_DISTANCE: float = 0.6
 
 ## Lance la tournée à l'ouverture de la scène. Les tests la lancent eux-mêmes.
 @export var autostart: bool = true
@@ -65,7 +74,9 @@ var exercise: Exercise = null
 var target: String = ""
 
 var _place: PlaceSet = null
-var _wrong_door: String = ""
+var _doors_already_here: Array[String] = []
+var _last_postman_position: Vector3 = Vector3.ZERO
+var _standing_still_s: float = 0.0
 ## « Va voir la boulangerie ! » : la consigne du temps libre qui mène à la nouveauté du village.
 var _growth_go: String = ""
 ## La phrase du bouton de la carte telle qu'elle est écrite, "" quand elle n'a pas été donnée.
@@ -98,6 +109,7 @@ var _party_talking_to: String = ""
 @onready var _host: Control = %ExerciseHost
 @onready var _return: RoundReturn = %Return
 @onready var _inhabitant: InhabitantCard = %Inhabitant
+@onready var _pompon: Pompon = _make_pompon()
 @onready var _decor: PostOfficeDecor = _make_decor()
 @onready var _board: PostcardBoard = _make_board()
 
@@ -234,11 +246,18 @@ func _line_naming_button(line_id: String, action: StringName) -> String:
 
 ## Le lieu (nom du bâtiment) dont le facteur est devant la porte, "" s'il n'est devant aucune.
 func door_near_postman() -> String:
+	var doors: Array[String] = doors_near_postman()
+	return doors[0] if not doors.is_empty() else ""
+
+
+## Tous les lieux dont le facteur est devant la porte (deux portes voisines peuvent se chevaucher).
+func doors_near_postman() -> Array[String]:
+	var doors: Array[String] = []
 	for building: Building in _buildings():
 		var to_door: Vector3 = building.door().global_position - _postman.global_position
 		if Vector2(to_door.x, to_door.z).length() <= DOOR_RADIUS:
-			return building.name
-	return ""
+			doors.append(building.name)
+	return doors
 
 
 ## La porte d'un lieu, en coordonnées du monde.
@@ -303,6 +322,11 @@ func postman() -> Postman:
 	return _postman
 
 
+## Pompon, le chat du bureau de poste.
+func pompon() -> Pompon:
+	return _pompon
+
+
 ## Au tableau de la carte, `interact` l'ouvre (jeu libre) ; carte ouverte, `interact` la ferme et
 ## `read_aloud` lit une étiquette (la carte s'en charge). Près du tableau des cartes postales,
 ## `interact` ou `read_aloud` lit la phrase de chaque carte trouvée.
@@ -332,6 +356,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var near: String = villager_near_postman()
 	if phase == Phase.FREE and near != "" and door_near_postman() == "":
 		talk_to(near)  # `interact` ou `read_aloud` répète ce qu'il a dit
+		get_viewport().set_input_as_handled()
+	elif phase == Phase.FREE and not reads and _pompon.is_near(_postman.global_position):
+		_pompon.purr()
 		get_viewport().set_input_as_handled()
 
 
@@ -388,8 +415,10 @@ func _physics_process(delta: float) -> void:
 		sound.call(&"set_river_gain", AudioMix.river_gain(_postman.global_position))
 	for village_place: VillagePlace in _village_places():
 		village_place.update_near(_postman.global_position)
-	_signs.update_near(_postman.global_position)
+	_signs.update_near(_postman.global_position, phase != Phase.EXERCISE and phase != Phase.RETURN)
+	_move_pompon(delta)
 	if phase == Phase.WALK:
+		_track_standing_still(delta)
 		_check_arrival()
 	elif phase == Phase.FREE:
 		_check_postcard()  # sans attendre : la lecture de la phrase se fait dans la coroutine
@@ -397,6 +426,28 @@ func _physics_process(delta: float) -> void:
 	elif phase == Phase.PARTY:
 		_party_age += delta
 		_check_party_guests()
+
+
+# --- Pompon ---
+
+
+## Pompon se frotte au facteur tant qu'il ronronne ; en marche il trotte à quelques pas derrière lui ;
+## pendant la livraison puis au retour il attend à la porte ; en temps libre il reste où il est.
+func _move_pompon(delta: float) -> void:
+	if _pompon.is_purring():
+		_pompon.trot_toward(_postman.global_position, POMPON_RUB_DISTANCE, delta)
+	elif phase == Phase.WALK:
+		_pompon.trot_toward(_postman.global_position, POMPON_FOLLOW_DISTANCE, delta)
+	elif phase in [Phase.EXERCISE, Phase.RETURN] and target != "":
+		_pompon.trot_toward(door_of(target), POMPON_DOOR_DISTANCE, delta)
+
+
+func _make_pompon() -> Pompon:
+	var cat := Pompon.new()
+	cat.name = "Pompon"
+	cat.position = POMPON_HOME
+	_world.add_child(cat)
+	return cat
 
 
 # --- Cartes postales ---
@@ -556,8 +607,9 @@ func _on_step_started(step: Dictionary) -> void:
 	_postman.controlled = true
 	_refresh_bike()
 	_marker.visible = true
-	# La porte où l'on se tient déjà (celle qu'on vient de livrer) ne compte pas comme une erreur.
-	_wrong_door = door_near_postman()
+	_doors_already_here = doors_near_postman()
+	_last_postman_position = _postman.global_position
+	_standing_still_s = 0.0
 	_bubble.visible = false
 	_inhabitant.hide_card()
 	match str(step["kind"]):
@@ -572,15 +624,30 @@ func _on_step_started(step: Dictionary) -> void:
 	_check_arrival()
 
 
+func _track_standing_still(delta: float) -> void:
+	var here: Vector3 = _postman.global_position
+	var speed: float = here.distance_to(_last_postman_position) / delta
+	_last_postman_position = here
+	_standing_still_s = _standing_still_s + delta if speed < STILL_SPEED else 0.0
+
+
 func _check_arrival() -> void:
-	var near: String = door_near_postman()
-	if near == target:
+	var near: Array[String] = doors_near_postman()
+	if near.has(target):
 		_arrive()
-	elif near != "" and near != _wrong_door:
-		_wrong_door = near
-		_say(str(lines.get("wrong_door", "")))
-	elif near == "":
-		_wrong_door = ""
+		return
+	var still_here: Array[String] = []
+	var new_doors: Array[String] = []
+	for door: String in near:
+		if _doors_already_here.has(door):
+			still_here.append(door)
+		else:
+			new_doors.append(door)
+	_doors_already_here = still_here
+	if new_doors.is_empty() or _standing_still_s < STOP_AT_DOOR_S:
+		return
+	_doors_already_here.append_array(new_doors)
+	_say(str(lines.get("wrong_door", "")))
 
 
 func _arrive() -> void:
@@ -623,7 +690,9 @@ func _open_exercise(step: Dictionary) -> void:
 	_host.add_child(exercise)
 	if _place != null:
 		ExerciseFrame.fit_layers(exercise, _place.exercise_frame)
-	exercise.item_missed.connect(func(_item_id: String) -> void: _inhabitant.wobble())
+	exercise.item_missed.connect(func(_item_id: String) -> void:
+		_inhabitant.wobble()
+		_pompon.tilt_head())
 	exercise.item_succeeded.connect(func(_item_id: String) -> void: _inhabitant.celebrate())
 	exercise.finished.connect(_on_exercise_finished, CONNECT_ONE_SHOT)
 	exercise_opened.emit(exercise)
@@ -696,6 +765,8 @@ func _close_exercise(results: Array[ExerciseResult]) -> void:
 		exercise = null
 	_leave_place()
 	_instruction.visible = _instruction.text != ""
+	if results.any(func(result: ExerciseResult) -> bool: return result.success):
+		_pompon.purr()
 	var step: Dictionary = director.call(&"current_step")
 	if step.get("kind", "") == RoundBuilder.KIND_DELIVERY:
 		_play_sfx(&"delivered")

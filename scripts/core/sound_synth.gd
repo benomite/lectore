@@ -15,9 +15,12 @@ const NOTES: Dictionary = {
 	"C5": 523.25, "D5": 587.33, "E5": 659.25, "G5": 783.99, "A5": 880.00,
 }
 ## Les effets, leur nom est celui de `Sound.play_sfx`.
-const SFX: Array[StringName] = [&"step", &"pickup", &"delivered", &"right", &"wrong", &"bell"]
+const SFX: Array[StringName] = [&"step", &"pickup", &"delivered", &"right", &"wrong", &"bell", &"purr"]
 ## Les ambiances en boucle.
 const AMBIENCES: Array[StringName] = [&"river", &"birds"]
+## Le ronron dure `PURR_SECONDS` et vibre à `PURR_RUMBLE_HZ`.
+const PURR_SECONDS: float = 1.1
+const PURR_RUMBLE_HZ: float = 26.0
 ## Durée de la musique du village (8 mesures à 60 battements par minute).
 const MUSIC_SECONDS: float = 32.0
 
@@ -44,6 +47,8 @@ static func sfx(sound: StringName) -> AudioStreamWAV:
 			return _stream(_wrong(), false)
 		&"bell":
 			return _stream(_bell(), false)
+		&"purr":
+			return _stream(_purr(), false)
 	return null
 
 
@@ -336,3 +341,14 @@ static func _wrong() -> PackedFloat32Array:
 		var env: float = minf(1.0, i / (0.02 * RATE)) * exp(-t * 4.0)
 		out[i] = env * (sin(phase) + 0.2 * sin(2.0 * phase))
 	return _normalize(_fade_edges(out), 0.5)
+
+
+## Le ronron de Pompon : un souffle grave et doux, haché vingt-six fois par seconde, qui enfle et retombe.
+static func _purr() -> PackedFloat32Array:
+	var out: PackedFloat32Array = _silence(PURR_SECONDS)
+	for i: int in out.size():
+		var t: float = float(i) / RATE
+		var hum: float = sin(TAU * 110.0 * t) + 0.6 * sin(TAU * 220.0 * t) + 0.4 * sin(TAU * 330.0 * t)
+		var rumble: float = 0.55 + 0.45 * sin(TAU * PURR_RUMBLE_HZ * t)
+		out[i] = sin(PI * t / PURR_SECONDS) * rumble * hum
+	return _normalize(_fade_edges(out), 0.35)

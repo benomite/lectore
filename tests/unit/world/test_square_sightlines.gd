@@ -12,8 +12,8 @@ const ZONE_BUILDINGS: Dictionary = {
 	"HouseCZone": "Houses/HouseC",
 }
 const LETTER_BOXES: Array[String] = ["PostOffice/Postbox", "PostOffice/Parcel", "PathDecor/ToHouseA/LaneMailbox"]
-## Ce qui vit sur la place passe devant la caméra sans être un objet posé : le villageois, les oiseaux.
-const LIVING: Array[String] = ["Villager", "Flock"]
+## Ce qui vit sur la place passe devant la caméra sans être un objet posé : le villageois, les oiseaux, Pompon.
+const LIVING: Array[String] = ["Villager", "Flock", "Pompon"]
 ## La scène que filme la zone : le sol devant la façade du bâtiment (marge de chaque côté, profondeur
 ## depuis la ligne des portes), à hauteur des pieds et de la tête du facteur.
 const STAGE_MARGIN: float = 0.5

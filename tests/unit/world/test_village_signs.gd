@@ -89,7 +89,7 @@ func _place_x(place_id: String) -> float:
 
 
 func test_the_read_button_says_the_name_without_the_arrow() -> void:
-	round_scene.signs().update_near(round_scene.signs().signs()[0].global_position)
+	round_scene.signs().update_near(round_scene.signs().signs()[0].global_position, true)
 	await wait_physics_frames(2)
 	for sign_text: WorldText in round_scene.signs().signs():
 		sign_text.visible = true
@@ -103,7 +103,7 @@ func test_the_read_button_says_the_name_without_the_arrow() -> void:
 
 func test_a_sign_shows_only_near_the_postman() -> void:
 	var signs: VillageSigns = round_scene.signs()
-	signs.update_near(Vector3(-8.5, 0.0, 2.0))
+	signs.update_near(Vector3(-8.5, 0.0, 2.0), true)
 	assert_true(_sign_named("Street_bakery").visible)
 	assert_false(_sign_named("Street_pond").visible)
 
@@ -131,3 +131,73 @@ func test_the_names_are_short_words_a_child_can_read() -> void:
 	for name_text: String in data["streets"].values() + data["places"].values():
 		for word: String in name_text.replace("'", " ").split(" ", false):
 			assert_lte(Syllabifier.split(word).size(), MAX_SYLLABLES_PER_WORD, "« %s » : un mot de %d syllabes au plus" % [word, MAX_SYLLABLES_PER_WORD])
+
+
+func _screen_rect(label: WordLabel) -> Rect2:
+	return Rect2(label.position, label.size)
+
+
+func _board_rect(board: MeshInstance3D) -> Rect2:
+	var camera: Camera3D = board.get_viewport().get_camera_3d()
+	var layer: Control = get_tree().get_first_node_in_group(&"world_text_layer") as Control
+	var ratio: Vector2 = layer.size / Vector2(board.get_viewport().get_visible_rect().size)
+	var half: Vector3 = (board.mesh as BoxMesh).size * 0.5
+	var rect := Rect2()
+	var first: bool = true
+	for corner: Vector3 in [Vector3(-half.x, -half.y, half.z), Vector3(half.x, half.y, half.z)]:
+		var point: Vector2 = camera.unproject_position(board.global_transform * corner) * ratio
+		rect = Rect2(point, Vector2.ZERO) if first else rect.expand(point)
+		first = false
+	return rect
+
+
+func _visible_labels() -> Array[WordLabel]:
+	var found: Array[WordLabel] = []
+	for sign_text: WorldText in round_scene.signs().signs():
+		if sign_text.visible:
+			for node: Node in get_tree().get_nodes_in_group(WordLabel.TARGET_GROUP):
+				var label: WordLabel = node as WordLabel
+				if label.world_anchored and label.visible and label.text == sign_text.text and label.global_position.distance_to(Vector2.ZERO) >= 0.0:
+					found.append(label)
+	return found
+
+
+func _walk_to(postman_x: float) -> void:
+	var postman: Node3D = round_scene.get_node("Village/WorldView/World/PostOfficeSquare/Postman")
+	postman.global_position = Vector3(postman_x, 0.0, 1.8)
+	await wait_physics_frames(180)
+	await wait_process_frames(3)
+
+
+func test_no_two_signs_overlap_along_the_street() -> void:
+	for postman_x: float in [-13.0, -8.5, -4.0, 0.0, 4.0, 8.5, 13.0, 19.8]:
+		await _walk_to(postman_x)
+		var labels: Array[WordLabel] = _visible_labels()
+		assert_gt(labels.size(), 0, "des panneaux se lisent en x = %s" % postman_x)
+		for i: int in labels.size():
+			for j: int in range(i + 1, labels.size()):
+				assert_false(_screen_rect(labels[i]).intersects(_screen_rect(labels[j])), "en x = %s, « %s » et « %s » se chevauchent" % [postman_x, labels[i].text, labels[j].text])
+
+
+func test_every_label_sits_on_its_painted_board() -> void:
+	var boards: Array[MeshInstance3D] = round_scene.signs().boards()
+	for postman_x: float in [-13.0, -4.0, 0.0, 8.5, 19.8]:
+		await _walk_to(postman_x)
+		for label: WordLabel in _visible_labels():
+			var holder: Rect2 = Rect2()
+			for board: MeshInstance3D in boards:
+				var rect: Rect2 = _board_rect(board)
+				if rect.has_point(_screen_rect(label).get_center()):
+					holder = rect
+			assert_true(holder.encloses(_screen_rect(label)), "en x = %s, « %s » tient sur sa planche" % [postman_x, label.text])
+
+
+func test_no_sign_shows_over_a_card() -> void:
+	for card_phase: RoundScene.Phase in [RoundScene.Phase.EXERCISE, RoundScene.Phase.RETURN]:
+		round_scene.phase = card_phase
+		await _walk_to(-8.5)
+		for sign_text: WorldText in round_scene.signs().signs():
+			assert_false(sign_text.visible, "« %s » est caché pendant une carte" % sign_text.text)
+	round_scene.phase = RoundScene.Phase.IDLE
+	await _walk_to(-8.5)
+	assert_true(_sign_named("Street_bakery").visible)
