@@ -174,3 +174,14 @@ func test_find_address_decoys_are_of_the_family_of_the_asked_word() -> void:
 		assert_eq(decoys.size(), RoundBuilder.DELIVERY_DECOYS)
 		for decoy: Dictionary in decoys:
 			assert_true(str(decoy["text"]).ends_with("eau"), "graine %d : « %s » finit comme cadeau" % [seed, decoy["text"]])
+
+func test_every_door_of_a_find_address_street_is_of_the_family_of_the_asked_word() -> void:
+	for seed in 30:
+		for step: Dictionary in _steps(_round(seed, "discover", {})):
+			if step["template"] != "find_address":
+				continue
+			var request: ExerciseRequest = step["request"]
+			for item: Dictionary in request.items:
+				var doors: Array = WordKinship.closest(item["text"], request.decoys, RoundBuilder.DELIVERY_DECOYS)
+				for door: Dictionary in doors:
+					assert_eq(str(door["text"]).contains(" "), str(item["text"]).contains(" "), "graine %d : « %s » ne ressemble pas à « %s »" % [seed, door["text"], item["text"]])
