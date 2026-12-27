@@ -17,6 +17,8 @@ enum Phase { IDLE, WALK, EXERCISE, RETURN, FREE }
 const LINES_PATH: String = "res://data/round.json"
 ## Distance (au sol) à une porte pour y être arrivé.
 const DOOR_RADIUS: float = 1.6
+const STILL_SPEED: float = 0.3
+const STOP_AT_DOOR_S: float = 0.3
 ## Calque de l'album : au-dessus du HUD (11), du retour (12) et de la carte du village (13).
 const ALBUM_LAYER: int = 14
 ## Hauteur de la flèche au-dessus de la porte, et son rebond.
@@ -63,7 +65,9 @@ var exercise: Exercise = null
 var target: String = ""
 
 var _place: PlaceSet = null
-var _wrong_door: String = ""
+var _doors_already_here: Array[String] = []
+var _last_postman_position: Vector3 = Vector3.ZERO
+var _standing_still_s: float = 0.0
 ## « Va voir la boulangerie ! » : la consigne du temps libre qui mène à la nouveauté du village.
 var _growth_go: String = ""
 ## La phrase du bouton de la carte telle qu'elle est écrite, "" quand elle n'a pas été donnée.
@@ -225,11 +229,18 @@ func _line_naming_button(line_id: String, action: StringName) -> String:
 
 ## Le lieu (nom du bâtiment) dont le facteur est devant la porte, "" s'il n'est devant aucune.
 func door_near_postman() -> String:
+	var doors: Array[String] = doors_near_postman()
+	return doors[0] if not doors.is_empty() else ""
+
+
+## Tous les lieux dont le facteur est devant la porte (deux portes voisines peuvent se chevaucher).
+func doors_near_postman() -> Array[String]:
+	var doors: Array[String] = []
 	for building: Building in _buildings():
 		var to_door: Vector3 = building.door().global_position - _postman.global_position
 		if Vector2(to_door.x, to_door.z).length() <= DOOR_RADIUS:
-			return building.name
-	return ""
+			doors.append(building.name)
+	return doors
 
 
 ## La porte d'un lieu, en coordonnées du monde.
@@ -367,6 +378,7 @@ func _physics_process(delta: float) -> void:
 		village_place.update_near(_postman.global_position)
 	_signs.update_near(_postman.global_position, phase != Phase.EXERCISE and phase != Phase.RETURN)
 	if phase == Phase.WALK:
+		_track_standing_still(delta)
 		_check_arrival()
 	elif phase == Phase.FREE:
 		_check_postcard()  # sans attendre : la lecture de la phrase se fait dans la coroutine
@@ -530,8 +542,9 @@ func _on_step_started(step: Dictionary) -> void:
 	_postman.controlled = true
 	_refresh_bike()
 	_marker.visible = true
-	# La porte où l'on se tient déjà (celle qu'on vient de livrer) ne compte pas comme une erreur.
-	_wrong_door = door_near_postman()
+	_doors_already_here = doors_near_postman()
+	_last_postman_position = _postman.global_position
+	_standing_still_s = 0.0
 	_bubble.visible = false
 	_inhabitant.hide_card()
 	match str(step["kind"]):
@@ -546,15 +559,30 @@ func _on_step_started(step: Dictionary) -> void:
 	_check_arrival()
 
 
+func _track_standing_still(delta: float) -> void:
+	var here: Vector3 = _postman.global_position
+	var speed: float = here.distance_to(_last_postman_position) / delta
+	_last_postman_position = here
+	_standing_still_s = _standing_still_s + delta if speed < STILL_SPEED else 0.0
+
+
 func _check_arrival() -> void:
-	var near: String = door_near_postman()
-	if near == target:
+	var near: Array[String] = doors_near_postman()
+	if near.has(target):
 		_arrive()
-	elif near != "" and near != _wrong_door:
-		_wrong_door = near
-		_say(str(lines.get("wrong_door", "")))
-	elif near == "":
-		_wrong_door = ""
+		return
+	var still_here: Array[String] = []
+	var new_doors: Array[String] = []
+	for door: String in near:
+		if _doors_already_here.has(door):
+			still_here.append(door)
+		else:
+			new_doors.append(door)
+	_doors_already_here = still_here
+	if new_doors.is_empty() or _standing_still_s < STOP_AT_DOOR_S:
+		return
+	_doors_already_here.append_array(new_doors)
+	_say(str(lines.get("wrong_door", "")))
 
 
 func _arrive() -> void:
