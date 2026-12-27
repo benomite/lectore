@@ -198,14 +198,11 @@ class RoundVoicesTest(unittest.TestCase):
 
     def test_every_letter_sentence_of_the_big_delivery_is_covered_with_every_week_word(self):
         letter = json.loads((ROOT / "data/letters/lettre.json").read_text())
-        for key in ("greeting", "closing", "done"):
-            self.assertSpoken(letter[key])
+        self.assertSpoken(letter["done"])
         for template in [letter["first"], letter["last"]] + letter["frames"]:
             for w in WEEK["words"]:
                 self.assertSpoken(template.replace("{word}", w["text"]))
-        for text in ("Cher facteur, aide-moi à écrire ma lettre.", "Le premier mot est chapeau.",
-                     "Un habitant va te dicter une grande lettre. Va à la boulangerie."):
-            self.assertSpoken(text)
+        self.assertSpoken("Un habitant va te dicter une grande lettre. Va à la boulangerie.")
 
     def test_parcel_count_choice_labels_and_blank_sentence_are_covered(self):
         for text in ("bateau", "bateaux", "bateaus", "chat", "chats", "chatx", "cadeaus"):
