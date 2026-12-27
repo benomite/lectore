@@ -1,8 +1,8 @@
 class_name FindAddress
 extends Exercise
 ## Gabarit `find_address` (docs/02) : livrer = lire. L'enfant trouve la maison dont l'adresse
-## est le mot demandé. Chaque item de la demande est un mot à trouver, à tour de rôle ; les
-## maisons portent les mots de tous les items, plus les intrus de la demande (`decoys`).
+## est le mot demandé. Chaque item de la demande est un mot à trouver, à tour de rôle ; la rue
+## de chaque item porte son mot et les intrus de sa famille, tirés des `decoys` de la demande.
 ##
 ## Textes : les répliques du contexte de mission (`request.context`, format docs/05), le
 ## contexte par défaut sinon. `{word}` y est remplacé par le mot visé.
@@ -56,7 +56,6 @@ func _on_start() -> void:
 	_order = request.item_ids()
 	for i: int in request.items.size():
 		_words[_order[i]] = _word_of(request.items[i])
-	_build_street()
 	_next_item()
 
 
@@ -162,8 +161,7 @@ func _next_item() -> void:
 			break
 	if current_id == "":
 		return
-	for house: WordLabel in _houses:
-		house.visible = true
+	_build_street()
 	_set_colored(request.help_level >= COLORED_FROM_HELP)
 	_last_choice = null
 	var instruction: String = _fill(str(lines.get("intro", "")), current_id)
@@ -175,19 +173,13 @@ func _next_item() -> void:
 
 func _build_street() -> void:
 	for house: WordLabel in _houses:
+		_street.remove_child(house)
 		house.queue_free()
 	_houses.clear()
-	var addresses: Array[Dictionary] = []
-	var seen := {}
-	for id: String in _order:
-		if not seen.has(_text(id)):
-			seen[_text(id)] = true
-			addresses.append(_words[id])
-	for decoy: Variant in request.decoys:
-		var word: Dictionary = _word_of(decoy)
-		if not seen.has(word["text"]):
-			seen[word["text"]] = true
-			addresses.append(word)
+	var addresses: Array[Dictionary] = [_words[current_id]]
+	var other_words: Array = request.decoys.filter(func(decoy: Variant) -> bool: return _word_of(decoy)["text"] != _text(current_id))
+	for decoy: Variant in WordKinship.closest(_text(current_id), other_words, RoundBuilder.DELIVERY_DECOYS):
+		addresses.append(_word_of(decoy))
 	# Même graine, même rue : la tournée se rejoue à l'identique.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = request.seed
