@@ -16,7 +16,7 @@ func before_each() -> void:
 func test_the_parent_can_pick_the_rule_in_the_catalogue() -> void:
 	var ids: Array = RuleCatalog.list().map(func(entry: Dictionary) -> String: return entry["id"])
 	assert_true(ids.has(RULE_ID))
-	assert_eq(RuleCatalog.templates_of(RULE_ID), PackedStringArray(["wet_letter"]))
+	assert_eq(RuleCatalog.templates_of(RULE_ID), PackedStringArray(["wet_letter", "missing_word"]))
 	assert_eq(rule["title"], "Être et avoir au présent")
 
 

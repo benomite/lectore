@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/exercises/wet_letter/wet_letter.tscn" id="1"]
+[ext_resource type="Script" path="res://scenes/exercises/missing_word/missing_word.gd" id="2"]
+
+[node name="MissingWord" instance=ExtResource("1")]
+script = ExtResource("2")
+default_context_path = "res://data/contexts/maison_gaston_mot.json"
+demo_rule_path = "res://data/rules/etre_avoir_present.json"
+demo_item_index = 0
+demo_seed = 1

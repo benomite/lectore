@@ -174,6 +174,15 @@ class RoundVoicesTest(unittest.TestCase):
             for form in [item["form"]] + item["distractors"]:
                 self.assertSpoken("%s %s" % (item["pronoun"], form))
 
+    def test_missing_word_sentences_choices_and_hints_are_covered(self):
+        gaps = json.loads((ROOT / "data/rules/etre_avoir_present.json").read_text())["gaps"]
+        for sentence in gaps["sentences"]:
+            self.assertSpoken(sentence["text"].replace("___", "\u2026"))  # avant : le trou en suspens
+            for word in [sentence["answer"]] + sentence["decoys"]:
+                self.assertSpoken(sentence["text"].replace("___", word))  # étiquette de choix, phrase complète
+            self.assertSpoken(gaps["hints"][sentence["answer"]])
+        self.assertSpoken("Un petit mot s'est envolé. Lequel va dans le trou ? Papi Gaston … un grand potager.")
+
     def test_fix_label_default_lines_are_covered(self):
         self.assertSpoken("Recolle l'étiquette du colis : le gâteau.")
         self.assertSpoken("Regarde, voilà le bon mot : le gâteau.")

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_zoe_mot",
+  "place": "maison",
+  "character": "zoe_peintre",
+  "templates": ["missing_word"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "J'ai peint par-dessus un mot de ma lettre !",
+    "intro": "Un petit mot s'est envolé. Lequel va dans le trou ?",
+    "hint": "Relisons la phrase ensemble.",
+    "error": [
+      "Hihi ! Ce mot a pris la mauvaise couleur !",
+      "Oups ! Ma phrase fait une drôle de grimace !"
+    ],
+    "success": [
+      "Bravo ! Ma lettre est toute belle !",
+      "Super ! Le mot est revenu à sa place !"
+    ]
+  }
+}

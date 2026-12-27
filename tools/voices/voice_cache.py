@@ -305,6 +305,19 @@ def round_texts(root, week):
             spoken.append(answer)
             spoken += ["%s %s" % (pronoun, d) for d in item["distractors"]]
 
+    # missing_word (MissingWord) : la phrase à trou lue en suspens, la phrase avec chaque mot proposé
+    # (étiquettes de choix, bonne réponse) et l'indice de chaque bonne réponse.
+    for rule_path in sorted((root / "data/rules").glob("*.json")):
+        rule = json.loads(rule_path.read_text())
+        if "missing_word" not in rule.get("templates", []):
+            continue
+        gaps = rule.get("gaps", {})
+        spoken += list(gaps.get("hints", {}).values())
+        for sentence in gaps.get("sentences", []):
+            text = sentence["text"]
+            spoken.append(text.replace("___", "\u2026"))
+            spoken += [text.replace("___", word) for word in [sentence["answer"]] + sentence["decoys"]]
+
     for ctx_path in sorted((root / "data/contexts").glob("*.json")):
         for line in _lines_of(json.loads(ctx_path.read_text()).get("lines", {})):
             if "{word}" in line:

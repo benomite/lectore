@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_gaston_mot",
+  "place": "maison",
+  "character": "papi_gaston",
+  "templates": ["missing_word"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Une poule a picoré un mot de ma lettre !",
+    "intro": "Un petit mot s'est envolé. Lequel va dans le trou ?",
+    "hint": "Relisons la phrase ensemble.",
+    "error": [
+      "Cot cot ! Mes poules en rigolent encore !",
+      "Ho ho ! Ce mot-là marche sur la tête !"
+    ],
+    "success": [
+      "Bravo ! Même mes poules applaudissent !",
+      "Super ! Ma lettre est comme neuve !"
+    ]
+  }
+}

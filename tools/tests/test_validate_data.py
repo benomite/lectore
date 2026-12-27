@@ -202,6 +202,15 @@ class ValidateData(unittest.TestCase):
         res = run("--kind", "rule", str(path))
         self.assertEqual(res.returncode, 0, res.stdout)
 
+    def test_a_gap_sentence_needs_one_gap_inside_the_sentence(self):
+        for text in ["Zoé est contente.", "___ est contente.", "Zoé ___ contente ___."]:
+            rule = self.conjugation_rule()
+            rule["templates"] = ["missing_word"]
+            rule["gaps"] = {"hints": {"est": "h"}, "sentences": [{"text": text, "answer": "est", "decoys": ["a"]}]}
+            res = run("--kind", "rule", self.write(rule, "r.json"))
+            self.assertEqual(res.returncode, 1, text)
+            self.assertIn("$.gaps.sentences[0].text", res.stdout)
+
     def test_conjugation_item_is_accepted_with_its_syllables(self):
         res = run("--kind", "rule", self.write(self.conjugation_rule(), "r.json"))
         self.assertEqual(res.returncode, 0, res.stdout)

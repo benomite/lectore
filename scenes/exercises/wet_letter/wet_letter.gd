@@ -147,20 +147,15 @@ func _present_next() -> void:
 		return
 	var raw: Variant = request.items[_index]
 	if not raw is Dictionary:
-		push_error("wet_letter : item %d n'est pas un item de règle (ConjugationChoice.items_from_rule)" % _index)
+		push_error("%s : item %d n'est pas un item de règle" % [_template_id(), _index])
 		return
 	_item = raw
 	_confirming = false
-	var seed: int = request.seed * 31 + _index
-	question = ConjugationChoice.build(_item, request.help_level, seed)
+	_present(request.seed * 31 + _index)
 	_bubble.text = str(context_lines.get("intro", ""))
 	_sentence.text = question["sentence_blank"]
-	# Le trou se lit comme la consigne : le verbe et le pronom, jamais la réponse.
+	# Le trou se lit comme la consigne, jamais avec la réponse.
 	_sentence.spoken_text = question["prompt"]
-	_hint.visible = false
-	if request.help_level >= 1:
-		_show_explanation()
-	_fill_drops()
 	_fill_choices(question["choices"])
 	var instruction: String = " ".join(PackedStringArray([_bubble.text, question["prompt"]])).strip_edges()
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")
@@ -171,8 +166,20 @@ func _present_next() -> void:
 	_focus_first_choice()
 
 
+## La question de l'item en cours (`question`, avec `prompt` : ce que dit le trou) et le décor de la lettre.
+func _present(seed: int) -> void:
+	question = ConjugationChoice.build(_item, request.help_level, seed)
+	_hint.visible = false
+	if request.help_level >= 1:
+		_show_explanation()
+	_fill_drops()
+
+
 func _show_explanation() -> void:
-	var text: String = str(_item.get("explanation", ""))
+	_show_hint(str(_item.get("explanation", "")))
+
+
+func _show_hint(text: String) -> void:
 	if text.is_empty():
 		return
 	_hint.text = text
@@ -204,16 +211,24 @@ func _fill_choices(texts: PackedStringArray) -> void:
 	for text: String in texts:
 		var label: WordLabel = word_label_scene.instantiate() as WordLabel
 		label.text = text
-		label.syllables = ConjugationChoice.syllables_of(_item, text)
+		label.syllables = _choice_syllables(text)
 		label.colored_syllables = true
-		# Le bouton de lecture dit la forme avec son pronom : « nous finissions ».
-		label.spoken_text = "%s %s" % [_item["pronoun"], text]
+		label.spoken_text = _choice_reading(text)
 		label.focus_mode = Control.FOCUS_ALL
 		label.gui_input.connect(_on_choice_input.bind(label))
 		label.focus_entered.connect(_on_choice_focus.bind(label, true))
 		label.focus_exited.connect(_on_choice_focus.bind(label, false))
 		_choices.add_child(label)
 		_choice_labels[text] = label
+
+
+func _choice_syllables(text: String) -> PackedStringArray:
+	return ConjugationChoice.syllables_of(_item, text)
+
+
+## Ce que le bouton de lecture dit d'une étiquette de choix : la forme avec son pronom (« nous finissions »).
+func _choice_reading(text: String) -> String:
+	return "%s %s" % [_item["pronoun"], text]
 
 
 func _remove_choice(text: String) -> void:
@@ -291,8 +306,16 @@ func _start_demo() -> void:
 	var rule: Variant = JSON.parse_string(FileAccess.get_file_as_string(demo_rule_path))
 	if not rule is Dictionary:
 		return
-	var items: Array[Dictionary] = ConjugationChoice.items_from_rule(rule)
+	var items: Array[Dictionary] = _items_of(rule)
 	if items.is_empty():
 		return
 	_backdrop.visible = true
-	start(ExerciseRequest.new("wet_letter", [items[clampi(demo_item_index, 0, items.size() - 1)]], 0, null, demo_seed))
+	start(ExerciseRequest.new(_template_id(), [items[clampi(demo_item_index, 0, items.size() - 1)]], 0, null, demo_seed))
+
+
+func _items_of(rule: Dictionary) -> Array[Dictionary]:
+	return ConjugationChoice.items_from_rule(rule)
+
+
+func _template_id() -> String:
+	return "wet_letter"

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_farine_mot",
+  "place": "maison",
+  "character": "mme_farine",
+  "templates": ["missing_word"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Il manque un mot dans ma lettre !",
+    "intro": "Un petit mot s'est envolé. Lequel va dans le trou ?",
+    "hint": "Relisons la phrase ensemble.",
+    "error": [
+      "Oh là là ! Ma phrase a de la farine partout !",
+      "Hihi ! Ce mot-là sort du four tout de travers !"
+    ],
+    "success": [
+      "Bravo ! Ma lettre est complète !",
+      "Super ! Le mot est revenu à sa place !"
+    ]
+  }
+}
