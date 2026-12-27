@@ -49,7 +49,7 @@ func _lines_of(label: WordLabel) -> int:
 
 func test_the_free_play_line_wraps_inside_its_label() -> void:
 	var lines: Dictionary = _lines()
-	var free_play: String = "%s Va voir la boulangerie ! %s" % [lines["free"], lines["map_intro"]["keyboard"]]
+	var free_play: String = "%s Va voir la boulangerie ! %s" % [lines["free"], lines["map_intro"].replace("{interact}", "Espace")]
 	for window: Vector2i in WINDOWS:
 		var hud := VBoxContainer.new()
 		hud.set_anchors_preset(Control.PRESET_FULL_RECT)
