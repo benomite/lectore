@@ -1,9 +1,9 @@
 class_name Main
 extends Node
 ## Le jeu : l'écran-titre, puis la tournée du jour. « Partir en tournée » la lance ; « Quitter » (au
-## titre) ferme le jeu. Aucun bouton ne sort d'une tournée en cours (invariant n°8 : trois boutons).
-## Une tournée interrompue (jeu fermé en route) n'entre pas dans l'historique : à la relance, la
-## semaine reprend là où elle en était (SessionDirector tire le rôle de la tournée du nombre de tournées jouées).
+## titre) ferme le jeu.
+## Une tournée interrompue n'entre pas dans l'historique. Start / + (ou Échap tenu) ouvre la carte de
+## pause : « Retour à l'écran titre » garde la tournée à son étape, et « Partir en tournée » la reprend.
 ## Elle porte aussi l'accès à l'espace parent (docs/06) : le petit lien du titre ou la touche F10
 ## ouvre le réglage du son ; F10 ou Échap le referme.
 
@@ -11,6 +11,7 @@ signal parent_requested
 
 const AUDIO_SETTINGS: PackedScene = preload("res://scenes/parent/audio_settings.tscn")
 const PARENT_KEY: Key = KEY_F10
+const PAUSE_CARD: PackedScene = preload("res://scenes/ui/pause_card.tscn")
 const ROUND_SCENE: PackedScene = preload("res://scenes/main/round.tscn")
 const SUIVI_SCENE: PackedScene = preload("res://scenes/parent/suivi_screen.tscn")
 const VILLAGE_WORLD: PackedScene = preload("res://scenes/world/post_office_square.tscn")
@@ -30,6 +31,13 @@ var suivi_screen: SuiviScreen = null
 var parent_panel: CanvasLayer = null
 ## L'espace parent, tant qu'il est ouvert par-dessus l'écran-titre (derrière son petit verrou).
 var parent_space: ParentSpace = null
+## La carte de pause, tant qu'elle est ouverte par-dessus la tournée.
+var pause_card: PauseCard = null
+
+## Dit si Échap est tenu ; les tests le remplacent.
+var escape_held: Callable = func() -> bool: return Input.is_physical_key_pressed(KEY_ESCAPE)
+
+var _escape_hold: LongPress = LongPress.new()
 
 @onready var _title: TitleScreen = %Title
 
@@ -146,6 +154,49 @@ func toggle_parent() -> void:
 	margin.add_child(AUDIO_SETTINGS.instantiate())
 	parent_panel.add_child(frame)
 	add_child(parent_panel)
+
+
+func _process(delta: float) -> void:
+	if round_scene != null and _escape_hold.step(escape_held.call(), delta):
+		open_pause()
+
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"pause") and round_scene != null:
+		get_viewport().set_input_as_handled()
+		open_pause()
+
+
+## La carte de pause, par-dessus la tournée : le monde s'arrête tant qu'elle est ouverte.
+func open_pause() -> void:
+	if round_scene == null or pause_card != null:
+		return
+	pause_card = PAUSE_CARD.instantiate() as PauseCard
+	pause_card.continue_requested.connect(close_pause)
+	pause_card.title_requested.connect(back_to_title)
+	add_child(pause_card)
+	pause_card.open()
+
+
+func close_pause() -> void:
+	if pause_card == null:
+		return
+	pause_card.close()
+	remove_child(pause_card)
+	pause_card.queue_free()
+	pause_card = null
+
+
+## « Retour à l'écran titre » : la tournée est gardée là où elle en est, la prochaine y reprend.
+func back_to_title() -> void:
+	close_pause()
+	if round_scene == null:
+		return
+	round_scene.leave_for_later()
+	remove_child(round_scene)
+	round_scene.queue_free()
+	round_scene = null
+	_title.open()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

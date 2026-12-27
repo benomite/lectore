@@ -36,6 +36,9 @@
     "title_parent": "Espace parent",
     "title_map": "La carte du village",
     "title_album": "Mes cartes",
+    "pause_continue": "Continuer",
+    "pause_volume": "Volume du son",
+    "pause_title": "Retour à l'écran titre",
     "album_back": "Retour"
   }
 }
