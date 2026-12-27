@@ -10,6 +10,7 @@ signal postcard_found(id: String)
 signal village_grown(steps: Array)
 
 const POSTCARDS_PATH: String = "res://data/postcards.json"
+const REWARDS_PATH: String = "res://data/rewards.json"
 const GROWTH_PATH: String = "res://data/village_growth.json"
 
 var save_dir: String = "user://save"
@@ -150,6 +151,12 @@ func add_reward(id: String) -> void:
 	if not rewards.has(id):
 		rewards.append(id)
 		save_all()
+
+
+## Le catalogue des récompenses (`data/rewards.json`) : `rewards` (timbres, décorations…) et `notable`.
+func reward_catalogue() -> Dictionary:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(REWARDS_PATH))
+	return data as Dictionary if data is Dictionary else {}
 
 
 ## Toutes les cartes postales cachées, dans l'ordre de `data/postcards.json`.
