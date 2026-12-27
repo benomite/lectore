@@ -70,9 +70,9 @@ func test_streets_leave_the_square_and_turn_out_of_sight() -> void:
 	assert_eq(scenery.mouths.size(), scenery.streets.size(), "une embouchure par rue")
 	var turns: Dictionary = {}
 	for street: Node3D in scenery.streets:
-		var straight: MeshInstance3D = street.get_node("Straight") as MeshInstance3D
-		var bend: MeshInstance3D = street.get_node("Bend") as MeshInstance3D
-		assert_gt((straight.mesh as BoxMesh).size.z, 8.0, "%s s'enfonce derrière les maisons" % street.name)
+		var straight: Node3D = street.get_node("Straight") as Node3D
+		var bend: Node3D = street.get_node("Bend") as Node3D
+		assert_gt(straight.get_child_count(), 8 * 4, "%s s'enfonce derrière les maisons (plus de 8 rangées de dalles)" % street.name)
 		assert_gt(absf(bend.rotation.y), 0.3, "%s tourne" % street.name)
 		turns[signf(bend.rotation.y)] = true
 		assert_lt(straight.global_position.z, 0.0, "%s est derrière la rangée de façades" % street.name)
