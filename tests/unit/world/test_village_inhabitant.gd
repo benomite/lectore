@@ -91,18 +91,43 @@ func test_the_inhabitant_is_there_once_the_step_is_unlocked_and_stays_in_every_f
 	assert_not_null(after_week.villager(LEON))
 
 
-## #260 : sur la place, Léon a la peinture de sa carte, et non une capsule de couleur.
-func test_on_the_square_he_is_his_painted_portrait_not_a_coloured_shape() -> void:
+## #260 : sur la place, Léon a la peinture de sa carte ; #301 : il se tient debout sur un corps, pieds au sol.
+func test_on_the_square_he_stands_as_a_character_wearing_his_painted_face() -> void:
 	var scene: RoundScene = await _round_after(_unlock_round())
 	var leon: Node3D = scene.villager(LEON)
 	var painted: Array[Node] = leon.find_children("*", "PaintedSprite", true, false)
 	assert_eq(painted.size(), 1, "une peinture")
 	var data: Dictionary = ContextPicker.load_characters()[LEON]
-	assert_eq((painted[0] as PaintedSprite).painting, InhabitantLook.face(data, InhabitantLook.NEUTRAL), "la même peinture que sur sa carte")
-	for node: Node in leon.find_children("*", "MeshInstance3D", true, false):
-		assert_true(node is PaintedSprite, "%s n'est pas une forme de couleur" % node.name)
-	var sprite: PaintedSprite = painted[0] as PaintedSprite
-	assert_almost_eq(sprite.global_position.y - sprite.size.y / 2.0, 0.0, 0.01, "posé au sol")
+	var face: PaintedSprite = painted[0] as PaintedSprite
+	assert_eq(face.painting, InhabitantLook.face(data, InhabitantLook.NEUTRAL), "la même peinture que sur sa carte")
+	var body: MeshInstance3D = leon.get_node("Body") as MeshInstance3D
+	assert_not_null(body, "un corps")
+	assert_almost_eq(body.global_position.y - (body.mesh as CapsuleMesh).height / 2.0, 0.0, 0.01, "les pieds touchent le sol")
+	var face_bottom: float = face.global_position.y - face.size.y / 2.0
+	assert_lt(face_bottom, body.global_position.y + (body.mesh as CapsuleMesh).height / 2.0, "la tête repose sur le corps")
+	assert_gt(face_bottom, 0.5, "la tête ne traîne pas au sol : elle est portée en haut du corps")
+
+
+func test_the_painted_cutout_drops_the_transparent_background_of_a_portrait() -> void:
+	var code: String = (load("res://shaders/painted_cutout.gdshader") as Shader).code
+	assert_true(code.contains("* t.a"), "l'alpha de l'image découpe le portrait : pas de carte carrée")
+
+
+func test_every_inhabitant_stands_on_the_ground_whether_the_portrait_is_a_bust_or_a_half_length() -> void:
+	var scene: RoundScene = await _round_after(_unlock_round())
+	var characters: Dictionary = ContextPicker.load_characters()
+	for id: Variant in characters:
+		var data: Dictionary = (characters[id] as Dictionary).duplicate()
+		data["spot"] = [0.0, 0.0]
+		var standing: Node3D = scene._make_villager(data)
+		add_child_autofree(standing)
+		var body: MeshInstance3D = standing.get_node("Body") as MeshInstance3D
+		var body_height: float = (body.mesh as CapsuleMesh).height
+		assert_almost_eq(body.position.y - body_height / 2.0, 0.0, 0.01, "%s : les pieds touchent le sol" % id)
+		var face: PaintedSprite = standing.find_children("*", "PaintedSprite", true, false)[0] as PaintedSprite
+		var top: float = standing.get_node("Head").position.y + face.size.y
+		assert_almost_eq(top, RoundScene.VILLAGER_HEIGHT, 0.01, "%s : même taille, buste ou mi-corps" % id)
+		assert_gt(body_height, 0.3, "%s : un corps sous le portrait" % id)
 
 
 func test_finishing_the_round_that_crosses_the_step_brings_him_in_at_once() -> void:
