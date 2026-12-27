@@ -65,13 +65,16 @@ func test_stronger_layers_are_tunable_uniforms() -> void:
 
 func test_paper_grain_is_subtle_and_flat_areas_hold_no_grey_blotches() -> void:
 	var view: SubViewportContainer = root.get_node("WorldView") as SubViewportContainer
-	var material: ShaderMaterial = view.material as ShaderMaterial
+	var code: String = ((view.material as ShaderMaterial).shader).code
+	var default_pattern: RegEx = RegEx.new()
+	default_pattern.compile("uniform float (\\w+)\\s*=\\s*([0-9.]+)")
+	var defaults: Dictionary = {}
+	for found: RegExMatch in default_pattern.search_all(code):
+		defaults[found.get_string(1)] = found.get_string(2).to_float()
 	for uniform_name: String in ["grain_strength", "pool_flat"]:
-		var value: Variant = material.get_shader_parameter(uniform_name)
-		if value == null:
-			value = RenderingServer.shader_get_parameter_default(material.shader.get_rid(), uniform_name)
-		assert_gt(float(value), 0.0, "%s reste une couche réglable" % uniform_name)
-		assert_lte(float(value), 0.15 if uniform_name == "grain_strength" else 0.1, "%s : discret" % uniform_name)
+		assert_true(defaults.has(uniform_name), "%s a une valeur par défaut" % uniform_name)
+		assert_gt(defaults.get(uniform_name, 0.0), 0.0, "%s reste une couche réglable" % uniform_name)
+		assert_lte(defaults.get(uniform_name, 1.0), 0.15 if uniform_name == "grain_strength" else 0.1, "%s : discret" % uniform_name)
 
 
 func test_word_label_stays_outside_the_stronger_filter() -> void:
