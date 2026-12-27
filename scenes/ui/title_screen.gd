@@ -34,12 +34,12 @@ func _ready() -> void:
 	_quit.text = str(lines.get("title_quit", ""))
 	_parent.text = str(lines.get("title_parent", ""))
 	_map.text = str(lines.get("title_map", ""))
-	_map.get_node("Text").add_theme_font_size_override("font_size", SMALL_FONT_SIZE)
+	_map.set_font_size(SMALL_FONT_SIZE)
 	_album.text = str(lines.get("title_album", ""))
-	_album.get_node("Text").add_theme_font_size_override("font_size", SMALL_FONT_SIZE)
-	_start.get_node("Text").add_theme_font_size_override("font_size", START_FONT_SIZE)
-	_quit.get_node("Text").add_theme_font_size_override("font_size", SMALL_FONT_SIZE * 2)
-	_parent.get_node("Text").add_theme_font_size_override("font_size", SMALL_FONT_SIZE)
+	_album.set_font_size(SMALL_FONT_SIZE)
+	_start.set_font_size(START_FONT_SIZE)
+	_quit.set_font_size(SMALL_FONT_SIZE * 2)
+	_parent.set_font_size(SMALL_FONT_SIZE)
 	_parent.modulate = Color(1, 1, 1, 0.6)
 	for button: WordLabel in [_start, _quit, _parent, _album, _map]:
 		button.focus_mode = Control.FOCUS_ALL

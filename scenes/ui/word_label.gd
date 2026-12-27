@@ -6,6 +6,8 @@ extends PanelContainer
 
 ## Groupe des cibles de `read_aloud`.
 const TARGET_GROUP: StringName = &"read_aloud_targets"
+## Écart gardé entre une étiquette et chaque bord de l'écran.
+const SCREEN_MARGIN: float = 48.0
 
 @export var text: String = "":
 	set(value):
@@ -28,6 +30,13 @@ const TARGET_GROUP: StringName = &"read_aloud_targets"
 ## (une consigne qui fait entendre le mot à recomposer sans l'écrire). Vide : `text`.
 @export var spoken_text: String = ""
 
+## Largeur au-delà de laquelle le texte passe à la ligne, étiquette comprise. 0 : la largeur de
+## l'écran moins ses marges. Un texte plus étroit garde sa largeur, sur une ligne.
+@export var max_width: float = 0.0:
+	set(value):
+		max_width = value
+		_refresh()
+
 ## Vrai pour l'étiquette d'un WorldText : visée par la direction du regard, pas par le curseur.
 var world_anchored: bool = false
 
@@ -38,12 +47,38 @@ var world_anchored: bool = false
 func _ready() -> void:
 	add_to_group(TARGET_GROUP)
 	_label.add_theme_color_override("font_color", Palette.TEXT)
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	get_viewport().size_changed.connect(_fit_text_width)
 	_refresh()
 
 
 ## Le texte lu par le bouton de lecture.
 func read_text() -> String:
 	return spoken_text if not spoken_text.strip_edges().is_empty() else text
+
+
+## La largeur que l'étiquette ne dépasse jamais : `max_width`, et jamais plus que l'écran.
+func width_limit() -> float:
+	var screen: float = get_viewport_rect().size.x - 2.0 * SCREEN_MARGIN
+	return minf(max_width, screen) if max_width > 0.0 else screen
+
+
+## Écrit le texte dans une autre taille ; la largeur se règle à nouveau sur l'écran.
+func set_font_size(font_size: int) -> void:
+	($Text as Label).add_theme_font_size_override(&"font_size", font_size)
+	_refresh()
+
+
+func font_size() -> int:
+	return ($Text as Label).get_theme_font_size(&"font_size")
+
+
+## La hauteur de l'étiquette, cadre compris, si son texte était écrit dans cette taille, une ligne
+## par ligne du texte.
+func height_at(font_size: int) -> float:
+	var label: Label = $Text
+	var line: float = label.get_theme_font(&"font").get_height(font_size) + label.get_theme_constant(&"line_spacing")
+	return get_theme_stylebox(&"panel").get_minimum_size().y + line * text.split("\n").size()
 
 
 ## Les syllabes affichées, mot par mot (une liste par mot du texte).
@@ -62,6 +97,7 @@ func _refresh() -> void:
 	if not is_node_ready():
 		return
 	_label.text = text
+	_fit_text_width()
 	_label.visible = not colored_syllables
 	_syllable_row.visible = colored_syllables
 	for child: Node in _syllable_row.get_children():
@@ -78,6 +114,13 @@ func _refresh() -> void:
 		for s: int in words[w].size():
 			var color: Color = Palette.SYLLABLE_A if s % 2 == 0 else Palette.SYLLABLE_B
 			_syllable_row.add_child(_piece(words[w][s], color, font_size))
+
+
+func _fit_text_width() -> void:
+	var font_size: int = _label.get_theme_font_size(&"font_size")
+	var one_line: float = ceilf(_label.get_theme_font(&"font").get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	var frame: float = get_theme_stylebox(&"panel").get_minimum_size().x
+	_label.custom_minimum_size.x = minf(one_line, width_limit() - frame)
 
 
 func _piece(piece: String, color: Color, font_size: int) -> Label:
