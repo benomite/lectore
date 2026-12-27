@@ -81,48 +81,52 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="Reward" type="VBoxContainer" parent="Center/Column"]
-unique_name_in_owner = true
+[node name="Pictures" type="HBoxContainer" parent="Center/Column"]
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
+theme_override_constants/separation = 64
+
+[node name="Reward" type="VBoxContainer" parent="Center/Column/Pictures"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="Icon" type="TextureRect" parent="Center/Column/Reward"]
+[node name="Icon" type="TextureRect" parent="Center/Column/Pictures/Reward"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 160)
+custom_minimum_size = Vector2(288, 288)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="RewardName" parent="Center/Column/Reward" instance=ExtResource("2_label")]
+[node name="RewardName" parent="Center/Column/Pictures/Reward" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="Notable" type="HBoxContainer" parent="Center/Column"]
+[node name="Notable" type="VBoxContainer" parent="Center/Column/Pictures"]
 layout_mode = 2
-size_flags_horizontal = 4
 mouse_filter = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="NotableIcon" type="TextureRect" parent="Center/Column/Notable"]
+[node name="NotableIcon" type="TextureRect" parent="Center/Column/Pictures/Notable"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(96, 96)
+custom_minimum_size = Vector2(288, 288)
 layout_mode = 2
-size_flags_vertical = 4
+size_flags_horizontal = 4
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NotableLine" parent="Center/Column/Notable" instance=ExtResource("2_label")]
+[node name="NotableLine" parent="Center/Column/Pictures/Notable" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
-max_width = 1600.0
+max_width = 640.0
 
 [node name="Growth" type="VBoxContainer" parent="Center/Column"]
 unique_name_in_owner = true
