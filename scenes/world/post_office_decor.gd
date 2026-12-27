@@ -7,7 +7,7 @@ extends Node3D
 ## Une décoration gagnée sans forme ici n'est pas dessinée (le jeu continue).
 const SPOTS: Dictionary = {
 	"plante_guichet": Vector3(-1.2, 0.0, 1.9),
-	"drapeau_poste": Vector3(3.1, 0.0, 1.2),
+	"drapeau_poste": Vector3(4.3, 0.0, 1.2),
 }
 
 var shown: Array[String] = []

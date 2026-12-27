@@ -36,9 +36,12 @@ func test_every_house_volume_and_roof_is_painted_face() -> void:
 	buildings.append_array(world.get_node("Houses").get_children())
 	assert_eq(buildings.size(), 4)
 	for building: Node in buildings:
-		assert_true((building as Building).painted_volume, "%s est peint" % building.name)
-		assert_true(_painted(building.get_node("Walls") as MeshInstance3D), "%s : murs" % building.name)
-		assert_true(_painted(building.get_node("Roof") as MeshInstance3D), "%s : toit" % building.name)
+		assert_true((building as Building).painted_volume, "%s est habillé" % building.name)
+		# #225 : les maisons sont assemblées avec le kit (matériaux du kit, ni volume peint ni boîte de remplissage).
+		assert_true(building is KitHouse, "%s est une maison du kit" % building.name)
+		assert_gt(KitModel.meshes(building.get_node("Model")).size(), 10, "%s : murs et toit en modules" % building.name)
+		assert_null(building.get_node_or_null("Walls"), "%s : plus de boîte de murs" % building.name)
+		assert_null(building.get_node_or_null("Roof"), "%s : plus de prisme de toit" % building.name)
 
 
 func test_trees_are_kit_models_that_sway_and_keep_their_texture() -> void:
