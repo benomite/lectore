@@ -62,6 +62,8 @@ var _place: PlaceSet = null
 var _wrong_door: String = ""
 ## « Va voir la boulangerie ! » : la consigne du temps libre qui mène à la nouveauté du village.
 var _growth_go: String = ""
+## La phrase du bouton de la carte telle qu'elle est écrite, "" quand elle n'a pas été donnée.
+var _map_intro_shown: String = ""
 var _marker: Node3D
 var _map: VillageMap
 var _map_board: Node3D
@@ -116,6 +118,9 @@ func _ready() -> void:
 	_riddle.name = "RiddleCard"
 	_riddle.visible = false
 	_bubble.get_parent().add_child(_riddle)
+	var hints: Node = get_node_or_null(^"/root/InputHints")
+	if hints != null:
+		hints.connect(&"device_changed", _rename_map_button)
 	var sound: Node = get_node_or_null(^"/root/Sound")
 	if sound != null:
 		sound.call(&"start_ambience")  # oiseaux, et la rivière quand on s'en approche
@@ -559,11 +564,15 @@ func _open_exercise(step: Dictionary) -> void:
 	# Le fond papier ne sert qu'à un exercice sans décor (tri, grande livraison au bureau de poste).
 	_backdrop.visible = _place == null
 	_host.add_child(exercise)
+	if _place != null:
+		ExerciseFrame.fit_layers(exercise, _place.exercise_frame)
 	exercise.item_missed.connect(func(_item_id: String) -> void: _inhabitant.wobble())
 	exercise.item_succeeded.connect(func(_item_id: String) -> void: _inhabitant.celebrate())
 	exercise.finished.connect(_on_exercise_finished, CONNECT_ONE_SHOT)
 	exercise_opened.emit(exercise)
 	exercise.start(step["request"])
+	if _place != null:
+		ExerciseFrame.fit_page(exercise, _host)
 
 
 ## Le décor de la livraison en cours, ou null (le tri au bureau de poste n'en a pas).
@@ -580,11 +589,7 @@ func _enter_place(building_id: String) -> void:
 	_place = scene.instantiate() as PlaceSet
 	_world.add_child(_place)
 	_place.place_at(PlaceSets.ORIGIN)
-	var frame: Rect2 = _place.exercise_frame
-	_host.anchor_left = frame.position.x
-	_host.anchor_top = frame.position.y
-	_host.anchor_right = frame.end.x
-	_host.anchor_bottom = frame.end.y
+	ExerciseFrame.anchor_to(_host, _place.exercise_frame)
 	var camera: GuidedCamera = _world.get_node_or_null("Camera") as GuidedCamera
 	if camera != null:
 		camera.enter_set(_place.shot(), _place.fov)
@@ -593,10 +598,7 @@ func _enter_place(building_id: String) -> void:
 ## L'exercice fini : le décor s'en va et la caméra revient au village, à la porte.
 func _leave_place() -> void:
 	_backdrop.visible = false
-	_host.anchor_left = 0.0
-	_host.anchor_top = 0.0
-	_host.anchor_right = 1.0
-	_host.anchor_bottom = 1.0
+	ExerciseFrame.anchor_to(_host, Rect2(0, 0, 1, 1))
 	var camera: GuidedCamera = _world.get_node_or_null("Camera") as GuidedCamera
 	if camera != null:
 		camera.leave_set()
@@ -667,7 +669,21 @@ func _take_map_intro() -> String:
 	var intro: String = map_intro_line()
 	if intro != "":
 		profile.call(&"mark_map_introduced")
+	_map_intro_shown = intro
 	return intro
+
+
+## L'enfant change d'appareil pendant que la phrase du bouton de la carte est écrite : elle nomme
+## désormais le bouton de l'appareil qu'il tient.
+func _rename_map_button(_profile: StringName) -> void:
+	if _map_intro_shown == "" or not _instruction.text.contains(_map_intro_shown):
+		return
+	var intro: String = map_intro_line()
+	_instruction.text = _instruction.text.replace(_map_intro_shown, intro)
+	var reader: Node = get_node_or_null(^"/root/ReadAloud")
+	if reader != null:
+		reader.call(&"set_instruction", str(reader.get(&"last_instruction")).replace(_map_intro_shown, intro))
+	_map_intro_shown = intro
 
 
 # --- Jeu libre : la carte postale cachée ---

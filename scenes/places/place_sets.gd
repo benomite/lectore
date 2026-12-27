@@ -9,8 +9,10 @@ const BY_BUILDING: Dictionary = {
 	"HouseC": "res://scenes/places/garden.tscn",
 }
 
-## Où les décors sont posés dans le monde : loin derrière le village.
-const ORIGIN: Vector3 = Vector3(0, 0, -60)
+## Où les décors sont posés dans le monde : loin derrière l'horizon du village (#259). À z = -60, le décor
+## tombait dans le sol de la place (150 × 100 m) et dans ses collines d'horizon : l'enfant voyait un gros
+## plan de collines et de pavés au lieu de la boulangerie.
+const ORIGIN: Vector3 = Vector3(0, 0, -200)
 
 
 ## Le décor du bâtiment, ou null s'il n'en a pas (le bureau de poste, un id inconnu).

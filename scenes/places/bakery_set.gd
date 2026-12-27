@@ -39,8 +39,9 @@ func flour_dust() -> CPUParticles3D:
 func _build_walls() -> void:
 	# La boulangerie se tient dans le tiers gauche de l'écran (à gauche de `exercise_frame`) :
 	# le sol et le mur sont larges, le reste est serré autour de x = -3.
-	_box(self, "Floor", Vector3(24, 0.2, 10), Vector3(-2, -0.1, 1), floor_color)
-	_box(self, "Wall", Vector3(24, 5, 0.2), Vector3(-2, 2.5, -3.4), wall_color)
+	# Le sol dallé et l'enduit chaud du mur sont peints comme la place (#259), pas posés en aplats.
+	_paint(_box(self, "Floor", Vector3(24, 0.2, 10), Vector3(-2, -0.1, 1), floor_color), PaintedFace.GROUND)
+	_paint(_box(self, "Wall", Vector3(24, 5, 0.2), Vector3(-2, 2.5, -3.4), wall_color), PaintedFace.WALL)
 	# Un lambris de bois au bas du mur, pour que le fond ne soit pas un aplat.
 	_box(self, "Wainscot", Vector3(24, 1.1, 0.25), Vector3(-2, 0.55, -3.3), WOOD)
 	# Un auvent rayé (bandes alternées), signe de commerce.

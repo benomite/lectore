@@ -208,7 +208,7 @@ func _add_label(place: String, at: Vector2) -> void:
 	label.world_anchored = true  # pas de curseur : visée par proximité, comme les textes du monde
 	_labels_layer.add_child(label)
 	label.text = str(names.get(place, place))
-	label.get_node("Text").add_theme_font_size_override("font_size", MAP_FONT_SIZE)
+	label.set_font_size(MAP_FONT_SIZE)
 	label.reset_size()
 	label.position = at + Vector2(-label.size.x / 2.0, PLACE_RADIUS + 8.0)
 	_labels[place] = label

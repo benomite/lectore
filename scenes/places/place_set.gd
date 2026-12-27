@@ -16,6 +16,14 @@ extends Node3D
 @export var floor_color: Color = Palette.LINDEN
 @export var wall_color: Color = Palette.OCHRE
 
+## Les peintures du village (assets/art/faces/, #197) que les décors reprennent pour leurs grandes
+## surfaces (#259) : un décor peint comme la place, jamais un aplat de couleur.
+const GRASS: Texture2D = preload("res://assets/art/faces/ground_grass_v1.png")
+const EARTH: Texture2D = preload("res://assets/art/faces/ground_path_v1.png")
+const PLANKS: Texture2D = preload("res://assets/art/faces/wall_wood_v1.png")
+## Le ciel d'un décor dehors : un fond clair qui ferme l'image derrière le lieu.
+const SKY: Color = Color("#DCEBF2")
+
 
 func _ready() -> void:
 	if placeholder:
@@ -53,7 +61,7 @@ func _build_placeholder() -> void:
 	add_child(body)
 
 
-func _add_box(piece_name: String, size: Vector3, at: Vector3, color: Color) -> void:
+func _add_box(piece_name: String, size: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
 	var piece := MeshInstance3D.new()
 	piece.name = piece_name
 	var mesh := BoxMesh.new()
@@ -62,6 +70,19 @@ func _add_box(piece_name: String, size: Vector3, at: Vector3, color: Color) -> v
 	piece.material_override = _material(color)
 	piece.position = at
 	add_child(piece)
+	return piece
+
+
+## Le ciel d'un décor dehors, au fond : le plan de la caméra ne voit rien au-delà du lieu.
+func _add_sky() -> MeshInstance3D:
+	return _add_box("Sky", Vector3(40, 14, 0.2), Vector3(0, 6, -14), SKY)
+
+
+## Peint une surface du décor avec une face aquarelle du village (`PaintedFace`) ; `painting` remplace
+## la peinture par défaut de la sorte de face.
+func _paint(piece: MeshInstance3D, kind: StringName, painting: Texture2D = null) -> MeshInstance3D:
+	piece.material_override = PaintedFace.material(kind, painting)
+	return piece
 
 
 func _material(color: Color) -> StandardMaterial3D:
