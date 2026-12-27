@@ -114,6 +114,15 @@ func test_both_exercises_appear_and_no_two_rounds_in_a_row_play_the_same_sequenc
 		assert_true(templates.has(MissingWord.TEMPLATE), "semaine %d : la phrase à trou" % week_seed)
 
 
+func test_no_two_deliveries_of_a_round_play_the_same_exercise() -> void:
+	for week_seed: int in WEEKS:
+		var week: Array[Dictionary] = _play_week(week_seed)
+		for round_index: int in ROUNDS:
+			var templates: Array[String] = _templates(week[round_index]["steps"])
+			for template: String in templates:
+				assert_eq(templates.count(template), 1, "semaine %d, tournée %d : %s joué deux fois (%s)" % [week_seed, round_index + 1, template, templates])
+
+
 func test_the_big_round_plays_the_rule_then_dictates_the_letter_in_another_house() -> void:
 	for week_seed: int in WEEKS:
 		var big_round: Array[Dictionary] = _play_week(week_seed)[ROUNDS - 1]["steps"]

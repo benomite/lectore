@@ -129,8 +129,12 @@ func test_too_few_templates_shortens_round_instead_of_repeating() -> void:
 	var plan: SessionPlan = SessionPlanner.make_plan(5, "discover", words, progress, small, DAY)
 	assert_eq(plan.templates().size(), 2, "deux gabarits, jamais répétés")
 	assert_eq(plan.deliveries.size(), 1)
-	# Des mots à « entendre » n'ont que find_address, déjà pris par le tri : pas de livraison plus dure.
-	assert_eq(SessionPlanner.make_plan(5, "discover", words, {}, small, DAY).deliveries.size(), 0)
+	# Des mots à « entendre », find_address déjà pris par le tri, reconnaissent avec fix_label, et pas plus loin.
+	assert_eq(SessionPlanner.make_plan(5, "discover", words, {}, small, DAY).templates(), PackedStringArray(["find_address", "fix_label"]))
+	small.register("tricky_part", FAKE, PackedStringArray(["rebuild"]))
+	small.register("odd_one_out", FAKE, PackedStringArray(["recognize"]))
+	var hear_plan: SessionPlan = SessionPlanner.make_plan(5, "discover", words, {}, small, DAY)
+	assert_eq(hear_plan.deliveries.size(), 1, "jamais un gabarit d'orthographe à la découverte (#62)")
 	var tiny := ExerciseRegistry.new()
 	tiny.register("find_address", FAKE, PackedStringArray(["hear"]))
 	assert_eq(SessionPlanner.make_plan(5, "discover", words, {}, tiny, DAY).templates(), PackedStringArray(["find_address"]))

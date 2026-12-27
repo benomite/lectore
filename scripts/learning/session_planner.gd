@@ -203,7 +203,7 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 				if delivered.has(id):
 					continue
 				var record: Dictionary = progress.get(id, {})
-				var candidates: PackedStringArray = _candidates(registry, role, target_stage(role, record.get("stage", "hear")))
+				var candidates: PackedStringArray = _joinable(registry, role, target_stage(role, record.get("stage", "hear")))
 				if not candidates.has(delivery["template"]):
 					continue
 				if _last_template(record) == delivery["template"] and candidates.size() > 1:
@@ -222,7 +222,7 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 		if delivered.has(id) or played.has(id):
 			continue
 		var record: Dictionary = progress.get(id, {})
-		var candidates: PackedStringArray = _candidates(registry, role, target_stage(role, record.get("stage", "hear")))
+		var candidates: PackedStringArray = _joinable(registry, role, target_stage(role, record.get("stage", "hear")))
 		var last: String = _last_template(record)
 		var target: Dictionary = {}
 		for roomy_only in [true, false]:
@@ -245,21 +245,27 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 
 
 ## Les gabarits permis pour un mot, du plus voulu au plus facile, selon le rôle :
-## discover → au plus reconnaître, puis plus facile ; practice → reconstruire d'abord, puis plus facile
-## seulement s'il n'y en a pas ; autres rôles → l'étape du mot puis plus facile.
+## discover → au plus reconnaître, puis plus facile ; un mot encore à entendre, une fois les gabarits
+## « entendre » pris, y reconnaît aussi (« entendre et reconnaître les 10 mots », docs/02), sans les
+## gabarits d'orthographe : les livraisons d'une tournée de découverte ne rejouent pas `find_address` ;
+## practice → reconstruire d'abord, puis plus facile seulement s'il n'y en a pas ;
+## autres rôles → l'étape du mot puis plus facile.
 static func _tiers(registry: ExerciseRegistry, role: String, stage: String) -> Array[PackedStringArray]:
 	var out: Array[PackedStringArray] = []
 	var top: int = WordProgress.stage_rank(stage)
+	var recognize: int = WordProgress.stage_rank("recognize")
 	if role == "discover":
-		top = mini(top, WordProgress.stage_rank("recognize"))
+		top = mini(top, recognize)
 	elif role == "practice":
 		top = mini(top, WordProgress.stage_rank("rebuild"))
 	for rank in range(top, -1, -1):
 		out.append(_templates_for(registry, WordProgress.STAGES[rank]))
+	if role == "discover" and top < recognize:
+		out.append(_without_spelling(_templates_for(registry, "recognize")))
 	return out
 
 
-## Tous les gabarits permis (à plat) pour compléter une tournée.
+## Les gabarits d'une livraison que fill_round ajoute pour un mot (à plat).
 static func _candidates(registry: ExerciseRegistry, role: String, stage: String) -> PackedStringArray:
 	if role == "discover" or role == "practice":
 		for tier: PackedStringArray in _tiers(registry, role, stage):
@@ -267,6 +273,19 @@ static func _candidates(registry: ExerciseRegistry, role: String, stage: String)
 				return tier
 		return PackedStringArray()
 	return _templates_up_to(registry, stage)
+
+
+## Les gabarits des livraisons déjà dans la tournée qu'un mot peut rejoindre : en découverte, tous ceux
+## de ses paliers (`fix_label` reçoit aussi des mots à entendre) ; ailleurs, ceux de `_candidates`.
+static func _joinable(registry: ExerciseRegistry, role: String, stage: String) -> PackedStringArray:
+	if role != "discover":
+		return _candidates(registry, role, stage)
+	var out := PackedStringArray()
+	for tier: PackedStringArray in _tiers(registry, role, stage):
+		for id: String in tier:
+			if not out.has(id):
+				out.append(id)
+	return out
 
 
 ## Gabarits d'un mot à l'étape `stage` ou à une étape plus facile.
@@ -338,6 +357,14 @@ static func _templates_for(registry: ExerciseRegistry, stage: String) -> PackedS
 		for s: String in registry.stages_of(id):
 			if WORD_STAGES.has(s) and not out.has(id):
 				out.append(id)
+	return out
+
+
+static func _without_spelling(templates: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for id: String in templates:
+		if not SpellingPuzzle.TEMPLATES.has(id):
+			out.append(id)
 	return out
 
 
