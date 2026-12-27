@@ -381,7 +381,7 @@ func _physics_process(delta: float) -> void:
 		sound.call(&"set_river_gain", AudioMix.river_gain(_postman.global_position))
 	for village_place: VillagePlace in _village_places():
 		village_place.update_near(_postman.global_position)
-	_signs.update_near(_postman.global_position)
+	_signs.update_near(_postman.global_position, phase != Phase.EXERCISE and phase != Phase.RETURN)
 	_move_pompon(delta)
 	if phase == Phase.WALK:
 		_check_arrival()
