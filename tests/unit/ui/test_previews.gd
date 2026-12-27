@@ -14,7 +14,7 @@ func test_return_preview_shows_the_reward_big_with_the_stamp_landed() -> void:
 	var screen: RoundReturn = preview.get_child(0) as RoundReturn
 	assert_not_null(screen, "l'écran de retour est dans l'aperçu")
 	assert_eq(screen.reward_name_text(), "Une plante pour le guichet", "le nom de la vraie récompense")
-	assert_eq(screen.reward_kind, "decoration")
+	assert_eq(screen.reward_id, "plante_guichet")
 	var reward_box: Control = screen.get_node("%Reward") as Control
 	assert_eq(reward_box.scale, Vector2.ONE, "la récompense est à sa taille finale")
 	var stamps: HBoxContainer = screen.get_node("%Stamps") as HBoxContainer

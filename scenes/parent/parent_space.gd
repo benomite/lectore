@@ -69,6 +69,7 @@ var _chat_retry: Button
 
 
 func _ready() -> void:
+	theme = ParentTheme.build()
 	rules = RuleCatalog.list()
 	var background := ColorRect.new()
 	background.color = Palette.PAPER

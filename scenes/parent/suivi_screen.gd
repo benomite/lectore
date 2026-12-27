@@ -25,6 +25,8 @@ const STATUS_BAR: Dictionary = {
 	ParentReport.RESISTING: Palette.TERRACOTTA, ParentReport.IN_PROGRESS: Palette.OCHRE, ParentReport.ACQUIRED: Palette.SYLLABLE_A,
 }
 const EMPTY_TEXT: String = "Pas encore de tournée cette semaine"
+const NO_WEEK_TEXT: String = "Pas encore de semaine enregistrée"
+const NO_WORD_TEXT: String = "Aucun mot à suivre cette semaine"
 const RULE_FIRST_TRY_TEXT: String = "Trouvées du premier coup"
 const RULE_AFTER_HINT_TEXT: String = "Trouvées après un indice"
 ## Nombre de « dernières fois » montrées par mot.
@@ -233,6 +235,7 @@ func _build() -> void:
 	if _built:
 		return
 	_built = true
+	theme = ParentTheme.build()
 	var paper := ColorRect.new()
 	paper.color = Palette.PAPER
 	paper.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -248,7 +251,7 @@ func _build() -> void:
 	body.add_theme_constant_override("separation", 0)
 	root.add_child(body)
 	var side := PanelContainer.new()
-	side.custom_minimum_size = Vector2(250, 0)
+	side.custom_minimum_size = Vector2(300, 0)
 	side.add_theme_stylebox_override("panel", _box(Color(1, 1, 1, 0.55), 0, 0))
 	body.add_child(side)
 	var side_margin := _margin(14, 16)
@@ -265,7 +268,6 @@ func _build() -> void:
 	side_box.add_child(_week_column)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
 	var detail_margin := _margin(24, 20)
 	detail_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -291,7 +293,7 @@ func _top_bar() -> Control:
 	row.add_child(_back)
 	var title := Label.new()
 	title.text = "Suivi"
-	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_font_size_override("font_size", 40)
 	title.add_theme_color_override("font_color", Palette.TEXT)
 	row.add_child(title)
 	var filler := Control.new()
@@ -317,7 +319,7 @@ func _draw_weeks() -> void:
 		button.toggle_mode = true
 		button.button_pressed = i == selected
 		button.focus_mode = Control.FOCUS_ALL
-		button.custom_minimum_size = Vector2(0, 74)
+		button.custom_minimum_size = Vector2(0, 112)
 		button.pressed.connect(select_week.bind(i))
 		var box := VBoxContainer.new()
 		box.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -336,7 +338,6 @@ func _draw_weeks() -> void:
 		var sub := Label.new()
 		sub.text = "%s · %s" % [rounds_text(total["rounds"]), minutes_text(total["duration_s"])]
 		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sub.add_theme_font_size_override("font_size", 14)
 		sub.add_theme_color_override("font_color", Palette.TEXT)
 		box.add_child(sub)
 		button.add_child(box)
@@ -369,8 +370,12 @@ func _draw_detail() -> void:
 		child.free()
 	_rows.clear()
 	if weeks.is_empty():
+		_detail.add_child(_empty_state(NO_WEEK_TEXT))
 		return
 	var total: Dictionary = weeks[selected]
+	if total["rounds"] == 0:
+		_detail.add_child(_empty_state(EMPTY_TEXT))
+		return
 	var reports: Array[Dictionary] = _week_report(total["week"])
 	var counts: Dictionary = {}
 	for status: String in STATUS_ORDER:
@@ -383,22 +388,25 @@ func _draw_detail() -> void:
 	cards.add_child(_card(str(counts[ParentReport.RESISTING]), "résistent", STATUS_TEXT[ParentReport.RESISTING]))
 	cards.add_child(_card(str(total["rounds"]), "tournées", Palette.TEXT))
 	cards.add_child(_card(minutes_text(total["duration_s"]), "jouées", Palette.TEXT))
-	if total["rounds"] == 0 or reports.is_empty():
-		var empty := PanelContainer.new()
-		empty.name = "Empty"
-		empty.add_theme_stylebox_override("panel", _box(Palette.LABEL_BG, 12, 24))
-		var text := Label.new()
-		text.text = EMPTY_TEXT if total["rounds"] == 0 else "Aucun mot à suivre cette semaine"
-		text.add_theme_font_size_override("font_size", 22)
-		text.add_theme_color_override("font_color", Palette.TEXT)
-		empty.add_child(text)
-		_detail.add_child(empty)
+	if reports.is_empty():
+		_detail.add_child(_empty_state(NO_WORD_TEXT))
 		return
 	var rule: Dictionary = _week_rule(total["week"])
 	var rule_report: Dictionary = ParentReport.rule_report(rule, _week_results(total["week"]))
 	if not (rule_report["first_try"] as Array).is_empty() or not (rule_report["after_hint"] as Array).is_empty():
 		_detail.add_child(_rule_panel(str(rule.get("title", "")), rule_report))
 	_detail.add_child(_table(reports))
+
+
+func _empty_state(sentence: String) -> Control:
+	var empty := PanelContainer.new()
+	empty.name = "Empty"
+	empty.add_theme_stylebox_override("panel", _box(Palette.LABEL_BG, 12, 24))
+	var text := Label.new()
+	text.text = sentence
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	empty.add_child(text)
+	return empty
 
 
 func _card(value: String, caption: String, color: Color) -> Control:
@@ -409,7 +417,7 @@ func _card(value: String, caption: String, color: Color) -> Control:
 	panel.add_child(box)
 	var big := Label.new()
 	big.text = value
-	big.add_theme_font_size_override("font_size", 30)
+	big.add_theme_font_size_override("font_size", 40)
 	big.add_theme_color_override("font_color", color)
 	box.add_child(big)
 	var small := Label.new()
@@ -487,7 +495,6 @@ func _table(reports: Array[Dictionary]) -> Control:
 		_rows.append({"id": id, "status": report["status"]})
 		var word := Label.new()
 		word.text = _word_text(id)
-		word.add_theme_font_size_override("font_size", 24)
 		word.add_theme_color_override("font_color", Palette.TEXT)
 		grid.add_child(word)
 		grid.add_child(_pill(report["status"]))
