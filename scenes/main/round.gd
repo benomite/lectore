@@ -40,7 +40,7 @@ const POSTCARD_RADIUS: float = 1.3
 const VILLAGER_RADIUS: float = 2.0
 ## Hauteur (m) de la tête peinte d'un habitant du village, portée par un corps debout.
 const VILLAGER_HEAD_HEIGHT: float = 0.8
-## Le corps d'un habitant du village : un capsule (hauteur, rayon en m) de la couleur de l'habitant, pieds au sol.
+## Le corps d'un habitant du village : une capsule (hauteur, rayon en m) de la couleur de l'habitant, pieds au sol.
 const VILLAGER_BODY_HEIGHT: float = 1.0
 const VILLAGER_BODY_RADIUS: float = 0.24
 ## Combien (m) la tête peinte s'enfonce dans le corps : ses épaules cachent la jonction.
