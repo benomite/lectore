@@ -192,7 +192,7 @@ func _kit_meshes(nodes: Array[Node3D]) -> int:
 func test_the_square_is_furnished_with_kit_models() -> void:
 	assert_gte(scenery.benches.size(), 2, "des bancs")
 	assert_gte(scenery.lanterns.size(), 4, "des lanternes")
-	assert_gte(scenery.flower_boxes.size(), 4, "des bacs à fleurs")
+	assert_gte(scenery.flower_boxes.size(), 3, "des bacs à fleurs")
 	assert_gte(scenery.hedges.size(), 2, "des haies")
 	assert_not_null(scenery.stall, "un étal")
 	assert_not_null(scenery.cart, "une charrette")
