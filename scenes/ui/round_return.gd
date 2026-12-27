@@ -27,10 +27,19 @@ var notable_text: String = ""
 var reward_id: String = ""
 ## Fois où le carillon du tampon a joué (les tests le comptent).
 var chimes_played: int = 0
+## La lettre d'histoire du tour (StoryLetter.letter_for) ; vide quand le tour n'en apporte pas.
+var story: Dictionary = {}
+var _lines: Dictionary = {}
 
 var _opened_ms: int = 0
 var _chime: AudioStreamPlayer
 
+@onready var _summary: VBoxContainer = %Summary
+@onready var _letter: VBoxContainer = %Letter
+@onready var _letter_title: WordLabel = %LetterTitle
+@onready var _letter_author: WordLabel = %LetterAuthor
+@onready var _letter_text: WordLabel = %LetterText
+@onready var _letter_words: HBoxContainer = %LetterWords
 @onready var _title: WordLabel = %Title
 @onready var _stamp_row: HBoxContainer = %Stamps
 @onready var _stamp_line: WordLabel = %StampLine
@@ -70,6 +79,10 @@ func open(summary: Dictionary, lines: Dictionary) -> void:
 	var reward: Dictionary = summary.get("reward", {})
 	reward_text = str(reward.get("text", ""))
 	reward_id = str(reward.get("id", ""))
+	_lines = lines
+	story = summary.get("story", {})
+	_letter.visible = false
+	_summary.visible = true
 	_title.text = str(lines.get("return_title", ""))
 	_stamp_line.text = str(lines.get("stamp_one", "")) if stamps == 1 \
 		else str(lines.get("stamp_many", "")).replace("{n}", str(stamps))
@@ -86,13 +99,56 @@ func open(summary: Dictionary, lines: Dictionary) -> void:
 	_fill_card()
 	visible = true
 	_opened_ms = Time.get_ticks_msec()
-	var spoken: String = " ".join(PackedStringArray([_title.text, _stamp_line.text, _reward_line.text if _reward_line.visible else "", _notable_line.text if _notable_line.visible else "", " ".join(announcements)])).strip_edges()
+	_say(" ".join(PackedStringArray([_title.text, _stamp_line.text, _reward_line.text if _reward_line.visible else "", _notable_line.text if _notable_line.visible else "", " ".join(announcements)])).strip_edges())
+	if is_inside_tree():
+		_continue.grab_focus()
+
+
+func _say(spoken: String) -> void:
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")
 	if reader != null:
 		reader.call(&"set_instruction", spoken)
 	speaker.call(spoken)
-	if is_inside_tree():
-		_continue.grab_focus()
+
+
+## Vrai quand la page de la lettre d'histoire est à l'écran.
+func is_showing_letter() -> bool:
+	return _letter.visible
+
+
+func letter_text() -> String:
+	return _letter_text.text if _letter.visible else ""
+
+
+func letter_author_text() -> String:
+	return _letter_author.text if _letter.visible else ""
+
+
+## Les mots de la lettre écrits avec leurs syllabes colorées, dans l'ordre.
+func letter_word_labels() -> Array[WordLabel]:
+	var out: Array[WordLabel] = []
+	for child: Node in _letter_words.get_children():
+		out.append(child as WordLabel)
+	return out
+
+
+func _show_letter() -> void:
+	_summary.visible = false
+	_letter.visible = true
+	_letter_title.text = str(_lines.get("letter_title", ""))
+	_letter_author.text = str(story.get("author", ""))
+	_letter_text.text = str(story.get("text", ""))
+	for child: Node in _letter_words.get_children():
+		_letter_words.remove_child(child)
+		child.free()
+	for entry: Variant in story.get("helped", []):
+		var label: WordLabel = WORD_LABEL.instantiate() as WordLabel
+		_letter_words.add_child(label)
+		label.text = str((entry as Dictionary)["text"])
+		label.syllables = PackedStringArray((entry as Dictionary).get("syllables", []))
+		label.colored_syllables = true
+	_opened_ms = Time.get_ticks_msec()
+	_say(_letter_text.text)
 
 
 ## Tampons pleins sur la carte en cours.
@@ -177,6 +233,9 @@ func _fill_picture(icon: TextureRect, id: String) -> void:
 ## L'enfant continue (bouton d'action sur `Continuer`, clic, ou test).
 func close() -> void:
 	if not visible or (Time.get_ticks_msec() - _opened_ms) < min_show_s * 1000.0:
+		return
+	if not story.is_empty() and not _letter.visible:
+		_show_letter()
 		return
 	visible = false
 	closed.emit()

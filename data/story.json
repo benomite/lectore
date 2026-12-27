@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "known_words": [
+    "a", "à", "au", "avec", "du", "arrive", "bonjour", "cher", "commence", "dans", "de", "dedans", "deux", "dirai",
+    "elle", "est", "et", "encore", "facteur", "fait", "fini", "grande", "il", "j'ai", "je", "l'a", "la",
+    "le", "léon", "lettre", "m'a", "m'aide", "ma", "manque", "merci", "mots", "peint", "perdue", "porte",
+    "pour", "qui", "suite", "sur", "ta", "te", "tour", "tout", "trouvé", "un", "une", "vient", "voit",
+    "y", "zoé", "écrit", "grand"
+  ],
+  "hard_words": {
+    "fête": ["fê", "te"],
+    "village": ["vil", "la", "ge"],
+    "surprise": ["sur", "pri", "se"],
+    "rivière": ["ri", "vi", "è", "re"],
+    "bouteille": ["bou", "teille"],
+    "tableau": ["ta", "bleau"],
+    "grâce": ["grâ", "ce"],
+    "gâteau": ["gâ", "teau"]
+  },
+  "stories": [
+    {
+      "id": "fete_du_village",
+      "author": "mme_farine",
+      "chapters": [
+        "Cher facteur, une fête arrive au village ! J'ai écrit deux mots sur ma porte : {word} et {next}. Je te dirai la suite.",
+        "Cher facteur, Léon m'aide avec le gâteau de la fête. Il m'a écrit : {word} et {next}. Il manque encore une surprise.",
+        "Cher facteur, la fête commence ! Ta grande lettre a fait le tour du village. Merci pour {word} et {next} !"
+      ]
+    },
+    {
+      "id": "bouteille_de_leon",
+      "author": "leon_pecheur",
+      "chapters": [
+        "Bonjour facteur ! J'ai trouvé une bouteille dans la rivière. Dedans, il y a deux mots : {word} et {next}. Qui l'a perdue ?",
+        "Cher facteur, la bouteille vient de Zoé ! Elle peint un grand tableau. Elle m'a écrit : {word} et {next}.",
+        "Cher facteur, le tableau de Zoé est fini ! Grâce à ta grande lettre, tout le village le voit. Merci pour {word} et {next} !"
+      ]
+    }
+  ]
+}

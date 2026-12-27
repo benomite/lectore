@@ -150,3 +150,41 @@ func test_a_missing_painting_shows_the_name_alone_and_warns() -> void:
 	assert_false(icon.visible)
 	assert_eq(screen.reward_name_text(), "Un timbre sans peinture")
 	assert_engine_error("pas de peinture pour « sans_peinture »")
+
+
+# --- #307 : la lettre de l'histoire de la semaine ---
+
+
+func _letter_summary() -> Dictionary:
+	var summary: Dictionary = _make_summary({"id": "timbre_moulin", "kind": "stamp", "text": "un timbre"})
+	summary["story"] = {"author": "Madame Farine", "text": "Cher facteur, une fête arrive au village !", "chapter": 1, "chapters": 3,
+		"helped": [{"text": "fête", "syllables": ["fê", "te"]}]}
+	return summary
+
+
+func test_a_letter_page_follows_the_stamp_page_and_is_read_aloud() -> void:
+	screen.min_show_s = 0.0
+	screen.open(_letter_summary(), _lines())
+	assert_false(screen.is_showing_letter(), "le tampon d'abord")
+	watch_signals(screen)
+	screen.close()
+	assert_true(screen.is_showing_letter(), "puis la lettre")
+	assert_signal_not_emitted(screen, "closed")
+	assert_eq(screen.letter_text(), "Cher facteur, une fête arrive au village !")
+	assert_eq(screen.letter_author_text(), "Madame Farine")
+	assert_eq(spoken[-1], "Cher facteur, une fête arrive au village !", "la lettre est dite à voix haute")
+	var labels: Array[WordLabel] = screen.letter_word_labels()
+	assert_eq(labels.size(), 1)
+	assert_eq(labels[0].syllables, PackedStringArray(["fê", "te"]), "le mot difficile avec ses syllabes")
+	assert_true(labels[0].colored_syllables)
+	screen.close()
+	assert_signal_emitted(screen, "closed")
+
+
+func test_without_a_letter_the_stamp_page_closes_at_once() -> void:
+	screen.min_show_s = 0.0
+	screen.open(_make_summary({"id": "timbre_moulin", "kind": "stamp", "text": "un timbre"}), _lines())
+	watch_signals(screen)
+	screen.close()
+	assert_false(screen.is_showing_letter())
+	assert_signal_emitted(screen, "closed")
