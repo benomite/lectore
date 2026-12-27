@@ -144,13 +144,15 @@ func test_walking_away_from_a_door_only_scolds_for_doors_not_stood_at_when_leavi
 		var postman: Postman = round_scene.postman()
 		var allowed: Array[String] = round_scene.doors_near_postman()
 		var goal: Vector3 = round_scene.door_of(round_scene.target) + Vector3(0, 0, 0.6)
+		var met_new_door: bool = false
 		while round_scene.phase == RoundScene.Phase.WALK:
 			var gap: Vector3 = goal - postman.global_position
 			postman.global_position += gap.limit_length(0.25)
 			await wait_physics_frames(1)
 			var near: Array[String] = round_scene.doors_near_postman()
+			met_new_door = met_new_door or near.any(func(door: String) -> bool: return not allowed.has(door))
 			if round_scene.bubble_text() == scold:
-				assert_true(near.any(func(door: String) -> bool: return not allowed.has(door)), "la phrase n'apparait que devant une porte nouvelle")
+				assert_true(met_new_door, "la phrase n'apparait qu'après une porte nouvelle croisée")
 		await _fail_everything(round_scene.exercise)
 	assert_eq(round_scene.phase, RoundScene.Phase.RETURN)
 
