@@ -17,6 +17,8 @@ enum Phase { IDLE, WALK, EXERCISE, RETURN, FREE }
 const LINES_PATH: String = "res://data/round.json"
 ## Distance (au sol) à une porte pour y être arrivé.
 const DOOR_RADIUS: float = 1.6
+const STILL_SPEED: float = 0.3
+const STOP_AT_DOOR_S: float = 0.3
 ## Calque de l'album : au-dessus du HUD (11), du retour (12) et de la carte du village (13).
 const ALBUM_LAYER: int = 14
 ## Hauteur de la flèche au-dessus de la porte, et son rebond.
@@ -69,6 +71,8 @@ var target: String = ""
 
 var _place: PlaceSet = null
 var _doors_already_here: Array[String] = []
+var _last_postman_position: Vector3 = Vector3.ZERO
+var _standing_still_s: float = 0.0
 ## « Va voir la boulangerie ! » : la consigne du temps libre qui mène à la nouveauté du village.
 var _growth_go: String = ""
 ## La phrase du bouton de la carte telle qu'elle est écrite, "" quand elle n'a pas été donnée.
@@ -362,6 +366,7 @@ func _physics_process(delta: float) -> void:
 	for village_place: VillagePlace in _village_places():
 		village_place.update_near(_postman.global_position)
 	if phase == Phase.WALK:
+		_track_standing_still(delta)
 		_check_arrival()
 	elif phase == Phase.FREE:
 		_check_postcard()  # sans attendre : la lecture de la phrase se fait dans la coroutine
@@ -542,6 +547,8 @@ func _on_step_started(step: Dictionary) -> void:
 	_postman.controlled = true
 	_marker.visible = true
 	_doors_already_here = doors_near_postman()
+	_last_postman_position = _postman.global_position
+	_standing_still_s = 0.0
 	_bubble.visible = false
 	_inhabitant.hide_card()
 	match str(step["kind"]):
@@ -554,6 +561,13 @@ func _on_step_started(step: Dictionary) -> void:
 		_:
 			_show_instruction(str(lines.get("go_return", "")))
 	_check_arrival()
+
+
+func _track_standing_still(delta: float) -> void:
+	var here: Vector3 = _postman.global_position
+	var speed: float = here.distance_to(_last_postman_position) / delta
+	_last_postman_position = here
+	_standing_still_s = _standing_still_s + delta if speed < STILL_SPEED else 0.0
 
 
 func _check_arrival() -> void:
@@ -569,7 +583,7 @@ func _check_arrival() -> void:
 		else:
 			new_doors.append(door)
 	_doors_already_here = still_here
-	if new_doors.is_empty():
+	if new_doors.is_empty() or _standing_still_s < STOP_AT_DOOR_S:
 		return
 	_doors_already_here.append_array(new_doors)
 	_say(str(lines.get("wrong_door", "")))
