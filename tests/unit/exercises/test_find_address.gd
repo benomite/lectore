@@ -157,7 +157,7 @@ func test_a_street_shows_a_handful_of_addresses_with_the_target_among_them() -> 
 	for item: Dictionary in items:
 		assert_eq(exercise.current_id, item["id"])
 		var addresses: PackedStringArray = exercise.visible_addresses()
-		assert_lte(addresses.size(), FindAddress.MAX_ADDRESSES, "au plus quelques adresses, pas toute la liste")
+		assert_lte(addresses.size(), RoundBuilder.DELIVERY_DECOYS + 1, "au plus quelques adresses, pas toute la liste")
 		assert_gte(addresses.size(), 3)
 		assert_true(addresses.has(item["text"]), "la rue porte le mot visé")
 		await exercise.choose(item["text"])

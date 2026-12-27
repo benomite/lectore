@@ -2,8 +2,7 @@ class_name FindAddress
 extends Exercise
 ## Gabarit `find_address` (docs/02) : livrer = lire. L'enfant trouve la maison dont l'adresse
 ## est le mot demandé. Chaque item de la demande est un mot à trouver, à tour de rôle ; la rue
-## montre le mot visé et quelques autres (les autres items, les intrus de la demande `decoys`),
-## `MAX_ADDRESSES` maisons au plus.
+## de chaque item porte son mot et les intrus de sa famille, tirés des `decoys` de la demande.
 ##
 ## Textes : les répliques du contexte de mission (`request.context`, format docs/05), le
 ## contexte par défaut sinon. `{word}` y est remplacé par le mot visé.
@@ -17,8 +16,6 @@ const DEFAULT_CONTEXT: String = "res://data/contexts/poste_adresses.json"
 const HOUSE: PackedScene = preload("res://scenes/ui/word_label.tscn")
 ## Niveau d'aide à partir duquel les syllabes sont colorées d'emblée.
 const COLORED_FROM_HELP: int = 2
-## Nombre maximal de maisons dans la rue : assez peu pour que chaque mot se lise en grand.
-const MAX_ADDRESSES: int = 4
 const HINT_COLORED: String = "colored_syllables"
 const HINT_FEWER: String = "fewer_decoys"
 
@@ -164,7 +161,7 @@ func _next_item() -> void:
 			break
 	if current_id == "":
 		return
-	_build_street(current_id)
+	_build_street()
 	_set_colored(request.help_level >= COLORED_FROM_HELP)
 	_last_choice = null
 	var instruction: String = _fill(str(lines.get("intro", "")), current_id)
@@ -174,12 +171,23 @@ func _next_item() -> void:
 	await _speak(instruction)
 
 
-func _build_street(item_id: String) -> void:
+func _build_street() -> void:
 	for house: WordLabel in _houses:
 		_street.remove_child(house)
 		house.queue_free()
 	_houses.clear()
-	var addresses: Array[Dictionary] = _streets_addresses(item_id)
+	var addresses: Array[Dictionary] = [_words[current_id]]
+	var other_words: Array = request.decoys.filter(func(decoy: Variant) -> bool: return _word_of(decoy)["text"] != _text(current_id))
+	for decoy: Variant in WordKinship.closest(_text(current_id), other_words, RoundBuilder.DELIVERY_DECOYS):
+		addresses.append(_word_of(decoy))
+	# Même graine, même rue : la tournée se rejoue à l'identique.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = request.seed
+	for i: int in range(addresses.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var swap: Dictionary = addresses[i]
+		addresses[i] = addresses[j]
+		addresses[j] = swap
 	for word: Dictionary in addresses:
 		var house: WordLabel = HOUSE.instantiate() as WordLabel
 		house.text = word["text"]
@@ -189,37 +197,6 @@ func _build_street(item_id: String) -> void:
 		house.gui_input.connect(_on_house_input.bind(house))
 		_street.add_child(house)
 		_houses.append(house)
-
-
-## Le mot visé, plus d'autres mots (autres items, puis intrus) jusqu'à `MAX_ADDRESSES`, dans un ordre
-## qui ne dépend que de la graine et de l'item : la tournée se rejoue à l'identique.
-func _streets_addresses(item_id: String) -> Array[Dictionary]:
-	var others: Array[Dictionary] = []
-	var seen := {_text(item_id): true}
-	var candidates: Array = []
-	for id: String in _order:
-		candidates.append(_words[id])
-	for decoy: Variant in request.decoys:
-		candidates.append(_word_of(decoy))
-	for word: Dictionary in candidates:
-		if not seen.has(word["text"]):
-			seen[word["text"]] = true
-			others.append(word)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = request.seed + _order.find(item_id)
-	_shuffle(rng, others)
-	var addresses: Array[Dictionary] = [_words[item_id]]
-	addresses.append_array(others.slice(0, MAX_ADDRESSES - 1))
-	_shuffle(rng, addresses)
-	return addresses
-
-
-static func _shuffle(rng: RandomNumberGenerator, items: Array) -> void:
-	for i: int in range(items.size() - 1, 0, -1):
-		var j: int = rng.randi_range(0, i)
-		var swap: Variant = items[i]
-		items[i] = items[j]
-		items[j] = swap
 
 
 func _on_house_input(event: InputEvent, house: WordLabel) -> void:
