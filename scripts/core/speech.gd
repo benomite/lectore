@@ -18,6 +18,7 @@ var _queue: Array[String] = []
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_player = AudioStreamPlayer.new()
 	add_child(_player)
 	_player.finished.connect(_play_next)

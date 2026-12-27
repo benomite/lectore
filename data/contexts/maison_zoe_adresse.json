@@ -6,7 +6,7 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Salut Roro ! Regarde mes couleurs !",
+    "greeting": "Salut {prenom} ! Regarde mes couleurs !",
     "intro": "Trouve le mot {word} sur la porte de ma maison.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [

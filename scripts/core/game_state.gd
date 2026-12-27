@@ -28,8 +28,11 @@ var week_offset: int = 0
 var places: Array[String] = []
 ## Vrai une fois que la carte a été présentée à l'enfant (son bouton, nommé et lu à voix haute).
 var map_introduced: bool = false
+var first_name: String = ""
 
 const POST_OFFICE: String = "PostOffice"
+
+var _round_resume: Dictionary = {}
 
 
 func _ready() -> void:
@@ -56,6 +59,8 @@ func load_all() -> void:
 			if str(place) != "" and str(place) != POST_OFFICE and not places.has(str(place)):
 				places.append(str(place))
 	map_introduced = bool(profile.get("map_introduced", false))
+	first_name = str(profile.get("first_name", "")).strip_edges()
+	PostmanName.first_name = first_name
 	postcards_found.clear()
 	var found: Variant = profile.get("postcards_found", [])
 	for id: Variant in (found if found is Array else []):
@@ -64,13 +69,14 @@ func load_all() -> void:
 	var audio_settings: Dictionary = audio if audio is Dictionary else {}
 	music_volume = AudioMix.sanitize(audio_settings.get("music"), AudioMix.DEFAULT_MUSIC)
 	sfx_volume = AudioMix.sanitize(audio_settings.get("sfx"), AudioMix.DEFAULT_SFX)
+	_round_resume = SaveStore.read_json(save_dir, SaveStore.ROUND_RESUME_FILE)
 	var prog: Node = _progress()
 	if prog != null:
 		prog.from_dict(SaveStore.read_json(save_dir, SaveStore.PROGRESS_FILE))
 
 
 func save_all() -> bool:
-	var profile: Dictionary = {"version": 1, "rewards": rewards, "postcards_found": postcards_found, "week_offset": week_offset, "places": places, "map_introduced": map_introduced, "audio": {"music": music_volume, "sfx": sfx_volume}}
+	var profile: Dictionary = {"version": 1, "rewards": rewards, "postcards_found": postcards_found, "week_offset": week_offset, "places": places, "map_introduced": map_introduced, "first_name": first_name, "audio": {"music": music_volume, "sfx": sfx_volume}}
 	var ok: bool = SaveStore.write_json(save_dir, SaveStore.PROFILE_FILE, profile)
 	var prog: Node = _progress()
 	if prog != null:
@@ -82,7 +88,25 @@ func save_all() -> bool:
 ## jouées restent dans l'historique, mais ne comptent plus pour la semaine.
 func start_new_week() -> void:
 	week_offset = history().size()
+	clear_round_resume()
 	save_all()
+
+
+## La tournée mise en pause et laissée là, `{}` sans tournée à reprendre.
+func round_resume() -> Dictionary:
+	return _round_resume
+
+
+## Garde la tournée en cours là où elle est, avec la progression déjà gagnée.
+func save_round_resume(record: Dictionary) -> bool:
+	_round_resume = record
+	var progress_saved: bool = save_all()
+	return SaveStore.write_json(save_dir, SaveStore.ROUND_RESUME_FILE, record) and progress_saved
+
+
+func clear_round_resume() -> void:
+	_round_resume = {}
+	DirAccess.remove_absolute(save_dir.path_join(SaveStore.ROUND_RESUME_FILE))
 
 
 ## Combien de tournées de la semaine `week` sont jouées depuis la dernière validation du parent.
@@ -152,6 +176,13 @@ func record_postcard_found(id: String) -> void:
 		postcard_found.emit(id)
 
 
+## Le parent tape le prénom de l'enfant (espace parent) : le jeu s'en sert partout où il nomme le facteur.
+func set_first_name(value: String) -> void:
+	first_name = value.strip_edges()
+	PostmanName.first_name = first_name
+	save_all()
+
+
 ## Le parent règle les volumes (espace parent) : on les garde pour la prochaine fois.
 func set_audio_volumes(music: float, sfx: float) -> void:
 	music_volume = AudioMix.sanitize(music, music_volume)
@@ -163,6 +194,7 @@ func set_audio_volumes(music: float, sfx: float) -> void:
 func finish_round(plan: SessionPlan, week: String, results: Array, duration_s: float, free_time_s: float) -> void:
 	var before: int = history().size()
 	SaveStore.append_round(save_dir, SaveStore.round_entry(plan, week, results, duration_s, free_time_s))
+	clear_round_resume()
 	save_all()
 	var grown: Array[Dictionary] = new_growth_since(before)
 	if not grown.is_empty():

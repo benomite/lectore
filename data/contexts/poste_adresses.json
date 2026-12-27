@@ -15,7 +15,7 @@
     ],
     "success": [
       "Bravo ! La lettre est livrée !",
-      "Super Roro ! C'est la bonne maison !"
+      "Super {prenom} ! C'est la bonne maison !"
     ]
   }
 }
