@@ -11,7 +11,6 @@ const CRUST_DARK: Color = Color("#A8672F")
 const BRICK: Color = Color("#B8654B")
 const EMBER: Color = Color("#F2A03D")
 const WOOD: Color = Color("#8A6240")
-const APRON: Color = Color("#FBF7EE")
 
 var _flour_dust: CPUParticles3D = null
 
@@ -23,7 +22,6 @@ func _ready() -> void:
 	_build_shelves()
 	_build_counter()
 	_build_flour_sacks()
-	_build_baker()
 	_build_flour_dust()
 
 
@@ -107,20 +105,6 @@ func _build_flour_sacks() -> void:
 		_cylinder(sacks, "SackNeck%d" % i, 0.08, 0.16, 0.22, spots[i] + Vector3(0, 0.5, 0), FLOUR.darkened(0.08))
 		# Une bande colorée sur le sac (sans lettre).
 		_box(sacks, "SackBand%d" % i, Vector3(0.7, 0.14, 0.4), spots[i] + Vector3(0, 0.02, 0.2), Palette.TERRACOTTA)
-
-
-## Mme Farine, debout derrière le comptoir : tablier, toque, farine sur le nez.
-func _build_baker() -> void:
-	var spot: Vector3 = ($InhabitantSpot as Marker3D).position
-	var baker := Node3D.new()
-	baker.name = "InhabitantFigure"
-	baker.position = spot
-	add_child(baker)
-	_cylinder(baker, "Dress", 0.42, 0.5, 1.2, Vector3(0, 0.6, 0), Palette.TERRACOTTA)
-	_cylinder(baker, "Apron", 0.36, 0.44, 0.9, Vector3(0, 0.55, 0.12), APRON)
-	_sphere(baker, "Head", 0.28, Color("#F0C9A8")).position = Vector3(0, 1.45, 0)
-	_sphere(baker, "FlourNose", 0.05, FLOUR).position = Vector3(0, 1.45, 0.27)
-	_cylinder(baker, "Toque", 0.3, 0.26, 0.4, Vector3(0, 1.85, 0), APRON)
 
 
 ## La farine qui flotte dans l'air, devant le four et le comptoir.
