@@ -5,6 +5,9 @@ extends RefCounted
 ## Les intrus viennent d'abord du parent (`distractors`, `tricky` de la liste hebdo, docs/05),
 ## puis des graphies concurrentes d'un même son (FixLabelPuzzle.SOUND_GROUPS).
 
+## Les gabarits d'orthographe : ils entrent dans la semaine à la tournée 2 (#62), jamais à la découverte.
+const TEMPLATES: PackedStringArray = ["odd_one_out", "tricky_part", "letter_stamps"]
+
 ## Nombre d'intrus selon le niveau d'aide du mot (0 à 3), pour les choix de colis et de morceaux.
 const CHOICE_DECOYS_BY_HELP: PackedInt32Array = [2, 2, 1, 1]
 ## Tampons en plus des lettres du mot : 3 ou 4 au début, moins quand l'aide monte (docs/02).

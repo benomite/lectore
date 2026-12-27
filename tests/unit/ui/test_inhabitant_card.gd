@@ -1,6 +1,7 @@
 extends GutTest
 ## P1-14 : la carte de l'habitant montre son portrait (ou un rond de sa couleur tant que l'art
-## manque) et son nom sur étiquette, et réagit sans jamais bloquer.
+## manque) et son nom sur étiquette, et réagit sans jamais bloquer. #260 : il réagit avec ses visages
+## peints, ravi à une bonne réponse, perplexe et drôle à une erreur.
 
 const SCENE: PackedScene = preload("res://scenes/ui/inhabitant_card.tscn")
 const CHARACTER: Dictionary = {
@@ -64,6 +65,70 @@ func test_wobble_is_a_gentle_tilt_that_returns_to_straight() -> void:
 	assert_eq(card.puzzled_count, 1)
 	await wait_seconds(0.8)
 	assert_eq((card.get_node("Frame/Body") as Control).rotation, 0.0)
+
+
+## #260 : chaque habitant a trois visages peints, différents et bien rangés : neutre, ravi, perplexe.
+func test_every_inhabitant_has_three_painted_faces() -> void:
+	var characters: Dictionary = ContextPicker.load_characters()
+	assert_eq(characters.size(), 4, "Mme Farine, Zoé, Papi Gaston et Léon")
+	for id: String in characters:
+		for expression: StringName in [InhabitantLook.NEUTRAL, InhabitantLook.HAPPY, InhabitantLook.PUZZLED]:
+			var path: String = InhabitantLook.face_path(characters[id], expression)
+			assert_eq(path, "res://assets/art/perso/%s_%s_v1.png" % [id, "portrait" if expression == InhabitantLook.NEUTRAL else String(expression)])
+			assert_not_null(InhabitantLook.face(characters[id], expression), "%s : le visage %s est peint (assets/art/perso/)" % [id, expression])
+
+
+func test_the_real_inhabitants_are_recognisable_from_one_another() -> void:
+	var characters: Dictionary = ContextPicker.load_characters()
+	var seen: Array[String] = []
+	for id: String in characters:
+		var path: String = InhabitantLook.face_path(characters[id], InhabitantLook.NEUTRAL)
+		assert_false(seen.has(path), "%s a son propre portrait" % id)
+		seen.append(path)
+
+
+func test_a_right_answer_shows_the_happy_face_then_the_neutral_one() -> void:
+	var farine: Dictionary = ContextPicker.load_characters()["mme_farine"]
+	card.show_inhabitant(farine)
+	assert_true(card.has_portrait_art(), "le vrai portrait, pas un rond de couleur")
+	assert_eq(card.expression, InhabitantLook.NEUTRAL)
+	assert_eq(card.face_texture(), InhabitantLook.face(farine, InhabitantLook.NEUTRAL))
+	card.celebrate()
+	assert_eq(card.expression, InhabitantLook.HAPPY)
+	assert_eq(card.face_texture(), InhabitantLook.face(farine, InhabitantLook.HAPPY), "son visage ravi")
+	await wait_seconds(InhabitantCard.REACTION_SECONDS + 1.0)
+	assert_eq(card.expression, InhabitantLook.NEUTRAL, "puis elle reprend son visage neutre")
+	assert_eq(card.face_texture(), InhabitantLook.face(farine, InhabitantLook.NEUTRAL))
+
+
+func test_a_wrong_answer_shows_the_puzzled_face_then_the_neutral_one() -> void:
+	var gaston: Dictionary = ContextPicker.load_characters()["papi_gaston"]
+	card.show_inhabitant(gaston)
+	card.wobble()
+	assert_eq(card.expression, InhabitantLook.PUZZLED)
+	assert_eq(card.face_texture(), InhabitantLook.face(gaston, InhabitantLook.PUZZLED), "sa tête perplexe et drôle")
+	await wait_seconds(InhabitantCard.REACTION_SECONDS + 1.0)
+	assert_eq(card.expression, InhabitantLook.NEUTRAL)
+
+
+func test_a_new_answer_replaces_the_face_of_the_last_one() -> void:
+	var zoe: Dictionary = ContextPicker.load_characters()["zoe_peintre"]
+	card.show_inhabitant(zoe)
+	card.wobble()
+	card.celebrate()
+	assert_eq(card.face_texture(), InhabitantLook.face(zoe, InhabitantLook.HAPPY))
+	card.show_inhabitant(zoe)
+	assert_eq(card.expression, InhabitantLook.NEUTRAL, "un nouvel arrivant commence avec son visage neutre")
+
+
+func test_without_reaction_faces_the_portrait_stays() -> void:
+	var data: Dictionary = CHARACTER.duplicate()
+	data["portrait"] = "res://assets/art/perso/facteur_turnaround_v1.png"
+	card.show_inhabitant(data)
+	var portrait: Texture2D = card.face_texture()
+	card.wobble()
+	assert_eq(card.face_texture(), portrait, "pas de visage perplexe peint : le portrait reste, il hoche la tête")
+	assert_eq(card.expression, InhabitantLook.NEUTRAL)
 
 
 func test_hide_card_and_empty_dictionary_remove_the_inhabitant() -> void:

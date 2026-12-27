@@ -20,7 +20,7 @@ var speech: Node = null
 var key: String = ""
 ## Le dossier personnel où chercher le fichier de clé ; vide : celui de l'utilisateur (les tests en imposent un).
 var key_home: String = ""
-## Appel réseau : `func(text: String) -> Dictionary` { ok: bool, bytes: PackedByteArray, error: String }.
+## Appel réseau : `func(text: String, api_key: String) -> Dictionary` { ok: bool, bytes: PackedByteArray, error: String }.
 ## Les tests le remplacent ; par défaut, une requête ElevenLabs.
 var fetcher: Callable = Callable()
 
@@ -91,7 +91,7 @@ func _write(text: String, bytes: PackedByteArray) -> bool:
 
 func _fetch(text: String, cfg: Dictionary, api_key: String) -> Dictionary:
 	if fetcher.is_valid():
-		return await fetcher.call(text)
+		return await fetcher.call(text, api_key)
 	var http := HTTPRequest.new()
 	http.timeout = TIMEOUT_SECONDS
 	add_child(http)

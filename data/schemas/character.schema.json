@@ -1,7 +1,7 @@
 {
   "title": "Habitant",
   "type": "object",
-  "required": ["version", "id", "name", "place", "personality", "portrait", "color"],
+  "required": ["version", "id", "name", "place", "personality", "portrait", "expressions", "color"],
   "additionalProperties": false,
   "properties": {
     "version": { "const": 1 },
@@ -30,6 +30,16 @@
     },
     "personality": { "type": "string", "minLength": 1 },
     "portrait": { "type": "string", "pattern": "^res://assets/art/perso/[a-z0-9_]+\\.png$" },
+    "expressions": {
+      "type": "object",
+      "required": ["happy", "puzzled"],
+      "additionalProperties": false,
+      "description": "Les visages de sa réaction, peints comme `portrait` (le visage neutre) : `happy` quand l'enfant réussit, `puzzled` (perplexe et drôle, jamais triste ni fâché) quand il se trompe.",
+      "properties": {
+        "happy": { "type": "string", "pattern": "^res://assets/art/perso/[a-z0-9_]+\\.png$" },
+        "puzzled": { "type": "string", "pattern": "^res://assets/art/perso/[a-z0-9_]+\\.png$" }
+      }
+    },
     "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
   }
 }

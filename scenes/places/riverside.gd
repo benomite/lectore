@@ -32,12 +32,7 @@ func _build_riverside() -> void:
 	_build_reeds()
 	_build_easel(Vector3(-4.3, 0, -0.3))
 	_build_paint_table(Vector3(-3.4, 0, 1.3))
-	_build_painter(inhabitant_spot_local())
 	_build_stool(Vector3(-0.9, 0, 0.9))
-
-
-func inhabitant_spot_local() -> Vector3:
-	return ($InhabitantSpot as Marker3D).position
 
 
 ## Des touffes de roseaux le long de l'eau : de fins cylindres de hauteurs inégales.
@@ -90,22 +85,6 @@ func _build_paint_table(at: Vector3) -> void:
 		_add_cylinder_to(table, "Paint%d" % i, 0.145, 0.04, Vector3(x, 0.87, 0.05 * (i % 2)), PAINT_POTS[i])
 
 
-## Zoé se tient à son poste : blouse bleu rivière tachée, tête, béret terracotta, pinceau en main.
-func _build_painter(spot: Vector3) -> void:
-	var painter := Node3D.new()
-	painter.name = "InhabitantFigure"
-	painter.position = spot
-	add_child(painter)
-	_add_cylinder_to(painter, "Smock", 0.42, 1.1, Vector3(0, 0.75, 0), Palette.RIVER_BLUE)
-	_add_cylinder_to(painter, "Skirt", 0.5, 0.25, Vector3(0, 0.3, 0), Palette.RIVER_BLUE)
-	_add_sphere_to(painter, "Head", 0.26, Vector3(0, 1.58, 0), Color("#F1CDB0"))
-	_add_cylinder_to(painter, "Beret", 0.3, 0.1, Vector3(0.04, 1.84, 0), Palette.TERRACOTTA)
-	for i: int in 3:
-		_add_sphere_to(painter, "Stain%d" % i, 0.07, Vector3(-0.2 + 0.2 * i, 0.9 + 0.12 * i, 0.38), PAINT_POTS[i])
-	_add_cylinder_to(painter, "Brush", 0.02, 0.7, Vector3(0.5, 1.2, 0.2), WOOD).rotation = Vector3(0, 0, -0.5)
-	_add_sphere_to(painter, "BrushTip", 0.05, Vector3(0.68, 1.52, 0.2), PAINT_POTS[0])
-
-
 func _build_stool(at: Vector3) -> void:
 	var stool := Node3D.new()
 	stool.name = "Stool"
@@ -140,19 +119,6 @@ func _add_cylinder_to(parent: Node3D, piece_name: String, radius: float, height:
 	mesh.bottom_radius = radius
 	mesh.height = height
 	mesh.radial_segments = 16
-	piece.mesh = mesh
-	piece.material_override = _material(color)
-	piece.position = at
-	parent.add_child(piece)
-	return piece
-
-
-func _add_sphere_to(parent: Node3D, piece_name: String, radius: float, at: Vector3, color: Color) -> MeshInstance3D:
-	var piece := MeshInstance3D.new()
-	piece.name = piece_name
-	var mesh := SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = radius * 2.0
 	piece.mesh = mesh
 	piece.material_override = _material(color)
 	piece.position = at

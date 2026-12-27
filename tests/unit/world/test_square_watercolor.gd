@@ -54,6 +54,17 @@ func test_the_square_furniture_is_watercolor_with_a_painting_each() -> void:
 			assert_not_null(material.get_shader_parameter(&"painting"), "%s a une vraie peinture" % group.name)
 
 
+func test_lamp_posts_and_benches_are_painted_in_a_palette_colour() -> void:
+	var scenery: SquareScenery = world.get_node("Scenery") as SquareScenery
+	var expected: Dictionary = {scenery.lanterns: Palette.RIVER_BLUE, scenery.benches: Palette.TERRACOTTA}
+	for group: Array in expected:
+		assert_gt(group.size(), 0, "du mobilier à peindre")
+		for prop: Node3D in group:
+			for mesh: MeshInstance3D in KitModel.meshes(prop):
+				var material: ShaderMaterial = mesh.get_surface_override_material(0) as ShaderMaterial
+				assert_eq(material.get_shader_parameter(&"tint"), expected[group], "%s porte une couleur de la palette" % prop.name)
+
+
 func test_the_wind_blows_on_a_watercolor_tree_without_sliding_its_painting() -> void:
 	var code: String = (load("res://shaders/kit_watercolor.gdshader") as Shader).code
 	var vertex: String = code.substr(code.find("void vertex()"), code.find("vec3 triplanar") - code.find("void vertex()"))

@@ -7,8 +7,9 @@ extends RefCounted
 ## Une étape : { "kind": "sort" | "delivery" | "big" | "return", "index": int, "place": String,
 ## "template": String, "request": ExerciseRequest (null au retour) }. Une livraison porte aussi
 ## son "context" (le contexte de mission, {} sans habitant).
-## Au rôle `succeed`, la tournée est la grande livraison : une seule étape `big` (la lettre dictée,
-## mot après mot sur le gabarit `typewriter`), puis le retour.
+## Au rôle `succeed`, la tournée est la grande livraison : la livraison de la règle de la semaine,
+## puis l'étape `big` (la lettre dictée, mot après mot sur le gabarit `typewriter`) dans une autre
+## maison, puis le retour.
 
 const KIND_SORT: String = "sort"
 const KIND_DELIVERY: String = "delivery"
@@ -20,6 +21,9 @@ const POST_OFFICE: String = "PostOffice"
 
 ## Mots par livraison de mot, items de règle par livraison de règle.
 const ITEMS_PER_DELIVERY: int = 3
+## Une lettre mouillée fait passer six formes (autant que de personnes) : deux lettres dans la
+## semaine suffisent à rencontrer chaque personne des deux verbes d'« être et avoir ».
+const WET_LETTER_ITEMS: int = 6
 ## Maisons en plus de la bonne, pour `find_address` en livraison.
 const DELIVERY_DECOYS: int = 2
 
@@ -43,8 +47,9 @@ const RETURN_S: int = 60
 ## - `contexts` : le contexte de mission (ContextPicker) de chaque livraison, dans l'ordre ; il
 ##   donne l'habitant et les répliques de la demande. Vide : les répliques par défaut du gabarit.
 ## - `letter` : le JSON de la lettre (data/letters) ; sans lui, la grande livraison se joue en tournée normale.
+## - `played` : les ids des items déjà joués cette semaine ; une livraison de règle ne les reprend pas.
 static func steps(
-	plan: SessionPlan, words: Array, rule: Dictionary, houses: PackedStringArray, contexts: Array = [], letter: Dictionary = {}
+	plan: SessionPlan, words: Array, rule: Dictionary, houses: PackedStringArray, contexts: Array = [], letter: Dictionary = {}, played: Array = []
 ) -> Array[Dictionary]:
 	var by_id: Dictionary = {}
 	for w: Variant in words:
@@ -52,12 +57,18 @@ static func steps(
 	var rng := RandomNumberGenerator.new()
 	rng.seed = plan.seed + 2
 	var out: Array[Dictionary] = []
+	var order: Array = house_order(plan.seed, houses)
 	if plan.big_delivery and not letter.is_empty() and not plan.big_items.is_empty():
+		var taken: Array = []
+		for i: int in plan.deliveries.size():
+			if _is_rule_delivery(plan.deliveries[i], rule):
+				var rule_step: Dictionary = _delivery_step(plan, i, rule, words, by_id, rng, order, contexts, played)
+				taken.append(rule_step["place"])
+				out.append(rule_step)
 		var items: Array = _word_items(plan.big_items, by_id)
 		var context := {"letter": LetterBuilder.sentences(letter, items), "done": str(letter.get("done", ""))}
 		var request := ExerciseRequest.new(BIG_TEMPLATE, items, 0, context, plan.seed * 10 + 1)
-		var place: String = str(houses[0]) if not houses.is_empty() else POST_OFFICE
-		out.append({"kind": KIND_BIG, "index": 0, "place": place, "template": BIG_TEMPLATE, "request": request})
+		out.append({"kind": KIND_BIG, "index": 0, "place": _free_house(houses, taken), "template": BIG_TEMPLATE, "request": request})
 		out.append({"kind": KIND_RETURN, "index": 0, "place": POST_OFFICE, "template": "", "request": null})
 		return out
 	if not plan.sort.is_empty():
@@ -67,24 +78,42 @@ static func steps(
 			sort_items = SortMailPlan.select(words, plan.sort["items"], plan.seed, plan.sort.get("avoid", []))
 		var sort_request := ExerciseRequest.new(plan.sort["template"], sort_items, 0, null, plan.seed * 10)
 		out.append({"kind": KIND_SORT, "index": 0, "place": POST_OFFICE, "template": plan.sort["template"], "request": sort_request})
-	var order: Array = house_order(plan.seed, houses)
 	# `house_order` a son propre tirage : on avance celui d'ici du même pas pour que la suite (décors) ne bouge pas.
 	_shuffle(rng, Array(houses))
 	for i: int in plan.deliveries.size():
-		var delivery: Dictionary = plan.deliveries[i]
-		var template: String = delivery["template"]
-		var context: Dictionary = contexts[i] if i < contexts.size() and contexts[i] is Dictionary else {}
-		var request := ExerciseRequest.new(template, [], int(delivery.get("help_level", 0)), context if not context.is_empty() else null, plan.seed * 10 + i + 1)
-		if rule.has("id") and delivery["items"].has(rule["id"]):
-			request.items = rule_items(rule, words, rng, template)
-		else:
-			request.items = _word_items(delivery["items"], by_id)
-			if template == "find_address":
-				request.decoys = _decoys(words, delivery["items"], rng)
-		var place: String = str(order[i % order.size()]) if not order.is_empty() else POST_OFFICE
-		out.append({"kind": KIND_DELIVERY, "index": i, "place": place, "template": template, "request": request, "context": context})
+		out.append(_delivery_step(plan, i, rule, words, by_id, rng, order, contexts, played))
 	out.append({"kind": KIND_RETURN, "index": 0, "place": POST_OFFICE, "template": "", "request": null})
 	return out
+
+
+## L'étape de la livraison `i` du plan, dans la maison `order[i]`.
+static func _delivery_step(
+	plan: SessionPlan, i: int, rule: Dictionary, words: Array, by_id: Dictionary, rng: RandomNumberGenerator, order: Array, contexts: Array, played: Array
+) -> Dictionary:
+	var delivery: Dictionary = plan.deliveries[i]
+	var template: String = delivery["template"]
+	var context: Dictionary = contexts[i] if i < contexts.size() and contexts[i] is Dictionary else {}
+	var request := ExerciseRequest.new(template, [], int(delivery.get("help_level", 0)), context if not context.is_empty() else null, plan.seed * 10 + i + 1)
+	if _is_rule_delivery(delivery, rule):
+		request.items = rule_items(rule, words, rng, template, played)
+	else:
+		request.items = _word_items(delivery["items"], by_id)
+		if template == "find_address":
+			request.decoys = _decoys(words, delivery["items"], rng)
+	var place: String = str(order[i % order.size()]) if not order.is_empty() else POST_OFFICE
+	return {"kind": KIND_DELIVERY, "index": i, "place": place, "template": template, "request": request, "context": context}
+
+
+static func _is_rule_delivery(delivery: Dictionary, rule: Dictionary) -> bool:
+	return rule.has("id") and delivery["items"].has(rule["id"])
+
+
+## La première maison de `houses` que `taken` ne prend pas ; la première tout court sinon.
+static func _free_house(houses: PackedStringArray, taken: Array) -> String:
+	for house: String in houses:
+		if not taken.has(house):
+			return house
+	return str(houses[0]) if not houses.is_empty() else POST_OFFICE
 
 
 ## L'ordre des maisons visitées pour une graine : la livraison i va à `house_order(...)[i]`.
@@ -97,20 +126,47 @@ static func house_order(seed: int, houses: PackedStringArray) -> Array:
 	return order
 
 
-## Les items de règle d'une livraison jouée par `template` : d'abord ceux qui prennent un mot de la
-## liste de la semaine (le nom du pluriel, ou un mot de la phrase à trou), puis les autres.
-static func rule_items(rule: Dictionary, words: Array, rng: RandomNumberGenerator, template: String = "") -> Array:
+## Les items de règle d'une livraison jouée par `template` (`played` : les ids déjà joués cette
+## semaine). Une forme conjuguée que la semaine n'a pas encore rencontrée passe d'abord, une fois
+## chacune ; puis les items pas encore joués avant ceux déjà joués, et à chaque fois ceux qui prennent
+## un mot de la liste de la semaine (le nom du pluriel, ou un mot de la phrase à trou) avant les autres.
+static func rule_items(rule: Dictionary, words: Array, rng: RandomNumberGenerator, template: String = "", played: Array = []) -> Array:
 	var week_ids: Array = []
 	for w: Variant in words:
 		week_ids.append(ExerciseRequest.item_id_of(w))
-	var in_week: Array = []
-	var others: Array = []
+	var groups: Array = [[], [], [], []]
 	for item: Dictionary in _items_of_rule(rule, template):
 		var takes_a_week_word: bool = week_ids.any(func(id: String) -> bool: return MissingWord.mentions(item, id)) if template == MissingWord.TEMPLATE else week_ids.has(item["id"])
-		(in_week if takes_a_week_word else others).append(item)
-	_shuffle(rng, in_week)
-	_shuffle(rng, others)
-	return (in_week + others).slice(0, ITEMS_PER_DELIVERY)
+		groups[(2 if played.has(item["id"]) else 0) + (0 if takes_a_week_word else 1)].append(item)
+	var ordered: Array = []
+	for group: Array in groups:
+		_shuffle(rng, group)
+		ordered.append_array(group)
+	var count: int = WET_LETTER_ITEMS if template == ConjugationChoice.TEMPLATE else ITEMS_PER_DELIVERY
+	var met: Dictionary = _forms_met(rule, played)
+	var out: Array = []
+	for item: Dictionary in ordered:
+		var form: String = str(item.get("form", ""))
+		if out.size() < count and form != "" and not met.has(form):
+			met[form] = true
+			out.append(item)
+	for item: Dictionary in ordered:
+		if out.size() < count and not out.has(item):
+			out.append(item)
+	return out
+
+
+## Les formes conjuguées de la règle que les items `played` ont fait rencontrer : la forme d'une
+## lettre mouillée (« sommes »), le mot d'une phrase à trou (« a », « est »).
+static func _forms_met(rule: Dictionary, played: Array) -> Dictionary:
+	var met: Dictionary = {}
+	for item: Dictionary in ConjugationChoice.items_from_rule(rule):
+		if played.has(item["id"]):
+			met[str(item["form"])] = true
+	for item: Dictionary in MissingWord.items_from_rule(rule):
+		if played.has(item["id"]):
+			met[str(item["answer"])] = true
+	return met
 
 
 static func _items_of_rule(rule: Dictionary, template: String) -> Array[Dictionary]:

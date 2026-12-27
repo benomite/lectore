@@ -154,6 +154,51 @@ func test_clicking_a_past_week_lists_the_words_played_that_week() -> void:
 	assert_true(_labels(screen._detail, []).has("10 min"))
 
 
+## Une tournée de la semaine `week` qui a joué « être et avoir » à la lettre mouillée et à la phrase à trou.
+func _rule_round(week: String, date: String) -> void:
+	var results: Array = [
+		{"item_id": "chapeau", "success": true, "attempts": 1},
+		{"item_id": "je_suis", "success": true, "attempts": 1},
+		{"item_id": "nous_avons", "success": true, "attempts": 2},
+		{"item_id": "vous_etes", "success": false, "attempts": 3},
+		{"item_id": "roro_a_un_velo_rouge", "success": true, "attempts": 1},
+	]
+	var deliveries: Array = [
+		{"template": "wet_letter", "items": ["etre_avoir_present"]},
+		{"template": "missing_word", "items": ["etre_avoir_present"]},
+		{"template": "fix_label", "items": ["chapeau"]},
+	]
+	var words: Array = results.map(func(r: Dictionary) -> String: return r["item_id"])
+	SaveStore.append_round(save_dir, {"date": date, "week": week, "words": words, "plan": {"deliveries": deliveries}, "results": results, "duration_s": 700.0, "free_time_s": 0.0})
+
+
+func test_the_week_shows_how_the_child_did_on_the_rule() -> void:
+	_fixture_save()
+	_rule_round("2026-W52", "2026-12-23")
+	await _open()
+	assert_true(screen._detail.has_node("Rule"), "le cadre de la règle")
+	var texts: Array[String] = _labels(screen._detail.get_node("Rule"), [])
+	assert_true(texts.has("Règle : Être et avoir au présent"))
+	assert_true(texts.has("Trouvées du premier coup : 2"))
+	assert_true(texts.has("je suis"))
+	assert_true(texts.has("Roro a un vélo rouge."))
+	assert_true(texts.has("Trouvées après un indice : 1"))
+	assert_true(texts.has("nous avons"))
+	assert_false(texts.has("vous êtes"), "la réponse montrée n'est pas une forme trouvée")
+	assert_false(texts.has("chapeau"), "les mots ont leur tableau")
+
+
+func test_a_week_without_rule_has_no_rule_panel_and_rule_items_are_not_words() -> void:
+	_fixture_save()
+	await _open()
+	assert_false(screen._detail.has_node("Rule"))
+	_rule_round("2026-W50", "2026-12-08")
+	await _open()
+	screen.select_week(screen.weeks.size() - 1)
+	assert_true(screen._detail.has_node("Rule"), "une semaine passée garde sa règle")
+	assert_eq(screen._rows.map(func(row: Dictionary) -> String: return row["id"]), ["chapeau"], "les items de la règle ne sont pas des mots")
+
+
 func test_up_and_down_arrows_change_the_week_and_escape_goes_back() -> void:
 	_fixture_save()
 	await _open()

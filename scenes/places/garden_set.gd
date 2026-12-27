@@ -2,7 +2,7 @@ class_name GardenSet
 extends PlaceSet
 ## Le jardin de Papi Gaston (#159), le décor de la maison verte : des carrés de légumes, un poulailler
 ## et ses poules, les outils du vieux jardinier, une clôture et une haie derrière.
-## Formes simples aux couleurs de `Palette` (docs/03), sans texte. Le plan de caméra place Gaston à
+## Formes simples aux couleurs de `Palette` (docs/03), sans texte. Le plan de caméra montre le jardin à
 ## gauche et laisse la droite à l'interface de l'exercice : les légumes y restent visibles autour du cadre.
 
 const SOIL: Color = Color("#6B4F3A")
@@ -18,9 +18,6 @@ const TOMATO: Color = Color("#C8472F")
 const HEN_WHITE: Color = Color("#F4ECDD")
 const HEN_BROWN: Color = Color("#B8693A")
 const COMB: Color = Color("#D3392F")
-const SKIN: Color = Color("#E8B796")
-const OVERALLS: Color = Color("#5E7FA3")
-const STRAW: Color = Color("#E3C37A")
 
 ## Où les carrés de légumes et les poules sont posés (repères locaux du décor).
 const BEDS: Array[Vector3] = [Vector3(1.6, 0.0, -1.9), Vector3(4.6, 0.0, -1.9), Vector3(2.4, 0.0, 0.3), Vector3(5.2, 0.0, 0.3)]
@@ -44,7 +41,6 @@ func _build_garden() -> void:
 	for i: int in HEN_SPOTS.size():
 		_build_hen("Hen%d" % (i + 1), HEN_SPOTS[i], 40.0 + 70.0 * i, HEN_WHITE if i != 1 else HEN_BROWN)
 	_build_tools()
-	_build_gardener()
 
 
 func _build_fence_and_hedge() -> void:
@@ -161,24 +157,6 @@ func _build_tools() -> void:
 	_add_part(can, "Tank", _cyl(0.2, 0.22, 0.4), Vector3(0, 0.2, 0), Palette.RIVER_BLUE)
 	_add_part(can, "Spout", _cyl(0.03, 0.05, 0.5), Vector3(0.3, 0.35, 0), Palette.RIVER_BLUE, Vector3(0, 0, -55))
 	_add_part(can, "Handle", _box(Vector3(0.04, 0.35, 0.06)), Vector3(-0.2, 0.3, 0), Palette.RIVER_BLUE, Vector3(0, 0, 25))
-
-
-## Papi Gaston, à sa place : salopette, chapeau de paille, la moustache d'un vieux farceur.
-## Il reste debout dans le décor ; ses réactions passent par la carte de l'habitant (inhabitant_card).
-func _build_gardener() -> void:
-	var figure := Node3D.new()
-	figure.name = "InhabitantFigure"
-	figure.position = ($InhabitantSpot as Marker3D).position
-	add_child(figure)
-	_add_part(figure, "Legs", _cyl(0.3, 0.32, 0.8), Vector3(0, 0.4, 0), OVERALLS)
-	_add_part(figure, "Body", _cyl(0.34, 0.3, 0.8), Vector3(0, 1.1, 0), Palette.LINDEN)
-	_add_part(figure, "Bib", _box(Vector3(0.4, 0.5, 0.05)), Vector3(0, 1.0, 0.3), OVERALLS)
-	_add_part(figure, "Head", _sphere(0.24), Vector3(0, 1.75, 0), SKIN)
-	_add_part(figure, "Mustache", _box(Vector3(0.3, 0.05, 0.06)), Vector3(0, 1.68, 0.22), HEN_WHITE)
-	_add_part(figure, "HatBrim", _cyl(0.5, 0.5, 0.04), Vector3(0, 1.93, 0), STRAW)
-	_add_part(figure, "HatTop", _cyl(0.24, 0.26, 0.2), Vector3(0, 2.05, 0), STRAW)
-	_add_part(figure, "HatBand", _cyl(0.265, 0.265, 0.05), Vector3(0, 1.99, 0), Palette.TERRACOTTA)
-	_add_part(figure, "Pitchfork", _cyl(0.02, 0.02, 1.8), Vector3(0.5, 0.9, 0.1), WOOD)
 
 
 func _add_part(parent: Node3D, part_name: String, mesh: Mesh, at: Vector3, color: Color, rotation_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:

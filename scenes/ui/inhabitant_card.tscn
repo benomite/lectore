@@ -4,6 +4,14 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/word_label.tscn" id="2_label"]
 
 [node name="InhabitantCard" type="VBoxContainer"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -600.0
+offset_right = 360.0
+offset_bottom = -40.0
+grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 12
 script = ExtResource("1_script")

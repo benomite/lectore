@@ -35,7 +35,7 @@ func after_each() -> void:
 	DirAccess.remove_absolute(root_dir.path_join("key_home/.config/lectore"))
 
 
-func _fake_fetch(text: String) -> Dictionary:
+func _fake_fetch(text: String, _api_key: String) -> Dictionary:
 	calls.append(text)
 	if text == fail_on:
 		return {"ok": false, "error": "ElevenLabs a répondu HTTP 401"}

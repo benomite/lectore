@@ -87,12 +87,17 @@ func start_new_week() -> void:
 
 ## Combien de tournées de la semaine `week` sont jouées depuis la dernière validation du parent.
 func rounds_in_week(week: String) -> int:
-	var n: int = 0
+	return rounds_of_week(week).size()
+
+
+## Les tournées de la semaine `week` jouées depuis la dernière validation du parent, dans l'ordre.
+func rounds_of_week(week: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	var played: Array[Dictionary] = history()
 	for index: int in range(week_offset, played.size()):
 		if str(played[index].get("week", "")) == week:
-			n += 1
-	return n
+			out.append(played[index])
+	return out
 
 
 ## Les lieux que la carte montre : le bureau de poste, puis ceux où l'enfant a livré.

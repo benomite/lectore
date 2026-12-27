@@ -38,6 +38,8 @@ const SPEECH_WAIT_MS: int = 6000
 const POSTCARD_RADIUS: float = 1.3
 ## Distance (au sol) à un habitant du village pour qu'il parle.
 const VILLAGER_RADIUS: float = 2.0
+## Hauteur (m) du portrait d'un habitant du village posé au sol : un buste, assis à sa place.
+const VILLAGER_HEIGHT: float = 1.4
 
 ## Lance la tournée à l'ouverture de la scène. Les tests la lancent eux-mêmes.
 @export var autostart: bool = true
@@ -461,35 +463,21 @@ func _check_villagers() -> void:
 		talk_to(near)
 
 
+## L'habitant du village, peint comme sur sa carte (`InhabitantLook`, #260) : son portrait posé au sol, à
+## sa place, tourné vers la caméra comme le facteur.
 func _make_villager(data: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Villager_%s" % data["id"]
 	var spot: Array = data["spot"]
 	root.position = Vector3(float(spot[0]), 0.0, float(spot[1]))
-	var body := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.35
-	capsule.height = 1.3
-	body.mesh = capsule
-	body.position = Vector3(0, 0.65, 0)
-	body.material_override = _flat_material(Color(str(data.get("color", "#E9B96E"))))
-	root.add_child(body)
-	var head := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.27
-	sphere.height = 0.54
-	head.mesh = sphere
-	head.position = Vector3(0, 1.55, 0)
-	head.material_override = _flat_material(Palette.PAPER)
-	root.add_child(head)
+	var painting: Texture2D = InhabitantLook.face(data, InhabitantLook.NEUTRAL)
+	if painting != null:
+		var sprite := PaintedSprite.new()
+		sprite.name = "Painting"
+		root.add_child(sprite)
+		sprite.painting = painting
+		sprite.size = Vector2(VILLAGER_HEIGHT * float(painting.get_width()) / float(painting.get_height()), VILLAGER_HEIGHT)
 	return root
-
-
-func _flat_material(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 1.0
-	return material
 
 
 # --- Étapes ---
@@ -559,7 +547,7 @@ func _open_exercise(step: Dictionary) -> void:
 		return
 	_instruction.visible = false
 	_enter_place(str(step["place"]))
-	await _greet(step.get("context", {}))
+	await _greet(step.get("context", {}), str(step["place"]))
 	_bubble.visible = false
 	# Le fond papier ne sert qu'à un exercice sans décor (tri, grande livraison au bureau de poste).
 	_backdrop.visible = _place == null
@@ -613,10 +601,13 @@ func _on_exercise_finished(results: Array[ExerciseResult]) -> void:
 
 
 ## L'habitant ouvre la porte et salue le facteur (une phrase de 10 mots au plus, lue à voix haute)
-## avant que l'exercice ne commence. Sans contexte (le tri au bureau de poste), personne ne salue.
-func _greet(context: Dictionary) -> void:
-	var data: Dictionary = characters.get(str(context.get("character", "")), {})
-	_inhabitant.show_inhabitant(data)
+## avant que l'exercice ne commence. Sans contexte, l'habitant de la maison livrée est là sans saluer
+## (#260 : il réagit aux réponses) ; au bureau de poste (le tri), personne.
+func _greet(context: Dictionary, building: String) -> void:
+	var id: String = str(context.get("character", ""))
+	if id == "":
+		id = ContextPicker.character_of(building, characters)
+	_inhabitant.show_inhabitant(characters.get(id, {}))
 	var greeting: String = str((context.get("lines", {}) as Dictionary).get("greeting", ""))
 	if greeting == "":
 		return
