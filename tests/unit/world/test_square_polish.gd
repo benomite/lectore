@@ -176,7 +176,9 @@ func test_the_vegetable_bed_is_a_raised_bed_with_vegetables_in_it() -> void:
 func test_the_postman_walks_around_the_vegetable_bed() -> void:
 	var bed: VegetableBed = world.find_children("*", "VegetableBed", true, false)[0] as VegetableBed
 	postman.controlled = false
-	postman.global_position = bed.global_position + Vector3(0.0, -bed.global_position.y, bed.size.y * 0.5 + 0.8)
+	var basis: Basis = bed.global_basis
+	var half_depth_on_z: float = absf(basis.x.z) * bed.size.x * 0.5 + absf(basis.z.z) * bed.size.y * 0.5
+	postman.global_position = bed.global_position + Vector3(0.0, -bed.global_position.y, half_depth_on_z + 0.8)
 	postman.walk_direction = Vector3(0.0, 0.0, -1.0)
 	await wait_physics_frames(90)
 	assert_gt(postman.global_position.z, bed.global_position.z, "le bac arrête le facteur")
