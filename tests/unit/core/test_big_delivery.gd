@@ -1,6 +1,6 @@
 extends GutTest
-## #71 : au 3e tour de la semaine, SessionDirector joue la grande livraison (la lettre dictée,
-## mot après mot sur le gabarit typewriter) au lieu du tri et des 3 livraisons ; les tours 1, 2 et 4
+## #71 : au 3e tour de la semaine, SessionDirector joue la livraison de la règle (#245) puis la grande
+## livraison (la lettre dictée, mot après mot sur le gabarit typewriter) au lieu du tri et des 3 livraisons ; les tours 1, 2 et 4
 ## restent normaux. Les résultats vont à Progress, la tournée à l'historique, et le résumé dit si
 ## la grande livraison est réussie (tous les mots écrits, réponse jamais montrée).
 
@@ -10,7 +10,8 @@ const PROGRESS := preload("res://scripts/core/progress.gd")
 const GAME_STATE := preload("res://scripts/core/game_state.gd")
 const WEEK_PATH: String = "res://tests/fixtures/week_ce2.json"
 const NORMAL: Array[String] = ["sort", "delivery", "delivery", "delivery", "return"]
-const BIG: Array[String] = ["big", "return"]
+## La règle de la semaine (`pluriel_s_x` dans tests/fixtures/week_ce2.json) se joue avant la lettre.
+const BIG: Array[String] = ["delivery", "big", "return"]
 
 var director: Node
 var progress: Node
@@ -75,6 +76,8 @@ func test_the_big_step_dictates_every_word_of_the_week_on_the_typewriter() -> vo
 	_round(1)
 	_round(2)
 	director.start_round(3, "2026-12-21")
+	assert_eq(director.current_step()["template"], "parcel_count", "d'abord la règle")
+	director.complete_step(_results(director.current_step(), true))
 	var step: Dictionary = director.current_step()
 	var request: ExerciseRequest = step["request"]
 	assert_eq(step["template"], "typewriter")
@@ -93,7 +96,8 @@ func test_big_delivery_results_go_to_progress_and_the_round_to_the_history() -> 
 	assert_eq(state.history()[-1]["role"], "succeed")
 	for word: Dictionary in director.word_bank.words:
 		assert_true(progress.words.has(word["id"]), "« %s » est dans Progress" % word["id"])
-	assert_eq((state.history()[-1]["results"] as Array).size(), 10, "un résultat par mot")
+	var rule_items: int = (director.steps[0]["request"] as ExerciseRequest).items.size()
+	assert_eq((state.history()[-1]["results"] as Array).size(), rule_items + 10, "un résultat par item de la règle et par mot de la lettre")
 	assert_true(played["summary"]["big_delivery_success"])
 
 
@@ -119,6 +123,8 @@ func test_a_missing_template_never_blocks_the_big_round() -> void:
 	_round(1)
 	_round(2)
 	director.start_round(3, "2026-12-21")
+	director.complete_step([])
+	assert_eq(director.current_step()["kind"], "big", "sans résultat on passe à la lettre")
 	director.complete_step([])
 	assert_eq(director.current_step()["kind"], "return", "sans résultat on passe au retour")
 	assert_false(director.finish_round()["big_delivery_success"])

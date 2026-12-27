@@ -4,8 +4,9 @@ extends RefCounted
 ## un tri du matin puis 3 livraisons, chacune avec un gabarit adapté à l'étape du mot.
 ## Déterministe à graine ; jamais deux fois le même gabarit dans une tournée, ni deux fois de suite le même
 ## gabarit pour un mot (ou une règle) quand un autre est permis ; on préfère ceux qu'il n'a pas encore eus.
-## Le rôle choisit les gabarits : discover = entendre/reconnaître, practice = reconstruire (+ la règle),
+## Le rôle choisit les gabarits : discover = entendre/reconnaître, practice = reconstruire,
 ## succeed = grosse livraison (plan.big_delivery), review = mots dus, tout gabarit jusqu'à leur étape.
+## La règle de la semaine a sa livraison à chaque tournée.
 ## Pas encore de contextes de mission ni de mots des semaines passées.
 
 const ROLES: PackedStringArray = ["discover", "practice", "succeed", "review"]
@@ -71,17 +72,15 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 	# Livraisons : une pour la règle (si possible), les autres pour les mots les moins avancés.
 	var rule_templates: PackedStringArray = _rule_templates(registry, rule_id)
 	var rule_slot: int = -1
-	if rule_id != "" and role != "discover" and not rule_templates.is_empty():
+	if rule_id != "" and not rule_templates.is_empty():
 		rule_slot = rng.randi_range(0, DELIVERIES - 1)
 	var next_word: int = 0
 	var delivery_order: Array[String] = _sort_last(order, _played_sort_ids(plan, words))
 	for slot in DELIVERIES:
 		if slot == rule_slot:
-			var rule_record: Dictionary = progress.get(rule_id, {})
-			var rule_template: String = _pick_for(rng, rule_templates, used, rule_record)
-			if rule_template == "":
-				rule_template = _pick(rng, rule_templates, used)
+			var rule_template: String = _rule_template(rule_templates, used, progress.get(rule_id, {}))
 			if rule_template != "":
+				used[rule_template] = true
 				plan.deliveries.append({"template": rule_template, "items": [rule_id], "help_level": 0})
 				continue
 		while next_word < delivery_order.size():
@@ -109,18 +108,41 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 	return plan
 
 
-## Les gabarits de l'étape `rule` qui savent jouer la règle (champ `templates` du catalogue) :
-## un gabarit de pluriel ne joue pas une règle de conjugaison. Règle hors catalogue : tous.
+## Les gabarits de l'étape `rule` qui savent jouer la règle (champ `templates` du catalogue), dans
+## l'ordre du catalogue : un gabarit de pluriel ne joue pas une règle de conjugaison. Règle hors catalogue : tous.
 static func _rule_templates(registry: ExerciseRegistry, rule_id: String) -> PackedStringArray:
 	var all: PackedStringArray = registry.ids_for_stage("rule")
 	var allowed: PackedStringArray = RuleCatalog.templates_of(rule_id)
 	if allowed.is_empty():
 		return all
 	var out := PackedStringArray()
-	for id: String in all:
-		if allowed.has(id):
+	for id: String in allowed:
+		if all.has(id):
 			out.append(id)
 	return out
+
+
+## Le gabarit de la livraison de règle : le moins joué de la semaine (`record`, l'historique de la
+## règle cette semaine), puis pas celui de la dernière fois, puis le premier dans l'ordre du
+## catalogue. Une règle à deux gabarits les alterne donc d'une tournée à l'autre, et la semaine
+## s'ouvre sur le premier (« être et avoir » : la lettre mouillée, qui fait passer les personnes).
+static func _rule_template(candidates: PackedStringArray, used: Dictionary, record: Dictionary) -> String:
+	var plays: Dictionary = {}
+	for entry: Variant in record.get("history", []):
+		var template: String = str((entry as Dictionary).get("template", ""))
+		plays[template] = int(plays.get(template, 0)) + 1
+	var last: String = _last_template(record)
+	var best: String = ""
+	for id: String in candidates:
+		if used.has(id):
+			continue
+		if best == "" or _rule_rank(id, plays, last) < _rule_rank(best, plays, last):
+			best = id
+	return best
+
+
+static func _rule_rank(template: String, plays: Dictionary, last: String) -> int:
+	return int(plays.get(template, 0)) * 2 + (1 if template == last else 0)
 
 
 ## Complète un plan pour qu'il se joue comme une tournée entière (P1-11) : toujours

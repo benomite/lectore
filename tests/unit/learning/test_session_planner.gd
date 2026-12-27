@@ -152,19 +152,21 @@ func _all_at(stage: String) -> Dictionary:
 	return progress
 
 
-func test_discover_uses_only_hear_or_recognize_without_rule() -> void:
+func test_discover_gives_words_only_hear_or_recognize_and_meets_the_rule_once() -> void:
 	for stage: String in ["hear", "rebuild", "write"]:
 		for seed in 30:
 			var plan: SessionPlan = _plan(seed, "discover", _all_at(stage))
 			assert_true(plan.templates().size() > 1)
 			for t: String in plan.templates():
 				var stages: PackedStringArray = registry.stages_of(t)
-				assert_true(stages.has("hear") or stages.has("recognize"), "%s à %s" % [t, stage])
-				assert_false(stages.has("rule"))
+				assert_true(stages.has("hear") or stages.has("recognize") or stages.has("rule"), "%s à %s" % [t, stage])
 			var filled: SessionPlan = SessionPlanner.fill_round(plan, words, _all_at(stage), registry)
+			var rules: int = 0
 			for t: String in filled.templates():
-				assert_false(registry.stages_of(t).has("rule"), "fill_round : pas de règle en découverte")
+				if registry.stages_of(t).has("rule"):
+					rules += 1
 				assert_false(t == "tricky_part", "fill_round : jamais plus dur")
+			assert_eq(rules, 1, "la tournée 1 est la première rencontre avec la règle")
 
 
 func test_practice_prefers_rebuild_and_has_a_rule_delivery() -> void:

@@ -83,7 +83,7 @@ entrée : liste de la semaine, progression des mots, historique des tournées, c
 2. Choisir les items :
    - mots de la semaine selon le rôle (tous en découverte, les moins avancés ensuite)
    - + 1 à 3 mots en révision dont l'échéance est passée
-   - + la règle de la semaine (au moins 1 livraison sur 3 en tournée 2 et 3)
+   - + la règle de la semaine : 1 livraison sur 3 à chaque tournée, la tournée 1 comprise (la grande livraison la joue avant la lettre). Son gabarit est le moins joué de la semaine, puis pas celui de la dernière fois, puis le premier du champ `templates` : « être et avoir » joue lettre mouillée, phrase à trou, lettre mouillée. Une livraison de règle ne reprend jamais un item déjà joué dans la semaine tant qu'il en reste d'autres, et fait d'abord passer les formes conjuguées que la semaine n'a pas encore rencontrées ; une lettre mouillée fait passer 6 formes (une par personne), si bien que deux lettres font rencontrer chaque personne des deux verbes
 3. Tri du matin : gabarit `sort_mail` (ou `find_address` au prototype) avec 4 à 6 mots
 4. Pour chaque livraison (3) :
    - gabarit compatible avec l'étape du mot visé ET le rôle de la tournée
@@ -104,7 +104,7 @@ Chaque semaine suit trois tournées qui font passer les mots de « je les décou
 |---|---|---|
 | Tournée 1 | `discover` | Entendre et reconnaître les 10 mots, première rencontre avec la règle |
 | Tournée 2 | `practice` | Recomposer les mots, appliquer la règle, revoir les mots ratés |
-| Tournée 3 | `succeed` | La « grande livraison » : écrire seul les mots dans une lettre (équivalent de la dictée), sans pression de temps |
+| Tournée 3 | `succeed` | Une livraison de la règle, puis la « grande livraison » : écrire seul les mots dans une lettre (équivalent de la dictée), sans pression de temps |
 
 - Plus de 3 tournées dans la semaine : les suivantes sont de la **révision**.
 - Tournée sautée : le jeu reprend là où il en était (le rôle dépend des tournées jouées, pas du jour).

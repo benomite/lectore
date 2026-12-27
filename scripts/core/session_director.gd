@@ -1,6 +1,7 @@
 extends Node
 ## Autoload SessionDirector : déroule une tournée (docs/04) : demande un plan au planner,
-## enchaîne tri → 3 livraisons → retour (au rôle `succeed` : la grande livraison, la lettre dictée → retour),transmet les résultats à Progress et garde la tournée
+## enchaîne tri → 3 livraisons → retour (au rôle `succeed` : la livraison de la règle, la grande
+## livraison, la lettre dictée → retour), transmet les résultats à Progress et garde la tournée
 ## dans l'historique (GameState). La scène de la tournée (scenes/main/round.tscn) joue les étapes.
 ##
 ## Rien ne bloque : chaque étape avance dès que son exercice rend ses résultats (un exercice finit
@@ -50,8 +51,12 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 		seed = int(Time.get_unix_time_from_system()) % 1000000
 	var words_progress: Dictionary = _progress_words()
 	var reg: ExerciseRegistry = _registry()
-	var role: String = SessionPlanner.role_for(_rounds_played_this_week())
+	var week_rounds: Array[Dictionary] = _rounds_of_this_week()
+	var role: String = SessionPlanner.role_for(week_rounds.size())
 	words = words + _revision_words(bank, role, words_progress, date)
+	if rule_id != "":
+		words_progress = words_progress.duplicate()
+		words_progress[rule_id] = _rule_record(week_rounds, rule_id)
 	plan = SessionPlanner.make_plan(seed, role, words, words_progress, reg, date, rule_id)
 	plan = SessionPlanner.fill_round(plan, words, words_progress, reg, RoundBuilder.ITEMS_PER_DELIVERY)
 	var templates := PackedStringArray()
@@ -65,7 +70,7 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 		owners.append(ContextPicker.character_of(str(order[i % order.size()]), characters))
 	var picked: Array[Dictionary] = ContextPicker.pick(templates, ContextPicker.load_contexts(), _recent_contexts(), seed, owners)
 	plan.contexts = ContextPicker.ids_of(picked)
-	steps = RoundBuilder.steps(plan, words, RuleCatalog.load_rule(rule_id) if rule_id != "" else {}, HOUSES, picked, _read_json(LETTER_PATH) if plan.big_delivery else {})
+	steps = RoundBuilder.steps(plan, words, RuleCatalog.load_rule(rule_id) if rule_id != "" else {}, HOUSES, picked, _read_json(LETTER_PATH) if plan.big_delivery else {}, _played_items(week_rounds))
 	results.clear()
 	summary = {}
 	big_delivery_success = false
@@ -159,11 +164,35 @@ func session_id() -> String:
 # --- Interne ---
 
 
-func _rounds_played_this_week() -> int:
+func _rounds_of_this_week() -> Array[Dictionary]:
 	var state: Node = _dep(game_state, ^"/root/GameState")
 	if state == null:
-		return 0
-	return int(state.call(&"rounds_in_week", week))
+		return []
+	return state.call(&"rounds_of_week", week)
+
+
+## L'historique de la règle cette semaine, comme une fiche de mot : un gabarit par livraison de
+## règle jouée. Le planificateur alterne ainsi les gabarits de la règle d'une tournée à l'autre.
+static func _rule_record(week_rounds: Array[Dictionary], rule_id: String) -> Dictionary:
+	var history: Array = []
+	for entry: Dictionary in week_rounds:
+		var plan_data: Variant = entry.get("plan", {})
+		if not plan_data is Dictionary:
+			continue
+		for delivery: Variant in (plan_data as Dictionary).get("deliveries", []):
+			if delivery is Dictionary and (delivery["items"] as Array).has(rule_id):
+				history.append({"template": str(delivery["template"])})
+	return {"history": history}
+
+
+## Les ids des items joués cette semaine (mots et items de règle) : une phrase ne revient pas.
+static func _played_items(week_rounds: Array[Dictionary]) -> Array:
+	var out: Array = []
+	for entry: Dictionary in week_rounds:
+		for result: Variant in entry.get("results", []):
+			if result is Dictionary and not out.has(str(result.get("item_id", ""))):
+				out.append(str(result.get("item_id", "")))
+	return out
 
 
 ## Les mots des semaines passées à remettre dans la tournée : ceux que le parent a remplacés
