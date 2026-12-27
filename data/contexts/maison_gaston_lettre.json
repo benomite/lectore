@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "Ma lettre est toute mouillée !",
-    "intro": "La pluie a mouillé le verbe. Choisis la bonne forme.",
+    "intro": "La pluie a mouillé la lettre. Choisis le bon mot.",
     "hint": "Écoute bien : {word}.",
     "error": [
       "Oups ! Une goutte a fait pouf !",

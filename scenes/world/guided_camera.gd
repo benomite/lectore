@@ -66,7 +66,9 @@ func enter_set(shot: Transform3D, shot_fov: float) -> void:
 
 ## La caméra revient au plan de la zone où se tient le facteur : elle y glisse depuis le décor.
 func leave_set() -> void:
-	if _in_set:
+	if _in_set and _is_far_from_zone_plan():
+		_cut_to_zone_plan()
+	elif _in_set:
 		# L'état amorti repart de là où la caméra se trouve dans le décor, sinon elle sauterait vers l'ancien plan.
 		_eased = global_transform
 		_eased_fov = fov
@@ -75,6 +77,25 @@ func leave_set() -> void:
 		_rejoining_far = false
 		_rejoin_left = REJOIN_TIME
 	_in_set = false
+
+
+## Vrai quand le décor quitté est derrière l'horizon du plan de la zone : le glisser montrerait ciel et collines (#299).
+func _is_far_from_zone_plan() -> bool:
+	var current: CameraZone = zone()
+	if current == null or target == null:
+		return false
+	return global_position.distance_to(current.framing(target.global_position).origin) > FAR_SET_DISTANCE
+
+
+## Coupe directement au plan de la zone : la première image de la marche montre le village et le facteur.
+func _cut_to_zone_plan() -> void:
+	var current: CameraZone = zone()
+	global_transform = current.framing(target.global_position)
+	fov = current.fov
+	_framed = false
+	_lift = 0.0
+	_rejoining = false
+	_rejoining_far = false
 
 
 func in_set() -> bool:
