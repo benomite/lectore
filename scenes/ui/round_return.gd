@@ -8,12 +8,7 @@ signal closed
 ## Le tampon vient de se poser sur la carte (le carillon part à ce moment).
 signal stamp_landed
 
-## Couleur de l'icône de la récompense, selon son genre (rewards.json `kind`).
-const KIND_COLORS: Dictionary = {
-	"stamp": Palette.TERRACOTTA,
-	"decoration": Palette.LINDEN,
-	"bike_part": Palette.RIVER_BLUE,
-}
+const REWARD_PICTURE_PATH: String = "res://assets/art/objets/reward_%s_v1.png"
 const REWARD_NAME_FONT_SIZE: int = 60
 
 ## Cases d'une carte de tournée ; la onzième tournée commence une carte neuve.
@@ -29,7 +24,7 @@ var min_show_s: float = 1.5
 var stamps: int = 0
 var reward_text: String = ""
 var notable_text: String = ""
-var reward_kind: String = ""
+var reward_id: String = ""
 ## Fois où le carillon du tampon a joué (les tests le comptent).
 var chimes_played: int = 0
 
@@ -45,7 +40,7 @@ var _chime: AudioStreamPlayer
 @onready var _continue: WordLabel = %Continue
 @onready var _backdrop: ColorRect = %Backdrop
 @onready var _reward_box: VBoxContainer = %Reward
-@onready var _reward_icon: Panel = %Icon
+@onready var _reward_icon: TextureRect = %Icon
 @onready var _reward_name: WordLabel = %RewardName
 
 
@@ -73,7 +68,7 @@ func open(summary: Dictionary, lines: Dictionary) -> void:
 	stamps = maxi(1, int(summary.get("stamps", 1)))
 	var reward: Dictionary = summary.get("reward", {})
 	reward_text = str(reward.get("text", ""))
-	reward_kind = str(reward.get("kind", ""))
+	reward_id = str(reward.get("id", ""))
 	_title.text = str(lines.get("return_title", ""))
 	_stamp_line.text = str(lines.get("stamp_one", "")) if stamps == 1 \
 		else str(lines.get("stamp_many", "")).replace("{n}", str(stamps))
@@ -153,18 +148,13 @@ func growth_texts() -> PackedStringArray:
 	return out
 
 
-## La récompense est montrée en grand : une icône du genre de l'objet et son nom.
+## La récompense est montrée en grand : sa peinture et son nom.
 func _fill_reward() -> void:
 	_reward_box.visible = reward_text != ""
 	if not _reward_box.visible:
 		return
 	_reward_name.text = reward_text.left(1).to_upper() + reward_text.substr(1)
-	var style := StyleBoxFlat.new()
-	style.set_corner_radius_all(24)
-	style.set_border_width_all(5)
-	style.border_color = Palette.SEPIA
-	style.bg_color = KIND_COLORS.get(reward_kind, Palette.OCHRE)
-	_reward_icon.add_theme_stylebox_override(&"panel", style)
+	_reward_icon.texture = _reward_picture()
 	if is_inside_tree():
 		# Elle arrive après le tampon : petite explosion de taille, puis elle se pose.
 		_reward_box.pivot_offset = _reward_box.get_combined_minimum_size() / 2.0
@@ -172,6 +162,11 @@ func _fill_reward() -> void:
 		var tween: Tween = create_tween()
 		tween.tween_interval(0.9)
 		tween.tween_property(_reward_box, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _reward_picture() -> Texture2D:
+	var path: String = REWARD_PICTURE_PATH % reward_id
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
 ## L'enfant continue (bouton d'action sur `Continuer`, clic, ou test).
