@@ -119,5 +119,5 @@ static func _read_all(dir: String) -> Array[Dictionary]:
 			continue
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(file)))
 		if data is Dictionary:
-			out.append(data)
+			out.append(PostmanName.fill_data(data))
 	return out
