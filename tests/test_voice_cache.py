@@ -167,6 +167,13 @@ class RoundVoicesTest(unittest.TestCase):
             self.assertSpoken("Écoute bien : %s %s." % (item["pronoun"], item["form"]))  # indice après une erreur
         self.assertSpoken("La pluie a mouillé le verbe. Choisis la bonne forme.")
 
+    def test_etre_avoir_rule_explanation_and_every_form_are_covered(self):
+        rule = json.loads((ROOT / "data/rules/etre_avoir_present.json").read_text())
+        self.assertSpoken(rule["explanation"])
+        for item in rule["items"]:
+            for form in [item["form"]] + item["distractors"]:
+                self.assertSpoken("%s %s" % (item["pronoun"], form))
+
     def test_fix_label_default_lines_are_covered(self):
         self.assertSpoken("Recolle l'étiquette du colis : le gâteau.")
         self.assertSpoken("Regarde, voilà le bon mot : le gâteau.")

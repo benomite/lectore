@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "etre_avoir_present",
+  "title": "Être et avoir au présent",
+  "domain": "conjugaison",
+  "templates": ["wet_letter"],
+  "explanation": "Être dit comment on est (tu es content), avoir dit ce qu'on a (tu as un chat).",
+  "items": [
+    { "pronoun": "je", "infinitive": "être", "form": "suis", "syllables": ["suis"], "distractors": ["ai", "es"] },
+    { "pronoun": "j'", "infinitive": "avoir", "form": "ai", "syllables": ["ai"], "distractors": ["suis", "as"] },
+    { "pronoun": "tu", "infinitive": "être", "form": "es", "syllables": ["es"], "distractors": ["as", "est"] },
+    { "pronoun": "tu", "infinitive": "avoir", "form": "as", "syllables": ["as"], "distractors": ["es", "a"] },
+    { "pronoun": "il", "infinitive": "être", "form": "est", "syllables": ["est"], "distractors": ["a", "es"] },
+    { "pronoun": "il", "infinitive": "avoir", "form": "a", "syllables": ["a"], "distractors": ["est", "as"] },
+    { "pronoun": "elle", "infinitive": "être", "form": "est", "syllables": ["est"], "distractors": ["a", "es"] },
+    { "pronoun": "elle", "infinitive": "avoir", "form": "a", "syllables": ["a"], "distractors": ["est", "as"] },
+    { "pronoun": "nous", "infinitive": "être", "form": "sommes", "syllables": ["som", "mes"], "distractors": ["avons", "êtes"] },
+    { "pronoun": "nous", "infinitive": "avoir", "form": "avons", "syllables": ["a", "vons"], "distractors": ["sommes", "avez"] },
+    { "pronoun": "vous", "infinitive": "être", "form": "êtes", "syllables": ["ê", "tes"], "distractors": ["avez", "sommes"] },
+    { "pronoun": "vous", "infinitive": "avoir", "form": "avez", "syllables": ["a", "vez"], "distractors": ["êtes", "avons"] },
+    { "pronoun": "ils", "infinitive": "être", "form": "sont", "syllables": ["sont"], "distractors": ["ont", "est"] },
+    { "pronoun": "ils", "infinitive": "avoir", "form": "ont", "syllables": ["ont"], "distractors": ["sont", "a"] },
+    { "pronoun": "elles", "infinitive": "être", "form": "sont", "syllables": ["sont"], "distractors": ["ont", "est"] },
+    { "pronoun": "elles", "infinitive": "avoir", "form": "ont", "syllables": ["ont"], "distractors": ["sont", "a"] }
+  ]
+}

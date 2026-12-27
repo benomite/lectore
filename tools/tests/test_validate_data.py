@@ -197,6 +197,11 @@ class ValidateData(unittest.TestCase):
         res = run("--kind", "rule", str(path))
         self.assertEqual(res.returncode, 0, res.stdout)
 
+    def test_the_etre_avoir_rule_is_accepted(self):
+        path = ROOT / "data" / "rules" / "etre_avoir_present.json"
+        res = run("--kind", "rule", str(path))
+        self.assertEqual(res.returncode, 0, res.stdout)
+
     def test_conjugation_item_is_accepted_with_its_syllables(self):
         res = run("--kind", "rule", self.write(self.conjugation_rule(), "r.json"))
         self.assertEqual(res.returncode, 0, res.stdout)
