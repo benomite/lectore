@@ -11,6 +11,7 @@ signal parent_requested
 signal map_requested
 signal album_requested
 
+const VILLAGE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const LINES_PATH: String = "res://data/round.json"
 const NAME_FONT_SIZE: int = 110
 const START_FONT_SIZE: int = 84
@@ -22,7 +23,8 @@ var speaker: Callable = _speak_with_speech
 ## Dire le bouton de départ à l'ouverture (les tests s'en passent).
 var greet: bool = true
 
-@onready var _village: Control = %Village
+var _village: Control = null
+
 @onready var _name: WordLabel = %Name
 @onready var _start: WordLabel = %Start
 @onready var _quit: WordLabel = %Quit
@@ -54,7 +56,8 @@ func _ready() -> void:
 	_parent.gui_input.connect(_on_button_input.bind(parent_requested))
 	_map.gui_input.connect(_on_button_input.bind(map_requested))
 	_link_focus()
-	_still_village()
+	visibility_changed.connect(_sync_village)
+	_sync_village()
 
 
 func _link_focus() -> void:
@@ -73,12 +76,28 @@ func _link_focus() -> void:
 	_parent.focus_neighbor_top = _parent.get_path_to(_map)
 
 
+## Le village du fond n'existe que tant que le titre est montré : une tournée a son propre village.
+func _sync_village() -> void:
+	if is_visible_in_tree() and _village == null:
+		_village = VILLAGE.instantiate() as Control
+		add_child(_village)
+		move_child(_village, 0)
+		_still_village(_village)
+	elif not is_visible_in_tree() and _village != null:
+		remove_child(_village)
+		_village.queue_free()
+		_village = null
+
+
 ## Le village du fond est une image vivante, sans facteur à piloter ni clic à prendre.
-func _still_village() -> void:
-	var postman: Postman = _village.get_node("WorldView/World/PostOfficeSquare/Postman") as Postman
+func _still_village(village: Control) -> void:
+	var postman: Postman = village.get_node("WorldView/World/PostOfficeSquare/Postman") as Postman
 	postman.controlled = false
-	(_village.get_node("WorldView") as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	(_village.get_node("WorldView/World") as SubViewport).render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
+	(village.get_node("WorldView") as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func village() -> Control:
+	return _village
 
 
 ## Montre l'écran : le bouton de départ a le focus, et le bouton de lecture le relit.

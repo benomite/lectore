@@ -107,7 +107,7 @@ func test_parent_entry_is_visible_but_discreet() -> void:
 func test_the_title_shows_the_game_name_over_the_painted_village() -> void:
 	var title: TitleScreen = main.title()
 	assert_eq(title.name_label().text, "Lectore")
-	var village: Control = title.get_node("%Village")
+	var village: Control = title.village()
 	assert_true(village.is_visible_in_tree())
 	var world: SubViewport = village.get_node("WorldView/World")
 	assert_not_null(world.get_node("PostOfficeSquare"))
@@ -115,6 +115,32 @@ func test_the_title_shows_the_game_name_over_the_painted_village() -> void:
 	assert_false(world.get_node("PostOfficeSquare/Postman").controlled, "le facteur du fond ne marche pas")
 	assert_eq(title.name_label().get_parent(), title, "le nom est sur son étiquette, au-dessus du village")
 	assert_gt(title.name_label().get_index(), village.get_index())
+
+
+func test_the_title_village_exists_only_while_the_title_is_shown() -> void:
+	var title: TitleScreen = main.title()
+	assert_not_null(title.village())
+	title.visible = false
+	assert_null(title.village())
+	assert_eq(get_tree().get_nodes_in_group(&"world_text_layer").size(), 0)
+	title.visible = true
+	assert_not_null(title.village())
+
+
+func test_a_round_has_a_single_village_and_its_pond_sign_is_in_the_rounds_text_layer() -> void:
+	main.start_round()
+	await wait_process_frames(2)
+	var title: TitleScreen = main.title()
+	assert_null(title.village(), "le village du titre est parti avec le titre")
+	var layers: Array[Node] = get_tree().get_nodes_in_group(&"world_text_layer")
+	assert_eq(layers.size(), 1)
+	assert_true(main.round_scene.is_ancestor_of(layers[0]))
+	var sign_text: String = (main.round_scene.get_node("Village/WorldView/World/PostOfficeSquare/Pond") as VillagePlace).sign_text()
+	var texts: Array[String] = []
+	for label: Node in layers[0].get_children():
+		texts.append((label as WordLabel).text)
+	assert_true(texts.has(sign_text), "l'enseigne de l'étang est dans la couche de la tournée")
+	assert_eq(get_tree().root.find_children("*", "DirectionalLight3D", true, false).size(), 1)
 
 
 func test_the_menu_buttons_are_one_family_of_the_same_size_and_inside_the_screen() -> void:
