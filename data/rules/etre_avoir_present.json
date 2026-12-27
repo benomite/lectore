@@ -3,7 +3,7 @@
   "id": "etre_avoir_present",
   "title": "Être et avoir au présent",
   "domain": "conjugaison",
-  "templates": ["wet_letter"],
+  "templates": ["wet_letter", "missing_word"],
   "explanation": "Être dit comment on est (tu es content), avoir dit ce qu'on a (tu as un chat).",
   "items": [
     { "pronoun": "je", "infinitive": "être", "form": "suis", "syllables": ["suis"], "distractors": ["ai", "es"] },
@@ -22,5 +22,32 @@
     { "pronoun": "ils", "infinitive": "avoir", "form": "ont", "syllables": ["ont"], "distractors": ["sont", "a"] },
     { "pronoun": "elles", "infinitive": "être", "form": "sont", "syllables": ["sont"], "distractors": ["ont", "est"] },
     { "pronoun": "elles", "infinitive": "avoir", "form": "ont", "syllables": ["ont"], "distractors": ["sont", "a"] }
-  ]
+  ],
+  "gaps": {
+    "hints": {
+      "a": "On peut dire « avait » ? Alors c'est « a ».",
+      "à": "On ne peut pas dire « avait » ? Alors c'est « à ».",
+      "est": "On peut dire « était » ? Alors c'est « est ».",
+      "et": "On peut dire « et puis » ? Alors c'est « et »."
+    },
+    "sentences": [
+      { "text": "Papi Gaston ___ un grand potager.", "answer": "a", "decoys": ["est"] },
+      { "text": "Zoé ___ contente.", "answer": "est", "decoys": ["a"] },
+      { "text": "Madame Farine ___ un gâteau au chocolat.", "answer": "a", "decoys": ["est"] },
+      { "text": "Le bateau de Léon ___ tout petit.", "answer": "est", "decoys": ["a"] },
+      { "text": "La maison de Zoé ___ bleue.", "answer": "est", "decoys": ["a"] },
+      { "text": "Léon ___ un seau plein de poissons.", "answer": "a", "decoys": ["à"] },
+      { "text": "Roro va ___ la boulangerie.", "answer": "à", "decoys": ["a"] },
+      { "text": "Zoé peint un oiseau ___ la fenêtre.", "answer": "à", "decoys": ["a"] },
+      { "text": "Papi Gaston ___ un chapeau de paille.", "answer": "a", "decoys": ["à"] },
+      { "text": "Le cheval va ___ la rivière.", "answer": "à", "decoys": ["a"] },
+      { "text": "Madame Farine ___ dans sa boulangerie.", "answer": "est", "decoys": ["et"] },
+      { "text": "Zoé ___ Léon vont à la poste.", "answer": "et", "decoys": ["est"] },
+      { "text": "Le pain de Madame Farine est chaud ___ doré.", "answer": "et", "decoys": ["est"] },
+      { "text": "Roro ___ toujours à l'heure.", "answer": "est", "decoys": ["et"] },
+      { "text": "Léon ___ Roro aiment beaucoup la rivière.", "answer": "et", "decoys": ["est"] },
+      { "text": "Roro ___ un vélo rouge.", "answer": "a", "decoys": ["à", "est"] },
+      { "text": "Le gâteau de Zoé ___ grand et beau.", "answer": "est", "decoys": ["et", "a"] }
+    ]
+  }
 }

@@ -111,6 +111,28 @@ La structure de `items` dépend du domaine (pluriel, conjugaison, phrase) : chaq
 
 Les syllabes des intrus sont calculées (`Syllabifier`). L'id de l'item, clé de progression, est « pronom_forme » (`nous_finissions`). `tools/validate_data.py` refuse un item sans `syllables`, ou dont les syllabes ne redonnent pas la forme.
 
+### Phrases à trou (`gaps`)
+
+Une règle qui liste `missing_word` (« Le mot envolé ») dans ses `templates` porte aussi un champ `gaps` : des phrases de lettre d'habitant où manque un mot, et l'indice de chaque bonne réponse. Exemple : `data/rules/etre_avoir_present.json`.
+
+```json
+"gaps": {
+  "hints": { "a": "On peut dire « avait » ? Alors c'est « a »." },
+  "sentences": [
+    { "text": "Papi Gaston ___ un grand potager.", "answer": "a", "decoys": ["est"] }
+  ]
+}
+```
+
+| Champ | Obligatoire | Rôle |
+|---|---|---|
+| `hints` | oui | Pour chaque bonne réponse, l'indice lu après une erreur. |
+| `sentences[].text` | oui | La phrase, avec un seul trou `___`, jamais en tête. Elle parle des habitants et des lieux du village, et prend un mot de la liste hebdo quand il va : une livraison préfère les phrases qui contiennent un mot de la semaine. |
+| `sentences[].answer` | oui | Le mot du trou. |
+| `sentences[].decoys` | oui | 1 ou 2 mots qui se confondent avec lui (a / est, a / à, est / et). |
+
+La phrase se lit le trou en suspens (« Papi Gaston … un grand potager »), chaque étiquette de choix se lit dans sa phrase. L'id de l'item est celui de la phrase complète (`papi_gaston_a_un_grand_potager`).
+
 ## Contextes de mission
 
 `res://data/contexts/<context_id>.json`

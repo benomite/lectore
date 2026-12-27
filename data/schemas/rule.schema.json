@@ -19,6 +19,29 @@
       "enum": ["catalogue", "llm"]
     },
     "items": { "type": "array", "minItems": 1, "items": { "type": "object" } },
+    "gaps": {
+      "description": "Phrases à trou du gabarit missing_word : un mot manque (« ___ »), l'enfant le choisit parmi 2 ou 3 ; l'indice dépend de la bonne réponse.",
+      "type": "object",
+      "required": ["hints", "sentences"],
+      "additionalProperties": false,
+      "properties": {
+        "hints": { "type": "object" },
+        "sentences": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["text", "answer", "decoys"],
+            "additionalProperties": false,
+            "properties": {
+              "text": { "type": "string", "pattern": "^[^_]+ ___ [^_]+$" },
+              "answer": { "type": "string", "pattern": "^[^ ]+$" },
+              "decoys": { "type": "array", "minItems": 1, "maxItems": 2, "items": { "type": "string", "pattern": "^[^ ]+$" } }
+            }
+          }
+        }
+      }
+    },
     "sentences": {
       "type": "array",
       "items": {

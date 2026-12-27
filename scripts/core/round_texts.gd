@@ -118,6 +118,20 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 			for decoy: Variant in item.get("distractors", []):
 				spoken.append("%s %s" % [pronoun, decoy])
 
+	# missing_word (MissingWord) : la phrase à trou lue en suspens, la phrase avec chaque mot proposé
+	# (étiquettes de choix, bonne réponse) et l'indice de chaque bonne réponse.
+	for rule: Dictionary in _rules(rule_dirs):
+		if not (rule.get("templates", []) as Array).has(MissingWord.TEMPLATE):
+			continue
+		var gaps: Dictionary = rule.get("gaps", {})
+		for hint: Variant in (gaps.get("hints", {}) as Dictionary).values():
+			spoken.append(str(hint))
+		for sentence: Dictionary in gaps.get("sentences", []):
+			var text: String = str(sentence["text"])
+			spoken.append(MissingWord.spoken_blank(text))
+			for word: Variant in [sentence["answer"]] + (sentence.get("decoys", []) as Array):
+				spoken.append(MissingWord.filled(text, str(word)))
+
 	var with_phrases: PackedStringArray = week_words.duplicate()
 	with_phrases.append_array(phrases)
 	for ctx: Dictionary in _json_files(data_root.path_join("contexts")):

@@ -40,8 +40,26 @@ static func syllables_of(item: Dictionary, form: String) -> PackedStringArray:
 static func build(item: Dictionary, help_level: int, seed: int) -> Dictionary:
 	var answer: String = str(item.get("form", ""))
 	var pronoun: String = str(item.get("pronoun", ""))
+	var offer: Dictionary = offered(answer, item.get("distractors", PackedStringArray()), help_level, seed)
+	var infinitive: String = str(item.get("infinitive", ""))
+	return {
+		"answer": answer,
+		"decoys": offer["decoys"],
+		"choices": offer["choices"],
+		## Ce que lit le bouton de lecture sur une étiquette : le pronom et la forme.
+		"phrase": "%s %s" % [pronoun, answer],
+		"sentence_blank": "%s %s (%s)" % [pronoun, BLANK, infinitive],
+		"sentence_full": "%s %s" % [pronoun, answer],
+		## La consigne lue : le verbe et le pronom, sans la réponse.
+		"prompt": "Le verbe %s, avec %s." % [infinitive, pronoun],
+	}
+
+
+## Les intrus gardés (sans doublon ni la réponse ; un seul si `help_level` >= 2) et les choix
+## mélangés à graine : `{ "decoys": PackedStringArray, "choices": PackedStringArray }`.
+static func offered(answer: String, distractors: PackedStringArray, help_level: int, seed: int) -> Dictionary:
 	var decoys: PackedStringArray = []
-	for decoy: String in item.get("distractors", PackedStringArray()):
+	for decoy: String in distractors:
 		if decoy != "" and decoy != answer and not decoys.has(decoy):
 			decoys.append(decoy)
 	if help_level >= 2 and decoys.size() > 1:
@@ -55,15 +73,4 @@ static func build(item: Dictionary, help_level: int, seed: int) -> Dictionary:
 		var tmp: String = choices[i]
 		choices[i] = choices[j]
 		choices[j] = tmp
-	var infinitive: String = str(item.get("infinitive", ""))
-	return {
-		"answer": answer,
-		"decoys": decoys,
-		"choices": PackedStringArray(choices),
-		## Ce que lit le bouton de lecture sur une étiquette : le pronom et la forme.
-		"phrase": "%s %s" % [pronoun, answer],
-		"sentence_blank": "%s %s (%s)" % [pronoun, BLANK, infinitive],
-		"sentence_full": "%s %s" % [pronoun, answer],
-		## La consigne lue : le verbe et le pronom, sans la réponse.
-		"prompt": "Le verbe %s, avec %s." % [infinitive, pronoun],
-	}
+	return {"decoys": decoys, "choices": PackedStringArray(choices)}
