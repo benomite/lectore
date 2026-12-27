@@ -58,6 +58,55 @@ func test_trees_are_kit_models_that_sway_in_watercolor() -> void:
 		assert_gt(height, 4.0, "%s : un arbre de place, plus haut qu'une maison basse" % tree.name)
 
 
+func test_every_tree_is_a_round_deciduous_crown_never_a_pointed_pine() -> void:
+	for tree: Node3D in dressing.trees:
+		var model: Node3D = tree.get_node("Model") as Node3D
+		var radius_by_height: Dictionary = _radius_by_height_tenth(KitModel.meshes(model)[0])
+		var widest: float = _widest(radius_by_height)
+		assert_gt(float(radius_by_height[9]), 0.3 * widest, "%s : le sommet est arrondi, pas une pointe de sapin" % tree.name)
+		assert_gt(float(radius_by_height[4]), 0.9 * widest, "%s : la couronne est la plus large vers le milieu" % tree.name)
+
+
+func test_trees_leave_the_postman_and_the_doors_in_the_open() -> void:
+	var clear_spots: Array[Vector3] = [(world.get_node("Postman") as Node3D).global_position]
+	for building: Building in _buildings(world):
+		clear_spots.append(building.door().global_position)
+	for tree: Node3D in dressing.trees:
+		var crown_radius: float = 0.51 * (tree.get_node("Model") as Node3D).scale.x
+		for spot: Vector3 in clear_spots:
+			var flat_distance: float = Vector2(tree.global_position.x - spot.x, tree.global_position.z - spot.z).length()
+			assert_gt(flat_distance, crown_radius + 1.5, "%s : la couronne laisse libre le point (%s)" % [tree.name, spot])
+
+
+func _buildings(node: Node) -> Array[Building]:
+	var found: Array[Building] = []
+	for child: Node in node.get_children():
+		if child is Building:
+			found.append(child as Building)
+		else:
+			found.append_array(_buildings(child))
+	return found
+
+
+func _radius_by_height_tenth(mesh: MeshInstance3D) -> Dictionary:
+	var faces: PackedVector3Array = mesh.mesh.get_faces()
+	var height: float = mesh.get_aabb().end.y
+	var radii: Dictionary = {}
+	for tenth: int in 10:
+		radii[tenth] = 0.0
+	for point: Vector3 in faces:
+		var tenth: int = clampi(int(point.y / height * 10.0), 0, 9)
+		radii[tenth] = maxf(float(radii[tenth]), maxf(absf(point.x), absf(point.z)))
+	return radii
+
+
+func _widest(radius_by_height: Dictionary) -> float:
+	var widest: float = 0.0
+	for radius: float in radius_by_height.values():
+		widest = maxf(widest, radius)
+	return widest
+
+
 func test_foliage_moves_with_time() -> void:
 	var sway: FoliageSway = dressing.sways[0]
 	var mat: ShaderMaterial = sway.materials[0]
