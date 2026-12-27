@@ -180,6 +180,40 @@ func test_an_empty_save_shows_a_readable_empty_state_not_an_error() -> void:
 	assert_eq(screen.displayed_words("resisting").size(), 0)
 
 
+func test_with_no_week_recorded_at_all_a_plain_sentence_replaces_the_boxes() -> void:
+	bank.week = ""
+	await _open()
+	assert_true(screen.weeks.is_empty())
+	assert_true(screen.shows_empty_state())
+	assert_true(_labels(screen._detail, []).has(SuiviScreen.NO_WEEK_TEXT))
+	assert_eq(screen._detail.get_child_count(), 1, "la phrase seule, sans cartes de chiffres vides")
+
+
+func test_a_week_without_round_shows_only_the_sentence() -> void:
+	await _open()
+	assert_eq(_labels(screen._detail, []), [SuiviScreen.EMPTY_TEXT] as Array[String])
+
+
+func test_the_screens_use_the_game_palette_and_readable_text() -> void:
+	_fixture_save()
+	await _open()
+	assert_eq(screen.theme.default_font_size, ParentTheme.BODY_FONT_SIZE)
+	assert_gte(ParentTheme.BODY_FONT_SIZE, TitleScreen.SMALL_FONT_SIZE)
+	assert_eq((screen.theme.get_stylebox("normal", "Button") as StyleBoxFlat).bg_color, Palette.LABEL_BG)
+	assert_eq(screen.theme.get_color("font_color", "Label"), Palette.TEXT)
+	assert_null(_small_label(screen), "aucun texte plus petit que le texte du jeu")
+
+
+func _small_label(node: Node) -> Label:
+	if node is Label and not (node as Label).text.is_empty() and (node as Label).get_theme_font_size("font_size") < ParentTheme.BODY_FONT_SIZE:
+		return node as Label
+	for child: Node in node.get_children():
+		var found: Label = _small_label(child)
+		if found != null:
+			return found
+	return null
+
+
 func test_the_parent_entry_of_the_title_reaches_suivi_only_behind_the_lock() -> void:
 	var main: Main = MAIN.instantiate() as Main
 	main.autostart_round = false
