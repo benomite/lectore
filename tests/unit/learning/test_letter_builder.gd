@@ -37,8 +37,11 @@ func test_every_sentence_has_at_most_ten_words_for_any_week_size() -> void:
 
 
 func test_a_two_word_item_still_fits_in_ten_words() -> void:
-	for sentence: Dictionary in LetterBuilder.sentences(letter, week["words"]):
-		assert_lte(LetterBuilder.render(sentence, "il faut").split(" ", false).size(), LetterBuilder.MAX_WORDS_PER_SENTENCE)
+	var two_word_items: Array = []
+	for i: int in LetterBuilder.MAX_SENTENCES:
+		two_word_items.append({"id": "il_faut%d" % i, "text": "il faut"})
+	for sentence: Dictionary in LetterBuilder.sentences(letter, two_word_items):
+		assert_lte(LetterBuilder.render(sentence, "il faut").split(" ", false).size(), LetterBuilder.MAX_WORDS_PER_SENTENCE, sentence["template"])
 
 
 func test_the_letter_changes_with_the_words_not_by_hand() -> void:

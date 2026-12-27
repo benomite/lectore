@@ -270,13 +270,13 @@ func _start_letter(items: Array) -> void:
 
 func test_the_letter_shows_blanks_then_each_written_word_in_place() -> void:
 	await _start_letter([CHAPEAU, GATEAU])
-	assert_string_contains(exercise.letter_text(), "Cher facteur, voici un mot")
-	assert_string_contains(exercise.letter_text(), "voici un mot : _ _ _ _ _ _ _.", "le mot en cours est un blanc par lettre")
+	assert_string_contains(exercise.letter_text(), "Cher facteur, ce matin, j'ai appris le mot")
+	assert_string_contains(exercise.letter_text(), "j'ai appris le mot _ _ _ _ _ _ _.", "le mot en cours est un blanc par lettre")
 	assert_false(exercise.letter_text().contains("chapeau"), "la réponse n'est jamais montrée d'avance")
 	await _type("cha")
 	assert_string_contains(exercise.letter_text(), "c h a _ _ _ _")
 	await _type("peau")
-	assert_string_contains(exercise.letter_text(), "voici un mot : chapeau.", "le mot écrit prend sa place")
+	assert_string_contains(exercise.letter_text(), "j'ai appris le mot chapeau.", "le mot écrit prend sa place")
 	assert_false(exercise.letter_text().contains("gâteau"), "le mot suivant n'est pas encore écrit")
 
 
@@ -302,11 +302,11 @@ func test_the_finished_letter_is_shown_and_read_aloud_sentence_by_sentence() -> 
 	await _type("teau")
 	await wait_process_frames(2)
 	assert_signal_emitted(exercise, "finished")
-	assert_string_contains(exercise.letter_text(), "Mon dernier mot : gâteau.")
+	assert_string_contains(exercise.letter_text(), "Merci, facteur, pour le mot gâteau !")
 	assert_string_contains(exercise.letter_text(), "chapeau")
 	assert_true(spoken.has("Ta lettre est écrite. Écoute-la."))
-	assert_true(spoken.has("Cher facteur, voici un mot : chapeau."), "la lettre finie est lue")
-	assert_eq(spoken[-1], "Merci, facteur ! Mon dernier mot : gâteau.")
+	assert_true(spoken.has("Cher facteur, ce matin, j'ai appris le mot chapeau."), "la lettre finie est lue")
+	assert_eq(spoken[-1], "Merci, facteur, pour le mot gâteau !")
 	for label: WordLabel in exercise.sentence_labels():
 		assert_eq(label.read_text(), label.text, "le bouton de lecture lit chaque phrase de la lettre")
 

@@ -235,15 +235,14 @@ static func _letter_texts(words: Array, data_root: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	for letter: Dictionary in _json_files(data_root.path_join("letters")):
 		out.append(str(letter.get("done", "")))
-		var templates: Array = [letter.get("first", ""), letter.get("last", "")]
-		templates.append_array(letter.get("frames", []))
-		for template: Variant in templates:
-			var t: String = str(template)
-			if "{word}" in t:
-				for w: Dictionary in words:
-					out.append(t.replace("{word}", str(w["text"])))
-			else:
-				out.append(t)
+		for kind: String in [LetterBuilder.KIND_WORD, LetterBuilder.KIND_PHRASE]:
+			var kind_words: Array = words.filter(func(w: Dictionary) -> bool: return LetterBuilder.kind_of(w) == kind)
+			var kind_templates: Dictionary = letter.get(kind, {})
+			var templates: Array = [kind_templates.get("first", ""), kind_templates.get("last", "")]
+			templates.append_array(kind_templates.get("frames", []))
+			for template: Variant in templates:
+				for w: Dictionary in kind_words:
+					out.append(str(template).replace(LetterBuilder.PLACEHOLDER, str(w["text"])))
 	return _non_empty(out)
 
 
