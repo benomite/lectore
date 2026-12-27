@@ -11,25 +11,36 @@ extends RefCounted
 const PLACEHOLDER: String = "{word}"
 const MAX_WORDS_PER_SENTENCE: int = 10
 const MAX_SENTENCES: int = 5
+const KIND_WORD: String = "word"
+const KIND_PHRASE: String = "phrase"
 
 
 ## Les phrases de la lettre, dans l'ordre : une par mot, la première ouvre la lettre, la dernière la clôt.
-## `words` : les mots (Dictionary avec `id`, ou ids) ; `letter` : le JSON de data/letters.
+## `words` : les mots (Dictionary avec `id`, ou ids) ; `letter` : le JSON de data/letters, dont chaque
+## série de gabarits nomme la nature du mot qu'elle accueille (`word` : « le mot X », `phrase` : « l'expression X »).
 static func sentences(letter: Dictionary, words: Array) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var frames: Array = letter.get("frames", [])
 	for i: int in words.size():
-		var template: String
-		if i == 0 and str(letter.get("first", "")) != "":
-			template = str(letter["first"])
-		elif i == words.size() - 1 and str(letter.get("last", "")) != "":
-			template = str(letter["last"])
-		elif not frames.is_empty():
-			template = str(frames[maxi(0, i - 1) % frames.size()])
-		else:
-			template = PLACEHOLDER + "."
-		out.append({"template": template, "word_id": ExerciseRequest.item_id_of(words[i])})
+		var templates: Dictionary = letter.get(kind_of(words[i]), {})
+		out.append({"template": _template_at(templates, i, words.size()), "word_id": ExerciseRequest.item_id_of(words[i])})
 	return out
+
+
+## `phrase` pour un mot de plusieurs mots (« il faut »), `word` sinon.
+static func kind_of(word: Variant) -> String:
+	var text: String = str((word as Dictionary).get("text", "")) if word is Dictionary else ""
+	return KIND_PHRASE if text.contains(" ") else KIND_WORD
+
+
+static func _template_at(templates: Dictionary, index: int, count: int) -> String:
+	var frames: Array = templates.get("frames", [])
+	if index == 0 and str(templates.get("first", "")) != "":
+		return str(templates["first"])
+	if index == count - 1 and str(templates.get("last", "")) != "":
+		return str(templates["last"])
+	if not frames.is_empty():
+		return str(frames[maxi(0, index - 1) % frames.size()])
+	return PLACEHOLDER + "."
 
 
 ## La phrase avec `word` à la place du blanc.

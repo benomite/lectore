@@ -1,13 +1,23 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "lettre",
-  "first": "Cher facteur, voici un mot : {word}.",
-  "frames": [
-    "Ma voisine m'a dit : {word}.",
-    "J'ai lu sur l'affiche : {word}.",
-    "Au marché, j'ai entendu : {word}.",
-    "Ce soir, je veux écrire : {word}."
-  ],
-  "last": "Merci, facteur ! Mon dernier mot : {word}.",
+  "word": {
+    "first": "Cher facteur, ce matin, j'ai appris le mot {word}.",
+    "frames": [
+      "Ma voisine m'a montré le mot {word} au marché.",
+      "J'ai peint le mot {word} sur ma porte.",
+      "Ce soir, je lis le mot {word} à mon chat."
+    ],
+    "last": "Merci, facteur, pour le mot {word} !"
+  },
+  "phrase": {
+    "first": "Cher facteur, ce matin, j'ai appris l'expression {word}.",
+    "frames": [
+      "Ma voisine m'a montré l'expression {word} au marché.",
+      "J'ai peint l'expression {word} sur ma porte.",
+      "Ce soir, je lis l'expression {word} à mon chat."
+    ],
+    "last": "Merci, facteur, pour l'expression {word} !"
+  },
   "done": "Ta lettre est écrite. Écoute-la."
 }

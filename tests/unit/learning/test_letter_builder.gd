@@ -48,6 +48,29 @@ func test_the_letter_changes_with_the_words_not_by_hand() -> void:
 	assert_gt(b.size(), a.size())
 
 
+func test_the_example_week_reads_as_a_letter_where_each_word_belongs_to_its_sentence() -> void:
+	var example: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/wordlists/exemple/semaine-exemple.json"))
+	var sentences: Array[Dictionary] = LetterBuilder.sentences(letter, example["words"])
+	var written: PackedStringArray = []
+	for i: int in sentences.size():
+		var sentence: String = LetterBuilder.render(sentences[i], str(example["words"][i]["text"]))
+		assert_false(sentence.contains(":"), "le mot n'est pas cité après deux-points : %s" % sentence)
+		assert_true(sentence.ends_with(".") or sentence.ends_with("!"), sentence)
+		written.append(sentence)
+	assert_true(written[0].begins_with("Cher facteur"), "la lettre s'ouvre sur une adresse au facteur")
+	assert_true(written[-1].begins_with("Merci"), "la lettre se clôt sur un remerciement")
+	assert_true(written[-1].contains("l'expression il faut"), "un mot de plusieurs mots est une expression : %s" % written[-1])
+	assert_true(written[0].contains("le mot chapeau"), written[0])
+
+
+func test_each_kind_of_word_has_its_own_complete_set_of_sentences() -> void:
+	for kind: String in [LetterBuilder.KIND_WORD, LetterBuilder.KIND_PHRASE]:
+		var templates: Dictionary = letter[kind]
+		assert_gte((templates["frames"] as Array).size(), 3, kind)
+		for template: String in [templates["first"], templates["last"]] + templates["frames"]:
+			assert_true(template.contains(LetterBuilder.PLACEHOLDER), template)
+
+
 func test_render_puts_the_word_in_the_blank() -> void:
 	var sentence: Dictionary = {"template": "Écris aussi {word}.", "word_id": "x"}
 	assert_eq(LetterBuilder.render(sentence, "chapeau"), "Écris aussi chapeau.")
