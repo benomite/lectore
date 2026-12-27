@@ -61,7 +61,7 @@ var exercise: Exercise = null
 var target: String = ""
 
 var _place: PlaceSet = null
-var _wrong_door: String = ""
+var _doors_already_here: Array[String] = []
 ## « Va voir la boulangerie ! » : la consigne du temps libre qui mène à la nouveauté du village.
 var _growth_go: String = ""
 ## La phrase du bouton de la carte telle qu'elle est écrite, "" quand elle n'a pas été donnée.
@@ -206,11 +206,18 @@ func map_intro_line() -> String:
 
 ## Le lieu (nom du bâtiment) dont le facteur est devant la porte, "" s'il n'est devant aucune.
 func door_near_postman() -> String:
+	var doors: Array[String] = doors_near_postman()
+	return doors[0] if not doors.is_empty() else ""
+
+
+## Tous les lieux dont le facteur est devant la porte (deux portes voisines peuvent se chevaucher).
+func doors_near_postman() -> Array[String]:
+	var doors: Array[String] = []
 	for building: Building in _buildings():
 		var to_door: Vector3 = building.door().global_position - _postman.global_position
 		if Vector2(to_door.x, to_door.z).length() <= DOOR_RADIUS:
-			return building.name
-	return ""
+			doors.append(building.name)
+	return doors
 
 
 ## La porte d'un lieu, en coordonnées du monde.
@@ -487,8 +494,7 @@ func _on_step_started(step: Dictionary) -> void:
 	_set_phase(Phase.WALK)
 	_postman.controlled = true
 	_marker.visible = true
-	# La porte où l'on se tient déjà (celle qu'on vient de livrer) ne compte pas comme une erreur.
-	_wrong_door = door_near_postman()
+	_doors_already_here = doors_near_postman()
 	_bubble.visible = false
 	_inhabitant.hide_card()
 	match str(step["kind"]):
@@ -504,14 +510,22 @@ func _on_step_started(step: Dictionary) -> void:
 
 
 func _check_arrival() -> void:
-	var near: String = door_near_postman()
-	if near == target:
+	var near: Array[String] = doors_near_postman()
+	if near.has(target):
 		_arrive()
-	elif near != "" and near != _wrong_door:
-		_wrong_door = near
-		_say(str(lines.get("wrong_door", "")))
-	elif near == "":
-		_wrong_door = ""
+		return
+	var still_here: Array[String] = []
+	var new_doors: Array[String] = []
+	for door: String in near:
+		if _doors_already_here.has(door):
+			still_here.append(door)
+		else:
+			new_doors.append(door)
+	_doors_already_here = still_here
+	if new_doors.is_empty():
+		return
+	_doors_already_here.append_array(new_doors)
+	_say(str(lines.get("wrong_door", "")))
 
 
 func _arrive() -> void:

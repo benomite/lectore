@@ -131,6 +131,30 @@ func test_wrong_door_gets_a_gentle_line_and_the_walk_goes_on() -> void:
 	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE, "la bonne porte ouvre la livraison")
 
 
+func test_walking_away_from_a_door_only_scolds_for_doors_not_stood_at_when_leaving() -> void:
+	round_scene.start(5)
+	await _fail_everything(round_scene.exercise)
+	var scold: String = str(round_scene.lines["wrong_door"])
+	for action in MAX_ACTIONS:
+		if round_scene.phase == RoundScene.Phase.RETURN:
+			break
+		if round_scene.phase != RoundScene.Phase.WALK:
+			await wait_physics_frames(1)
+			continue
+		var postman: Postman = round_scene.postman()
+		var allowed: Array[String] = round_scene.doors_near_postman()
+		var goal: Vector3 = round_scene.door_of(round_scene.target) + Vector3(0, 0, 0.6)
+		while round_scene.phase == RoundScene.Phase.WALK:
+			var gap: Vector3 = goal - postman.global_position
+			postman.global_position += gap.limit_length(0.25)
+			await wait_physics_frames(1)
+			var near: Array[String] = round_scene.doors_near_postman()
+			if round_scene.bubble_text() == scold:
+				assert_true(near.any(func(door: String) -> bool: return not allowed.has(door)), "la phrase n'apparait que devant une porte nouvelle")
+		await _fail_everything(round_scene.exercise)
+	assert_eq(round_scene.phase, RoundScene.Phase.RETURN)
+
+
 func _says(spoken: Array[String], line: String) -> bool:
 	return spoken.any(func(text: String) -> bool: return text.contains(line))
 
