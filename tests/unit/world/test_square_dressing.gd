@@ -69,23 +69,15 @@ func test_every_tree_is_a_round_deciduous_crown_never_a_pointed_pine() -> void:
 
 func test_trees_leave_the_postman_and_the_doors_in_the_open() -> void:
 	var clear_spots: Array[Vector3] = [(world.get_node("Postman") as Node3D).global_position]
-	for building: Building in _buildings(world):
+	var buildings: Array[Building] = []
+	dressing._collect_buildings(world, buildings)
+	for building: Building in buildings:
 		clear_spots.append(building.door().global_position)
 	for tree: Node3D in dressing.trees:
 		var crown_radius: float = 0.51 * (tree.get_node("Model") as Node3D).scale.x
 		for spot: Vector3 in clear_spots:
 			var flat_distance: float = Vector2(tree.global_position.x - spot.x, tree.global_position.z - spot.z).length()
 			assert_gt(flat_distance, crown_radius + 1.5, "%s : la couronne laisse libre le point (%s)" % [tree.name, spot])
-
-
-func _buildings(node: Node) -> Array[Building]:
-	var found: Array[Building] = []
-	for child: Node in node.get_children():
-		if child is Building:
-			found.append(child as Building)
-		else:
-			found.append_array(_buildings(child))
-	return found
 
 
 func _radius_by_height_tenth(mesh: MeshInstance3D) -> Dictionary:
