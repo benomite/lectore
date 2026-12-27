@@ -9,7 +9,6 @@ extends PlaceSet
 const PAINT_POTS: Array[Color] = [
 	Color("#E4572E"), Color("#F2B134"), Color("#4FB0C6"), Color("#8A3FC0"), Color("#E86A9A"),
 ]
-const SKY: Color = Color("#DCEBF2")
 const FAR_BANK: Color = Color("#8FB07A")
 const REED: Color = Color("#6E9A55")
 const WOOD: Color = Palette.SEPIA
@@ -22,10 +21,10 @@ func _ready() -> void:
 
 
 func _build_riverside() -> void:
-	# Ciel et berges : trois grands aplats, sans dégradé lisse.
-	_add_box("Sky", Vector3(40, 14, 0.2), Vector3(0, 6, -14), SKY)
-	_add_box("FarBank", Vector3(40, 1.2, 4), Vector3(0, 0.1, -11), FAR_BANK)
-	_add_box("Floor",Vector3(30, 0.3, 11), Vector3(0, -0.15, 3.5), Palette.LINDEN)
+	# Le ciel au fond ; la berge d'en face et la rive de Zoé sont peintes comme la place (#259).
+	_add_sky()
+	_paint(_add_box("FarBank", Vector3(40, 1.2, 4), Vector3(0, 0.1, -11), FAR_BANK), PaintedFace.FOLIAGE)
+	_paint(_add_box("Floor", Vector3(30, 0.3, 11), Vector3(0, -0.15, 3.5), Palette.LINDEN), PaintedFace.GROUND, GRASS)
 	# L'eau, au fond, avec quelques reflets plus clairs.
 	_add_box("Water", Vector3(40, 0.1, 6), Vector3(0, -0.12, -5), Palette.RIVER_BLUE)
 	for i: int in 4:

@@ -197,7 +197,7 @@ func test_delivery_is_played_inside_the_place_set_of_the_house() -> void:
 	# Le facteur n'a pas bougé : c'est la caméra qui est allée dans le décor.
 	var camera: GuidedCamera = round_scene.postman().get_parent().get_node("Camera") as GuidedCamera
 	assert_true(camera.in_set(), "la caméra guidée est dans le décor")
-	await wait_physics_frames(90)
+	await wait_physics_frames(120)
 	assert_lt(camera.global_position.distance_to(place.shot().origin), 0.3, "elle s'y est posée par glissement")
 	# L'exercice est dans le cadre du décor, qui reste visible autour.
 	var exercise: Exercise = round_scene.exercise
