@@ -17,6 +17,11 @@ const BELL_READERS: Array[String] = [
 	"res://scripts/core/round_texts.gd",
 	"res://scripts/core/sound_synth.gd",
 ]
+## `pause` (Start / +) et `cancel` ferment la carte de pause (#303) : seuls la scène principale et la carte les lisent.
+const PAUSE_READERS: Array[String] = [
+	"res://scenes/main/main.gd",
+	"res://scenes/ui/pause_card.gd",
+]
 const CODE_DIRS: Array[String] = ["res://scenes", "res://scripts"]
 
 
@@ -61,7 +66,9 @@ func test_the_prototype_reads_no_other_button() -> void:
 				if path.ends_with("input_hints.gd"):
 					continue  # il nomme tous les boutons, sans en lire aucun
 				var code: String = FileAccess.get_file_as_string(path)
-				if action == &"cancel" and path in CANCEL_READERS:
+				if action == &"cancel" and (path in CANCEL_READERS or path in PAUSE_READERS):
+					continue
+				if action == &"pause" and path in PAUSE_READERS:
 					continue
 				if action == &"bell" and path in BELL_READERS:
 					continue

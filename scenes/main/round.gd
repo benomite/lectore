@@ -38,8 +38,15 @@ const SPEECH_WAIT_MS: int = 6000
 const POSTCARD_RADIUS: float = 1.3
 ## Distance (au sol) à un habitant du village pour qu'il parle.
 const VILLAGER_RADIUS: float = 2.0
-## Hauteur (m) du portrait d'un habitant du village posé au sol : un buste, assis à sa place.
-const VILLAGER_HEIGHT: float = 1.4
+## Largeur (m) du portrait peint d'un habitant du village (buste ou mi-corps) : sa hauteur suit l'image.
+const VILLAGER_PORTRAIT_WIDTH: float = 0.7
+## Taille (m) d'un habitant debout, pieds au sol : le corps ne comble que ce que le portrait ne couvre pas.
+const VILLAGER_HEIGHT: float = 1.7
+## Le corps d'un habitant du village : une capsule (hauteur minimale, rayon en m) de la couleur de l'habitant.
+const VILLAGER_BODY_MIN_HEIGHT: float = 0.4
+const VILLAGER_BODY_RADIUS: float = 0.24
+## Combien (m) le portrait s'enfonce dans le corps : ses épaules cachent la jonction.
+const VILLAGER_HEAD_OVERLAP: float = 0.12
 
 ## Lance la tournée à l'ouverture de la scène. Les tests la lancent eux-mêmes.
 @export var autostart: bool = true
@@ -152,6 +159,12 @@ func start(seed: int = -1) -> void:
 	refresh_postcards()
 	refresh_growth()
 	director.call(&"start_round", seed)
+
+
+## La tournée quitte l'écran : le directeur la garde à son étape.
+func leave_for_later() -> void:
+	if director != null:
+		director.call(&"save_for_later")
 
 
 ## La carte du village (ouverte au tableau de la carte, en temps libre).
@@ -474,21 +487,55 @@ func _check_villagers() -> void:
 		talk_to(near)
 
 
-## L'habitant du village, peint comme sur sa carte (`InhabitantLook`, #260) : son portrait posé au sol, à
-## sa place, tourné vers la caméra comme le facteur.
+## L'habitant du village : un personnage debout, pieds au sol, tourné vers la caméra comme le facteur. Son
+## corps est un volume de sa couleur ; sa tête est la peinture de sa carte (`InhabitantLook`, #260). Le portrait
+## seul ne flotte jamais sur la place.
 func _make_villager(data: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Villager_%s" % data["id"]
 	var spot: Array = data["spot"]
 	root.position = Vector3(float(spot[0]), 0.0, float(spot[1]))
 	var painting: Texture2D = InhabitantLook.face(data, InhabitantLook.NEUTRAL)
+	var portrait_height: float = _villager_portrait_size(painting).y
+	var body_height: float = maxf(VILLAGER_HEIGHT - portrait_height + VILLAGER_HEAD_OVERLAP, VILLAGER_BODY_MIN_HEIGHT)
+	root.add_child(_make_villager_body(Color.html(str(data.get("color", "#C98B5A"))), body_height))
 	if painting != null:
-		var sprite := PaintedSprite.new()
-		sprite.name = "Painting"
-		root.add_child(sprite)
-		sprite.painting = painting
-		sprite.size = Vector2(VILLAGER_HEIGHT * float(painting.get_width()) / float(painting.get_height()), VILLAGER_HEIGHT)
+		root.add_child(_make_villager_head(painting, body_height))
 	return root
+
+
+## Le portrait à largeur fixe : un buste (Léon) reste court, un mi-corps (Zoé, Mme Farine) s'allonge.
+func _villager_portrait_size(painting: Texture2D) -> Vector2:
+	if painting == null:
+		return Vector2.ZERO
+	return Vector2(VILLAGER_PORTRAIT_WIDTH, VILLAGER_PORTRAIT_WIDTH * float(painting.get_height()) / float(painting.get_width()))
+
+
+func _make_villager_body(color: Color, height: float) -> MeshInstance3D:
+	var capsule := CapsuleMesh.new()
+	capsule.radius = VILLAGER_BODY_RADIUS
+	capsule.height = height
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 1.0
+	capsule.material = material
+	var body := MeshInstance3D.new()
+	body.name = "Body"
+	body.mesh = capsule
+	body.position.y = height / 2.0
+	return body
+
+
+func _make_villager_head(painting: Texture2D, body_height: float) -> Node3D:
+	var head := Node3D.new()
+	head.name = "Head"
+	head.position.y = body_height - VILLAGER_HEAD_OVERLAP
+	var sprite := PaintedSprite.new()
+	sprite.name = "Painting"
+	head.add_child(sprite)
+	sprite.painting = painting
+	sprite.size = _villager_portrait_size(painting)
+	return head
 
 
 # --- Étapes ---

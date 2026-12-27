@@ -36,6 +36,8 @@ const POST_OFFICE: String = "PostOffice"
 ## L'étape de croissance (`kind` « gift ») où un habitant donne le vélo : sa cible est le donneur.
 const BIKE_STEP_ID: String = "velo_leon"
 
+var _round_resume: Dictionary = {}
+
 
 func _ready() -> void:
 	load_all()
@@ -70,6 +72,7 @@ func load_all() -> void:
 	var audio_settings: Dictionary = audio if audio is Dictionary else {}
 	music_volume = AudioMix.sanitize(audio_settings.get("music"), AudioMix.DEFAULT_MUSIC)
 	sfx_volume = AudioMix.sanitize(audio_settings.get("sfx"), AudioMix.DEFAULT_SFX)
+	_round_resume = SaveStore.read_json(save_dir, SaveStore.ROUND_RESUME_FILE)
 	var prog: Node = _progress()
 	if prog != null:
 		prog.from_dict(SaveStore.read_json(save_dir, SaveStore.PROGRESS_FILE))
@@ -88,7 +91,25 @@ func save_all() -> bool:
 ## jouées restent dans l'historique, mais ne comptent plus pour la semaine.
 func start_new_week() -> void:
 	week_offset = history().size()
+	clear_round_resume()
 	save_all()
+
+
+## La tournée mise en pause et laissée là, `{}` sans tournée à reprendre.
+func round_resume() -> Dictionary:
+	return _round_resume
+
+
+## Garde la tournée en cours là où elle est, avec la progression déjà gagnée.
+func save_round_resume(record: Dictionary) -> bool:
+	_round_resume = record
+	var progress_saved: bool = save_all()
+	return SaveStore.write_json(save_dir, SaveStore.ROUND_RESUME_FILE, record) and progress_saved
+
+
+func clear_round_resume() -> void:
+	_round_resume = {}
+	DirAccess.remove_absolute(save_dir.path_join(SaveStore.ROUND_RESUME_FILE))
 
 
 ## Combien de tournées de la semaine `week` sont jouées depuis la dernière validation du parent.
@@ -185,6 +206,7 @@ func set_audio_volumes(music: float, sfx: float) -> void:
 func finish_round(plan: SessionPlan, week: String, results: Array, duration_s: float, free_time_s: float) -> void:
 	var before: int = history().size()
 	SaveStore.append_round(save_dir, SaveStore.round_entry(plan, week, results, duration_s, free_time_s))
+	clear_round_resume()
 	save_all()
 	var grown: Array[Dictionary] = new_growth_since(before)
 	if not grown.is_empty():

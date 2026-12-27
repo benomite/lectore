@@ -6,6 +6,7 @@ extends RefCounted
 const PROGRESS_FILE: String = "progress.json"
 const PROFILE_FILE: String = "profile.json"
 const HISTORY_FILE: String = "history.jsonl"
+const ROUND_RESUME_FILE: String = "round_resume.json"
 
 
 ## Écrit `data` en JSON dans `dir/name`, via un fichier temporaire pour ne jamais laisser un fichier à moitié écrit.

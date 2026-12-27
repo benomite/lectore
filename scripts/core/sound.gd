@@ -40,6 +40,7 @@ var _thread: Thread = null
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_make_buses()
 	_music = _make_player(BUS_MUSIC)
 	_river = _make_player(BUS_AMBIENCE)

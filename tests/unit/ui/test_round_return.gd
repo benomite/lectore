@@ -40,6 +40,19 @@ func test_the_reward_is_shown_big_with_its_name_and_read_aloud() -> void:
 	assert_gte(icon.custom_minimum_size.x, quarter_of_screen)
 
 
+func _painting_path(texture: Texture2D) -> String:
+	return (texture as AtlasTexture).atlas.resource_path
+
+
+func test_the_painting_is_cropped_to_the_object_so_it_fills_its_box() -> void:
+	screen.open(_make_summary({"id": "timbre_moulin", "kind": "stamp", "text": "un timbre"}), _lines())
+	var cropped: AtlasTexture = (screen.get_node("%Icon") as TextureRect).texture as AtlasTexture
+	var full: Vector2 = cropped.atlas.get_size()
+	assert_lt(cropped.region.size.x, full.x * 0.7, "la marge blanche est retirée en largeur")
+	assert_lt(cropped.region.size.y, full.y * 0.7, "la marge blanche est retirée en hauteur")
+	assert_true(Rect2(Vector2.ZERO, full).encloses(cropped.region), "dans l'image")
+
+
 func test_each_reward_shows_its_own_painting() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rewards.json"))
 	var seen: Dictionary = {}
@@ -50,7 +63,7 @@ func test_each_reward_shows_its_own_painting() -> void:
 		screen.open(_make_summary(entry), _lines())
 		var texture: Texture2D = (screen.get_node("%Icon") as TextureRect).texture
 		assert_not_null(texture, "l'image de " + entry["id"])
-		seen[texture.resource_path] = true
+		seen[_painting_path(texture)] = true
 	assert_eq(seen.size(), data["rewards"].size(), "une image par récompense")
 
 
@@ -137,7 +150,7 @@ func test_a_notable_reward_shows_its_painting_beside_its_line() -> void:
 	screen.open({"stamps": 1, "reward": {}, "notable": notable}, _lines())
 	var icon: TextureRect = screen.get_node("%NotableIcon") as TextureRect
 	assert_true(icon.visible)
-	assert_eq(icon.texture.resource_path, RoundReturn.REWARD_PICTURE_PATH % "casquette_doree")
+	assert_eq(_painting_path(icon.texture), RoundReturn.REWARD_PICTURE_PATH % "casquette_doree")
 	assert_string_contains(screen.notable_line_text(), "une casquette dorée de facteur")
 	assert_gte(icon.custom_minimum_size.y, (screen.get_node("%Icon") as TextureRect).custom_minimum_size.y, "au moins aussi grande que la récompense")
 
