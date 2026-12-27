@@ -21,9 +21,11 @@ const POST_OFFICE: String = "PostOffice"
 
 ## Mots par livraison de mot, items de règle par livraison de règle.
 const ITEMS_PER_DELIVERY: int = 3
-## Une lettre mouillée fait passer six formes (autant que de personnes) : deux lettres dans la
-## semaine suffisent à rencontrer chaque personne des deux verbes d'« être et avoir ».
-const WET_LETTER_ITEMS: int = 6
+## Une lettre mouillée fait passer une forme, en échauffement : la lettre à trou fait lire chaque
+## personne des deux verbes en phrase, et la tournée garde ses 10 à 15 minutes avec les deux gabarits.
+const WET_LETTER_ITEMS: int = 1
+## Une lettre à trou fait passer cinq phrases : trois lettres dans la semaine couvrent les douze formes d'« être et avoir » et les deux mots qu'on en confond (à, et).
+const MISSING_WORD_ITEMS: int = 5
 ## Maisons en plus de la bonne, pour `find_address` en livraison.
 const DELIVERY_DECOYS: int = 2
 
@@ -142,11 +144,11 @@ static func rule_items(rule: Dictionary, words: Array, rng: RandomNumberGenerato
 	for group: Array in groups:
 		_shuffle(rng, group)
 		ordered.append_array(group)
-	var count: int = WET_LETTER_ITEMS if template == ConjugationChoice.TEMPLATE else ITEMS_PER_DELIVERY
-	var met: Dictionary = _forms_met(rule, played)
+	var count: int = _items_per_rule_delivery(template)
+	var met: Dictionary = _forms_met(rule, played, template)
 	var out: Array = []
 	for item: Dictionary in ordered:
-		var form: String = str(item.get("form", ""))
+		var form: String = _form_of(item)
 		if out.size() < count and form != "" and not met.has(form):
 			met[form] = true
 			out.append(item)
@@ -156,16 +158,27 @@ static func rule_items(rule: Dictionary, words: Array, rng: RandomNumberGenerato
 	return out
 
 
-## Les formes conjuguées de la règle que les items `played` ont fait rencontrer : la forme d'une
-## lettre mouillée (« sommes »), le mot d'une phrase à trou (« a », « est »).
-static func _forms_met(rule: Dictionary, played: Array) -> Dictionary:
+## La forme qu'un item de règle fait rencontrer : celle d'une lettre mouillée, la réponse d'une phrase à trou.
+static func _form_of(item: Dictionary) -> String:
+	return str(item.get("form", item.get("answer", "")))
+
+
+static func _items_per_rule_delivery(template: String) -> int:
+	if template == ConjugationChoice.TEMPLATE:
+		return WET_LETTER_ITEMS
+	if template == MissingWord.TEMPLATE:
+		return MISSING_WORD_ITEMS
+	return ITEMS_PER_DELIVERY
+
+
+## Les formes de la règle que les items `played` ont fait rencontrer par le gabarit `template` : chaque
+## gabarit fait passer toutes les formes à son tour, la lettre mouillée (« sommes ») comme la phrase à
+## trou (« a », « est »).
+static func _forms_met(rule: Dictionary, played: Array, template: String) -> Dictionary:
 	var met: Dictionary = {}
-	for item: Dictionary in ConjugationChoice.items_from_rule(rule):
+	for item: Dictionary in _items_of_rule(rule, template):
 		if played.has(item["id"]):
-			met[str(item["form"])] = true
-	for item: Dictionary in MissingWord.items_from_rule(rule):
-		if played.has(item["id"]):
-			met[str(item["answer"])] = true
+			met[_form_of(item)] = true
 	return met
 
 

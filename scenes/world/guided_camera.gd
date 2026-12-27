@@ -29,10 +29,15 @@ extends Camera3D
 ## Vitesse de glissement vers (ou depuis) le décor d'une livraison : une seconde environ, sans écran noir.
 @export var set_smoothing: float = 4.0
 ## Délai maximal (s) et écart toléré (m) pour rejoindre le plan après un décor, le facteur continuant de marcher.
-const REJOIN_TIME: float = 3.0
+const REJOIN_TIME: float = 5.0
 const REJOIN_TOLERANCE: float = 0.05
 ## Écart (m) toléré entre le plan amorti et le plan de la zone pour que le retour soit fini.
 const REJOIN_SETTLED: float = 0.5
+## Écart de visée (rad) toléré pour la même raison : une caméra revenue à sa place mais encore mal tournée cadre le vide.
+const REJOIN_TURNED: float = 0.05
+## Au-delà de cet écart (m) entre le décor et le plan, le décor est derrière l'horizon (#286) : la caméra le quitte
+## en une seconde environ (vitesse proportionnelle à l'écart) au lieu de traverser le vide à `max_speed`.
+const FAR_SET_DISTANCE: float = 40.0
 
 ## Zones qui contiennent le facteur, la plus récente en dernier.
 var _zones: Array[CameraZone] = []
@@ -46,6 +51,8 @@ var _in_set: bool = false
 var _rejoining: bool = false
 ## Temps (s) qu'il reste à la caméra pour rejoindre son plan : passé ce délai, le cadre sûr reprend la main.
 var _rejoin_left: float = 0.0
+## Vrai quand la caméra revient d'un décor lointain : elle garde sa vitesse proportionnelle jusqu'à son plan.
+var _rejoining_far: bool = false
 var _set_shot: Transform3D = Transform3D.IDENTITY
 var _set_fov: float = 40.0
 
@@ -65,6 +72,7 @@ func leave_set() -> void:
 		_eased_fov = fov
 		_lift = 0.0
 		_rejoining = true
+		_rejoining_far = false
 		_rejoin_left = REJOIN_TIME
 	_in_set = false
 
@@ -125,7 +133,7 @@ func _physics_process(delta: float) -> void:
 		_framed = true
 	else:
 		var weight: float = 1.0 - exp(-smoothing * delta)
-		_eased = _glide(_eased, shot, weight, delta)
+		_eased = _glide(_eased, shot, weight, delta, _glide_speed(_eased.origin, shot.origin))
 		_eased_fov = lerpf(_eased_fov, current.fov, weight)
 	_update_lift(focus, delta)
 	var lifted: Transform3D = _lifted(_eased, focus, _lift)
@@ -133,19 +141,27 @@ func _physics_process(delta: float) -> void:
 	var wanted: Vector3 = lifted.origin + _safe_shift(lifted)
 	if _rejoining:
 		# Le cadre sûr ne s'applique pas d'un coup : depuis le décor, il téléporterait la caméra.
-		var reached: Vector3 = global_position.move_toward(wanted, max_speed * delta)
+		var reached: Vector3 = global_position.move_toward(wanted, _glide_speed(global_position, wanted) * delta)
 		_rejoin_left -= delta
 		# Le plan amorti doit lui aussi avoir rejoint le plan de la zone : sinon la caméra, « arrivée » sur un plan
 		# encore au milieu du village, repartirait d'un coup vers le facteur dès la fin du délai (#225).
-		var settled: bool = _eased.origin.distance_to(shot.origin) < REJOIN_SETTLED
+		var settled: bool = _eased.origin.distance_to(shot.origin) < REJOIN_SETTLED \
+				and _eased.basis.get_rotation_quaternion().angle_to(shot.basis.get_rotation_quaternion()) < REJOIN_TURNED
 		_rejoining = (reached.distance_to(wanted) > REJOIN_TOLERANCE or not settled) and _rejoin_left > 0.0
 		wanted = reached
 	global_transform = Transform3D(lifted.basis, wanted)
 
 
+## Vitesse maximale pour aller de `from` à `to` : celle de la caméra, sauf au retour d'un décor lointain.
+func _glide_speed(from: Vector3, to: Vector3) -> float:
+	var gap: float = from.distance_to(to)
+	_rejoining_far = _rejoining and (_rejoining_far or gap > FAR_SET_DISTANCE)
+	return maxf(max_speed, gap * smoothing) if _rejoining_far else max_speed
+
+
 ## Un pas de `from` vers `to` : amorti, mais borné en déplacement et en rotation.
-func _glide(from: Transform3D, to: Transform3D, weight: float, delta: float) -> Transform3D:
-	var step: Vector3 = ((to.origin - from.origin) * weight).limit_length(max_speed * delta)
+func _glide(from: Transform3D, to: Transform3D, weight: float, delta: float, speed: float) -> Transform3D:
+	var step: Vector3 = ((to.origin - from.origin) * weight).limit_length(speed * delta)
 	var turn: Basis = from.basis.slerp(to.basis, weight)
 	var angle: float = from.basis.get_rotation_quaternion().angle_to(turn.get_rotation_quaternion())
 	if angle > max_turn * delta:

@@ -123,11 +123,54 @@ func test_no_two_deliveries_of_a_round_play_the_same_exercise() -> void:
 				assert_eq(templates.count(template), 1, "semaine %d, tournée %d : %s joué deux fois (%s)" % [week_seed, round_index + 1, template, templates])
 
 
-func test_the_big_round_plays_the_rule_then_dictates_the_letter_in_another_house() -> void:
+func test_the_big_round_plays_both_rule_exercises_then_dictates_the_letter_in_another_house() -> void:
 	for week_seed: int in WEEKS:
 		var big_round: Array[Dictionary] = _play_week(week_seed)[ROUNDS - 1]["steps"]
-		assert_eq(big_round.map(func(s: Dictionary) -> String: return s["kind"]), ["delivery", "big", "return"])
-		assert_ne(big_round[0]["place"], big_round[1]["place"], "semaine %d : on marche jusqu'à la lettre" % week_seed)
+		assert_eq(big_round.map(func(s: Dictionary) -> String: return s["kind"]), ["delivery", "delivery", "big", "return"])
+		var places: Array = big_round.slice(0, 3).map(func(s: Dictionary) -> String: return s["place"])
+		assert_eq(places.size(), _unique(places).size(), "semaine %d : une maison par étape (%s)" % [week_seed, places])
+
+
+func test_at_least_half_of_the_deliveries_of_every_round_practise_the_rule() -> void:
+	var rule_templates: PackedStringArray = RuleCatalog.templates_of(RULE_ID)
+	for week_seed: int in WEEKS:
+		var week: Array[Dictionary] = _play_week(week_seed)
+		for round_index: int in ROUNDS:
+			var deliveries: Array[String] = []
+			for step: Dictionary in week[round_index]["steps"]:
+				if step["kind"] == RoundBuilder.KIND_DELIVERY or step["kind"] == RoundBuilder.KIND_BIG:
+					deliveries.append(str(step["template"]))
+			var on_the_rule: int = deliveries.filter(func(t: String) -> bool: return rule_templates.has(t)).size()
+			assert_gte(on_the_rule * 2, deliveries.size(), "semaine %d, tournée %d : %s" % [week_seed, round_index + 1, deliveries])
+
+
+func test_the_missing_word_letter_comes_in_every_round() -> void:
+	for week_seed: int in WEEKS:
+		var week: Array[Dictionary] = _play_week(week_seed)
+		for round_index: int in ROUNDS:
+			assert_has(_templates(week[round_index]["steps"]), MissingWord.TEMPLATE, "semaine %d, tournée %d" % [week_seed, round_index + 1])
+
+
+func test_every_person_of_both_verbs_is_met_in_a_sentence_over_the_week() -> void:
+	var sentences: Dictionary = {}
+	for item: Dictionary in MissingWord.items_from_rule(rule):
+		sentences[item["id"]] = item
+	for week_seed: int in WEEKS:
+		var met: Dictionary = {}
+		for played: Dictionary in _play_week(week_seed):
+			for id: String in played["item_ids"]:
+				if sentences.has(id):
+					met[sentences[id]["answer"]] = true
+		for item: Dictionary in ConjugationChoice.items_from_rule(rule):
+			assert_true(met.has(item["form"]), "semaine %d : « %s %s » (%s) jamais lu dans une phrase" % [week_seed, item["pronoun"], item["form"], item["infinitive"]])
+
+
+func _unique(values: Array) -> Array:
+	var out: Array = []
+	for value: Variant in values:
+		if not out.has(value):
+			out.append(value)
+	return out
 
 
 func test_the_same_sentence_never_comes_back_in_the_week() -> void:
