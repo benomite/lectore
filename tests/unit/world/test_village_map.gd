@@ -251,6 +251,21 @@ func test_the_map_button_is_introduced_once_written_and_read_aloud() -> void:
 	assert_false(round_scene.instruction_text().contains(intro), "dite une seule fois")
 
 
+func test_the_map_line_names_the_button_of_the_controller_picked_up_while_it_is_shown() -> void:
+	var hints: Node = get_node(^"/root/InputHints")
+	hints.call(&"_switch_to", InputHints.KEYBOARD, -1)
+	await _start_round()
+	await _play_to_free()
+	var on_keyboard: String = round_scene.map_intro_line()
+	assert_string_contains(round_scene.instruction_text(), on_keyboard, "au clavier, la phrase nomme sa touche")
+	hints.call(&"_switch_to", InputHints.DUALSENSE, 0)
+	var on_pad: String = str(round_scene.lines["map_intro"]["dualsense"])
+	assert_string_contains(round_scene.instruction_text(), on_pad, "la manette prise en main : son bouton")
+	assert_false(round_scene.instruction_text().contains(on_keyboard), "plus de touche du clavier")
+	assert_string_contains(str(get_node(^"/root/ReadAloud").get(&"last_instruction")), on_pad, "relue avec le bon bouton")
+	hints.call(&"_switch_to", InputHints.KEYBOARD, -1)
+
+
 func test_every_device_has_an_intro_line_naming_its_own_button() -> void:
 	await _start_round()
 	var by_device: Dictionary = round_scene.lines["map_intro"]

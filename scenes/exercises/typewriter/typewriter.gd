@@ -22,6 +22,8 @@ const ACCENTS_LABEL: String = "Accents"
 const LETTERS_LABEL: String = "Lettres"
 const ERASE_LABEL: String = "Effacer"
 const DIAL_RADIUS: float = 220.0
+## Tailles de la lettre dictée, de la plus grande à la plus petite (voir `_fit_letter_height`).
+const LETTER_FONT_SIZES: Array[int] = [48, 40, 34, 30, 26, 24]
 ## Le mot de la démo (scène lancée seule, par exemple pour une capture).
 const DEMO_WORD: Dictionary = {"id": "chapeau", "text": "chapeau", "syllables": ["cha", "peau"]}
 ## Durée maximale d'attente d'une lecture : un pilote de voix muet ne bloque jamais l'exercice.
@@ -76,9 +78,45 @@ func _ready() -> void:
 	_make_button(_replay, REPLAY_LABEL, replay)
 	_make_button(_accents, ACCENTS_LABEL, toggle_accents)
 	_make_button(_erase, ERASE_LABEL, erase)
+	_leave_room_for_the_dial()
 	if get_parent() == get_tree().root:
 		_backdrop.visible = true
 		_start_demo.call_deferred()
+
+
+## La lettre et les consignes passent à la ligne avant de pousser le cadran hors de l'écran.
+func _leave_room_for_the_dial() -> void:
+	var layout: HBoxContainer = $Layout
+	var text_column: float = get_viewport().get_visible_rect().size.x - 2.0 * WordLabel.SCREEN_MARGIN \
+		- _ring.custom_minimum_size.x - layout.get_theme_constant(&"separation")
+	var column: VBoxContainer = $Layout/Letter
+	for label: Node in column.get_children():
+		(label as WordLabel).max_width = text_column
+	column.minimum_size_changed.connect(_fit_letter_height)
+
+
+## Une longue lettre (dix mots, dix lignes) s'écrit plus petit, juste assez pour que la colonne
+## entière (consigne, lettre, mot en cours, indices, Réécouter) tienne en hauteur à l'écran.
+func _fit_letter_height() -> void:
+	if not _letter.visible:
+		return
+	var column: VBoxContainer = $Layout/Letter
+	var shown: Array[Control] = []
+	for child: Node in column.get_children():
+		if (child as Control).visible:
+			shown.append(child as Control)
+	var room: float = get_viewport().get_visible_rect().size.y - 2.0 * WordLabel.SCREEN_MARGIN \
+		- column.get_theme_constant(&"separation") * (shown.size() - 1)
+	for label: Control in shown:
+		if label != _letter:
+			room -= label.get_combined_minimum_size().y
+	var fitting: int = LETTER_FONT_SIZES[-1]
+	for font_size: int in LETTER_FONT_SIZES:
+		if _letter.height_at(font_size) <= room:
+			fitting = font_size
+			break
+	if fitting != _letter.font_size():
+		_letter.set_font_size(fitting)
 
 
 func _on_start() -> void:
@@ -228,6 +266,7 @@ func _retry(_item_id: String) -> void:
 
 func _show_answer(item_id: String) -> void:
 	_clear_paper()
+	_hint.visible = false
 	_model.text = _text(item_id)
 	_model.syllables = _words[item_id]["syllables"]
 	_model.colored_syllables = true

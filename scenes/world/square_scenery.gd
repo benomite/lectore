@@ -11,7 +11,7 @@ extends Node3D
 ## - `Backdrop` : deux rangées de maisons du kit au loin ;
 ## - `Horizon` : les collines du fond, qui ferment l'image ;
 ## - `Props` : le mobilier en modèles du kit Kenney (#224) : la fontaine (qui arrête le facteur), des
-##   bancs, des lanternes, un étal et une charrette, des bacs à fleurs et des haies.
+##   bancs, des lanternes, un étal et une charrette, des bacs à fleurs adossés aux façades et des haies.
 ## Aucun de ces volumes n'est un `Building` : la carte du village ne lit que les lieux livrables.
 
 ## Abscisses des rues, dans les trouées de la rangée de façades (z = 0), et sens du virage (-1 : vers
@@ -33,31 +33,35 @@ const STREET_TURN_DEGREES: float = 40.0
 const FOUNTAIN_Z: float = 4.9
 const FOUNTAIN_RADIUS: float = 1.0
 
-## Le mobilier en modèles du kit Kenney (#224). Les bancs : x, z, cap (radians), échelle. Le banc du kit
-## est une planche longue de 0,94 m posée le long de z : cap PI/2 la couche le long de x.
+## Le mobilier en modèles du kit Kenney (#224). Chaque caméra filme sa maison par-dessus le bord sud de la
+## place (#249) : le mobilier se range dans les trouées entre ces vues (entre la poste et la maison A, entre
+## les maisons B et C, autour de la fontaine) ou aux deux bouts, jamais devant une maison filmée.
+## Les bancs : x, z, cap (radians), échelle. Le banc du kit est une planche longue de 0,94 m posée le long
+## de z : cap PI/2 la couche le long de x.
 const BENCHES: Array[Vector4] = [
 	Vector4(9.0, 2.7, PI * 0.5, 2.0),
-	Vector4(-6.6, 6.5, PI * 0.5, 2.0),
-	Vector4(16.0, 2.4, 0.0, 2.0),
+	Vector4(-8.1, 6.6, PI * 0.5, 2.0),
 ]
 ## Les lanternes : le long du bord sud, et une de chaque côté de la fontaine.
 const LANTERN_SPOTS: Array[Vector3] = [
-	Vector3(-15.5, 0.0, 6.8), Vector3(-9.4, 0.0, 6.8), Vector3(9.4, 0.0, 6.8), Vector3(15.5, 0.0, 6.8),
-	Vector3(-2.7, 0.0, 6.2), Vector3(2.7, 0.0, 6.2),
+	Vector3(-15.5, 0.0, 6.8), Vector3(-9.4, 0.0, 6.8), Vector3(10.0, 0.0, 7.0), Vector3(15.5, 0.0, 6.8),
+	Vector3(-1.5, 0.0, 5.9), Vector3(1.5, 0.0, 5.9),
 ]
-## Le coin du marché, loin des chemins vers les portes : l'étal à l'est, la charrette à l'ouest.
-const STALL_SPOT: Vector3 = Vector3(12.5, 0.0, 6.35)
+## Le coin du marché, loin des chemins vers les portes : l'étal entre les maisons B et C, la charrette au
+## bout ouest.
+const STALL_SPOT: Vector3 = Vector3(8.3, 0.0, 6.5)
 const STALL_SCALE: float = 1.5
-const CART_SPOT: Vector3 = Vector3(-16.0, 0.0, 6.2)
+const CART_SPOT: Vector3 = Vector3(-17.2, 0.0, 4.4)
 const CART_SCALE: float = 1.2
-const STOOL_SPOTS: Array[Vector3] = [Vector3(10.7, 0.0, 6.5), Vector3(14.4, 0.0, 6.4)]
-## Les bacs à fleurs, contre les façades de chaque côté d'une porte (poste à -13, maisons à -4, 4 et 13).
-const FLOWER_BOX_SPOTS: Array[Vector3] = [
-	Vector3(-14.7, 0.0, 0.4), Vector3(-11.3, 0.0, 0.4),
-	Vector3(-5.4, 0.0, 0.3), Vector3(-2.6, 0.0, 0.3),
-	Vector3(2.6, 0.0, 0.3), Vector3(5.4, 0.0, 0.3),
-	Vector3(11.6, 0.0, 0.3), Vector3(14.4, 0.0, 0.3),
+const STOOL_SPOTS: Array[Vector3] = [Vector3(7.0, 0.0, 6.9), Vector3(9.6, 0.0, 5.4)]
+## Les bacs à fleurs, adossés aux bouts de façade nus des bâtiments (#249 : les modèles du bureau de poste et
+## des maisons ont leurs propres perrons, pots et terrasses) : x, z, largeur. Le dos du bac touche le mur.
+const FLOWER_BOXES: Array[Vector3] = [
+	Vector3(-13.05, 0.23, 0.6), Vector3(-12.2, 0.22, 0.6),
+	Vector3(-3.1, 0.29, 1.04),
 ]
+## La largeur d'un bac au naturel : la caisse et ses deux brins de haie.
+const FLOWER_BOX_WIDTH: float = 1.04
 ## Les haies, aux deux bouts de la place, juste derrière les bords : x, cap, z. Le modèle est mince le long
 ## de x et décalé de son origine : à l'ouest il s'ouvre vers l'est, à l'est (cap PI) vers l'ouest.
 const HEDGE_SPOTS: Array[Vector3] = [
@@ -435,14 +439,15 @@ func _solid(model: Node3D, size: Vector3) -> StaticBody3D:
 
 
 ## Les bacs à fleurs (#224). Le kit n'en a pas : un bac est une demi-caisse de bois du kit, remplie de
-## deux brins de haie du kit, qui font le feuillage ; posé contre la façade, de chaque côté d'une porte.
+## deux brins de haie du kit, qui font le feuillage ; adossé à un mur de façade, à côté d'une porte.
 func _build_flower_boxes(holder: Node3D) -> void:
 	var group: Node3D = _group(holder, "FlowerBoxes")
-	for i: int in FLOWER_BOX_SPOTS.size():
-		var spot: Vector3 = FLOWER_BOX_SPOTS[i]
+	for i: int in FLOWER_BOXES.size():
+		var spec: Vector3 = FLOWER_BOXES[i]
 		var box: Node3D = Node3D.new()
 		box.name = "FlowerBox%d" % i
-		box.position = spot
+		box.position = Vector3(spec.x, 0.0, spec.y)
+		box.scale.x = spec.z / FLOWER_BOX_WIDTH
 		var crate: Node3D = KitModel.place("wall-wood-block-half", Vector3.ZERO, 0.0, 1.0)
 		crate.scale = Vector3(0.9, 0.7, 0.4)
 		box.add_child(crate)

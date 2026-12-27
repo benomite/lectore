@@ -8,11 +8,12 @@ extends Node3D
 ## passent par le pipeline de voix. Le lieu est une étape de croissance : il ne se referme pas.
 ##
 ## Le décor est un étang clôturé, posé dans le coin libre du village : jamais sur un trajet de livraison
-## (la clôture reste à plus de deux mètres des lignes poste → maison, qui longent la façade des maisons).
+## (la clôture reste à plus de deux mètres des lignes poste → maison, qui longent la façade des maisons),
+## jamais au premier plan d'une caméra (#249). Le portail est du côté -z du lieu.
 
 const WORLD_TEXT: PackedScene = preload("res://scenes/ui/world_text.tscn")
 ## Demi-dimensions de l'enclos (x, z) et largeur du portail, en mètres.
-const HALF: Vector2 = Vector2(2.4, 1.2)
+const HALF: Vector2 = Vector2(1.3, 1.1)
 const GATE_WIDTH: float = 1.6
 const FENCE_HEIGHT: float = 0.9
 const FENCE_THICKNESS: float = 0.14
@@ -102,7 +103,7 @@ func _build_pond() -> void:
 	mesh.height = 0.04
 	water.mesh = mesh
 	water.set_surface_override_material(0, _material(PaintedFace.GROUND, Palette.RIVER_BLUE))
-	water.scale = Vector3(1.4, 1.0, 0.7)
+	water.scale = Vector3(1.1, 1.0, 0.8)
 	water.position = Vector3(0, 0.03, 0.1)
 	add_child(water)
 

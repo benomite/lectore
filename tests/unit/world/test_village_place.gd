@@ -190,7 +190,8 @@ func test_the_closed_barrier_stops_the_postman_and_the_open_gate_lets_him_in() -
 	var world: Node3D = root.get_node("WorldView/World/PostOfficeSquare") as Node3D
 	var place: VillagePlace = world.get_node(PLACE) as VillagePlace
 	var postman: Postman = world.get_node("Postman") as Postman
-	var gate_z: float = place.global_position.z - VillagePlace.HALF.y
+	var inward: Vector3 = place.global_basis.z.normalized()
+	var gate: Vector3 = place.global_position - inward * VillagePlace.HALF.y
 	postman.controlled = false
 	for open: bool in [false, true]:
 		var open_ids: Array[String] = []
@@ -198,14 +199,15 @@ func test_the_closed_barrier_stops_the_postman_and_the_open_gate_lets_him_in() -
 			open_ids.append(PLACE)
 		place.refresh(open_ids)
 		await wait_physics_frames(2)
-		postman.global_position = Vector3(place.global_position.x, 0.0, gate_z - 1.2)
-		postman.walk_direction = Vector3(0, 0, 1)
+		postman.global_position = gate - inward * 1.2
+		postman.walk_direction = inward
 		await wait_physics_frames(150)
 		postman.walk_direction = Vector3.ZERO
+		var past_gate: float = (postman.global_position - gate).dot(inward)
 		if open:
-			assert_gt(postman.global_position.z, gate_z + 0.3, "le portail ouvert laisse entrer")
+			assert_gt(past_gate, 0.3, "le portail ouvert laisse entrer")
 		else:
-			assert_lt(postman.global_position.z, gate_z, "la barrière ferme le portail")
+			assert_lt(past_gate, 0.0, "la barrière ferme le portail")
 
 
 func test_the_place_never_blocks_a_delivery_route() -> void:
