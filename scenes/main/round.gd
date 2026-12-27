@@ -199,9 +199,18 @@ func _postman_ground() -> Vector2:
 
 ## La phrase qui présente le bouton de la carte, avec son nom pour l'appareil actif.
 func map_intro_line() -> String:
+	return _line_naming_button("map_intro", &"interact")
+
+
+## La phrase du cadeau de l'habitant : le vélo, et le nom du bouton de sa sonnette pour l'appareil actif.
+func bike_gift_line() -> String:
+	return _line_naming_button("bike_gift", &"bell")
+
+
+func _line_naming_button(line_id: String, action: StringName) -> String:
 	var hints: Node = get_node_or_null(^"/root/InputHints")
 	var device: StringName = hints.get(&"profile") if hints != null else InputHints.KEYBOARD
-	return str(lines.get("map_intro", "")).replace("{interact}", InputHints.glyph_for(device, &"interact"))
+	return str(lines.get(line_id, "")).replace("{%s}" % action, InputHints.glyph_for(device, action))
 
 
 ## Le lieu (nom du bâtiment) dont le facteur est devant la porte, "" s'il n'est devant aucune.
@@ -440,6 +449,11 @@ func villager_line(id: String) -> String:
 ## Sa bulle sur l'étiquette nette, lue à voix haute. Rend le texte dit.
 func talk_to(id: String) -> String:
 	var text: String = villager_line(id)
+	var profile: Node = state()
+	if profile != null and profile.call(&"bike_due", id):
+		text = bike_gift_line()
+		profile.call(&"give_bike")
+		_refresh_bike()
 	_say(text)
 	_talking_to = id
 	return text
@@ -452,7 +466,7 @@ func _check_villagers() -> void:
 	if near == _talking_to:
 		return
 	if near == "":
-		if _bubble.text == villager_line(_talking_to):
+		if _bubble.text in [villager_line(_talking_to), bike_gift_line()]:
 			_bubble.visible = false
 		_talking_to = ""
 		return
@@ -486,6 +500,7 @@ func _on_step_started(step: Dictionary) -> void:
 	target = str(step["place"])
 	_set_phase(Phase.WALK)
 	_postman.controlled = true
+	_refresh_bike()
 	_marker.visible = true
 	# La porte où l'on se tient déjà (celle qu'on vient de livrer) ne compte pas comme une erreur.
 	_wrong_door = door_near_postman()
@@ -515,6 +530,7 @@ func _check_arrival() -> void:
 
 
 func _arrive() -> void:
+	_postman.on_bike = false
 	_postman.controlled = false
 	_postman.walk_direction = Vector3.ZERO
 	_marker.visible = false
@@ -639,7 +655,14 @@ func _on_return_closed() -> void:
 	_set_phase(Phase.FREE)
 	_instruction.visible = _instruction.text != ""
 	_postman.controlled = true
+	_refresh_bike()
 	_show_next_postcard()
+
+
+## Une fois le vélo donné, le facteur l'enfourche entre deux portes ; devant une porte, il en descend.
+func _refresh_bike() -> void:
+	var profile: Node = state()
+	_postman.on_bike = profile != null and bool(profile.get(&"bike_given")) and phase != Phase.EXERCISE and phase != Phase.RETURN
 
 
 ## La consigne qui mène à la nouveauté du village, dite une seule fois ; "" sans nouveauté.

@@ -15,7 +15,7 @@ const NOTES: Dictionary = {
 	"C5": 523.25, "D5": 587.33, "E5": 659.25, "G5": 783.99, "A5": 880.00,
 }
 ## Les effets, leur nom est celui de `Sound.play_sfx`.
-const SFX: Array[StringName] = [&"step", &"pickup", &"delivered", &"right", &"wrong"]
+const SFX: Array[StringName] = [&"step", &"pickup", &"delivered", &"right", &"wrong", &"bell"]
 ## Les ambiances en boucle.
 const AMBIENCES: Array[StringName] = [&"river", &"birds"]
 ## Durée de la musique du village (8 mesures à 60 battements par minute).
@@ -39,6 +39,8 @@ static func sfx(sound: StringName) -> AudioStreamWAV:
 			return _stream(_right(), false)
 		&"wrong":
 			return _stream(_wrong(), false)
+		&"bell":
+			return _stream(_bell(), false)
 	return null
 
 
@@ -242,6 +244,15 @@ static func _step() -> PackedFloat32Array:
 		var t: float = float(i) / RATE
 		out[i] = exp(-t * 45.0) * (sin(TAU * 110.0 * t) * 0.6 + out[i] * 0.35)
 	return _normalize(_fade_edges(_lowpass(out, 0.35)), 0.5)
+
+
+## La sonnette du vélo : deux « dring » clairs, avec leur harmonique qui tinte.
+static func _bell() -> PackedFloat32Array:
+	var out: PackedFloat32Array = _silence(0.7)
+	for ring: int in 2:
+		_mix(out, 0.17 * ring, _pluck(NOTES["A5"], 0.35, 7.0), 0.6)
+		_mix(out, 0.17 * ring, _pluck(NOTES["A5"] * 2.76, 0.25, 12.0), 0.25)
+	return _normalize(_fade_edges(out), 0.6)
 
 
 static func _pickup() -> PackedFloat32Array:
