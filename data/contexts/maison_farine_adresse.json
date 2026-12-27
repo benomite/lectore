@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "Bonjour {prenom} ! Mon four sent bon !",
-    "intro": "Cherche ma maison : {word}.",
+    "intro": "Trouve la porte où c'est écrit : {word}.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est la maison des brioches !",

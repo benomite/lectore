@@ -12,12 +12,17 @@ var context: Dictionary
 
 
 func before_each() -> void:
+	PostmanName.first_name = "Mina"
 	spoken.clear()
 	context = JSON.parse_string(FileAccess.get_file_as_string(CONTEXT_PATH))
 	exercise = ExerciseRegistry.create_default().instantiate(MissingWord.TEMPLATE)
 	exercise.set(&"speaker", func(text: String) -> void: spoken.append(text))
 	add_child_autofree(exercise)
 	watch_signals(exercise)
+
+
+func after_each() -> void:
+	PostmanName.first_name = ""
 
 
 func _item(text: String = SENTENCE) -> Dictionary:

@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "Salut {prenom} ! Je peins les fleurs !",
-    "intro": "Trouve mon jardin fleuri : {word}.",
+    "intro": "Trouve le portail du jardin où c'est écrit : {word}.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est la maison des escargots !",

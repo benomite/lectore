@@ -6,7 +6,7 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "intro": "Trouve la maison de : {word}.",
+    "intro": "Trouve la porte où c'est écrit : {word}.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est la maison du chat !",

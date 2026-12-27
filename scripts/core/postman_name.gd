@@ -13,7 +13,8 @@ static func fill(text: String) -> String:
 	var rest: String = text
 	var at: int = rest.find(PLACEHOLDER)
 	while at >= 0:
-		out += rest.substr(0, at) + _replacement(_starts_sentence(out))
+		out += rest.substr(0, at)
+		out += _replacement(_starts_sentence(out))
 		rest = rest.substr(at + PLACEHOLDER.length())
 		at = rest.find(PLACEHOLDER)
 	return out + rest
