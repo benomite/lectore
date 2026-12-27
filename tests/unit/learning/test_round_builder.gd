@@ -164,3 +164,26 @@ func test_reward_never_depends_on_results() -> void:
 	assert_eq(RoundBuilder.reward_for(rewards, [], 0)["id"], "a")
 	assert_eq(RoundBuilder.reward_for(rewards, ["a"], 1)["id"], "b")
 	assert_false(RoundBuilder.reward_for(rewards, ["a", "b"], 5).is_empty(), "tout gagné : on en redonne une")
+
+
+func test_find_address_decoys_are_of_the_family_of_the_asked_word() -> void:
+	for seed in 30:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed
+		var decoys: Array = RoundBuilder._decoys(week["words"], ["cadeau"], rng)
+		assert_eq(decoys.size(), RoundBuilder.DELIVERY_DECOYS)
+		for decoy: Dictionary in decoys:
+			assert_true(str(decoy["text"]).ends_with("eau"), "graine %d : « %s » finit comme cadeau" % [seed, decoy["text"]])
+
+func test_every_door_of_a_find_address_street_is_of_the_family_of_the_asked_word() -> void:
+	for seed in 30:
+		for step: Dictionary in _steps(_round(seed, "discover", {})):
+			if step["template"] != "find_address":
+				continue
+			var request: ExerciseRequest = step["request"]
+			for item: Dictionary in request.items:
+				var asked_is_expression: bool = str(item["text"]).contains(" ")
+				var peers: Array = request.decoys.filter(func(d: Dictionary) -> bool: return str(d["text"]).contains(" ") == asked_is_expression)
+				var doors: Array = WordKinship.closest(item["text"], request.decoys, RoundBuilder.DELIVERY_DECOYS)
+				var door_peers: Array = doors.filter(func(d: Dictionary) -> bool: return str(d["text"]).contains(" ") == asked_is_expression)
+				assert_eq(door_peers.size(), mini(peers.size(), RoundBuilder.DELIVERY_DECOYS), "graine %d : les portes de « %s » sont de sa nature autant que la livraison le permet" % [seed, item["text"]])
