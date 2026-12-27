@@ -28,11 +28,12 @@ theme_override_constants/separation = 48
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="Street" type="HBoxContainer" parent="Layout"]
+[node name="Street" type="HFlowContainer" parent="Layout"]
 layout_mode = 2
 mouse_filter = 2
 alignment = 1
-theme_override_constants/separation = 40
+theme_override_constants/h_separation = 40
+theme_override_constants/v_separation = 24
 
 [node name="Bubble" parent="Layout" instance=ExtResource("2_label")]
 visible = false

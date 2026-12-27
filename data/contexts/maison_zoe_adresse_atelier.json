@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "Oh, Roro ! J'ai du jaune partout !",
-    "intro": "Trouve mon atelier : {word}.",
+    "intro": "Trouve le mot {word} sur une boîte de mon atelier.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est la maison des pinceaux !",

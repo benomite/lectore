@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "Ohé Roro ! Mes carottes dansent !",
-    "intro": "Cherche mon potager : {word}.",
+    "intro": "Trouve le mot {word} sur un piquet de mon potager.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est la cabane à outils !",

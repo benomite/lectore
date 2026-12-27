@@ -147,3 +147,43 @@ func test_same_seed_same_street() -> void:
 	add_child_autofree(other)
 	other.start(_request([CHAPEAU], [GATEAU, CHEVAL]))
 	assert_eq(other.visible_addresses(), exercise.visible_addresses())
+
+
+func test_a_street_shows_a_handful_of_addresses_with_the_target_among_them() -> void:
+	var items: Array = [CHAPEAU, GATEAU, CHEVAL, {"id": "bateau", "text": "bateau"}, {"id": "oiseau", "text": "oiseau"}]
+	var decoys: Array = [{"id": "petit", "text": "petit"}, {"id": "maison", "text": "maison"}, {"id": "toujours", "text": "toujours"}]
+	exercise.start(_request(items, decoys))
+	await wait_process_frames(1)
+	for item: Dictionary in items:
+		assert_eq(exercise.current_id, item["id"])
+		var addresses: PackedStringArray = exercise.visible_addresses()
+		assert_lte(addresses.size(), FindAddress.MAX_ADDRESSES, "au plus quelques adresses, pas toute la liste")
+		assert_gte(addresses.size(), 3)
+		assert_true(addresses.has(item["text"]), "la rue porte le mot visé")
+		await exercise.choose(item["text"])
+
+
+func test_address_labels_have_the_normal_word_size_and_fit_the_screen() -> void:
+	var items: Array = [CHAPEAU, GATEAU, CHEVAL, {"id": "boulangerie", "text": "boulangerie"}]
+	exercise.start(_request(items, [{"id": "ordinateur", "text": "ordinateur"}, {"id": "maison", "text": "maison"}]))
+	await wait_process_frames(2)
+	var reference: WordLabel = (load("res://scenes/ui/word_label.tscn") as PackedScene).instantiate() as WordLabel
+	add_child_autofree(reference)
+	var screen: Rect2 = exercise.get_viewport_rect()
+	for house: Node in exercise.get_node("Layout/Street").get_children():
+		var label: WordLabel = house as WordLabel
+		assert_eq(label.font_size(), reference.font_size(), "même taille que les autres étiquettes de mots")
+		assert_true(screen.encloses(label.get_global_rect()), "%s tient à l'écran" % label.text)
+
+
+func test_every_house_find_address_instruction_asks_for_the_word_on_something_of_the_place() -> void:
+	var checked: int = 0
+	for file: String in DirAccess.get_files_at("res://data/contexts"):
+		var context: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/contexts/" + file))
+		if not (context["templates"] as Array).has("find_address") or context["place"] != "maison":
+			continue
+		var intro: String = context["lines"]["intro"]
+		assert_true(intro.begins_with("Trouve le mot {word} sur "), "%s : une phrase qui demande le mot" % file)
+		assert_true(intro.ends_with("."), file)
+		checked += 1
+	assert_eq(checked, 9)
