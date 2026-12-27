@@ -70,7 +70,7 @@ func test_wobble_is_a_gentle_tilt_that_returns_to_straight() -> void:
 ## #260 : chaque habitant a trois visages peints, différents et bien rangés : neutre, ravi, perplexe.
 func test_every_inhabitant_has_three_painted_faces() -> void:
 	var characters: Dictionary = ContextPicker.load_characters()
-	assert_eq(characters.size(), 4, "Mme Farine, Zoé, Papi Gaston et Léon")
+	assert_eq(characters.size(), 7, "Mme Farine, Zoé, Papi Gaston, Léon, Basile, Rose et Mila")
 	for id: String in characters:
 		for expression: StringName in [InhabitantLook.NEUTRAL, InhabitantLook.HAPPY, InhabitantLook.PUZZLED]:
 			var path: String = InhabitantLook.face_path(characters[id], expression)

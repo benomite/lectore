@@ -5,7 +5,7 @@ extends Node3D
 ## Kenney Fantasy Town (#223, #226), peints à l'aquarelle (`KitPainter`, #222) ; la fontaine, le banc et
 ## les collines restent des formes simples en faces peintes (`PaintedFace`). Aucun texte.
 ##
-## - `Streets` : cinq rues quittent la place entre les maisons, tout droit puis en tournant ; chaque
+## - `Streets` : huit rues quittent la place entre les maisons, tout droit puis en tournant ; chaque
 ##   rue est faite de dalles de chaussée et de trottoirs bordés du kit, a un `Mouth` (repère à son
 ##   embouchure) et des maisons de chaque côté ;
 ## - `Backdrop` : deux rangées de maisons du kit au loin ;
@@ -22,6 +22,9 @@ const STREETS: Array[Dictionary] = [
 	{"name": "StreetCenter", "x": 0.0, "turn": 1.0},
 	{"name": "StreetHouses", "x": 8.5, "turn": 1.0},
 	{"name": "StreetEast", "x": 17.2, "turn": 1.0},
+	{"name": "StreetMill", "x": 27.5, "turn": 1.0},
+	{"name": "StreetFarm", "x": 36.5, "turn": 1.0},
+	{"name": "StreetLibrary", "x": 45.5, "turn": 1.0},
 ]
 const STREET_WIDTH: float = 3.0
 ## La rue part droit devant (vers le fond) sur cette longueur, puis tourne.
