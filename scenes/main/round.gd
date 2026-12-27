@@ -62,6 +62,8 @@ var _place: PlaceSet = null
 var _wrong_door: String = ""
 ## « Va voir la boulangerie ! » : la consigne du temps libre qui mène à la nouveauté du village.
 var _growth_go: String = ""
+## La phrase du bouton de la carte telle qu'elle est écrite, "" quand elle n'a pas été donnée.
+var _map_intro_shown: String = ""
 var _marker: Node3D
 var _map: VillageMap
 var _map_board: Node3D
@@ -116,6 +118,9 @@ func _ready() -> void:
 	_riddle.name = "RiddleCard"
 	_riddle.visible = false
 	_bubble.get_parent().add_child(_riddle)
+	var hints: Node = get_node_or_null(^"/root/InputHints")
+	if hints != null:
+		hints.connect(&"device_changed", _rename_map_button)
 	var sound: Node = get_node_or_null(^"/root/Sound")
 	if sound != null:
 		sound.call(&"start_ambience")  # oiseaux, et la rivière quand on s'en approche
@@ -667,7 +672,21 @@ func _take_map_intro() -> String:
 	var intro: String = map_intro_line()
 	if intro != "":
 		profile.call(&"mark_map_introduced")
+	_map_intro_shown = intro
 	return intro
+
+
+## L'enfant change d'appareil pendant que la phrase du bouton de la carte est écrite : elle nomme
+## désormais le bouton de l'appareil qu'il tient.
+func _rename_map_button(_profile: StringName) -> void:
+	if _map_intro_shown == "" or not _instruction.text.contains(_map_intro_shown):
+		return
+	var intro: String = map_intro_line()
+	_instruction.text = _instruction.text.replace(_map_intro_shown, intro)
+	var reader: Node = get_node_or_null(^"/root/ReadAloud")
+	if reader != null:
+		reader.call(&"set_instruction", str(reader.get(&"last_instruction")).replace(_map_intro_shown, intro))
+	_map_intro_shown = intro
 
 
 # --- Jeu libre : la carte postale cachée ---

@@ -54,7 +54,7 @@ func _ready() -> void:
 	_continue.focus_mode = Control.FOCUS_ALL
 	_continue.mouse_filter = Control.MOUSE_FILTER_STOP
 	_continue.gui_input.connect(_on_continue_input)
-	(_reward_name.get_node(^"Text") as Label).add_theme_font_size_override(&"font_size", REWARD_NAME_FONT_SIZE)
+	_reward_name.set_font_size(REWARD_NAME_FONT_SIZE)
 	_chime = AudioStreamPlayer.new()
 	_chime.stream = Chime.make()
 	add_child(_chime)
