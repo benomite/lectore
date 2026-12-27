@@ -18,6 +18,8 @@ const FOLIAGE: StringName = &"foliage"
 const METAL: StringName = &"metal"
 const WATER: StringName = &"water"
 const CLOTH: StringName = &"cloth"
+const LAMP_POST: StringName = &"lamp_post"
+const BENCH: StringName = &"bench"
 
 ## La lumière des maisons du kit (#254) : celle des bâtiments héros (`PAINTED_IN_UV`), marches fondues,
 ## lumière qui tourne autour du volume, ombre portée qui voile sans trancher, plus un léger lavis.
@@ -40,6 +42,8 @@ const FAMILIES: Dictionary = {
 		"palette_mix": 0.2,
 		"light": {"step_softness": 0.5, "light_wrap": 0.6, "shadow_weight": 0.35, "blend_sharpness": 3.0},
 	},
+	LAMP_POST: {"texture": "res://assets/art/faces/wall_plaster_v1.png", "tile_size": 1.0, "tint": Palette.RIVER_BLUE, "palette_mix": 0.2},
+	BENCH: {"texture": "res://assets/art/faces/wall_wood_v1.png", "tile_size": 1.5, "tint": Palette.TERRACOTTA, "palette_mix": 0.0},
 	METAL: {"texture": "res://assets/art/faces/roof_slate_v1.png", "tile_size": 1.0, "tint": Color(0.85, 0.88, 1.0), "palette_mix": 0.2, "light": SOFT_BUILDING_LIGHT},
 	WATER: {
 		"texture": "res://assets/art/faces/wall_plaster_v1.png",
@@ -64,8 +68,10 @@ const RULES: Array = [
 	[CLOTH, ["banner"]],
 	[GROUND, ["road"]],
 	[WOOD_WALL, ["wall-wood"]],
+	[BENCH, ["stall-bench"]],
 	[WOOD_PROPS, ["planks", "poles", "pillar-wood", "stairs-wood", "stairs-wide-wood", "stall", "cart", "fence", "balcony", "overhang", "wheel","windmill", "watermill"]],
-	[METAL, ["lantern", "blade"]],
+	[LAMP_POST, ["lantern"]],
+	[METAL, ["blade"]],
 	[STONE_WALL, ["wall", "pillar-stone", "stairs", "fountain", "chimney", "rock"]],
 ]
 
