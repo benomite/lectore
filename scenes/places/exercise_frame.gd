@@ -25,11 +25,10 @@ static func fit_layers(exercise: Exercise, frame: Rect2) -> void:
 				(screen as CanvasItem).visible = false
 			elif screen is Control:
 				anchor_to(screen as Control, frame)
-				_wrap_labels_to(screen as Control, frame)
+				_wrap_labels_to(screen as Control, screen.get_viewport_rect().size.x * frame.size.x)
 
 
-static func _wrap_labels_to(screen: Control, frame: Rect2) -> void:
-	var width: float = screen.get_viewport_rect().size.x * frame.size.x
+static func _wrap_labels_to(screen: Control, width: float) -> void:
 	for node: Node in screen.find_children("*", "Control", true, false):
 		if node is WordLabel:
 			var label: WordLabel = node as WordLabel
@@ -39,11 +38,14 @@ static func _wrap_labels_to(screen: Control, frame: Rect2) -> void:
 ## Un exercice mis en page dans `host` (racine `Control`) dont le contenu est plus grand que le cadre (la
 ## lettre dictée et sa machine à écrire) est réduit d'un même facteur pour y tenir en entier, au lieu de
 ## déborder sur l'habitant ; il est remis à l'échelle chaque fois que son contenu change de taille.
+## Ses étiquettes passent à la ligne à la largeur du cadre : une consigne plus large que le cadre ne
+## réduirait pas toute la page.
 static func fit_page(exercise: Exercise, host: Control) -> void:
 	var root: Node = exercise
 	if not root is Control:
 		return
 	var page: Control = root as Control
+	_wrap_labels_to(page, host.size.x)
 	_scale_into(page, host)
 	for content: Node in page.get_children():
 		if content is Control:
