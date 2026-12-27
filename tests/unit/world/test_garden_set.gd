@@ -1,6 +1,6 @@
 extends GutTest
 ## #159 : la livraison de la maison verte se joue dans le jardin de Papi Gaston : carrés de légumes,
-## poulailler et poules, outils ; Gaston se tient dans le décor, hors du cadre de l'exercice.
+## poulailler et poules, outils, visibles hors du cadre de l'exercice.
 
 var garden: GardenSet
 
@@ -49,14 +49,12 @@ func test_the_garden_has_the_old_gardeners_tools() -> void:
 	assert_not_null(garden.get_node_or_null("Floor"), "un sol")
 
 
-func test_gaston_stands_in_the_set_at_his_spot() -> void:
-	var gaston: Node3D = garden.get_node_or_null("InhabitantFigure") as Node3D
-	assert_not_null(gaston, "Gaston est dans le décor")
-	assert_eq(gaston.global_position, garden.inhabitant_spot(), "à l'endroit prévu pour l'habitant")
-	assert_not_null(gaston.get_node_or_null("HatBrim"), "son chapeau de paille")
+func test_gaston_is_not_a_coloured_shape_in_the_set() -> void:
+	# #260 : il est peint sur sa carte, à côté de l'exercice ; le décor ne le bâtit plus en volumes.
+	assert_null(garden.get_node_or_null("InhabitantFigure"))
 
 
-func test_gaston_is_seen_beside_the_exercise_frame_not_under_it() -> void:
+func test_the_hen_house_is_seen_beside_the_exercise_frame_not_under_it() -> void:
 	var camera := Camera3D.new()
 	camera.fov = garden.fov
 	camera.transform = garden.shot()
@@ -64,9 +62,5 @@ func test_gaston_is_seen_beside_the_exercise_frame_not_under_it() -> void:
 	camera.make_current()
 	await wait_physics_frames(1)
 	var size: Vector2 = camera.get_viewport().get_visible_rect().size
-	var head: Vector3 = garden.inhabitant_spot() + Vector3(0, 1.8, 0)
-	var on_screen: Vector2 = camera.unproject_position(head)
-	assert_gt(on_screen.x, 0.0, "Gaston est à l'écran")
-	assert_lt(on_screen.x / size.x, garden.exercise_frame.position.x, "à gauche du cadre de l'exercice : l'interface ne le couvre pas")
 	var house: Vector2 = camera.unproject_position(garden.get_node("HenHouse").global_position + Vector3(0, 1, 0))
-	assert_lt(house.x / size.x, garden.exercise_frame.position.x, "le poulailler se voit aussi à côté du cadre")
+	assert_between(house.x / size.x, 0.0, garden.exercise_frame.position.x, "le poulailler se voit à côté du cadre")

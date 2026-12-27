@@ -1,7 +1,8 @@
 extends GutTest
 ## #259 : dans une vraie tournée, chaque livraison se joue dans le lieu peint de sa maison. Le plan de la
 ## caméra ne voit que ce lieu (jamais le sol ni les collines du village, jamais un vide), ses grandes
-## surfaces sont peintes comme la place, et l'exercice tient dans son cadre, à côté de l'habitant.
+## surfaces sont peintes comme la place, et l'exercice tient dans son cadre, à côté de l'habitant peint
+## sur sa carte (#260).
 
 const SCENE: PackedScene = preload("res://scenes/main/round.tscn")
 const DIRECTOR := preload("res://scripts/core/session_director.gd")
@@ -145,13 +146,15 @@ func _check_the_exercise_sits_beside_the_inhabitant(place: PlaceSet) -> void:
 		if control.is_visible_in_tree() and rect.has_area() and not frame_px.encloses(rect):
 			spilled.append("%s %s" % [exercise.get_path_to(control), rect])
 	assert_eq(spilled, [] as Array[String], "%s : l'exercice (%s) et son fond tiennent dans le cadre" % [place.name, exercise.request.template_id])
-	var camera: GuidedCamera = _camera()
-	var view: Vector2 = camera.get_viewport().get_visible_rect().size
-	var head: Vector2 = camera.unproject_position(place.inhabitant_spot() + Vector3(0, 1.6, 0)) / view
-	assert_between(head.x, 0.0, frame.position.x, "%s : l'habitant se voit à gauche du cadre" % place.name)
-	assert_between(head.y, 0.0, 1.0, "%s : l'habitant est à l'écran" % place.name)
 	var card: InhabitantCard = round_scene.inhabitant()
-	assert_false(card.visible and card.get_global_rect().intersects(frame_px), "%s : la carte de l'habitant reste hors du cadre" % place.name)
+	if str(director.current_step()["kind"]) == RoundBuilder.KIND_DELIVERY:
+		assert_true(card.has_portrait_art(), "%s : l'habitant est peint sur sa carte, pas un rond de couleur" % place.name)
+	if not card.visible:
+		return
+	var portrait: Rect2 = (card.get_node("Frame") as Control).get_global_rect()
+	assert_true(Rect2(Vector2.ZERO, screen).encloses(portrait), "%s : l'habitant est à l'écran (%s)" % [place.name, portrait])
+	assert_lt(portrait.end.x, frame_px.position.x, "%s : l'habitant se voit à gauche du cadre" % place.name)
+	assert_gte(portrait.size.y, screen.y * 0.35, "%s : assez grand pour lire son visage" % place.name)
 
 
 func test_each_delivery_is_seen_inside_its_own_painted_place() -> void:

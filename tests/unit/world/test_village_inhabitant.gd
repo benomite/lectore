@@ -91,6 +91,20 @@ func test_the_inhabitant_is_there_once_the_step_is_unlocked_and_stays_in_every_f
 	assert_not_null(after_week.villager(LEON))
 
 
+## #260 : sur la place, Léon a la peinture de sa carte, et non une capsule de couleur.
+func test_on_the_square_he_is_his_painted_portrait_not_a_coloured_shape() -> void:
+	var scene: RoundScene = await _round_after(_unlock_round())
+	var leon: Node3D = scene.villager(LEON)
+	var painted: Array[Node] = leon.find_children("*", "PaintedSprite", true, false)
+	assert_eq(painted.size(), 1, "une peinture")
+	var data: Dictionary = ContextPicker.load_characters()[LEON]
+	assert_eq((painted[0] as PaintedSprite).painting, InhabitantLook.face(data, InhabitantLook.NEUTRAL), "la même peinture que sur sa carte")
+	for node: Node in leon.find_children("*", "MeshInstance3D", true, false):
+		assert_true(node is PaintedSprite, "%s n'est pas une forme de couleur" % node.name)
+	var sprite: PaintedSprite = painted[0] as PaintedSprite
+	assert_almost_eq(sprite.global_position.y - sprite.size.y / 2.0, 0.0, 0.01, "posé au sol")
+
+
 func test_finishing_the_round_that_crosses_the_step_brings_him_in_at_once() -> void:
 	var scene: RoundScene = await _round_after(_unlock_round() - 1)
 	assert_null(scene.villager(LEON))
