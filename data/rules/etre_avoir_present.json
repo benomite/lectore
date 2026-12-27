@@ -28,7 +28,17 @@
       "a": "On peut dire « avait » ? Alors c'est « a ».",
       "à": "On ne peut pas dire « avait » ? Alors c'est « à ».",
       "est": "On peut dire « était » ? Alors c'est « est ».",
-      "et": "On peut dire « et puis » ? Alors c'est « et »."
+      "et": "On peut dire « et puis » ? Alors c'est « et ».",
+      "suis": "Avec « je », le verbe être se dit « suis » : je suis.",
+      "ai": "Avec « j' », le verbe avoir se dit « ai » : j'ai.",
+      "es": "Avec « tu », le verbe être se dit « es » : tu es.",
+      "as": "Avec « tu », le verbe avoir se dit « as » : tu as.",
+      "sommes": "Avec « nous », le verbe être se dit « sommes » : nous sommes.",
+      "avons": "Avec « nous », le verbe avoir se dit « avons » : nous avons.",
+      "êtes": "Avec « vous », le verbe être se dit « êtes » : vous êtes.",
+      "avez": "Avec « vous », le verbe avoir se dit « avez » : vous avez.",
+      "sont": "On peut dire « étaient » ? Alors c'est « sont ».",
+      "ont": "On peut dire « avaient » ? Alors c'est « ont »."
     },
     "sentences": [
       { "text": "Papi Gaston ___ un grand potager.", "answer": "a", "decoys": ["est"] },
@@ -47,7 +57,17 @@
       { "text": "Roro ___ toujours à l'heure.", "answer": "est", "decoys": ["et"] },
       { "text": "Léon ___ Roro aiment beaucoup la rivière.", "answer": "et", "decoys": ["est"] },
       { "text": "Roro ___ un vélo rouge.", "answer": "a", "decoys": ["à", "est"] },
-      { "text": "Le gâteau de Zoé ___ grand et beau.", "answer": "est", "decoys": ["et", "a"] }
+      { "text": "Le gâteau de Zoé ___ grand et beau.", "answer": "est", "decoys": ["et", "a"] },
+      { "text": "Dans la boulangerie, je ___ content.", "answer": "suis", "decoys": ["ai", "es"] },
+      { "text": "Au potager, j'___ un arrosoir.", "answer": "ai", "decoys": ["suis", "as"] },
+      { "text": "Zoé, tu ___ très gentille.", "answer": "es", "decoys": ["as", "est"] },
+      { "text": "Roro, tu ___ un beau vélo.", "answer": "as", "decoys": ["es", "a"] },
+      { "text": "Léon et moi, nous ___ à la rivière.", "answer": "sommes", "decoys": ["avons", "êtes"] },
+      { "text": "Zoé et moi, nous ___ un grand seau.", "answer": "avons", "decoys": ["sommes", "avez"] },
+      { "text": "Madame Farine, vous ___ fatiguée.", "answer": "êtes", "decoys": ["avez", "sommes"] },
+      { "text": "Papi Gaston, vous ___ un beau chapeau.", "answer": "avez", "decoys": ["êtes", "avons"] },
+      { "text": "Zoé et Léon ___ dans la boulangerie.", "answer": "sont", "decoys": ["ont", "est"] },
+      { "text": "Léon et Roro ___ un seau de poissons.", "answer": "ont", "decoys": ["sont", "a"] }
     ]
   }
 }
