@@ -6,7 +6,7 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Bonjour Roro ! Mes vaches t'attendent !",
+    "greeting": "Bonjour {prenom} ! Mes vaches t'attendent !",
     "intro": "Cherche ma ferme : {word}.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [

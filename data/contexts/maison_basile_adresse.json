@@ -6,7 +6,7 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Bonjour Roro ! Ma roue tourne à toute vitesse !",
+    "greeting": "Bonjour {prenom} ! Ma roue tourne à toute vitesse !",
     "intro": "Cherche mon moulin : {word}.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
