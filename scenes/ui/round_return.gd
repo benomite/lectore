@@ -92,7 +92,7 @@ func open(summary: Dictionary, lines: Dictionary) -> void:
 		else str(lines.get("stamp_many", "")).replace("{n}", str(stamps))
 	_reward_line.text = str(lines.get("reward", "{reward}")).replace("{reward}", reward_text)
 	_reward_line.visible = reward_text != ""
-	var notable: Dictionary = summary.get("notable", {})
+	var notable: Dictionary = summary.get("notable", {}) if (summary.get("party", []) as Array).is_empty() else {}
 	notable_text = str(notable.get("text", ""))
 	_notable_line.text = str(lines.get("notable", "{notable}")).replace("{notable}", notable_text)
 	_notable_line.visible = notable_text != ""

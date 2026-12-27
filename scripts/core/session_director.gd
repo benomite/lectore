@@ -30,9 +30,12 @@ var steps: Array[Dictionary] = []
 var current: int = -1
 var results: Array[ExerciseResult] = []
 ## Ce que montre le retour : { "stamps": int, "reward": { "id", "text" }, "errors": int,
-## "big_delivery_success": bool, "notable": { "id", "text" } ou {} }.
+## "big_delivery_success": bool, "notable": { "id", "text" } ou {}, "party": [{ "id", "name", "text" }] }.
+## `party` n'est rempli que par la troisième tournée de la semaine : la fête du village (VillageParty).
 var summary: Dictionary = {}
 var week: String = ""
+## Les mots de la semaine du parent (sans ceux des semaines passées que la tournée révise).
+var week_words: Array = []
 ## Posé à true par la grande livraison quand elle est réussie ; remis à false à chaque tournée.
 var big_delivery_success: bool = false
 ## La lettre d'histoire que ce tour apporte au retour (StoryLetter.letter_for) ; vide quand il n'en apporte pas.
@@ -47,6 +50,7 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	var bank: Node = _dep(word_bank, ^"/root/WordBank")
 	var words: Array = bank.get(&"words") if bank != null else []
 	week = str(bank.get(&"week")) if bank != null else ""
+	week_words = words.duplicate()
 	var rule_id: String = str(bank.get(&"rule_id")) if bank != null else ""
 	var resumed: Dictionary = _round_to_resume() if seed < 0 and date == "" else {}
 	if not resumed.is_empty():
@@ -158,6 +162,7 @@ func finish_round() -> Dictionary:
 	var notable: Dictionary = {}
 	var stamps: int = 1
 	var growth: Array = []
+	var party: Array[Dictionary] = []
 	if state != null:
 		var rewards_data: Dictionary = _read_json(REWARDS_PATH)
 		var history: Array = state.call(&"history")
@@ -172,8 +177,10 @@ func finish_round() -> Dictionary:
 		state.call(&"finish_round", plan, week, results, (Time.get_ticks_msec() - _started_ms) / 1000.0, 0.0)
 		stamps = (state.call(&"history") as Array).size()
 		growth = state.call(&"new_growth_since", rounds_before)
+		if VillageParty.is_due((state.call(&"rounds_of_week", week) as Array).size()):
+			party = VillageParty.toasts(ContextPicker.load_characters(), week_words)
 	summary = {"stamps": maxi(1, stamps), "reward": reward, "errors": errors,
-		"big_delivery_success": big_delivery_success, "notable": notable, "growth": growth, "story": story_letter}
+		"big_delivery_success": big_delivery_success, "notable": notable, "growth": growth, "story": story_letter, "party": party}
 	current = steps.size()
 	round_finished.emit(summary)
 	return summary

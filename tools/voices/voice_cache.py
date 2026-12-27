@@ -399,6 +399,9 @@ def round_texts(root, week):
         speech = character.get("speech")
         if speech:
             spoken += [speech["greeting"], speech["request"], speech["word"]["text"]]
+        # Sa phrase à la fête de fin de semaine : un mot de la semaine à la place de `{word}`.
+        if character.get("party"):
+            spoken += [character["party"].replace("{word}", w) for w in words]
 
     # L'album des cartes postales : la devinette et la phrase de chaque carte, sur leurs étiquettes.
     for card in json.loads((root / "data/postcards.json").read_text()).get("postcards", []):

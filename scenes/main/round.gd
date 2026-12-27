@@ -12,7 +12,7 @@ extends Control
 signal exercise_opened(exercise: Exercise)
 signal phase_changed(phase: Phase)
 
-enum Phase { IDLE, WALK, EXERCISE, RETURN, FREE }
+enum Phase { IDLE, WALK, EXERCISE, RETURN, FREE, PARTY }
 
 const LINES_PATH: String = "res://data/round.json"
 ## Distance (au sol) à une porte pour y être arrivé.
@@ -47,6 +47,8 @@ const VILLAGER_BODY_MIN_HEIGHT: float = 0.4
 const VILLAGER_BODY_RADIUS: float = 0.24
 ## Combien (m) le portrait s'enfonce dans le corps : ses épaules cachent la jonction.
 const VILLAGER_HEAD_OVERLAP: float = 0.12
+## Temps (s) avant que `interact` puisse finir la fête : l'appui qui ferme le retour ne la ferme pas aussitôt.
+const PARTY_MIN_SECONDS: float = 1.5
 
 ## Lance la tournée à l'ouverture de la scène. Les tests la lancent eux-mêmes.
 @export var autostart: bool = true
@@ -84,6 +86,13 @@ var _postcard_id: String = ""
 var _villagers: Dictionary = {}
 var _talking_to: String = ""
 var _time: float = 0.0
+## La fête de la semaine, donnée par le retour : une phrase par invité (VillageParty.toasts) et l'objet notable.
+var _party_toasts: Array[Dictionary] = []
+var _party_notable_text: String = ""
+var _party_decor: PartyDecor = null
+var _party_guests: Dictionary = {}
+var _party_age: float = 0.0
+var _party_talking_to: String = ""
 
 @onready var _world: Node3D = $Village/WorldView/World/PostOfficeSquare
 @onready var _postman: Postman = _world.get_node("Postman") as Postman
@@ -212,9 +221,14 @@ func _postman_ground() -> Vector2:
 
 ## La phrase qui présente le bouton de la carte, avec son nom pour l'appareil actif.
 func map_intro_line() -> String:
+	return str(lines.get("map_intro", "")).replace("{interact}", _interact_glyph())
+
+
+## Le nom du bouton d'action de l'appareil que l'enfant tient.
+func _interact_glyph() -> String:
 	var hints: Node = get_node_or_null(^"/root/InputHints")
 	var device: StringName = hints.get(&"profile") if hints != null else InputHints.KEYBOARD
-	return str(lines.get("map_intro", "")).replace("{interact}", InputHints.glyph_for(device, &"interact"))
+	return InputHints.glyph_for(device, &"interact")
 
 
 ## Le lieu (nom du bâtiment) dont le facteur est devant la porte, "" s'il n'est devant aucune.
@@ -292,6 +306,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_album.close()
 			get_viewport().set_input_as_handled()
 		return  # `read_aloud` lit l'étiquette visée de l'album (ReadAloud)
+	if phase == Phase.PARTY:
+		_handle_party_input(event)
+		return
 	if event.is_action_pressed(&"interact") and phase == Phase.FREE and near_map_board():
 		toggle_map()
 		get_viewport().set_input_as_handled()
@@ -309,6 +326,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	var near: String = villager_near_postman()
 	if phase == Phase.FREE and near != "" and door_near_postman() == "":
 		talk_to(near)  # `interact` ou `read_aloud` répète ce qu'il a dit
+		get_viewport().set_input_as_handled()
+
+
+## À la fête, `interact` la finit (une fois les premières secondes passées) ; `read_aloud` répète ce que dit
+## l'invité le plus proche.
+func _handle_party_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"interact") and _party_age >= PARTY_MIN_SECONDS:
+		end_party()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"read_aloud") and party_guest_near_postman() != "":
+		_say(party_line(party_guest_near_postman()))
 		get_viewport().set_input_as_handled()
 
 
@@ -359,6 +387,9 @@ func _physics_process(delta: float) -> void:
 	elif phase == Phase.FREE:
 		_check_postcard()  # sans attendre : la lecture de la phrase se fait dans la coroutine
 		_check_villagers()
+	elif phase == Phase.PARTY:
+		_party_age += delta
+		_check_party_guests()
 
 
 # --- Cartes postales ---
@@ -411,7 +442,8 @@ func refresh_villagers() -> void:
 		var data: Dictionary = characters.get(id, {})
 		if data.is_empty() or not data.has("spot") or not data.has("speech") or _villagers.has(id):
 			continue
-		var villager: Node3D = _make_villager(data)
+		var spot: Array = data["spot"]
+		var villager: Node3D = _make_villager(data, Vector3(float(spot[0]), 0.0, float(spot[1])))
 		_world.add_child(villager)
 		_villagers[id] = villager
 
@@ -476,11 +508,10 @@ func _check_villagers() -> void:
 ## L'habitant du village : un personnage debout, pieds au sol, tourné vers la caméra comme le facteur. Son
 ## corps est un volume de sa couleur ; sa tête est la peinture de sa carte (`InhabitantLook`, #260). Le portrait
 ## seul ne flotte jamais sur la place.
-func _make_villager(data: Dictionary) -> Node3D:
+func _make_villager(data: Dictionary, spot: Vector3) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Villager_%s" % data["id"]
-	var spot: Array = data["spot"]
-	root.position = Vector3(float(spot[0]), 0.0, float(spot[1]))
+	root.position = spot
 	var painting: Texture2D = InhabitantLook.face(data, InhabitantLook.NEUTRAL)
 	var portrait_height: float = _villager_portrait_size(painting).y
 	var body_height: float = maxf(VILLAGER_HEIGHT - portrait_height + VILLAGER_HEAD_OVERLAP, VILLAGER_BODY_MIN_HEIGHT)
@@ -571,6 +602,8 @@ func _arrive() -> void:
 		_set_phase(Phase.RETURN)
 		_instruction.visible = false
 		var summary: Dictionary = director.call(&"finish_round")
+		_party_toasts.assign(summary.get("party", []))
+		_party_notable_text = str((summary.get("notable", {}) as Dictionary).get("text", ""))
 		_growth_go = ""
 		for grown: Variant in summary.get("growth", []):
 			if grown is Dictionary and str((grown as Dictionary).get("go", "")) != "":
@@ -683,6 +716,117 @@ func _close_exercise(results: Array[ExerciseResult]) -> void:
 
 func _on_return_closed() -> void:
 	target = ""
+	if not _party_toasts.is_empty():
+		begin_party()
+		return
+	_begin_free_time()
+
+
+## La fête du village : la place décorée, les habitants rassemblés (chacun a une phrase pour l'enfant), l'air
+## de fête, et l'objet notable de la semaine offert. Elle dure tant que l'enfant ne la finit pas (`end_party`).
+func begin_party() -> void:
+	_set_phase(Phase.PARTY)
+	_party_age = 0.0
+	_postman.controlled = true
+	for id: Variant in _villagers:
+		(_villagers[id] as Node3D).visible = false
+	_party_decor = PartyDecor.new()
+	_party_decor.name = "PartyDecor"
+	_world.add_child(_party_decor)
+	var spots: Array[Vector3] = PartyDecor.guest_spots(_party_toasts.size())
+	for i: int in _party_toasts.size():
+		var id: String = str(_party_toasts[i]["id"])
+		var guest: Node3D = _make_villager(characters.get(id, {}), spots[i])
+		guest.name = "PartyGuest_%s" % id
+		_world.add_child(guest)
+		_party_guests[id] = guest
+	var sound: Node = get_node_or_null(^"/root/Sound")
+	if sound != null:
+		sound.call(&"start_party_music")
+	_show_instruction(party_instruction())
+
+
+## Ce que dit la fête à l'arrivée : son titre, l'objet notable donné, puis comment la finir.
+func party_instruction() -> String:
+	var parts := PackedStringArray([str(lines.get("party_title", ""))])
+	if _party_notable_text != "":
+		parts.append(str(lines.get("party_notable", "")).replace("{notable}", _party_notable_text))
+	parts.append(str(lines.get("party_go", "")).replace("{interact}", _interact_glyph()))
+	return " ".join(parts)
+
+
+## La fête est finie : la place redevient la place normale et le temps libre commence.
+func end_party() -> void:
+	if phase != Phase.PARTY:
+		return
+	_party_decor.queue_free()
+	_party_decor = null
+	for id: Variant in _party_guests:
+		(_party_guests[id] as Node3D).queue_free()
+	_party_guests.clear()
+	_party_toasts.clear()
+	_party_notable_text = ""
+	_party_talking_to = ""
+	for id: Variant in _villagers:
+		(_villagers[id] as Node3D).visible = true
+	var sound: Node = get_node_or_null(^"/root/Sound")
+	if sound != null:
+		sound.call(&"stop_party_music")
+	_begin_free_time()
+
+
+## Le décor de la fête, null hors fête.
+func party_decor() -> PartyDecor:
+	return _party_decor
+
+
+## Les invités de la fête présents, par id d'habitant.
+func party_guest_ids() -> Array[String]:
+	var out: Array[String] = []
+	for id: Variant in _party_guests:
+		out.append(str(id))
+	return out
+
+
+func party_guest(id: String) -> Node3D:
+	return _party_guests.get(id) as Node3D
+
+
+## L'invité dont le facteur est tout près, "" si personne.
+func party_guest_near_postman() -> String:
+	var nearest: String = ""
+	var nearest_distance: float = VILLAGER_RADIUS
+	for id: Variant in _party_guests:
+		var to_guest: Vector3 = (_party_guests[id] as Node3D).global_position - _postman.global_position
+		var distance: float = Vector2(to_guest.x, to_guest.z).length()
+		if distance <= nearest_distance:
+			nearest = str(id)
+			nearest_distance = distance
+	return nearest
+
+
+## Ce qu'un invité dit de la semaine de l'enfant, "" s'il n'est pas à la fête.
+func party_line(id: String) -> String:
+	for toast: Dictionary in _party_toasts:
+		if str(toast["id"]) == id:
+			return str(toast["text"])
+	return ""
+
+
+## S'approcher d'un invité le fait parler (sa phrase sur l'étiquette nette, lue à voix haute) ; s'en éloigner
+## range sa bulle.
+func _check_party_guests() -> void:
+	var near: String = party_guest_near_postman()
+	if near == _party_talking_to:
+		return
+	_party_talking_to = near
+	if near == "":
+		_bubble.visible = false
+		return
+	_say(party_line(near))
+
+
+func _begin_free_time() -> void:
 	_set_phase(Phase.FREE)
 	_instruction.visible = _instruction.text != ""
 	_postman.controlled = true

@@ -9,5 +9,6 @@
     "happy": "res://assets/art/perso/mme_farine_happy_v1.png",
     "puzzled": "res://assets/art/perso/mme_farine_puzzled_v1.png"
   },
-  "color": "#E9B96E"
+  "color": "#E9B96E",
+  "party": "Cette semaine, tu as bien lu le mot {word} !"
 }

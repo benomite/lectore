@@ -21,6 +21,9 @@ const AMBIENCES: Array[StringName] = [&"river", &"birds"]
 ## Durée de la musique du village (8 mesures à 60 battements par minute).
 const MUSIC_SECONDS: float = 32.0
 
+## Durée de l'air de fête (8 mesures de 4 temps à 100 battements par minute).
+const PARTY_SECONDS: float = 19.2
+
 ## Levé par `Sound` quand le jeu se ferme pendant la fabrication : les boucles lourdes s'arrêtent
 ## à la note suivante (un résultat incomplet est alors jeté), et la fermeture n'attend pas.
 static var cancelled: bool = false
@@ -56,6 +59,11 @@ static func ambience(sound: StringName) -> AudioStreamWAV:
 ## un extrait (les tests).
 static func music(seconds: float = MUSIC_SECONDS) -> AudioStreamWAV:
 	return _stream(_music(seconds), true)
+
+
+## L'air de fête du village, en boucle : plus vif que la musique douce, toujours sur la même gamme.
+static func party_music(seconds: float = PARTY_SECONDS) -> AudioStreamWAV:
+	return _stream(_party_music(seconds), true)
 
 
 # --- Assemblage ---
@@ -191,6 +199,41 @@ static func _music(seconds: float) -> PackedFloat32Array:
 			if cancelled:
 				break
 			_mix(track, start + float(hit[0]) * beat, _pluck(NOTES[hit[1]], float(hit[2]) * beat + 0.6), 0.28)
+	return _normalize(_fade_edges(track, 0.006), 0.5)
+
+
+static func _party_music(seconds: float) -> PackedFloat32Array:
+	var beat: float = 0.6
+	var bar: float = 4.0 * beat
+	# Do – sol – la mineur – fa, deux fois : une ronde joyeuse qui retombe toujours sur ses pieds.
+	var chords: Array = [["C3", "E4", "C5"], ["G3", "D5", "G5"], ["A3", "C4", "E5"], ["F3", "A4", "C5"]]
+	# Par mesure : [temps, note, durée en temps].
+	var melody: Array = [
+		[[0.0, "C5", 0.5], [0.5, "E5", 0.5], [1.0, "G5", 1.0], [2.0, "E5", 0.5], [2.5, "G5", 0.5], [3.0, "A5", 1.0]],
+		[[0.0, "G5", 1.0], [1.0, "E5", 0.5], [1.5, "D5", 0.5], [2.0, "E5", 1.0], [3.0, "D5", 1.0]],
+		[[0.0, "E5", 0.5], [0.5, "A5", 0.5], [1.0, "G5", 1.0], [2.0, "E5", 0.5], [2.5, "C5", 0.5], [3.0, "D5", 1.0]],
+		[[0.0, "C5", 1.0], [1.0, "E5", 1.0], [2.0, "G5", 2.0]],
+		[[0.0, "G5", 0.5], [0.5, "A5", 0.5], [1.0, "G5", 1.0], [2.0, "E5", 0.5], [2.5, "G5", 0.5], [3.0, "A5", 1.0]],
+		[[0.0, "G5", 1.0], [1.0, "E5", 1.0], [2.0, "D5", 1.0], [3.0, "E5", 1.0]],
+		[[0.0, "A5", 0.5], [0.5, "G5", 0.5], [1.0, "E5", 1.0], [2.0, "C5", 0.5], [2.5, "D5", 0.5], [3.0, "E5", 1.0]],
+		[[0.0, "C5", 1.0], [1.0, "G5", 1.0], [2.0, "C5", 2.0]],
+	]
+	var track: PackedFloat32Array = _silence(seconds)
+	for b: int in 8:
+		var start: float = b * bar
+		if start >= seconds or cancelled:
+			break
+		var chord: Array = chords[b % 4]
+		for note: String in chord:
+			_mix(track, start, _pad(NOTES[note], bar + 0.3), 0.12)
+		# Un petit « oum-pa » : la basse au premier et au troisième temps, l'accord aux autres.
+		for step: int in 4:
+			var tone: String = chord[0] if step % 2 == 0 else chord[1]
+			_mix(track, start + step * beat, _pluck(NOTES[tone], 0.35, 9.0), 0.2)
+		for hit: Array in melody[b]:
+			if cancelled:
+				break
+			_mix(track, start + float(hit[0]) * beat, _pluck(NOTES[hit[1]], float(hit[2]) * beat + 0.4, 6.0), 0.3)
 	return _normalize(_fade_edges(track, 0.006), 0.5)
 
 

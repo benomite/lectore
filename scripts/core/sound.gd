@@ -35,6 +35,7 @@ var _river: AudioStreamPlayer
 var _birds: AudioStreamPlayer
 var _voices: Array[AudioStreamPlayer] = []
 var _ambience_wanted: bool = false
+var _party_wanted: bool = false
 var _river_gain: float = 0.0
 var _thread: Thread = null
 
@@ -128,6 +129,21 @@ func is_music_playing() -> bool:
 	return _music != null and _music.playing
 
 
+## L'air de fête remplace la musique douce, jusqu'à `stop_party_music`.
+func start_party_music() -> void:
+	_party_wanted = true
+	_play_music()
+
+
+func stop_party_music() -> void:
+	_party_wanted = false
+	_play_music()
+
+
+func is_party_music_playing() -> bool:
+	return _party_wanted and is_music_playing() and _music.stream == _streams.get(&"party")
+
+
 func is_ambience_playing() -> bool:
 	return _birds != null and _birds.playing
 
@@ -136,10 +152,7 @@ func is_ambience_playing() -> bool:
 ## Appelé depuis le fil de fabrication ; les tests l'appellent avec ce qu'ils veulent.
 func install_assets(streams: Dictionary) -> void:
 	_streams = streams
-	var music_stream: AudioStream = streams.get(&"music")
-	if music_stream != null:
-		_music.stream = music_stream
-		_music.play()
+	_play_music()
 	if _ambience_wanted:
 		_play_ambience()
 
@@ -153,6 +166,7 @@ func _build_all() -> void:
 	if SoundSynth.cancelled:
 		return
 	streams[&"music"] = music
+	streams[&"party"] = SoundSynth.party_music()
 	for id: StringName in SoundSynth.AMBIENCES:
 		streams[id] = SoundSynth.ambience(id)
 	for id: StringName in SoundSynth.SFX:
@@ -160,6 +174,14 @@ func _build_all() -> void:
 			return
 		streams[id] = SoundSynth.sfx(id)
 	install_assets.call_deferred(streams)
+
+
+func _play_music() -> void:
+	var wanted: AudioStream = _streams.get(&"party" if _party_wanted else &"music")
+	if wanted == null or (_music.stream == wanted and _music.playing):
+		return
+	_music.stream = wanted
+	_music.play()
 
 
 func _play_ambience() -> void:

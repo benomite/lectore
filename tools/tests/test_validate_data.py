@@ -165,6 +165,19 @@ class ValidateData(unittest.TestCase):
         del unplaced["spot"]
         self.assertEqual(run("--kind", "character", self.write(unplaced, "leon.json")).returncode, 1)
 
+    def test_every_inhabitant_has_a_short_party_line_that_says_a_word_of_the_week(self):
+        for path in (ROOT / "data" / "characters").glob("*.json"):
+            inhabitant = json.loads(path.read_text(encoding="utf-8"))
+            self.assertIn("{word}", inhabitant.get("party", ""), path.name)
+            self.assertEqual(run("--kind", "character", self.write(inhabitant, "i.json")).returncode, 0, path.name)
+        leon = json.loads((ROOT / "data" / "characters" / "leon_pecheur.json").read_text(encoding="utf-8"))
+        without_word = dict(leon, party="Bravo pour cette semaine !")
+        self.assertEqual(run("--kind", "character", self.write(without_word, "i.json")).returncode, 1)
+        too_long = dict(leon, party="Un deux trois quatre cinq six sept huit neuf dix {word}")
+        res = run("--kind", "character", self.write(too_long, "i.json"))
+        self.assertEqual(res.returncode, 1)
+        self.assertIn("dépasse 10 mots", res.stdout)
+
     def test_inhabitants_call_the_postman_by_the_placeholder_never_facteur(self):
         lines = []
         for path in (ROOT / "data" / "contexts").glob("*.json"):

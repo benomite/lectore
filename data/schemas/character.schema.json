@@ -28,6 +28,7 @@
         }
       }
     },
+    "party": { "type": "string", "pattern": "\\{word\\}", "description": "Sa phrase à la fête de fin de semaine : elle dit un mot de la semaine, à la place de `{word}`." },
     "personality": { "type": "string", "minLength": 1 },
     "portrait": { "type": "string", "pattern": "^res://assets/art/perso/[a-z0-9_]+\\.png$" },
     "expressions": {
