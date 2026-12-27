@@ -33,6 +33,7 @@ Seconde voie vers la même semaine, depuis « Nouvelle semaine » (`ParentSpace.
 - Mots acquis / en cours / qui résistent, pour la semaine et les semaines passées.
 - Temps joué par semaine, nombre de tournées.
 - Pour chaque mot : étape, dernières réussites, erreurs typiques (ex. « chapo » choisi 2 fois).
+- La règle de conjugaison jouée dans la semaine : les formes trouvées du premier coup (« nous sommes », « Zoé est contente. ») et celles trouvées après un indice (`ParentReport.rule_report`).
 
 ## Réglages
 

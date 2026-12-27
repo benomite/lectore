@@ -171,8 +171,8 @@ func test_each_house_has_an_inhabitant_who_greets_laughs_kindly_and_thanks() -> 
 		await _fail_everything(exercise)
 		assert_eq(card.puzzled_count, items * (RetryFlow.DEFAULT_MAX_ATTEMPTS), "il réagit à chaque erreur")
 		assert_eq(card.happy_count, items, "et se réjouit à chaque mot fini : la scène finit sur un succès")
-		assert_true(Array(lines["error"]).any(func(line: String) -> bool: return _says(spoken, line)), "une réplique drôle")
-		assert_true(Array(lines["success"]).any(func(line: String) -> bool: return _says(spoken, line)), "un merci")
+		assert_true(Array(lines["error"]).any(func(line: String) -> bool: return _says(spoken, line)), "une réplique drôle (%s, %s)" % [step["template"], spoken])
+		assert_true(Array(lines["success"]).any(func(line: String) -> bool: return _says(spoken, line)), "un merci (%s)" % step["template"])
 		assert_false(card.visible, "il referme sa porte quand la livraison est finie")
 	assert_eq(houses, 3, "un habitant à chacune des trois maisons")
 
@@ -207,7 +207,25 @@ func test_delivery_is_played_inside_the_place_set_of_the_house() -> void:
 	assert_lt(place.exercise_frame.size.x, 1.0, "le cadre ne couvre pas tout l'écran")
 	var backdrop: ColorRect = round_scene.find_child("ExerciseBackdrop", true, false) as ColorRect
 	assert_false(backdrop.visible, "plus de fond opaque plein écran dans un décor")
-	assert_gt(place.inhabitant_spot().distance_to(round_scene.postman().global_position), 10.0, "le décor est à part du village")
+	assert_gt(place.global_position.distance_to(round_scene.postman().global_position), 10.0, "le décor est à part du village")
+
+
+## #260 : à la livraison, l'habitant de la maison est peint à côté de l'exercice et réagit : ravi à une
+## bonne réponse, perplexe et drôle à une erreur, avec la même peinture que sur la place.
+func test_the_inhabitant_beside_the_exercise_reacts_with_painted_faces() -> void:
+	var house: String = await _arrive_at_first_house()
+	var character: Dictionary = round_scene.characters[ContextPicker.character_of(house, round_scene.characters)]
+	var card: InhabitantCard = round_scene.inhabitant()
+	assert_true(card.has_portrait_art(), "%s est peint, pas un rond de couleur" % character["name"])
+	assert_eq(card.face_texture(), InhabitantLook.face(character, InhabitantLook.NEUTRAL))
+	var exercise: Exercise = round_scene.exercise
+	var ids: Array = exercise.request.item_ids()
+	await exercise.answer(str(ids[0]), false)
+	assert_eq(card.expression, InhabitantLook.PUZZLED, "une erreur : sa tête perplexe")
+	assert_eq(card.face_texture(), InhabitantLook.face(character, InhabitantLook.PUZZLED))
+	await exercise.answer(str(ids[0]), true)
+	assert_eq(card.expression, InhabitantLook.HAPPY, "une bonne réponse : son visage ravi")
+	assert_eq(card.face_texture(), InhabitantLook.face(character, InhabitantLook.HAPPY))
 
 
 ## Le tri au bureau de poste n'a pas de décor : il garde son fond papier, retiré à la sortie.
@@ -245,7 +263,6 @@ func test_each_house_has_a_placeholder_set_with_camera_spot_and_frame() -> void:
 		var place: PlaceSet = autofree(scene.instantiate()) as PlaceSet
 		add_child(place)
 		assert_not_null(place.get_node_or_null("Shot"), "un plan de caméra")
-		assert_not_null(place.get_node_or_null("InhabitantSpot"), "un endroit pour l'habitant")
 		assert_gt(place.exercise_frame.size.x * place.exercise_frame.size.y, 0.0, "un cadre pour l'exercice")
 		assert_not_null(place.get_node_or_null("Floor"), "des formes simples")
 	assert_null(PlaceSets.scene_for("PostOffice"), "le bureau de poste n'a pas de décor : le tri reste au village")

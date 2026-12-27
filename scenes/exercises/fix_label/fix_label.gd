@@ -161,6 +161,17 @@ func activate() -> void:
 	_flush_speech()
 
 
+## Les répliques d'une réponse partent à sa fin, d'où que vienne la réponse (le bouton ou la tournée).
+func answer(item_id: String, correct: bool, chosen: String = "") -> void:
+	await super(item_id, correct, chosen)
+	_flush_speech()
+
+
+func confirm_answer(item_id: String) -> void:
+	await super(item_id)
+	_flush_speech()
+
+
 # --- Crochets d'Exercise ---
 
 

@@ -112,7 +112,7 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 		for item: Dictionary in rule.get("items", []):
 			var pronoun: String = str(item["pronoun"])
 			spoken.append("Le verbe %s, avec %s." % [item["infinitive"], pronoun])
-			var form: String = "%s %s" % [pronoun, item["form"]]
+			var form: String = ConjugationChoice.phrase(item)
 			phrases.append(form)
 			spoken.append(form)
 			for decoy: Variant in item.get("distractors", []):

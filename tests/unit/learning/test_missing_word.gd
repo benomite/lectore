@@ -99,11 +99,13 @@ func test_a_week_word_is_found_whole_in_the_sentence_never_inside_another_word()
 func test_the_planner_plays_the_missing_word_in_the_rounds_of_the_week_that_play_the_rule() -> void:
 	var registry := ExerciseRegistry.create_default()
 	var words: Array = _words(["chapeau", "gâteau", "bateau", "cadeau", "oiseau", "château"])
+	# La semaine s'ouvre sur la lettre mouillée (#245) : la tournée suivante passe à la phrase à trou.
+	var progress: Dictionary = {RULE_ID: {"history": [{"template": ConjugationChoice.TEMPLATE}]}}
 	var rounds_with: Dictionary = {}
 	for role: String in ["practice", "review"]:
 		for seed: int in 20:
-			var plan: SessionPlan = SessionPlanner.make_plan(seed, role, words, {}, registry, "2026-12-28", RULE_ID)
-			plan = SessionPlanner.fill_round(plan, words, {}, registry, RoundBuilder.ITEMS_PER_DELIVERY)
+			var plan: SessionPlan = SessionPlanner.make_plan(seed, role, words, progress, registry, "2026-12-28", RULE_ID)
+			plan = SessionPlanner.fill_round(plan, words, progress, registry, RoundBuilder.ITEMS_PER_DELIVERY)
 			for step: Dictionary in RoundBuilder.steps(plan, words, rule, PackedStringArray(["A", "B", "C"])):
 				if step["template"] != MissingWord.TEMPLATE:
 					continue

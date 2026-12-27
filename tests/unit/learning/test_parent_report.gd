@@ -93,6 +93,23 @@ func test_weekly_totals_sum_rounds_and_time_most_recent_week_first() -> void:
 	assert_eq(totals[1], {"week": "2026-W50", "rounds": 2, "duration_s": 420.0})
 
 
+func test_the_rule_report_sorts_forms_found_first_try_and_after_a_hint() -> void:
+	var rule: Dictionary = RuleCatalog.load_rule("etre_avoir_present")
+	var results: Array = [
+		{"item_id": "nous_sommes", "success": true, "attempts": 1},
+		{"item_id": "tu_as", "success": true, "attempts": 2},
+		{"item_id": "vous_etes", "success": false, "attempts": 3},
+		{"item_id": "zoe_est_contente", "success": true, "attempts": 1},
+		{"item_id": "chapeau", "success": true, "attempts": 1},
+		{"item_id": "ils_ont", "success": true, "attempts": 1},
+		{"item_id": "ils_ont", "success": true, "attempts": 2},
+	]
+	var report: Dictionary = ParentReport.rule_report(rule, results)
+	assert_eq(report["first_try"], ["nous sommes", "Zoé est contente."] as Array[String], "les mots de la semaine n'y sont pas")
+	assert_eq(report["after_hint"], ["tu as", "ils ont"] as Array[String], "un item rejoué compte pour sa dernière fois")
+	assert_eq(ParentReport.rule_report({}, results), {"first_try": [] as Array[String], "after_hint": [] as Array[String]})
+
+
 func test_current_week_is_listed_even_without_a_round() -> void:
 	var totals: Array[Dictionary] = ParentReport.weekly_totals([{"week": "2026-W49", "duration_s": 60.0}], "2026-W51")
 	assert_eq(totals.size(), 2)

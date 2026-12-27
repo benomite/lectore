@@ -36,11 +36,9 @@ func test_no_text_is_drawn_in_the_set() -> void:
 	assert_eq(place.find_children("*", "Label", true, false).size(), 0)
 
 
-func test_mme_farine_stands_in_the_set_at_the_inhabitant_spot() -> void:
-	var baker: Node3D = place.get_node_or_null("InhabitantFigure") as Node3D
-	assert_not_null(baker, "Mme Farine est dans le décor")
-	assert_eq(baker.position, (place.get_node("InhabitantSpot") as Marker3D).position)
-	assert_not_null(baker.get_node_or_null("Toque"), "sa toque de boulangère")
+func test_mme_farine_is_not_a_coloured_shape_in_the_set() -> void:
+	# #260 : elle est peinte sur sa carte, à côté de l'exercice ; le décor ne la bâtit plus en volumes.
+	assert_null(place.get_node_or_null("InhabitantFigure"))
 
 
 func test_bread_sacks_and_oven_are_on_screen_and_outside_the_exercise_frame() -> void:
@@ -56,7 +54,7 @@ func test_bread_sacks_and_oven_are_on_screen_and_outside_the_exercise_frame() ->
 	var frame: Rect2 = place.exercise_frame
 	var tracked: Array[Node] = []
 	tracked.append_array((place as BakerySet).breads())
-	for group: String in ["Counter", "FlourSacks", "Oven", "Shelf0", "Shelf1", "InhabitantFigure"]:
+	for group: String in ["Counter", "FlourSacks", "Oven", "Shelf0", "Shelf1"]:
 		var root: Node = place.get_node_or_null(group)
 		assert_not_null(root, "%s est dans le décor" % group)
 		if root != null:

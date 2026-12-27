@@ -25,9 +25,9 @@ uniform float quantize_levels = 6.0;   // paliers par canal
 uniform float quantize_mix = 0.3;      // 0 = aucune quantification, 1 = franche
 uniform float wash = 0.1;              // lavis : le pigment est dilué, le papier transparaît
 uniform float pool_edge = 0.45;        // pigment qui s'accumule le long des bords
-uniform float pool_flat = 0.22;        // pigment qui se dépose en flaques dans les aplats
+uniform float pool_flat = 0.06;        // pigment qui se dépose en flaques dans les aplats
 uniform float pool_scale = 0.012;      // taille des flaques
-uniform float grain_strength = 0.3;    // grain du papier
+uniform float grain_strength = 0.12;   // grain du papier
 uniform float grain_scale = 0.9;
 uniform float grain_pigment = 0.6;     // le pigment se loge dans le creux du grain (0 = grain uniforme)
 

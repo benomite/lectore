@@ -83,12 +83,12 @@ entrée : liste de la semaine, progression des mots, historique des tournées, c
 2. Choisir les items :
    - mots de la semaine selon le rôle (tous en découverte, les moins avancés ensuite)
    - + 1 à 3 mots en révision dont l'échéance est passée
-   - + la règle de la semaine (au moins 1 livraison sur 3 en tournée 2 et 3)
+   - + la règle de la semaine : 1 livraison sur 3 à chaque tournée, la tournée 1 comprise (la grande livraison la joue avant la lettre). Son gabarit est le moins joué de la semaine, puis pas celui de la dernière fois, puis le premier du champ `templates` : « être et avoir » joue lettre mouillée, phrase à trou, lettre mouillée. Une livraison de règle ne reprend jamais un item déjà joué dans la semaine tant qu'il en reste d'autres, et fait d'abord passer les formes conjuguées que la semaine n'a pas encore rencontrées ; une lettre mouillée fait passer 6 formes (une par personne), si bien que deux lettres font rencontrer chaque personne des deux verbes
 3. Tri du matin : gabarit `sort_mail` (ou `find_address` au prototype) avec 4 à 6 mots
 4. Pour chaque livraison (3) :
    - gabarit compatible avec l'étape du mot visé ET le rôle de la tournée
    - contexte compatible avec le gabarit, non vu depuis au moins 3 tournées
-   - pas deux fois le même gabarit dans la tournée
+   - pas deux fois le même gabarit dans la tournée. En découverte, un mot encore à « entendre » n'a que `find_address` ; une fois `find_address` pris, il reconnaît avec un gabarit « reconnaître » qui n'est pas d'orthographe (`fix_label`), car `odd_one_out`, `tricky_part` et `letter_stamps` n'entrent qu'en tournée 2. La tournée 1 d'« être et avoir » joue donc `sort_mail`, `find_address`, `fix_label` et la lettre mouillée
    - **variété d'une tournée à l'autre** : un mot (ou une règle) ne reçoit jamais le gabarit de sa dernière apparition (dernière entrée de son `history`, tri compris) tant qu'un autre gabarit est permis pour son étape ; s'il n'y en a qu'un, il le reprend plutôt que de ne pas être livré. Parmi les gabarits permis, on préfère ceux que le mot n'a pas encore rencontrés, et ceux que le moins de mots viennent d'avoir. Sur la semaine (découverte → entraînement → grande livraison → révision), chaque mot vise au moins 3 gabarits différents (le tri `sort_mail` compte), jamais plus durs que son étape. Pour y arriver, les mots du tri passent après les autres dans les livraisons de la même tournée (chaque mot est vu à chaque tournée), et à étape égale on sert d'abord les mots qui ont rencontré le moins de gabarits. Exception : si le registre n'a qu'un gabarit pour l'étape (la règle n'a que `parcel_count`), il se répète.
 5. Retour : choisir la récompense et, si besoin, la lettre de suite d'histoire
 sortie : un `SessionPlan` sérialisable (rejouable à l'identique avec la même graine)
@@ -104,7 +104,7 @@ Chaque semaine suit trois tournées qui font passer les mots de « je les décou
 |---|---|---|
 | Tournée 1 | `discover` | Entendre et reconnaître les 10 mots, première rencontre avec la règle |
 | Tournée 2 | `practice` | Recomposer les mots, appliquer la règle, revoir les mots ratés |
-| Tournée 3 | `succeed` | La « grande livraison » : écrire seul les mots dans une lettre (équivalent de la dictée), sans pression de temps |
+| Tournée 3 | `succeed` | Une livraison de la règle, puis la « grande livraison » : écrire seul les mots dans une lettre (équivalent de la dictée), sans pression de temps |
 
 - Plus de 3 tournées dans la semaine : les suivantes sont de la **révision**.
 - Tournée sautée : le jeu reprend là où il en était (le rôle dépend des tournées jouées, pas du jour).

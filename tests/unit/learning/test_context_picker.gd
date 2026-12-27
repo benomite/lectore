@@ -103,10 +103,11 @@ func test_no_context_repeats_within_three_rounds() -> void:
 
 
 func test_a_real_round_of_hear_words_never_replays_a_context_within_three_rounds() -> void:
-	# Début de semaine : tous les mots sont à « hear », la tournée joue find_address deux fois
-	# (+ parcel_count) : il faut au moins six contextes find_address pour tenir trois tournées.
-	var fa: int = contexts.filter(func(c: Dictionary) -> bool: return (c["templates"] as Array).has("find_address")).size()
-	assert_gte(fa, 6, "six contextes jouables par find_address")
+	# Début de semaine : tous les mots sont à « hear », la tournée joue find_address, fix_label et
+	# parcel_count : il faut au moins trois contextes de chacun pour tenir trois tournées.
+	for template: String in ["find_address", "fix_label"]:
+		var playable: int = contexts.filter(func(c: Dictionary) -> bool: return (c["templates"] as Array).has(template)).size()
+		assert_gte(playable, 3, "trois contextes jouables par %s" % template)
 	var registry: ExerciseRegistry = ExerciseRegistry.create_default()
 	var week: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(WEEK_PATH))
 	for start in 20:
@@ -129,11 +130,11 @@ func test_a_real_round_of_hear_words_never_replays_a_context_within_three_rounds
 			recent.push_front(ids)
 
 
-func test_a_week_without_rule_plays_three_find_address_and_still_never_replays_within_three_rounds() -> void:
+func test_a_week_without_rule_plays_find_address_twice_and_still_never_replays_within_three_rounds() -> void:
 	# Semaine sans règle (le parent a choisi « aucune »), tous les mots à « hear » : la tournée
-	# joue trois find_address, donc neuf contextes find_address au moins pour tenir trois tournées.
+	# joue deux find_address et un fix_label, donc six contextes find_address au moins pour tenir trois tournées.
 	var fa: int = contexts.filter(func(c: Dictionary) -> bool: return (c["templates"] as Array).has("find_address")).size()
-	assert_gte(fa, 9, "neuf contextes jouables par find_address")
+	assert_gte(fa, 6, "six contextes jouables par find_address")
 	var registry: ExerciseRegistry = ExerciseRegistry.create_default()
 	var week: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(WEEK_PATH))
 	for start in 20:

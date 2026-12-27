@@ -1,9 +1,10 @@
 class_name PlaceSet
 extends Node3D
 ## Le décor où se joue une livraison (#157) : la boulangerie, le bord de rivière, le jardin.
-## Une scène de lieu garde trois choses : un plan de caméra (`Shot`), l'endroit où l'habitant se
-## tient (`InhabitantSpot`) et le cadre de l'exercice (`exercise_frame`, en fractions de l'écran :
-## l'interface de l'exercice s'y pose, le décor reste visible tout autour).
+## Une scène de lieu garde deux choses : un plan de caméra (`Shot`) et le cadre de l'exercice
+## (`exercise_frame`, en fractions de l'écran : l'interface de l'exercice s'y pose, le décor reste visible
+## tout autour). L'habitant n'est pas bâti dans le décor : sa peinture est sur sa carte
+## (`InhabitantCard`), à gauche du cadre, où il réagit aux réponses (#260).
 ## Un décor provisoire (`placeholder`) se dessine en formes simples aux couleurs de `Palette`,
 ## tant que le vrai décor peint n'est pas livré (le vrai décor passe `placeholder` à faux).
 
@@ -11,7 +12,7 @@ extends Node3D
 @export_range(20.0, 75.0) var fov: float = 40.0
 ## Le cadre de l'exercice, en fractions de l'écran (x, y, largeur, hauteur).
 @export var exercise_frame: Rect2 = Rect2(0.34, 0.12, 0.62, 0.76)
-## Dessine le décor provisoire (sol, mur, silhouette de l'habitant).
+## Dessine le décor provisoire (sol, mur, comptoir).
 @export var placeholder: bool = true
 @export var floor_color: Color = Palette.LINDEN
 @export var wall_color: Color = Palette.OCHRE
@@ -35,11 +36,6 @@ func shot() -> Transform3D:
 	return ($Shot as Marker3D).global_transform
 
 
-## Où l'habitant se tient, en coordonnées du monde.
-func inhabitant_spot() -> Vector3:
-	return ($InhabitantSpot as Marker3D).global_position
-
-
 ## Pose le lieu à `origin` (loin du village, pour que les deux décors ne se mêlent pas).
 func place_at(origin: Vector3) -> void:
 	position = origin
@@ -49,16 +45,6 @@ func _build_placeholder() -> void:
 	_add_box("Floor", Vector3(12, 0.2, 10), Vector3(0, -0.1, 1), floor_color)
 	_add_box("Wall", Vector3(12, 4, 0.2), Vector3(0, 2, -3), wall_color)
 	_add_box("Counter", Vector3(3, 1, 0.8), Vector3(1.8, 0.5, -2.2), Palette.SEPIA)
-	var spot: Vector3 = ($InhabitantSpot as Marker3D).position
-	var body := MeshInstance3D.new()
-	body.name = "InhabitantFigure"
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.4
-	mesh.height = 1.7
-	body.mesh = mesh
-	body.material_override = _material(Palette.TERRACOTTA)
-	body.position = spot + Vector3.UP * 0.85
-	add_child(body)
 
 
 func _add_box(piece_name: String, size: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
