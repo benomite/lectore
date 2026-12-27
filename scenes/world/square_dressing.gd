@@ -22,7 +22,7 @@ const TREE_SCALE_VARIATION: Array[float] = [1.0, 0.88, 1.1, 0.94, 1.06]
 
 ## Les ombres de nuages sur la place (#211) : un voile qui passe, plus léger que l'ombre d'une maison ; à
 ## pleine force (0,4) elles posaient de grandes taches grises sur le sol.
-const CLOUD_STRENGTH: float = 0.18
+const CLOUD_STRENGTH: float = 0.1
 ## Où fuit un oiseau qui n'a plus de perchoir libre (#211) : assez loin pour sortir de l'image, au lieu
 ## de rester suspendu dans le ciel.
 const BIRD_ESCAPE_DISTANCE: float = 40.0

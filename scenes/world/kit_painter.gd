@@ -30,7 +30,7 @@ const FAMILIES: Dictionary = {
 	STONE_WALL: {"texture": "res://assets/art/faces/wall_stone_v1.png", "tile_size": 2.5, "tint": Color(1.0, 1.0, 1.0), "palette_mix": 0.15, "light": SOFT_BUILDING_LIGHT},
 	WOOD_WALL: {"texture": "res://assets/art/faces/wall_wood_v1.png", "tile_size": 2.5, "tint": Color(1.0, 1.0, 1.0), "palette_mix": 0.15, "light": SOFT_BUILDING_LIGHT},
 	ROOF: {"texture": "res://assets/art/faces/roof_tiles_v1.png", "tile_size": 2.4, "tint": Color(1.0, 1.0, 1.0), "palette_mix": 0.15, "light": SOFT_BUILDING_LIGHT},
-	GROUND: {"texture": "res://assets/art/faces/ground_path_v1.png", "tile_size": 4.0, "tint": Color(1.0, 1.0, 1.0)},
+	GROUND: {"texture": "res://assets/art/faces/ground_path_v1.png", "tile_size": 2.4, "tint": Color(1.0, 1.0, 1.0)},
 	# Le bois du mobilier laisse passer un peu plus de la palette du kit : l'auvent rouge d'un étal reste rouge.
 	WOOD_PROPS: {"texture": "res://assets/art/faces/wall_wood_v1.png", "tile_size": 1.5, "tint": Color(0.9, 0.82, 0.74), "palette_mix": 0.4, "light": SOFT_BUILDING_LIGHT},
 	# Une bannière : un lavis d'enduit dont la couleur (rouge, verte) vient surtout de la palette du kit.
