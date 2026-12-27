@@ -15,7 +15,7 @@ const STREET_BOARD: int = 2
 const PLACE_BOARD_HEIGHT: float = 2.65
 const POST_TOP_MARGIN: float = 0.5
 const CROSSING_Z: float = 1.0
-const PLACE_SIGN_Z: float = 1.2
+const PLACE_SIGN_Z: float = 0.9
 
 const CROSSINGS: Array[Dictionary] = [
 	{"x": -8.5, "street": "bakery", "arrows": [["PostOffice", LEFT], ["HouseA", RIGHT]]},
