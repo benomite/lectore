@@ -1,6 +1,4 @@
 extends GutTest
-## La règle « être et avoir au présent » du catalogue : choisie par le parent, toutes les personnes
-## des deux verbes, intrus du verbe voisin, syllabes et voix.
 
 const RULE_ID: String = "etre_avoir_present"
 const FORMS: Dictionary = {
@@ -74,7 +72,8 @@ func test_the_explanation_is_one_short_sentence() -> void:
 
 func test_the_explanation_and_each_form_can_be_read_aloud() -> void:
 	var spoken: PackedStringArray = RoundTexts.round_texts({"words": []})
-	assert_true(spoken.has(rule["explanation"]))
+	for clip: String in Speech.split_clips(rule["explanation"]):
+		assert_true(spoken.has(clip), clip)
 	for item: Dictionary in ConjugationChoice.items_from_rule(rule):
 		assert_true(spoken.has("%s %s" % [item["pronoun"], item["form"]]), item["id"])
 		for decoy: String in item["distractors"]:
