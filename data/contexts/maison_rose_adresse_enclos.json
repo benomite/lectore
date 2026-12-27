@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "La vache a fait un grand meuh !",
-    "intro": "Cherche l'enclos de la ferme : {word}.",
+    "intro": "Trouve le mot {word} sur le portail de l'enclos.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est la porte du poulailler !",

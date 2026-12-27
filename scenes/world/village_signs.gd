@@ -20,10 +20,10 @@ const CROSSINGS: Array[Dictionary] = [
 	{"x": -8.5, "street": "bakery", "arrows": [["PostOffice", LEFT], ["HouseA", RIGHT]]},
 	{"x": 0.0, "street": "river", "arrows": [["HouseA", LEFT], ["HouseB", RIGHT]]},
 	{"x": 8.5, "street": "garden", "arrows": [["HouseB", LEFT], ["HouseC", RIGHT]]},
-	{"x": 19.8, "street": "pond", "arrows": [["Pond", LEFT], ["HouseC", LEFT]]},
 	{"x": 27.5, "street": "mill", "arrows": [["HouseD", LEFT], ["HouseE", RIGHT]]},
 	{"x": 36.5, "street": "farm", "arrows": [["HouseE", LEFT], ["HouseF", RIGHT]]},
 	{"x": 45.5, "street": "library", "arrows": [["HouseF", LEFT]]},
+	{"x": 49.0, "street": "pond", "arrows": [["HouseF", LEFT], ["Pond", RIGHT]]},
 ]
 const PLACE_X: Dictionary = {"PostOffice": -13.0, "HouseA": -4.0, "HouseB": 4.0, "HouseC": 13.0, "HouseD": 23.0, "HouseE": 32.0, "HouseF": 41.0}
 

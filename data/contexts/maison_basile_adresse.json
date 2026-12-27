@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "Bonjour {prenom} ! Ma roue tourne à toute vitesse !",
-    "intro": "Cherche mon moulin : {word}.",
+    "intro": "Trouve le mot {word} sur la porte de mon moulin.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est le tas de sacs !",

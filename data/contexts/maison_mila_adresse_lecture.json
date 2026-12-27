@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "J'ai gardé une place pour toi, tout bas !",
-    "intro": "Cherche ma table de lecture : {word}.",
+    "intro": "Trouve le mot {word} sur ma table de lecture.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est le globe !",

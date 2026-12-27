@@ -46,8 +46,8 @@ func test_every_place_has_a_sign_with_its_name() -> void:
 		var sign_text: WorldText = _sign_named("Place_%s" % building)
 		assert_not_null(sign_text, "un panneau pour %s" % building)
 		assert_eq(sign_text.text, data["places"][building])
-	assert_not_null(_sign_named("Arrow_pond_0"), "l'étang se lit sur le panneau de son carrefour")
-	assert_true(_sign_named("Arrow_pond_0").text.ends_with(data["places"]["Pond"]))
+	assert_not_null(_sign_named("Arrow_pond_1"), "l'étang se lit sur le panneau de son carrefour")
+	assert_true(_sign_named("Arrow_pond_1").text.ends_with(data["places"]["Pond"]))
 
 
 func test_the_place_signs_stand_over_their_door() -> void:
