@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "rose_fermiere",
+  "name": "Rose",
+  "place": "HouseE",
+  "personality": "Fermière joyeuse et pleine d'énergie, qui se lève avec le soleil et chante pour ses vaches.",
+  "portrait": "res://assets/art/perso/rose_fermiere_portrait_v1.png",
+  "expressions": {
+    "happy": "res://assets/art/perso/rose_fermiere_happy_v1.png",
+    "puzzled": "res://assets/art/perso/rose_fermiere_puzzled_v1.png"
+  },
+  "color": "#D9A0A0"
+}

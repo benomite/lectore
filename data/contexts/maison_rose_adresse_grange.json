@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_rose_adresse_grange",
+  "place": "maison",
+  "character": "rose_fermiere",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Ma grange déborde de foin tout doré !",
+    "intro": "Trouve ma grange : {word}.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est l'abreuvoir !",
+      "Meuh ! L'adresse s'est cachée dans le foin !"
+    ],
+    "success": [
+      "Merci ! Ma grange te dit bravo !",
+      "Super ! Voilà une lettre bien dorée !"
+    ]
+  }
+}

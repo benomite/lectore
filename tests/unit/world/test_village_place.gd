@@ -13,7 +13,7 @@ const GAME_STATE := preload("res://scripts/core/game_state.gd")
 const WEEK_PATH: String = "res://tests/fixtures/week_ce2.json"
 const PLACE: String = "Pond"
 const STEP: String = "ouverture_etang"
-const HOUSES: Array[String] = ["HouseA", "HouseB", "HouseC"]
+const HOUSES: Array[String] = ["HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
 
 var round_scene: RoundScene
 var director: Node

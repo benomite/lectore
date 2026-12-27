@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_rose_adresse_enclos",
+  "place": "maison",
+  "character": "rose_fermiere",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "La vache a fait un grand meuh !",
+    "intro": "Cherche l'enclos de la ferme : {word}.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est la porte du poulailler !",
+      "Meuh ! La vache a brouillé l'adresse !"
+    ],
+    "success": [
+      "Merci ! La vache est toute contente !",
+      "Bravo ! Ta lettre est dans l'enclos !"
+    ]
+  }
+}

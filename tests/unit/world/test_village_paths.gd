@@ -6,7 +6,7 @@ extends GutTest
 ## (plans de zone bout à bout) et le village se charge d'un bloc : pas d'attente entre deux lieux.
 
 const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
-const HOUSES: Array[String] = ["HouseA", "HouseB", "HouseC"]
+const HOUSES: Array[String] = ["HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
 const MAX_WALK_SECONDS: float = 20.0
 const ARRIVED: float = 0.4
 const MAX_TRIP_TICKS: int = 1800

@@ -1,5 +1,5 @@
 class_name GardenSet
-extends PlaceSet
+extends ShapedPlaceSet
 ## Le jardin de Papi Gaston (#159), le décor de la maison verte : des carrés de légumes, un poulailler
 ## et ses poules, les outils du vieux jardinier, une clôture et une haie derrière.
 ## Formes simples aux couleurs de `Palette` (docs/03), sans texte. Le plan de caméra montre le jardin à
@@ -30,9 +30,7 @@ func _ready() -> void:
 
 
 func _build_garden() -> void:
-	# L'herbe court jusqu'au ciel, derrière la haie : le plan de la caméra ne voit que le jardin (#259).
-	_add_sky()
-	_paint(_add_part(self, "Floor", _box(Vector3(40, 0.2, 21)), Vector3(0, -0.1, -4.0), floor_color), PaintedFace.GROUND, GRASS)
+	_lay_meadow()
 	_paint(_add_part(self, "Path", _box(Vector3(1.5, 0.03, 9)), Vector3(-1.0, 0.01, 1.0), GROUND_PATH), PaintedFace.GROUND, EARTH)
 	_build_fence_and_hedge()
 	for i: int in BEDS.size():
@@ -159,33 +157,3 @@ func _build_tools() -> void:
 	_add_part(can, "Handle", _box(Vector3(0.04, 0.35, 0.06)), Vector3(-0.2, 0.3, 0), Palette.RIVER_BLUE, Vector3(0, 0, 25))
 
 
-func _add_part(parent: Node3D, part_name: String, mesh: Mesh, at: Vector3, color: Color, rotation_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
-	var piece := MeshInstance3D.new()
-	piece.name = part_name
-	piece.mesh = mesh
-	piece.material_override = _material(color)
-	piece.position = at
-	piece.rotation_degrees = rotation_deg
-	parent.add_child(piece)
-	return piece
-
-
-func _box(size: Vector3) -> BoxMesh:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	return mesh
-
-
-func _cyl(top: float, bottom: float, height: float) -> CylinderMesh:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = top
-	mesh.bottom_radius = bottom
-	mesh.height = height
-	return mesh
-
-
-func _sphere(radius: float) -> SphereMesh:
-	var mesh := SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = radius * 2.0
-	return mesh

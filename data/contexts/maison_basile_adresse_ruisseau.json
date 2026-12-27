@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_basile_adresse_ruisseau",
+  "place": "maison",
+  "character": "basile_meunier",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Plouf ! Le ruisseau chante ce matin !",
+    "intro": "Cherche le ruisseau du moulin : {word}.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est la mare aux canards !",
+      "Ho ho ! L'adresse a fait un plouf !"
+    ],
+    "success": [
+      "Merci ! Même les poissons applaudissent !",
+      "Bravo ! Ta lettre a traversé le ruisseau !"
+    ]
+  }
+}

@@ -66,7 +66,7 @@ const FLOWER_BOX_WIDTH: float = 1.04
 ## de x et décalé de son origine : à l'ouest il s'ouvre vers l'est, à l'est (cap PI) vers l'ouest.
 const HEDGE_SPOTS: Array[Vector3] = [
 	Vector3(-18.9, 0.0, 1.0), Vector3(-18.9, 0.0, 2.6), Vector3(-18.9, 0.0, 4.2),
-	Vector3(18.9, PI, 1.0), Vector3(18.9, PI, 2.6), Vector3(18.9, PI, 4.2),
+	Vector3(48.9, PI, 1.0), Vector3(48.9, PI, 2.6), Vector3(48.9, PI, 4.2),
 ]
 
 ## Collines du fond : position (x, z), rayon, hauteur du sommet.

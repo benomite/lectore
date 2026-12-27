@@ -213,7 +213,7 @@ func test_only_the_fountain_the_stall_and_the_cart_have_a_body() -> void:
 
 func test_the_market_stays_off_the_paths_to_the_doors() -> void:
 	for body: Node3D in [scenery.stall, scenery.cart]:
-		for id: String in ["HouseA", "HouseB", "HouseC"]:
+		for id: String in ["HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]:
 			var door: Vector3 = (world.get_node("Houses/%s" % id) as Building).door().global_position
 			assert_gt(Vector2(body.global_position.x, body.global_position.z).distance_to(Vector2(door.x, door.z)), 3.0, "%s ne barre pas la porte de %s" % [body.name, id])
 

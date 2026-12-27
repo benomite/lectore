@@ -7,7 +7,7 @@ const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const TIME_SCALE: float = 4.0
 const ARRIVED: float = 0.4
 const MAX_TRIP_FRAMES: int = 900
-const HOUSES: Array[String] = ["HouseA", "HouseB", "HouseC"]
+const HOUSES: Array[String] = ["HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
 
 var root: Control
 var world: Node3D
@@ -67,12 +67,12 @@ func _walk_to(goal: Vector3) -> int:
 	return -1
 
 
-func test_village_has_a_post_office_and_three_houses() -> void:
+func test_village_has_a_post_office_and_six_houses() -> void:
 	assert_true(world.get_node("PostOffice") is Building, "un bureau de poste")
 	for house: String in HOUSES:
 		assert_true(world.get_node("Houses/" + house) is Building, house)
 		assert_gt(_door(house).distance_to(_door("PostOffice")), 6.0, "%s est à distance de la poste" % house)
-	assert_eq(world.get_node("Houses").get_child_count(), 3, "trois maisons")
+	assert_eq(world.get_node("Houses").get_child_count(), 6, "six maisons")
 
 
 func test_postman_starts_at_the_post_office() -> void:

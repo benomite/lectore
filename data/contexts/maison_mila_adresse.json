@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_mila_adresse",
+  "place": "maison",
+  "character": "mila_bibliothecaire",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Chut, Roro ! Entre sur la pointe des pieds !",
+    "intro": "Cherche ma bibliothèque : {word}.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est l'étagère des cartes !",
+      "Chut ! Cette adresse est dans un autre livre !"
+    ],
+    "success": [
+      "Merci ! Ma bibliothèque est ravie !",
+      "Bravo ! Ta lettre est arrivée à bon port !"
+    ]
+  }
+}

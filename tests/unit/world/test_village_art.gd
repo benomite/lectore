@@ -4,7 +4,7 @@ extends GutTest
 ## la boîte aux lettres et le colis sont peints, et aucun aplat de couleur ne reste à l'écran.
 
 const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
-const HOUSES: Array[String] = ["HouseA", "HouseB", "HouseC"]
+const HOUSES: Array[String] = ["HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
 ## Caméra du village : vue de face, légèrement plongeante.
 const VIEW: Basis = Basis.IDENTITY
 

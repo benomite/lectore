@@ -8,9 +8,12 @@ const WORD_BANK := preload("res://scripts/core/word_bank.gd")
 const PROGRESS := preload("res://scripts/core/progress.gd")
 const WEEK_PATH: String = "res://tests/fixtures/week_ce2.json"
 const ROUND_PATH: String = "res://data/round.json"
-const HOUSES: PackedStringArray = ["HouseA", "HouseB", "HouseC"]
-const MAPPING: Dictionary = {"HouseA": "mme_farine", "HouseB": "zoe_peintre", "HouseC": "papi_gaston"}
-const COLOURS: PackedStringArray = ["jaune", "orange", "verte", "vert", "rose", "bleue", "rouge"]
+const HOUSES: PackedStringArray = ["HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
+const MAPPING: Dictionary = {
+	"HouseA": "mme_farine", "HouseB": "zoe_peintre", "HouseC": "papi_gaston",
+	"HouseD": "basile_meunier", "HouseE": "rose_fermiere", "HouseF": "mila_bibliothecaire",
+}
+const COLOURS: PackedStringArray = ["jaune", "orange", "verte", "vert", "bleue", "rouge"]
 
 var characters: Dictionary
 var lines: Dictionary
@@ -82,6 +85,29 @@ func test_house_order_matches_the_houses_the_round_builder_visits() -> void:
 				i += 1
 
 
+func test_every_round_goes_at_least_once_beyond_the_square() -> void:
+	for seed in 80:
+		var visited: Array = RoundBuilder.house_order(seed, HOUSES).slice(0, SessionPlanner.DELIVERIES)
+		assert_true(visited.any(func(house: String) -> bool: return RoundBuilder.BEYOND_THE_SQUARE.has(house)), "graine %d : %s" % [seed, visited])
+
+
+func test_deliveries_are_spread_over_every_place_of_the_village() -> void:
+	var seen: Dictionary = {}
+	for seed in 80:
+		for house: String in RoundBuilder.house_order(seed, HOUSES).slice(0, SessionPlanner.DELIVERIES):
+			seen[house] = true
+	assert_eq(seen.keys().size(), HOUSES.size(), "chaque lieu reçoit des livraisons : %s" % [seen.keys()])
+
+
+func test_the_new_places_have_three_expressions_and_their_painted_files() -> void:
+	for id: String in ["basile_meunier", "rose_fermiere", "mila_bibliothecaire"]:
+		var character: Dictionary = characters[id]
+		var files: Array = [character["portrait"], character["expressions"]["happy"], character["expressions"]["puzzled"]]
+		assert_eq(files.size(), 3)
+		for file: String in files:
+			assert_true(ResourceLoader.exists(file), "%s : %s est livré" % [id, file])
+
+
 func test_an_inhabitant_does_not_replay_a_context_within_three_rounds_when_there_are_enough() -> void:
 	# Chaque habitant a trois contextes find_address : jamais le même avant trois tournées.
 	var contexts: Array[Dictionary] = ContextPicker.load_contexts()
@@ -108,6 +134,9 @@ func test_instructions_and_map_labels_name_the_place_not_a_colour() -> void:
 		"HouseA": "boulangerie",
 		"HouseB": "rivière",
 		"HouseC": "jardin de Papi Gaston",
+		"HouseD": "moulin de Basile",
+		"HouseE": "ferme de Rose",
+		"HouseF": "bibliothèque de Mila",
 	}
 	for house: String in expected:
 		for key: String in ["go_delivery", "go_big"]:

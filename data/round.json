@@ -5,12 +5,18 @@
     "go_delivery": {
       "HouseA": "Livre le colis à la boulangerie.",
       "HouseB": "Livre le colis à l'atelier au bord de la rivière.",
-      "HouseC": "Livre le colis au jardin de Papi Gaston."
+      "HouseC": "Livre le colis au jardin de Papi Gaston.",
+      "HouseD": "Livre le colis au moulin de Basile.",
+      "HouseE": "Livre le colis à la ferme de Rose.",
+      "HouseF": "Livre le colis à la bibliothèque de Mila."
     },
     "go_big": {
       "HouseA": "Un habitant va te dicter une grande lettre. Va à la boulangerie.",
       "HouseB": "Un habitant va te dicter une grande lettre. Va à l'atelier au bord de la rivière.",
-      "HouseC": "Un habitant va te dicter une grande lettre. Va au jardin de Papi Gaston."
+      "HouseC": "Un habitant va te dicter une grande lettre. Va au jardin de Papi Gaston.",
+      "HouseD": "Un habitant va te dicter une grande lettre. Va au moulin de Basile.",
+      "HouseE": "Un habitant va te dicter une grande lettre. Va à la ferme de Rose.",
+      "HouseF": "Un habitant va te dicter une grande lettre. Va à la bibliothèque de Mila."
     },
     "wrong_door": "Oups, pas ici ! Suis la flèche.",
     "go_return": "Bravo ! Rentre au bureau de poste.",
@@ -27,6 +33,9 @@
       "HouseA": "Boulangerie",
       "HouseB": "Atelier de la rivière",
       "HouseC": "Jardin de Papi Gaston",
+      "HouseD": "Moulin de Basile",
+      "HouseE": "Ferme de Rose",
+      "HouseF": "Bibliothèque de Mila",
       "Pond": "L'étang"
     },
     "closed_sign": "Fermé… pour l'instant !",

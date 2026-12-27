@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_rose_colis",
+  "place": "maison",
+  "character": "rose_fermiere",
+  "templates": ["parcel_count"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Mes bidons de lait sont arrivés ?",
+    "intro": "Compte les colis. Choisis la bonne étiquette.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Oh là là ! J'ai compté des vaches de travers !",
+      "Meuh ! Mes colis font la ronde !"
+    ],
+    "success": [
+      "Merci ! Mon lait sera bien rangé !",
+      "Bravo ! Mes colis sont au frais !"
+    ]
+  }
+}
