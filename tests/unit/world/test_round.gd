@@ -13,6 +13,7 @@ const WEEK_PATH: String = "res://tests/fixtures/week_ce2.json"
 const BROKEN: String = "res://tests/fixtures/exercises/not_an_exercise.gd"
 ## Garde-fou : une tournée finie bien avant ; au-delà, l'enfant serait bloqué.
 const MAX_ACTIONS: int = 60
+const STREET_OFFSET: float = 2.5
 
 var round_scene: RoundScene
 var director: Node
@@ -130,6 +131,17 @@ func _door_front(place: String) -> Vector3:
 	return round_scene.door_of(place) + Vector3(0, 0, 0.6)
 
 
+func _street_point(place: String) -> Vector3:
+	var door: Vector3 = round_scene.door_of(place)
+	return Vector3(door.x, door.y, door.z + STREET_OFFSET)
+
+
+func _street_route_to(place: String) -> Array[Vector3]:
+	var start: Vector3 = round_scene.postman().global_position
+	var street_point: Vector3 = _street_point(place)
+	return [Vector3(start.x, street_point.y, street_point.z), street_point, _door_front(place)]
+
+
 func _another_house(avoided: String) -> String:
 	return "HouseA" if avoided != "HouseA" else "HouseB"
 
@@ -143,7 +155,7 @@ func test_wrong_door_gets_a_gentle_line_once_when_the_postman_stops_there() -> v
 	await wait_physics_frames(30)
 	assert_eq(round_scene.bubble_text(), "", "quitter le bureau n'est pas une erreur, même immobile devant sa porte")
 	var wrong: String = _another_house(round_scene.target)
-	await _walk_along([_door_front(wrong)])
+	await _walk_along(_street_route_to(wrong))
 	await wait_physics_frames(30)
 	var scold: String = str(round_scene.lines["wrong_door"])
 	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "une mauvaise porte n'ouvre rien")
@@ -161,7 +173,8 @@ func test_walking_past_a_wrong_door_without_stopping_never_scolds() -> void:
 	var scold: String = str(round_scene.lines["wrong_door"])
 	var wrong: String = _another_house(round_scene.target)
 	var crossed_wrong_door: bool = false
-	var route: Array[Vector3] = [_door_front(wrong), _door_front(round_scene.target)]
+	var route: Array[Vector3] = _street_route_to(wrong)
+	route.append_array([_street_point(wrong), _door_front(round_scene.target)])
 	var postman: Postman = round_scene.postman()
 	for waypoint: Vector3 in route:
 		while round_scene.phase == RoundScene.Phase.WALK and postman.global_position.distance_to(waypoint) > 0.01:
