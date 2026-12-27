@@ -177,10 +177,9 @@ func _build_street() -> void:
 		house.queue_free()
 	_houses.clear()
 	var addresses: Array[Dictionary] = [_words[current_id]]
-	for decoy: Variant in WordKinship.closest(_words[current_id]["text"], request.decoys, RoundBuilder.DELIVERY_DECOYS):
-		var word: Dictionary = _word_of(decoy)
-		if word["text"] != _text(current_id):
-			addresses.append(word)
+	var other_words: Array = request.decoys.filter(func(decoy: Variant) -> bool: return _word_of(decoy)["text"] != _text(current_id))
+	for decoy: Variant in WordKinship.closest(_text(current_id), other_words, RoundBuilder.DELIVERY_DECOYS):
+		addresses.append(_word_of(decoy))
 	# Même graine, même rue : la tournée se rejoue à l'identique.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = request.seed

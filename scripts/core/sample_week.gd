@@ -31,7 +31,7 @@ static func words() -> Array[Dictionary]:
 static func request_for(template_id: String, count: int) -> ExerciseRequest:
 	var all_words: Array[Dictionary] = words()
 	var request := ExerciseRequest.new(template_id, all_words.slice(0, count), 0, null, SAMPLE_SEED)
-	request.decoys = all_words.slice(count)
+	request.decoys = all_words
 	return request
 
 

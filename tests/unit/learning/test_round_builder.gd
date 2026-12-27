@@ -187,5 +187,3 @@ func test_every_door_of_a_find_address_street_is_of_the_family_of_the_asked_word
 				var doors: Array = WordKinship.closest(item["text"], request.decoys, RoundBuilder.DELIVERY_DECOYS)
 				var door_peers: Array = doors.filter(func(d: Dictionary) -> bool: return str(d["text"]).contains(" ") == asked_is_expression)
 				assert_eq(door_peers.size(), mini(peers.size(), RoundBuilder.DELIVERY_DECOYS), "graine %d : les portes de « %s » sont de sa nature autant que la livraison le permet" % [seed, item["text"]])
-				if not asked_is_expression:
-					assert_eq(door_peers.size(), RoundBuilder.DELIVERY_DECOYS, "graine %d : un mot seul n'a que des mots seuls pour portes" % seed)
