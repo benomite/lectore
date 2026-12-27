@@ -150,7 +150,7 @@ func test_the_map_shows_labels_only_for_delivered_places_and_marks_the_postman()
 	assert_null(label.material, "jamais de matériau ni de shader sur un mot")
 	map.open(["PostOffice", "HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"] as Array[String], Vector2(0, 0))
 	assert_eq(map.label_texts().size(), 7, "tout livré : tout est nommé")
-	assert_eq(map.label_texts().slice(4), ["Moulin de Basile", "Ferme de Rose", "Bibliothèque de Mila"] as Array[String], "le moulin, la ferme et la bibliothèque ont leur nom sur la carte")
+	assert_eq(map.label_texts().slice(4), ["Le Moulin", "La Ferme", "La Biblio"] as Array[String], "le moulin, la ferme et la bibliothèque ont leur nom sur la carte")
 	assert_true(map.get_node("Root/Marks/PostmanMark").visible)
 
 
