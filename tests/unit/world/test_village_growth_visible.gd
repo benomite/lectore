@@ -57,6 +57,8 @@ func _visible_effect(scene: RoundScene, step: Dictionary) -> bool:
 				if village_place.place_id == target and village_place.is_open() and village_place.barrier() == null:
 					return true
 			return false
+		"gift":
+			return scene.villager(target) != null and scene.state().bike_due(target)
 	return false
 
 

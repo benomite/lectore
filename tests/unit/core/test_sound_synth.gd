@@ -40,7 +40,7 @@ func test_every_effect_is_a_short_audible_sound() -> void:
 
 
 func test_the_needed_effects_are_all_there() -> void:
-	for sound: StringName in [&"step", &"pickup", &"delivered", &"right", &"wrong"]:
+	for sound: StringName in [&"step", &"pickup", &"delivered", &"right", &"wrong", &"bell"]:
 		assert_true(SoundSynth.SFX.has(sound), "effet « %s »" % sound)
 	assert_null(SoundSynth.sfx(&"inconnu"))
 
