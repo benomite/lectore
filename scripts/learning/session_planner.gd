@@ -6,7 +6,7 @@ extends RefCounted
 ## gabarit pour un mot (ou une règle) quand un autre est permis ; on préfère ceux qu'il n'a pas encore eus.
 ## Le rôle choisit les gabarits : discover = entendre/reconnaître, practice = reconstruire,
 ## succeed = grosse livraison (plan.big_delivery), review = mots dus, tout gabarit jusqu'à leur étape.
-## La règle de la semaine a sa livraison à chaque tournée.
+## La règle de la semaine a, à chaque tournée, une livraison par gabarit qui la joue, sans prendre toute la tournée aux mots.
 ## Pas encore de contextes de mission ni de mots des semaines passées.
 
 const ROLES: PackedStringArray = ["discover", "practice", "succeed", "review"]
@@ -36,7 +36,7 @@ static func target_stage(role: String, stage: String) -> String:
 ## - `words` : les mots de la semaine (Dictionary avec `id`, comme WordBank.words).
 ## - `progress` : fiches par id de mot (WordProgress) ; un mot sans fiche est à `hear`.
 ## - `registry` : les gabarits disponibles et les étapes qu'ils couvrent.
-## - `rule_id` : la règle de la semaine ; une livraison lui est réservée si un gabarit la couvre.
+## - `rule_id` : la règle de la semaine ; une livraison par gabarit qui la couvre lui est réservée, une livraison de mot au moins restant.
 static func make_plan(seed: int, role: String, words: Array, progress: Dictionary, registry: ExerciseRegistry, date: String, rule_id: String = "") -> SessionPlan:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -71,13 +71,16 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 
 	# Livraisons : une pour la règle (si possible), les autres pour les mots les moins avancés.
 	var rule_templates: PackedStringArray = _rule_templates(registry, rule_id)
-	var rule_slot: int = -1
+	var rule_slots: Array[int] = []
 	if rule_id != "" and not rule_templates.is_empty():
-		rule_slot = rng.randi_range(0, DELIVERIES - 1)
+		var first_slot: int = rng.randi_range(0, DELIVERIES - 1)
+		var declared: int = maxi(1, RuleCatalog.templates_of(rule_id).size())
+		for offset: int in mini(mini(rule_templates.size(), declared), DELIVERIES - 1):
+			rule_slots.append((first_slot + offset) % DELIVERIES)
 	var next_word: int = 0
 	var delivery_order: Array[String] = _sort_last(order, _played_sort_ids(plan, words))
 	for slot in DELIVERIES:
-		if slot == rule_slot:
+		if rule_slots.has(slot):
 			var rule_template: String = _rule_template(rule_templates, used, progress.get(rule_id, {}))
 			if rule_template != "":
 				used[rule_template] = true

@@ -28,6 +28,7 @@ func test_the_rule_is_played_by_the_missing_word_template_too() -> void:
 
 func test_every_sentence_has_one_gap_inside_it_and_the_confused_words_of_its_pair() -> void:
 	var pairs_seen: Dictionary = {}
+	var forms: Array = ConjugationChoice.items_from_rule(rule).map(func(i: Dictionary) -> String: return i["form"])
 	for item: Dictionary in MissingWord.items_from_rule(rule):
 		var text: String = item["text"]
 		assert_eq(text.count(MissingWord.BLANK), 1, text)
@@ -38,9 +39,11 @@ func test_every_sentence_has_one_gap_inside_it_and_the_confused_words_of_its_pai
 		for decoy: String in decoys:
 			var pair: Array = [item["answer"], decoy]
 			pair.sort()
-			assert_has(CONFUSED_PAIRS, pair, "%s : « %s / %s » est une confusion visée" % [text, item["answer"], decoy])
-			pairs_seen["/".join(pair)] = true
-	assert_eq(pairs_seen.size(), CONFUSED_PAIRS.size(), "a / est, a / à et est / et sont tous joués")
+			var between_forms_of_the_verbs: bool = forms.has(item["answer"]) and forms.has(decoy)
+			assert_true(CONFUSED_PAIRS.has(pair) or between_forms_of_the_verbs, "%s : « %s / %s » est une confusion visée" % [text, item["answer"], decoy])
+			pairs_seen[pair] = true
+	for pair: Array in CONFUSED_PAIRS:
+		assert_true(pairs_seen.has(pair), "a / est, a / à et est / et sont tous joués : %s" % [pair])
 
 
 func test_some_sentences_offer_three_words() -> void:
@@ -83,8 +86,8 @@ func test_a_delivery_prefers_the_sentences_with_this_weeks_words() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed
 		var items: Array = RoundBuilder.rule_items(rule, words, rng, MissingWord.TEMPLATE)
-		assert_eq(items.size(), RoundBuilder.ITEMS_PER_DELIVERY)
-		for item: Dictionary in items:
+		assert_eq(items.size(), RoundBuilder.MISSING_WORD_ITEMS)
+		for item: Dictionary in items.slice(0, RoundBuilder.ITEMS_PER_DELIVERY):
 			var takes_one: bool = ["gateau", "chapeau", "cheval"].any(func(id: String) -> bool: return MissingWord.mentions(item, id))
 			assert_true(takes_one, "%s prend un mot de la semaine (graine %d)" % [item["text"], seed])
 
@@ -111,7 +114,7 @@ func test_the_planner_plays_the_missing_word_in_the_rounds_of_the_week_that_play
 					continue
 				rounds_with[role] = true
 				var request: ExerciseRequest = step["request"]
-				assert_eq(request.items.size(), RoundBuilder.ITEMS_PER_DELIVERY)
+				assert_eq(request.items.size(), RoundBuilder.MISSING_WORD_ITEMS)
 				for item: Dictionary in request.items:
 					assert_eq(item["rule_id"], RULE_ID)
 					assert_true((item["text"] as String).contains(MissingWord.BLANK))
