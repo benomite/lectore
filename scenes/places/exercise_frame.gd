@@ -45,7 +45,7 @@ static func fit_page(exercise: Exercise, host: Control) -> void:
 	if not root is Control:
 		return
 	var page: Control = root as Control
-	_wrap_labels_to(page, host.size.x)
+	_wrap_labels_to(page, floorf(host.size.x))
 	_scale_into(page, host)
 	for content: Node in page.get_children():
 		if content is Control:
