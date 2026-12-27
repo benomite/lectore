@@ -128,3 +128,21 @@ func test_the_lines_are_replaced_when_the_screen_opens_again() -> void:
 	screen.open(summary, _lines())
 	screen.open(_make_summary({}), _lines())
 	assert_eq(screen.growth_texts(), PackedStringArray())
+
+
+func test_a_notable_reward_shows_its_painting_beside_its_line() -> void:
+	var notable: Dictionary = {"id": "casquette_doree", "text": "une casquette dorée de facteur"}
+	screen.open({"stamps": 1, "reward": {}, "notable": notable}, _lines())
+	var icon: TextureRect = screen.get_node("%NotableIcon") as TextureRect
+	assert_true(icon.visible)
+	assert_eq(icon.texture.resource_path, RoundReturn.REWARD_PICTURE_PATH % "casquette_doree")
+	assert_string_contains(screen.notable_line_text(), "une casquette dorée de facteur")
+
+
+func test_a_missing_painting_shows_the_name_alone_and_warns() -> void:
+	var reward: Dictionary = {"id": "sans_peinture", "kind": "stamp", "text": "un timbre sans peinture"}
+	screen.open(_make_summary(reward), _lines())
+	var icon: TextureRect = screen.get_node("%Icon") as TextureRect
+	assert_null(icon.texture)
+	assert_false(icon.visible)
+	assert_eq(screen.reward_name_text(), "Un timbre sans peinture")
