@@ -46,3 +46,16 @@ La lecture est la mécanique principale du jeu : **on ne lit pas pour ouvrir une
 - Un logiciel d'exercices habillé en jeu (« fais 10 exercices, gagne 2 minutes de jeu »).
 - Un jeu compétitif : pas de score, pas de chrono, pas de classement.
 - Un jeu qui demande de taper beaucoup.
+
+## Direction
+
+Mise à jour le 2026-12-27, décision du chef : **avancer au plus vite vers une première vraie semaine d'apprentissage**, jouée par Roro, sur la conjugaison des verbes **être et avoir**. Le village en 3D est assez beau pour jouer ; la priorité passe du monde au contenu d'apprentissage.
+
+### Prochains jalons
+
+1. **Semaine « être et avoir »** : la règle « être et avoir au présent » est au catalogue, jouée par plusieurs exercices différents dans les tournées (pas seulement la lettre mouillée), avec sa voix ; le parent la choisit dans la conversation de la semaine ; trois tournées dans la semaine se jouent sans se répéter.
+2. **Première semaine jouée par Roro** : un build installé, une liste de 10 mots et la règle saisies par le parent, trois tournées jouées ; ses retours font la suite.
+
+### Hors périmètre
+
+À décider avec le chef ; rien n'est écarté pour l'instant.
