@@ -42,6 +42,13 @@ const VILLAGER_RADIUS: float = 2.0
 const VILLAGER_SHEET_SIZE: Vector2 = Vector2(1.17, 1.98)
 ## Où ses pieds touchent le sol sur la planche : la ligne de pieds commune des planches (y = 1085 sur 1152).
 const VILLAGER_SHEET_GROUND: float = 1085.0 / 1152.0
+## Où Pompon, le chat du bureau de poste, attend le facteur au début de la tournée.
+const POMPON_HOME: Vector3 = Vector3(-13.6, 0.0, 2.6)
+## Combien de pas derrière le facteur il trotte, à quelle distance de la porte il s'arrête, et à quelle
+## distance il vient se frotter.
+const POMPON_FOLLOW_DISTANCE: float = 1.8
+const POMPON_DOOR_DISTANCE: float = 1.0
+const POMPON_RUB_DISTANCE: float = 0.6
 
 ## Lance la tournée à l'ouverture de la scène. Les tests la lancent eux-mêmes.
 @export var autostart: bool = true
@@ -89,6 +96,7 @@ var _time: float = 0.0
 @onready var _host: Control = %ExerciseHost
 @onready var _return: RoundReturn = %Return
 @onready var _inhabitant: InhabitantCard = %Inhabitant
+@onready var _pompon: Pompon = _make_pompon()
 @onready var _decor: PostOfficeDecor = _make_decor()
 @onready var _board: PostcardBoard = _make_board()
 
@@ -285,6 +293,11 @@ func postman() -> Postman:
 	return _postman
 
 
+## Pompon, le chat du bureau de poste.
+func pompon() -> Pompon:
+	return _pompon
+
+
 ## Au tableau de la carte, `interact` l'ouvre (jeu libre) ; carte ouverte, `interact` la ferme et
 ## `read_aloud` lit une étiquette (la carte s'en charge). Près du tableau des cartes postales,
 ## `interact` ou `read_aloud` lit la phrase de chaque carte trouvée.
@@ -311,6 +324,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var near: String = villager_near_postman()
 	if phase == Phase.FREE and near != "" and door_near_postman() == "":
 		talk_to(near)  # `interact` ou `read_aloud` répète ce qu'il a dit
+		get_viewport().set_input_as_handled()
+	elif phase == Phase.FREE and not reads and _pompon.is_near(_postman.global_position):
+		_pompon.purr()
 		get_viewport().set_input_as_handled()
 
 
@@ -357,11 +373,34 @@ func _physics_process(delta: float) -> void:
 	for village_place: VillagePlace in _village_places():
 		village_place.update_near(_postman.global_position)
 	_signs.update_near(_postman.global_position)
+	_move_pompon(delta)
 	if phase == Phase.WALK:
 		_check_arrival()
 	elif phase == Phase.FREE:
 		_check_postcard()  # sans attendre : la lecture de la phrase se fait dans la coroutine
 		_check_villagers()
+
+
+# --- Pompon ---
+
+
+## Pompon se frotte au facteur tant qu'il ronronne ; en marche il trotte à quelques pas derrière lui ;
+## pendant la livraison puis au retour il attend à la porte ; en temps libre il reste où il est.
+func _move_pompon(delta: float) -> void:
+	if _pompon.is_purring():
+		_pompon.trot_toward(_postman.global_position, POMPON_RUB_DISTANCE, delta)
+	elif phase == Phase.WALK:
+		_pompon.trot_toward(_postman.global_position, POMPON_FOLLOW_DISTANCE, delta)
+	elif phase in [Phase.EXERCISE, Phase.RETURN] and target != "":
+		_pompon.trot_toward(door_of(target), POMPON_DOOR_DISTANCE, delta)
+
+
+func _make_pompon() -> Pompon:
+	var cat := Pompon.new()
+	cat.name = "Pompon"
+	cat.position = POMPON_HOME
+	_world.add_child(cat)
+	return cat
 
 
 # --- Cartes postales ---
@@ -579,7 +618,9 @@ func _open_exercise(step: Dictionary) -> void:
 	_host.add_child(exercise)
 	if _place != null:
 		ExerciseFrame.fit_layers(exercise, _place.exercise_frame)
-	exercise.item_missed.connect(func(_item_id: String) -> void: _inhabitant.wobble())
+	exercise.item_missed.connect(func(_item_id: String) -> void:
+		_inhabitant.wobble()
+		_pompon.tilt_head())
 	exercise.item_succeeded.connect(func(_item_id: String) -> void: _inhabitant.celebrate())
 	exercise.finished.connect(_on_exercise_finished, CONNECT_ONE_SHOT)
 	exercise_opened.emit(exercise)
@@ -652,6 +693,8 @@ func _close_exercise(results: Array[ExerciseResult]) -> void:
 		exercise = null
 	_leave_place()
 	_instruction.visible = _instruction.text != ""
+	if results.any(func(result: ExerciseResult) -> bool: return result.success):
+		_pompon.purr()
 	var step: Dictionary = director.call(&"current_step")
 	if step.get("kind", "") == RoundBuilder.KIND_DELIVERY:
 		_play_sfx(&"delivered")

@@ -27,6 +27,8 @@ extends MeshInstance3D
 	set(value):
 		flip_h = value
 		_refresh()
+## Penche l'image dans le plan de l'écran, en radians (une tête qui se penche).
+@export var roll: float = 0.0
 
 var _material: ShaderMaterial
 
@@ -40,6 +42,7 @@ func _process(_delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera != null:
 		global_rotation = Vector3(0.0, camera.global_rotation.y, 0.0)
+		rotate_object_local(Vector3.BACK, roll)
 
 
 func _refresh() -> void:
