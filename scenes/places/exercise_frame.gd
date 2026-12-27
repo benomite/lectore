@@ -14,7 +14,8 @@ static func anchor_to(control: Control, frame: Rect2) -> void:
 
 
 ## Un exercice qui dessine sur son propre calque (`CanvasLayer`) couvrirait tout l'écran : chaque écran
-## de ce calque se pose dans le cadre et son fond papier (`Backdrop`) s'efface.
+## de ce calque se pose dans le cadre et son fond papier (`Backdrop`) s'efface ; ses étiquettes passent à
+## la ligne à la largeur du cadre, pas à celle de l'écran (la consigne de `parcel_count` déborderait).
 static func fit_layers(exercise: Exercise, frame: Rect2) -> void:
 	for layer: Node in exercise.get_children():
 		if not layer is CanvasLayer:
@@ -24,6 +25,15 @@ static func fit_layers(exercise: Exercise, frame: Rect2) -> void:
 				(screen as CanvasItem).visible = false
 			elif screen is Control:
 				anchor_to(screen as Control, frame)
+				_wrap_labels_to(screen as Control, frame)
+
+
+static func _wrap_labels_to(screen: Control, frame: Rect2) -> void:
+	var width: float = screen.get_viewport_rect().size.x * frame.size.x
+	for node: Node in screen.find_children("*", "Control", true, false):
+		if node is WordLabel:
+			var label: WordLabel = node as WordLabel
+			label.max_width = width if label.max_width <= 0.0 else minf(label.max_width, width)
 
 
 ## Un exercice mis en page dans `host` (racine `Control`) dont le contenu est plus grand que le cadre (la

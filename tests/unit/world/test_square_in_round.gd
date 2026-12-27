@@ -8,7 +8,10 @@ const ROUND: PackedScene = preload("res://scenes/main/round.tscn")
 const VILLAGE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const SAMPLE_STEP: int = 16
 ## Le sol lavé garde au moins cette part du contraste des pavés peints (à 0,85, il n'en restait que 15 %).
-const MIN_COBBLE_CONTRAST: float = 0.7
+const MIN_COBBLE_CONTRAST: float = 0.65
+## Le sol est la surface la plus calme (#251) : des pavés plus petits que ceux d'un mur, et plus pâles que la peinture.
+const MAX_GROUND_TILE_SIZE: float = 2.5
+const MAX_CLOUD_STRENGTH: float = 0.12
 ## Une ombre au sol assombrit sans éteindre : sa luminance, rapportée au sol au soleil.
 const SHADOW_DARKNESS: Vector2 = Vector2(0.5, 0.85)
 ## Écart maximal de teinte entre l'ombre et le sol au soleil (bleu gagné sur le rouge) : au-delà, l'ombre
@@ -103,6 +106,18 @@ func test_the_square_shows_its_painted_cobbles() -> void:
 	var washed: Vector2 = _albedo_stats(ground)
 	assert_gte(washed.y, raw.y * MIN_COBBLE_CONTRAST, "les pavés restent lisibles (contraste %.3f sur %.3f) ; un lavis plus fort les efface en aplat beige" % [washed.y, raw.y])
 	assert_gt(washed.x, raw.x, "le lavis éclaircit un peu le sol (%.2f → %.2f)" % [raw.x, washed.x])
+
+
+func test_the_ground_is_the_calmest_surface_with_small_pale_stones() -> void:
+	assert_lte(float(PaintedFace.KINDS[PaintedFace.GROUND]["tile_size"]), MAX_GROUND_TILE_SIZE, "pavés de la place plus petits")
+	assert_lte(float(KitPainter.FAMILIES[KitPainter.GROUND]["tile_size"]), MAX_GROUND_TILE_SIZE, "pavés des rues plus petits")
+	var raw: Vector2 = _albedo_stats(PaintedFace.material(PaintedFace.GROUND))
+	var washed: Vector2 = _albedo_stats(PaintedFace.washed_ground())
+	assert_gt(washed.x, raw.x + 0.02, "pavés plus pâles que leur peinture (%.2f → %.2f)" % [raw.x, washed.x])
+
+
+func test_cloud_shadows_are_a_faint_veil() -> void:
+	assert_lte(SquareDressing.CLOUD_STRENGTH, MAX_CLOUD_STRENGTH, "les nuages ne posent pas de taches grises")
 
 
 func test_the_street_roads_are_painted_cobbles_not_red_brown_slabs() -> void:

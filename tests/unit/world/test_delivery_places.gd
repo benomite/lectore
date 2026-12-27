@@ -195,5 +195,5 @@ func test_the_dictated_letter_also_has_its_place() -> void:
 		kinds.append(str(director.current_step()["kind"]))
 		await _check_the_view_is_the_place(place)
 		await _check_the_exercise_sits_beside_the_inhabitant(place)
-	assert_eq(await _play_round(3, record), 1, "la lettre dictée se joue dans un lieu")
-	assert_eq(kinds, [RoundBuilder.KIND_BIG] as Array[String], "c'est bien la grande livraison")
+	assert_eq(await _play_round(3, record), 2, "la livraison de la règle puis la lettre dictée se jouent chacune dans un lieu")
+	assert_eq(kinds, [RoundBuilder.KIND_DELIVERY, RoundBuilder.KIND_BIG] as Array[String], "la règle d'abord (#245), puis la grande livraison")

@@ -290,7 +290,7 @@ static func example_line(item: Dictionary) -> String:
 	if item.has("singular") and item.has("plural"):
 		return "%s → %s" % [item["singular"], item["plural"]]
 	if item.has("pronoun") and item.has("form"):
-		return "%s %s" % [item["pronoun"], item["form"]]
+		return ConjugationChoice.phrase(item)
 	var parts := PackedStringArray()
 	for value: Variant in item.values():
 		if value is String:

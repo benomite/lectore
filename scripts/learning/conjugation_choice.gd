@@ -3,6 +3,7 @@ extends RefCounted
 ## Logique pure du gabarit `wet_letter` (docs/02) : pour un verbe d'une règle du domaine
 ## `conjugaison` (docs/05), la bonne forme conjuguée et ses intrus, avec leurs syllabes.
 
+const TEMPLATE: String = "wet_letter"
 const BLANK: String = "___"
 
 
@@ -35,6 +36,11 @@ static func syllables_of(item: Dictionary, form: String) -> PackedStringArray:
 	return Syllabifier.split(form)
 
 
+## Le pronom et sa bonne forme (« nous sommes »).
+static func phrase(item: Dictionary) -> String:
+	return "%s %s" % [item.get("pronoun", ""), item.get("form", "")]
+
+
 ## Une question : le verbe mouillé, la bonne forme et les choix mélangés.
 ## `help_level` >= 2 : un seul intrus (docs/02, « moins d'intrus »).
 static func build(item: Dictionary, help_level: int, seed: int) -> Dictionary:
@@ -47,9 +53,9 @@ static func build(item: Dictionary, help_level: int, seed: int) -> Dictionary:
 		"decoys": offer["decoys"],
 		"choices": offer["choices"],
 		## Ce que lit le bouton de lecture sur une étiquette : le pronom et la forme.
-		"phrase": "%s %s" % [pronoun, answer],
+		"phrase": phrase(item),
 		"sentence_blank": "%s %s (%s)" % [pronoun, BLANK, infinitive],
-		"sentence_full": "%s %s" % [pronoun, answer],
+		"sentence_full": phrase(item),
 		## La consigne lue : le verbe et le pronom, sans la réponse.
 		"prompt": "Le verbe %s, avec %s." % [infinitive, pronoun],
 	}
