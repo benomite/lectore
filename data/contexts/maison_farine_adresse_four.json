@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "Coucou Roro ! Ma pâte lève !",
-    "intro": "Trouve ma boulangerie : {word}.",
+    "intro": "Trouve la porte du four où c'est écrit : {word}.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est le garde-manger !",
