@@ -103,7 +103,7 @@ La structure de `items` dépend du domaine (pluriel, conjugaison, phrase) : chaq
 
 | Champ | Obligatoire | Rôle |
 |---|---|---|
-| `pronoun` | oui | `je`, `tu`, `il`, `elle`, `nous`, `vous`, `ils` ou `elles`. |
+| `pronoun` | oui | `je`, `j'` (devant « ai »), `tu`, `il`, `elle`, `nous`, `vous`, `ils` ou `elles`. |
 | `infinitive` | oui | Le verbe, affiché dans le trou « nous ___ (finir) » et lu avec le pronom. |
 | `form` | oui | La forme attendue, un seul mot. |
 | `syllables` | oui | Son découpage syllabique (invariant 5) ; leur concaténation redonne `form`. |
