@@ -165,17 +165,36 @@ class ValidateData(unittest.TestCase):
         del unplaced["spot"]
         self.assertEqual(run("--kind", "character", self.write(unplaced, "leon.json")).returncode, 1)
 
-    def test_inhabitants_call_the_postman_roro_never_facteur(self):
-        # Décision du chef : le facteur est un garçon nommé Roro ; les habitants l'appellent par son nom.
+    def test_inhabitants_call_the_postman_by_the_placeholder_never_facteur(self):
         lines = []
         for path in (ROOT / "data" / "contexts").glob("*.json"):
             ctx = json.loads(path.read_text(encoding="utf-8"))["lines"]
             for value in ctx.values():
                 lines += [value] if isinstance(value, str) else value
         self.assertEqual([l for l in lines if "facteur" in l.lower()], [])
-        self.assertGreaterEqual(sum("Roro" in l for l in lines), 5)
+        self.assertGreaterEqual(sum("{prenom}" in l for l in lines), 5)
         for path in (ROOT / "data" / "contexts").glob("maison_*_adresse.json"):
-            self.assertIn("Roro", json.loads(path.read_text(encoding="utf-8"))["lines"]["greeting"])
+            self.assertIn("{prenom}", json.loads(path.read_text(encoding="utf-8"))["lines"]["greeting"])
+
+    def test_no_first_name_is_written_in_the_game_data_or_code(self):
+        written = ("Roro",)
+        for folder in ("data", "scripts", "scenes", "tools", "tests"):
+            for path in (ROOT / folder).rglob("*"):
+                if path.suffix not in (".json", ".gd", ".py", ".tscn") or path == Path(__file__).resolve():
+                    continue
+                text = path.read_text(encoding="utf-8")
+                for first_name in written:
+                    self.assertNotIn(first_name, text, f"{path.relative_to(ROOT)} écrit le prénom {first_name}")
+
+    def test_the_postman_placeholder_reads_naturally_without_a_name(self):
+        import sys
+        sys.path.insert(0, str(ROOT / "tools" / "voices"))
+        from voice_cache import fill_postman
+        self.assertEqual(fill_postman("Tout le courrier est trié ! {prenom} part en tournée."),
+                         "Tout le courrier est trié ! Le facteur part en tournée.")
+        self.assertEqual(fill_postman("Salut {prenom} !"), "Salut le facteur !")
+        self.assertEqual(fill_postman("Léon et {prenom} ___ un seau."), "Léon et le facteur ___ un seau.")
+        self.assertEqual(fill_postman("Salut {prenom} !", "Zéphyr"), "Salut Zéphyr !")
 
     def test_rule_items_follow_their_domain_schema(self):
         rule = {"version": 1, "id": "pluriel_s_x", "title": "t", "domain": "accords_gn",
