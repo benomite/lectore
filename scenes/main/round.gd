@@ -38,15 +38,10 @@ const SPEECH_WAIT_MS: int = 6000
 const POSTCARD_RADIUS: float = 1.3
 ## Distance (au sol) à un habitant du village pour qu'il parle.
 const VILLAGER_RADIUS: float = 2.0
-## Largeur (m) du portrait peint d'un habitant du village (buste ou mi-corps) : sa hauteur suit l'image.
-const VILLAGER_PORTRAIT_WIDTH: float = 0.7
-## Taille (m) d'un habitant debout, pieds au sol : le corps ne comble que ce que le portrait ne couvre pas.
-const VILLAGER_HEIGHT: float = 1.7
-## Le corps d'un habitant du village : une capsule (hauteur minimale, rayon en m) de la couleur de l'habitant.
-const VILLAGER_BODY_MIN_HEIGHT: float = 0.4
-const VILLAGER_BODY_RADIUS: float = 0.24
-## Combien (m) le portrait s'enfonce dans le corps : ses épaules cachent la jonction.
-const VILLAGER_HEAD_OVERLAP: float = 0.12
+## Taille (m) d'un habitant du village sur sa planche (une vue : un tiers de la planche, comme le facteur).
+const VILLAGER_SHEET_SIZE: Vector2 = Vector2(1.17, 1.98)
+## Où ses pieds touchent le sol sur la planche : la ligne de pieds commune des planches (y = 1085 sur 1152).
+const VILLAGER_SHEET_GROUND: float = 1085.0 / 1152.0
 
 ## Lance la tournée à l'ouverture de la scène. Les tests la lancent eux-mêmes.
 @export var autostart: bool = true
@@ -74,6 +69,7 @@ var _growth_go: String = ""
 ## La phrase du bouton de la carte telle qu'elle est écrite, "" quand elle n'a pas été donnée.
 var _map_intro_shown: String = ""
 var _marker: Node3D
+var _signs: VillageSigns
 var _map: VillageMap
 var _map_board: Node3D
 var _album: PostcardAlbum
@@ -108,6 +104,7 @@ func _ready() -> void:
 	_return.closed.connect(_on_return_closed)
 	_map = _make_map()
 	_setup_village_places()
+	_signs = _make_signs()
 	_map_board = _make_map_board()
 	_album = PostcardAlbum.new()
 	_album.name = "Album"
@@ -258,6 +255,11 @@ func inhabitant() -> InhabitantCard:
 	return _inhabitant
 
 
+## Les panneaux de rue et de lieu du village.
+func signs() -> VillageSigns:
+	return _signs
+
+
 ## Le bureau de poste et ses décorations.
 func decor() -> PostOfficeDecor:
 	return _decor
@@ -354,6 +356,7 @@ func _physics_process(delta: float) -> void:
 		sound.call(&"set_river_gain", AudioMix.river_gain(_postman.global_position))
 	for village_place: VillagePlace in _village_places():
 		village_place.update_near(_postman.global_position)
+	_signs.update_near(_postman.global_position)
 	if phase == Phase.WALK:
 		_check_arrival()
 	elif phase == Phase.FREE:
@@ -461,6 +464,8 @@ func talk_to(id: String) -> String:
 ## S'approcher d'un habitant du village le fait parler (comme une porte : pas de bouton à trouver) ;
 ## s'en éloigner range sa bulle. Jeu libre seulement.
 func _check_villagers() -> void:
+	for id: Variant in _villagers:
+		_face_postman(_villagers[id] as Node3D)
 	var near: String = villager_near_postman()
 	if near == _talking_to:
 		return
@@ -473,55 +478,31 @@ func _check_villagers() -> void:
 		talk_to(near)
 
 
-## L'habitant du village : un personnage debout, pieds au sol, tourné vers la caméra comme le facteur. Son
-## corps est un volume de sa couleur ; sa tête est la peinture de sa carte (`InhabitantLook`, #260). Le portrait
-## seul ne flotte jamais sur la place.
+## L'habitant du village : un personnage peint en pied, pieds au sol, comme le facteur (planche de trois
+## vues, `InhabitantLook.sheet`, #319). La vue montrée suit où il regarde : vers le facteur (`_face_postman`).
 func _make_villager(data: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Villager_%s" % data["id"]
 	var spot: Array = data["spot"]
 	root.position = Vector3(float(spot[0]), 0.0, float(spot[1]))
-	var painting: Texture2D = InhabitantLook.face(data, InhabitantLook.NEUTRAL)
-	var portrait_height: float = _villager_portrait_size(painting).y
-	var body_height: float = maxf(VILLAGER_HEIGHT - portrait_height + VILLAGER_HEAD_OVERLAP, VILLAGER_BODY_MIN_HEIGHT)
-	root.add_child(_make_villager_body(Color.html(str(data.get("color", "#C98B5A"))), body_height))
-	if painting != null:
-		root.add_child(_make_villager_head(painting, body_height))
+	var sprite := PaintedSprite.new()
+	sprite.name = "Painting"
+	root.add_child(sprite)
+	sprite.painting = InhabitantLook.sheet(data)
+	sprite.size = VILLAGER_SHEET_SIZE
+	sprite.ground = VILLAGER_SHEET_GROUND
+	sprite.region = Postman.SHEET_VIEWS[&"front"]
 	return root
 
 
-## Le portrait à largeur fixe : un buste (Léon) reste court, un mi-corps (Zoé, Mme Farine) s'allonge.
-func _villager_portrait_size(painting: Texture2D) -> Vector2:
-	if painting == null:
-		return Vector2.ZERO
-	return Vector2(VILLAGER_PORTRAIT_WIDTH, VILLAGER_PORTRAIT_WIDTH * float(painting.get_height()) / float(painting.get_width()))
-
-
-func _make_villager_body(color: Color, height: float) -> MeshInstance3D:
-	var capsule := CapsuleMesh.new()
-	capsule.radius = VILLAGER_BODY_RADIUS
-	capsule.height = height
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 1.0
-	capsule.material = material
-	var body := MeshInstance3D.new()
-	body.name = "Body"
-	body.mesh = capsule
-	body.position.y = height / 2.0
-	return body
-
-
-func _make_villager_head(painting: Texture2D, body_height: float) -> Node3D:
-	var head := Node3D.new()
-	head.name = "Head"
-	head.position.y = body_height - VILLAGER_HEAD_OVERLAP
-	var sprite := PaintedSprite.new()
-	sprite.name = "Painting"
-	head.add_child(sprite)
-	sprite.painting = painting
-	sprite.size = _villager_portrait_size(painting)
-	return head
+## Tourne l'habitant vers le facteur : la vue de sa planche qui montre ce côté, vu par la caméra.
+func _face_postman(villager_node: Node3D) -> void:
+	var sprite: PaintedSprite = villager_node.get_node("Painting") as PaintedSprite
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var view_basis: Basis = camera.global_basis if camera != null else Basis.IDENTITY
+	var shown: Dictionary = Postman.facing_view(_postman.global_position - villager_node.global_position, view_basis)
+	sprite.region = Postman.SHEET_VIEWS[shown["view"]]
+	sprite.flip_h = shown["mirrored"]
 
 
 # --- Étapes ---
@@ -900,6 +881,14 @@ func _watch_growth() -> void:
 	var profile: Node = state()
 	if profile != null and profile.has_signal(&"village_grown") and not profile.is_connected(&"village_grown", _on_village_grown):
 		profile.connect(&"village_grown", _on_village_grown)
+
+
+func _make_signs() -> VillageSigns:
+	var signs := VillageSigns.new()
+	signs.name = "Signs"
+	_world.add_child(signs)
+	signs.build(lines.get("signs", {}).get("streets", {}), lines.get("places", {}))
+	return signs
 
 
 func _make_decor() -> PostOfficeDecor:

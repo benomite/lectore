@@ -150,7 +150,7 @@ func test_the_map_lists_the_place_once_it_is_open() -> void:
 	_play_rounds(1)
 	assert_true(_map_names().has(PLACE), "le lieu ouvert est dans les lieux de la carte")
 	map = _open_map()
-	assert_true(map.label_texts().has("L'étang"), "son nom est sur une étiquette de la carte")
+	assert_true(map.label_texts().has("L'Étang"), "son nom est sur une étiquette de la carte")
 	assert_eq(map.names[PLACE], lines["places"][PLACE])
 
 
@@ -172,7 +172,7 @@ func test_the_closed_sign_and_the_name_are_clean_labels_read_aloud() -> void:
 	await wait_process_frames(2)
 	assert_false(label.visible, "de loin, le panneau ne vole pas le bouton de lecture")
 	place.refresh([PLACE] as Array[String])
-	assert_eq(label.read_text(), "L'étang")
+	assert_eq(label.read_text(), "L'Étang")
 	assert_true(label.is_in_group(WordLabel.TARGET_GROUP))
 
 
