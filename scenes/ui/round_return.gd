@@ -40,7 +40,7 @@ var _chime: AudioStreamPlayer
 @onready var _growth_box: VBoxContainer = %Growth
 @onready var _continue: WordLabel = %Continue
 @onready var _backdrop: ColorRect = %Backdrop
-@onready var _reward_box: VBoxContainer = %Reward
+@onready var _reward_box: HBoxContainer = %Reward
 @onready var _reward_icon: TextureRect = %Icon
 @onready var _reward_name: WordLabel = %RewardName
 
