@@ -28,6 +28,9 @@ uniform float shadow_weight : hint_range(0.0, 1.0) = 1.0;
 // et plus calme, pour que les personnages et les maisons s'en détachent.
 uniform vec4 wash_color : source_color = vec4(0.969, 0.941, 0.882, 1.0);
 uniform float wash : hint_range(0.0, 1.0) = 0.0;
+// Peinture ramenée à sa valeur (#321) : 1 = la peinture ne garde que son grain clair-obscur, la teinte
+// la colore seule. Un bois peint en bleu-vert devient un bois chaud sans perdre ses veines.
+uniform float desaturate : hint_range(0.0, 1.0) = 0.0;
 
 // Vent (feuillage, #175) : même réglage que shaders/foliage_sway.gdshader, posé par `FoliageSway`. Sans
 // force (valeur par défaut), le volume ne bouge pas. Le temps vient du script, pas de TIME.
@@ -71,7 +74,8 @@ vec3 triplanar(vec3 p, vec3 n) {
 }
 
 void fragment() {
-	vec3 paint = triplanar(world_pos, normalize(world_normal)) * tint.rgb;
+	vec3 painted = triplanar(world_pos, normalize(world_normal));
+	vec3 paint = mix(painted, vec3(dot(painted, vec3(0.299, 0.587, 0.114))), desaturate) * tint.rgb;
 	ALBEDO = mix(paint, wash_color.rgb, wash);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
