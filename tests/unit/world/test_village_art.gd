@@ -27,8 +27,8 @@ func after_each() -> void:
 
 
 func _visible_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
-	# La vie de la place (oiseaux, ombres de nuages) a ses propres pièces, pas des aplats de remplissage.
-	if node.name in [&"Flock", &"Light", &"Villager"]:
+	# La vie de la place (oiseaux, fumée, drapeau, linge, canards, cloche, ombres de nuages) a ses propres pièces, pas des aplats de remplissage.
+	if node.name in [&"Flock", &"Life", &"Light", &"Villager"]:
 		return
 	var mesh: MeshInstance3D = node as MeshInstance3D
 	if mesh != null and mesh.visible and mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
