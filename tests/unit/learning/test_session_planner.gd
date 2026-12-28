@@ -311,7 +311,7 @@ func test_simulated_week_never_repeats_a_template_for_a_word_in_a_row() -> void:
 				assert_ne(seq[i], seq[i - 1], "graine %d, %s : %s" % [seed, id, seq])
 
 
-func test_simulated_week_gives_each_word_at_least_three_templates() -> void:
+func test_simulated_week_plays_each_word_at_least_once() -> void:
 	# Le registre du jeu a, pour chaque étape d'un mot, de quoi en faire rencontrer trois sur la semaine
 	# (grande livraison `typewriter` comprise).
 	var week: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/week_ce2.json"))
