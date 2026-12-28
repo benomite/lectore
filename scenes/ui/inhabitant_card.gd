@@ -38,6 +38,7 @@ var _tween: Tween
 func _ready() -> void:
 	visible = false
 	_frame.custom_minimum_size = PORTRAIT_SIZE
+	_name_label.max_width = PORTRAIT_SIZE.x
 	_body.pivot_offset = PORTRAIT_SIZE / 2.0
 	# Ouverte seule (la scène est la racine : aperçu, capture), la carte montre un habitant au lieu
 	# d'une image vide ; dans une manche, c'est la manche qui la montre.
