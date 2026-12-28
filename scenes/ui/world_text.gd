@@ -29,6 +29,7 @@ func _ready() -> void:
 		push_warning("WorldText : aucune couche UI dans le groupe %s" % LAYER_GROUP)
 		return
 	_label = WORD_LABEL.instantiate() as WordLabel
+	_label.shape = PaperLabel.Shape.SIGN
 	_label.text = text
 	_label.spoken_text = spoken_text
 	_label.world_anchored = true

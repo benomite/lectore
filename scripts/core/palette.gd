@@ -2,8 +2,8 @@ class_name Palette
 extends RefCounted
 ## Couleurs réservées au jeu (docs/03) : jamais dans les peintures, toujours sur les mots.
 
-const LABEL_BG: Color = Color("#FFFFFF")
-const TEXT: Color = Color("#2E2520")
+const LABEL_BG: Color = Color("#FFFBF0")
+const TEXT: Color = Color("#241C17")
 const SYLLABLE_A: Color = Color("#2E6B3A")
 const SYLLABLE_B: Color = Color("#A4492F")
 
