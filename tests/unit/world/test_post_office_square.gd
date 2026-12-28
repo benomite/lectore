@@ -130,7 +130,7 @@ func test_the_houses_along_the_streets_are_solid_and_leave_the_streets_free() ->
 	var houses: Array[Node3D] = scenery.street_houses
 	assert_gte(houses.size(), 8, "des maisons au bord des rues et de la place")
 	for house: Node in houses:
-		var shape: CollisionShape3D = house.get_node_or_null("Body/Shape") as CollisionShape3D
+		var shape: CollisionShape3D = house.get_node_or_null("Shape") as CollisionShape3D
 		assert_not_null(shape, "%s : le facteur la contourne" % house.name)
 		var size: Vector3 = (shape.shape as BoxShape3D).size
 		var box: AABB = shape.global_transform * AABB(-size * 0.5, size)
