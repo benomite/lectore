@@ -58,6 +58,12 @@ func _go_to(place: String) -> void:
 	await wait_physics_frames(3)
 
 
+## Le facteur est téléporté : laisser à Pompon le temps de trotter jusqu'au but, puis une seconde pour s'asseoir.
+func _wait_for_pompon_to_trot_to(goal: Vector3) -> void:
+	var trip_s: float = _ground_distance(round_scene.pompon().global_position, goal) / Pompon.TROT_SPEED
+	await wait_physics_frames(ceili(trip_s * 60.0) + 60)
+
+
 func _press_interact() -> void:
 	var event := InputEventAction.new()
 	event.action = &"interact"
@@ -73,7 +79,7 @@ func _play_first_delivery(correct: bool) -> void:
 	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "le tri est fini : le facteur part")
 	await _go_to(round_scene.target)
 	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
-	await wait_physics_frames(240)
+	await _wait_for_pompon_to_trot_to(round_scene.door_of(round_scene.target))
 	sound.played.clear()
 	for id: String in round_scene.exercise.request.item_ids():
 		if not correct:
@@ -129,7 +135,7 @@ func test_he_stops_at_the_door_of_the_delivery_place() -> void:
 	var house: String = round_scene.target
 	await _go_to(house)
 	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
-	await wait_physics_frames(240)
+	await _wait_for_pompon_to_trot_to(round_scene.door_of(house))
 	var at_door: float = _ground_distance(pompon.global_position, round_scene.door_of(house))
 	assert_between(at_door, RoundScene.POMPON_DOOR_DISTANCE - 0.1, RoundScene.POMPON_DOOR_DISTANCE + Pompon.STOP_SLACK + 0.1, "il attend à la porte")
 	assert_false(pompon.trotting)
