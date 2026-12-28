@@ -139,6 +139,49 @@ def _sound_variants(syllable):
     return out
 
 
+def _ambiguous_span(syllable):
+    low = syllable.lower()
+    for group in SOUND_GROUPS:
+        for member in group:
+            at = low.find(member)
+            if at < 0:
+                continue
+            if not _same_sound_at(low, at, member):
+                break
+            return at, at + len(member)
+    return -1, -1
+
+
+def tricky_hint(word):
+    """Port de SpellingPuzzle.tricky_hint : le passage difficile du mot, dit après une erreur d'orthographe."""
+    text = word["text"].strip()
+    span = None
+    given = word.get("tricky", [])
+    if len(given) == 2 and 0 <= given[0] < given[1] <= len(text):
+        span = (given[0], given[1])
+    syl = word.get("syllables") or [text]
+    start = 0
+    for s in syl:
+        if span:
+            break
+        a, b = _ambiguous_span(s)
+        if a >= 0:
+            span = (start + a, start + b)
+        start += len(s)
+    if not span:
+        last = syl[-1]
+        span = (max(len(text) - len(last), 0), len(text))
+    return "Attention à « %s » dans %s." % (text[span[0]:span[1]], text)
+
+
+def lesson_line(item):
+    """Port de ConjugationChoice.lesson_line : la règle de la personne dans les mots d'un enfant."""
+    pronoun = item["pronoun"]
+    spoken_pronoun = "je" if pronoun == "j'" else pronoun
+    joiner = "" if pronoun.endswith("'") else " "
+    return "Avec %s, %s fait %s : %s%s%s." % (spoken_pronoun, item["infinitive"], item["form"], pronoun, joiner, item["form"])
+
+
 def _piece_from_distractor(syl, distractor):
     word = distractor.replace(" ", "")
     for k in range(len(syl)):
@@ -330,7 +373,9 @@ def round_texts(root, week):
     spoken += rewards
     spoken += notables
 
-    spoken += [p for w in week["words"] for p in fix_label_pieces(w)]
+    for w in week["words"]:
+        spoken.append(tricky_hint(w))
+        spoken += fix_label_pieces(w)
     spoken += [p for w in week["words"] for p in syllable_typewriter_pieces(w)]
     # letter_stamps : un tampon se lit comme sa lettre (lettres des mots et tampons intrus a-z).
     spoken += sorted({ch for w in week["words"] for ch in w["text"].lower() if ch.isalpha()} | set("abcdefghijklmnopqrstuvwxyz"))
@@ -371,6 +416,7 @@ def round_texts(root, week):
             answer = "%s %s" % (pronoun, item["form"])
             phrases.append(answer)
             spoken.append(answer)
+            spoken.append(lesson_line(item))
             spoken += ["%s %s" % (pronoun, d) for d in item["distractors"]]
 
     # missing_word (MissingWord) : la phrase à trou lue en suspens, la phrase avec chaque mot proposé
