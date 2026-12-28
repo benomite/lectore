@@ -15,7 +15,7 @@
     },
     "explanation": { "type": "string", "minLength": 1 },
     "lesson": {
-      "description": "La leçon que l'enfant voit avant la première livraison de la semaine : des pages (un titre, des lignes montrées une à une, chacune avec une phrase d'exemple du village), puis un rappel de 1 à 3 lignes pour les tournées suivantes. Sans `lesson`, la leçon est l'explication de la règle.",
+      "description": "La leçon que l'enfant voit avant la première livraison de la semaine : des pages (un titre, des lignes montrées une à une, chacune avec une phrase d'exemple du village), puis un rappel de 1 à 3 lignes pour les tournées suivantes. Sans `lesson`, la règle n'a ni leçon ni affiche.",
       "type": "object",
       "required": ["pages", "reminder"],
       "additionalProperties": false,

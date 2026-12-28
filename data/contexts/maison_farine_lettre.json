@@ -6,7 +6,7 @@
   "templates": ["wet_letter"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Ma lettre est toute mouillée !",
+    "greeting": "La pluie a effacé le verbe de ma lettre, aide-moi !",
     "intro": "La pluie a mouillé la lettre. Choisis le bon mot.",
     "hint": "Écoute bien : {word}.",
     "error": [

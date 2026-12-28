@@ -229,3 +229,22 @@ func test_letter_stamp_reads_as_its_letter() -> void:
 	for node: Node in get_tree().get_nodes_in_group(WordLabel.TARGET_GROUP):
 		if exercise.is_ancestor_of(node) and (node as WordLabel).text.length() == 1:
 			assert_eq((node as WordLabel).read_text(), (node as WordLabel).text)
+
+
+func test_a_spelling_mistake_shows_the_tricky_letters_of_the_word_not_only_the_word() -> void:
+	var gateau: Dictionary = {"id": "gateau", "text": "gâteau", "display": "le gâteau", "syllables": ["gâ", "teau"], "tricky": [3, 6]}
+	exercise = ExerciseRegistry.create_default().instantiate("odd_one_out")
+	exercise.set(&"speaker", func(text: String) -> void: spoken.append(text))
+	add_child_autofree(exercise)
+	exercise.start(ExerciseRequest.new("odd_one_out", [gateau], 0, null, 4))
+	spoken.clear()
+	await exercise.call(&"choose", _wrong_choice())
+	var hint: String = "Attention à « eau » dans gâteau."
+	assert_eq(SpellingPuzzle.tricky_hint(gateau), hint)
+	assert_string_contains(spoken[0], hint, "dit à voix haute")
+	assert_eq((exercise.get_node(^"%Hint") as WordLabel).text, hint, "et montré")
+	assert_true((exercise.get_node(^"%Hint") as WordLabel).visible)
+
+
+func test_the_tricky_letters_default_to_the_ambiguous_sound_of_the_word() -> void:
+	assert_eq(SpellingPuzzle.tricky_hint(CHAPEAU), "Attention à « eau » dans chapeau.")

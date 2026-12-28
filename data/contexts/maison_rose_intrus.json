@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_rose_intrus",
+  "place": "maison",
+  "character": "rose_fermiere",
+  "templates": ["odd_one_out"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Mes bidons se sont mélangés, donne-moi le bon !",
+    "intro": "Écoute le mot, puis livre le bon colis.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Ce bidon a changé de nom !",
+      "Ma vache a mâchouillé ce mot !"
+    ],
+    "success": [
+      "C'est le bon, mes vaches sont contentes !",
+      "Ma ferme est fière de toi !"
+    ]
+  }
+}

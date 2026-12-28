@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_gaston_machine",
+  "place": "maison",
+  "character": "papi_gaston",
+  "templates": ["syllable_typewriter"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Ma lettre pour ma sœur n'est pas finie, aide-moi !",
+    "intro": "Complète la lettre.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Une poule a changé les noms !",
+      "Ce colis cache un mot de travers !"
+    ],
+    "success": [
+      "C'est le bon, cot cot cot !",
+      "Mes poules sont fières de toi !"
+    ]
+  }
+}

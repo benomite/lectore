@@ -43,6 +43,8 @@ var story_letter: Dictionary = {}
 ## La leçon que la tournée ouvre avant sa première étape (RuleLesson.FULL ou REMINDER) ; "" sans règle.
 var opening_lesson: String = ""
 
+## Les ids des mots déjà présentés dans cette tournée.
+var _presented: Array = []
 var _started_ms: int = 0
 var _words_progress_at_start: Dictionary = {}
 
@@ -88,6 +90,7 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	plan.contexts = ContextPicker.ids_of(picked)
 	steps = RoundBuilder.steps(plan, words, RuleCatalog.load_rule(rule_id) if rule_id != "" else {}, HOUSES, picked, _read_json(LETTER_PATH) if plan.big_delivery else {}, _played_items(week_rounds))
 	results.clear()
+	_presented.clear()
 	summary = {}
 	big_delivery_success = false
 	current = 0
@@ -140,6 +143,21 @@ func current_step() -> Dictionary:
 
 func is_running() -> bool:
 	return not current_step().is_empty()
+
+
+## Les présentations des mots que l'étape `step` fait paraître pour la première fois de la semaine
+## (WordPresentation) ; un mot présenté ne l'est plus, ni dans cette tournée ni dans les suivantes.
+func presentations_due(step: Dictionary) -> Array[Dictionary]:
+	var request: ExerciseRequest = step.get("request") as ExerciseRequest
+	if request == null:
+		return []
+	var shown: Array = _played_items(_rounds_of_this_week()) + _presented
+	for result: ExerciseResult in results:
+		shown.append(result.item_id)
+	var due: Array[Dictionary] = WordPresentation.due(request.items, week_words, shown)
+	for presentation: Dictionary in due:
+		_presented.append(presentation["id"])
+	return due
 
 
 ## Crée l'exercice d'une étape ; null si le gabarit est inconnu.

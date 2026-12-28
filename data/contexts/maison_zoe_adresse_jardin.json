@@ -6,7 +6,7 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Salut {prenom} ! Je peins les fleurs !",
+    "greeting": "Mon colis cherche mes fleurs, lis le bon pot !",
     "intro": "Trouve le mot {word} sur un pot de mon jardin.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [

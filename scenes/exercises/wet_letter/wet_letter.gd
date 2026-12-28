@@ -93,9 +93,10 @@ func _reread(_item_id: String) -> void:
 	_say_later(str(context_lines.get("hint", "{word}")).format({"word": question["phrase"]}))
 
 
-func _give_hint(_item_id: String, attempt: int) -> String:
-	if attempt <= 1 or not _hint.visible:
-		_show_explanation()
+func _give_hint(_item_id: String, _attempt: int) -> String:
+	var lesson: String = str(question.get("lesson", ""))
+	if not _hint.visible or _hint.text != lesson:
+		_show_hint(lesson)
 		return "rule_explanation"
 	for decoy: String in question["decoys"]:
 		if _choice_labels.has(decoy) and _choice_labels.size() > 2:
@@ -184,7 +185,11 @@ func _show_hint(text: String) -> void:
 		return
 	_hint.text = text
 	_hint.visible = true
+	_hint.spoken_text = text
 	_say_later(text)
+	var reader: Node = get_node_or_null(^"/root/ReadAloud")
+	if reader != null:
+		reader.call(&"set_instruction", text)
 
 
 ## Quelques gouttes de pluie sur la lettre : décor, sans texte.

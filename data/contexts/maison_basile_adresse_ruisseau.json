@@ -6,7 +6,7 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Plouf ! Le ruisseau chante ce matin !",
+    "greeting": "Mon colis cherche le ruisseau, lis le bon caillou !",
     "intro": "Trouve le mot {word} sur un caillou du ruisseau.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
