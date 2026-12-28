@@ -23,6 +23,7 @@ var _finished_the_sort: bool = false
 
 func _ready() -> void:
 	var save_dir: String = ProjectSettings.globalize_path(SAVE_DIR)
+	DirAccess.make_dir_recursive_absolute(save_dir)
 	for file: String in DirAccess.get_files_at(save_dir):
 		DirAccess.remove_absolute(save_dir.path_join(file))
 	var state: Node = GAME_STATE.new()
