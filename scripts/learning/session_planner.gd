@@ -44,12 +44,12 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 	plan.seed = seed
 	plan.role = role
 	plan.date = date
-	if role == "succeed":
-		plan.big_delivery = true
-		for w: Variant in words:
-			plan.big_items.append(ExerciseRequest.item_id_of(w))
 	var used := {}
 	var order: Array[String] = _word_order(rng, role, words, progress, date)
+	if role == "succeed":
+		plan.big_delivery = true
+		for id: String in order.slice(0, LetterBuilder.MAX_SENTENCES):
+			plan.big_items.append(id)
 	var crowd: Dictionary = {}
 	for id: String in order:
 		var last: String = _last_template(progress.get(id, {}))

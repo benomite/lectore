@@ -4,36 +4,43 @@ extends RefCounted
 ## sont les mots de la semaine. Le texte vient de phrases à trous génériques (data/letters/lettre.json) :
 ## aucune lettre n'est écrite à la main pour une semaine. Logique pure.
 ##
-## Une phrase : { "template": String (avec `{word}` pour un blanc), "word_id": String ("" sans blanc) }.
-## Chaque phrase fait 10 mots au plus (contrainte d'écriture de docs/02).
+## Une phrase : { "template": String (avec `{word}` pour le mot de la semaine), "word_id": String }.
+## Chaque phrase fait 10 mots au plus (contrainte d'écriture de docs/02) et porte un seul mot.
+## La lettre est courte : 4 à 6 phrases, d'où `MAX_SENTENCES` mots au plus (voir SessionPlanner).
 
 const PLACEHOLDER: String = "{word}"
 const MAX_WORDS_PER_SENTENCE: int = 10
+const MAX_SENTENCES: int = 5
+const KIND_WORD: String = "word"
+const KIND_PHRASE: String = "phrase"
 
 
-## Les phrases de la lettre, dans l'ordre : l'appel, un blanc par mot de la semaine, la fin.
-## `words` : les mots (Dictionary avec `id`, ou ids) ; `letter` : le JSON de data/letters.
+## Les phrases de la lettre, dans l'ordre : une par mot, la première ouvre la lettre, la dernière la clôt.
+## `words` : les mots (Dictionary avec `id`, ou ids) ; `letter` : le JSON de data/letters, dont chaque
+## série de gabarits nomme la nature du mot qu'elle accueille (`word` : « le mot X », `phrase` : « l'expression X »).
 static func sentences(letter: Dictionary, words: Array) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var frames: Array = letter.get("frames", [])
-	var greeting: String = str(letter.get("greeting", ""))
-	if greeting != "":
-		out.append({"template": greeting, "word_id": ""})
 	for i: int in words.size():
-		var template: String
-		if i == 0 and str(letter.get("first", "")) != "":
-			template = str(letter["first"])
-		elif i == words.size() - 1 and str(letter.get("last", "")) != "":
-			template = str(letter["last"])
-		elif not frames.is_empty():
-			template = str(frames[maxi(0, i - 1) % frames.size()])
-		else:
-			template = PLACEHOLDER + "."
-		out.append({"template": template, "word_id": ExerciseRequest.item_id_of(words[i])})
-	var closing: String = str(letter.get("closing", ""))
-	if closing != "":
-		out.append({"template": closing, "word_id": ""})
+		var templates: Dictionary = letter.get(kind_of(words[i]), {})
+		out.append({"template": _template_at(templates, i, words.size()), "word_id": ExerciseRequest.item_id_of(words[i])})
 	return out
+
+
+## `phrase` pour un mot de plusieurs mots (« il faut »), `word` sinon.
+static func kind_of(word: Variant) -> String:
+	var text: String = str((word as Dictionary).get("text", "")) if word is Dictionary else ""
+	return KIND_PHRASE if text.contains(" ") else KIND_WORD
+
+
+static func _template_at(templates: Dictionary, index: int, count: int) -> String:
+	var frames: Array = templates.get("frames", [])
+	if index == 0 and str(templates.get("first", "")) != "":
+		return str(templates["first"])
+	if index == count - 1 and str(templates.get("last", "")) != "":
+		return str(templates["last"])
+	if not frames.is_empty():
+		return str(frames[maxi(0, index - 1) % frames.size()])
+	return PLACEHOLDER + "."
 
 
 ## La phrase avec `word` à la place du blanc.

@@ -1,13 +1,13 @@
 class_name TypewriterLogic
 extends RefCounted
 ## Logique pure du gabarit `typewriter` (docs/02) : le mot tapé contre le mot dicté, les indices,
-## et le cadran (quelle lettre le stick montre). Aucun nœud ici : tout se teste sans scène.
+## et le clavier (quelle touche le stick montre). Aucun nœud ici : tout se teste sans scène.
 
 const LETTERS: PackedStringArray = [
 	"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
 	"n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z",
 ]
-## Le deuxième cadran, derrière le bouton des accents (et le trait d'union, l'apostrophe).
+## Le deuxième clavier, derrière le bouton des accents (et le trait d'union, l'apostrophe).
 const ACCENTS: PackedStringArray = [
 	"é", "è", "ê", "ë", "à", "â", "î", "ï", "ô", "ù", "û", "ü", "ç", "œ", "-", "'",
 ]
@@ -64,26 +64,39 @@ static func hint_name(attempt: int) -> String:
 	return HINT_FIRST_LETTER if attempt <= 1 else HINT_MORE_LETTERS
 
 
-## L'index du cadran que montre le stick (`x` vers la droite, `y` vers le bas), -1 sans poussée.
-## Le haut est la première case ; on tourne dans le sens des aiguilles d'une montre.
-static func index_at(stick: Vector2, count: int) -> int:
-	if count <= 0 or stick.length() < DEADZONE:
-		return -1
-	var angle: float = fposmod(atan2(stick.x, -stick.y), TAU)
-	return roundi(angle / TAU * count) % count
+## Le sens que le stick pousse (`x` vers la droite, `y` vers le bas) : l'axe le plus poussé, un cran
+## de -1 ou 1 ; (0, 0) sans poussée.
+static func direction_of(stick: Vector2) -> Vector2i:
+	if stick.length() < DEADZONE:
+		return Vector2i.ZERO
+	if absf(stick.x) >= absf(stick.y):
+		return Vector2i(int(signf(stick.x)), 0)
+	return Vector2i(0, int(signf(stick.y)))
 
 
-## Un cran de plus (+1) ou de moins (-1) sur le cadran, en bouclant.
+## Un cran de plus (+1) ou de moins (-1) sur le clavier, en bouclant.
 static func step(index: int, delta: int, count: int) -> int:
 	if count <= 0:
 		return 0
 	return posmod(index + delta, count)
 
 
-## La place (centre) de la case `index` sur un cadran de `count` cases, de rayon `radius`.
-static func position_at(index: int, count: int, radius: float) -> Vector2:
-	var angle: float = float(index) / float(maxi(1, count)) * TAU
-	return Vector2(sin(angle), -cos(angle)) * radius
+## La touche où l'on arrive en poussant dans le sens `direction` depuis `index`, sur un clavier de
+## `count` touches rangées par lignes de `columns`. De côté on passe à la touche voisine ; en haut
+## ou en bas, à la même colonne, et le bord reboucle sur la colonne du bord opposé.
+static func move(index: int, direction: Vector2i, count: int, columns: int) -> int:
+	if direction.x != 0:
+		return step(index, direction.x, count)
+	if direction.y == 0 or count <= 0:
+		return index
+	var target: int = index + direction.y * columns
+	if target >= 0 and target < count:
+		return target
+	var column: int = index % columns
+	if direction.y > 0:
+		return column
+	var bottom: int = floori(float(count - 1) / columns) * columns + column
+	return bottom if bottom < count else bottom - columns
 
 
 static func _clean(text: String) -> String:

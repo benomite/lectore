@@ -37,8 +37,11 @@ func test_every_sentence_has_at_most_ten_words_for_any_week_size() -> void:
 
 
 func test_a_two_word_item_still_fits_in_ten_words() -> void:
-	for sentence: Dictionary in LetterBuilder.sentences(letter, week["words"]):
-		assert_lte(LetterBuilder.render(sentence, "il faut").split(" ", false).size(), LetterBuilder.MAX_WORDS_PER_SENTENCE)
+	var two_word_items: Array = []
+	for i: int in LetterBuilder.MAX_SENTENCES:
+		two_word_items.append({"id": "il_faut%d" % i, "text": "il faut"})
+	for sentence: Dictionary in LetterBuilder.sentences(letter, two_word_items):
+		assert_lte(LetterBuilder.render(sentence, "il faut").split(" ", false).size(), LetterBuilder.MAX_WORDS_PER_SENTENCE, sentence["template"])
 
 
 func test_the_letter_changes_with_the_words_not_by_hand() -> void:
@@ -46,6 +49,29 @@ func test_the_letter_changes_with_the_words_not_by_hand() -> void:
 	var b: Array[Dictionary] = LetterBuilder.sentences(letter, week["words"])
 	assert_eq(_word_ids(a), ["un", "deux"])
 	assert_gt(b.size(), a.size())
+
+
+func test_the_example_week_reads_as_a_letter_where_each_word_belongs_to_its_sentence() -> void:
+	var example: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/wordlists/exemple/semaine-exemple.json"))
+	var sentences: Array[Dictionary] = LetterBuilder.sentences(letter, example["words"])
+	var written: PackedStringArray = []
+	for i: int in sentences.size():
+		var sentence: String = LetterBuilder.render(sentences[i], str(example["words"][i]["text"]))
+		assert_false(sentence.contains(":"), "le mot n'est pas cité après deux-points : %s" % sentence)
+		assert_true(sentence.ends_with(".") or sentence.ends_with("!"), sentence)
+		written.append(sentence)
+	assert_true(written[0].begins_with("Cher facteur"), "la lettre s'ouvre sur une adresse au facteur")
+	assert_true(written[-1].begins_with("Merci"), "la lettre se clôt sur un remerciement")
+	assert_true(written[-1].contains("l'expression il faut"), "un mot de plusieurs mots est une expression : %s" % written[-1])
+	assert_true(written[0].contains("le mot chapeau"), written[0])
+
+
+func test_each_kind_of_word_has_its_own_complete_set_of_sentences() -> void:
+	for kind: String in [LetterBuilder.KIND_WORD, LetterBuilder.KIND_PHRASE]:
+		var templates: Dictionary = letter[kind]
+		assert_gte((templates["frames"] as Array).size(), 3, kind)
+		for template: String in [templates["first"], templates["last"]] + templates["frames"]:
+			assert_true(template.contains(LetterBuilder.PLACEHOLDER), template)
 
 
 func test_render_puts_the_word_in_the_blank() -> void:
@@ -61,8 +87,9 @@ func test_big_delivery_round_is_one_typewriter_step_with_every_word_then_return(
 	var request: ExerciseRequest = steps[0]["request"]
 	assert_eq(steps[0]["template"], "typewriter")
 	assert_eq(request.template_id, "typewriter")
-	assert_eq(request.item_ids().size(), week["words"].size(), "les 10 mots de la semaine")
-	assert_eq(_word_ids(request.context["letter"]).size(), week["words"].size(), "la lettre porte un blanc par mot")
+	assert_eq(request.item_ids().size(), LetterBuilder.MAX_SENTENCES, "une lettre courte : quelques mots de la semaine")
+	assert_eq(_word_ids(request.context["letter"]).size(), LetterBuilder.MAX_SENTENCES, "la lettre porte un mot par phrase")
+	assert_between(request.context["letter"].size(), 4, 6, "4 à 6 phrases")
 	assert_true(registry.has(steps[0]["template"]), "le gabarit existe")
 	assert_gt(RoundBuilder.estimate_seconds(steps), 0)
 
