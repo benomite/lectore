@@ -23,7 +23,9 @@ extends Camera3D
 ## Couches physiques des bâtiments qui peuvent cacher le facteur.
 @export_flags_3d_physics var occluder_mask: int = 1
 ## Hauteur maximale de la caméra levée pour voir par-dessus un bâtiment (m), et sa vitesse (m/s).
-@export var max_lift: float = 6.0
+@export var max_lift: float = 12.0
+## Site maximal (rad) de la caméra levée : au-delà, le facteur n'est plus qu'une tache vue de dessus.
+@export_range(0.0, 1.5) var max_elevation: float = 1.15
 @export var lift_speed: float = 5.0
 
 ## Vitesse de glissement vers (ou depuis) le décor d'une livraison : une seconde environ, sans écran noir.
@@ -190,11 +192,18 @@ func _glide(from: Transform3D, to: Transform3D, weight: float, delta: float, spe
 	return Transform3D(turn, from.origin + step)
 
 
-## Le plan `base` avec la caméra levée de `height`, toujours braquée sur `focus`.
+## Le plan `base` avec la caméra montée de `height` en tournant autour de `focus` (#386). Vu de plus haut, le facteur
+## s'écrase : la caméra se rapproche de `cos(site)` pour qu'il garde sa taille à l'écran, et son site est borné.
 func _lifted(base: Transform3D, focus: Vector3, height: float) -> Transform3D:
 	if height <= 0.0:
 		return base
-	var eye: Vector3 = base.origin + Vector3.UP * height
+	var offset: Vector3 = base.origin - focus
+	var raised: Vector3 = offset + Vector3.UP * height
+	var base_elevation: float = atan2(offset.y, Vector2(offset.x, offset.z).length())
+	var elevation: float = maxf(base_elevation, minf(atan2(raised.y, Vector2(raised.x, raised.z).length()), max_elevation))
+	var distance: float = offset.length() * cos(elevation) / cos(base_elevation)
+	var ground: Vector3 = Vector3(raised.x, 0.0, raised.z).normalized()
+	var eye: Vector3 = focus + (ground * cos(elevation) + Vector3.UP * sin(elevation)) * distance
 	return Transform3D(Basis.looking_at(focus - eye, Vector3.UP), eye)
 
 

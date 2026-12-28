@@ -6,6 +6,8 @@ const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const TIME_SCALE: float = 4.0
 const ARRIVED: float = 0.4
 const MAX_TRIP_FRAMES: int = 900
+## Taille minimale du facteur à l'écran, en part de celle qu'il a sur la place (la perspective la fait varier un peu).
+const MIN_SIZE_RATIO: float = 0.9
 ## Vitesses maximales tolérées de la caméra (m/s, rad/s), mesurées par pas de physique : le delta du pas est
 ## multiplié par le time_scale. Un vrai saut de plan (plusieurs mètres en un pas) les dépasse de très loin.
 const MAX_CAMERA_SPEED: float = 9.0
@@ -94,6 +96,50 @@ func test_the_postman_stays_in_the_safe_frame_all_around_the_village() -> void:
 	assert_eq(outside, [] as Array[String], "le facteur n'a jamais quitté le cadre sûr à un pas de physique")
 
 
+func _postman_height_on_screen() -> float:
+	var feet: Vector2 = camera.unproject_position(postman.global_position)
+	var head: Vector2 = camera.unproject_position(postman.global_position + Vector3.UP * camera.head_height)
+	return feet.distance_to(head)
+
+
+func _on_screen(point: Vector3) -> bool:
+	var size: Vector2 = camera.get_viewport().get_visible_rect().size
+	var screen: Vector2 = camera.unproject_position(point)
+	return not camera.is_position_behind(point) and Rect2(Vector2.ZERO, size).has_point(screen)
+
+
+func _guide_tip_on_screen(heading: Vector3) -> bool:
+	return _on_screen(postman.global_position + heading * (RoundScene.GUIDE_AHEAD + RoundScene.GUIDE_HEAD_LENGTH))
+
+
+func test_the_postman_stays_as_big_on_screen_behind_a_building_as_on_the_square() -> void:
+	await wait_physics_frames(60)
+	var on_the_square: float = _postman_height_on_screen()
+	var headings: Array[Vector3] = [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]
+	var seen_on_the_square: Array[Vector3] = headings.filter(_guide_tip_on_screen)
+	assert_gt(seen_on_the_square.size(), 1, "sur la place, la flèche jaune se voit dans la plupart des sens")
+	var head: Vector3 = postman.global_position + Vector3.UP * camera.head_height
+	var wall: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(30.0, 12.0, 1.0)
+	shape.shape = box
+	wall.add_child(shape)
+	world.add_child(wall)
+	autofree(wall)
+	wall.global_position = Vector3(postman.global_position.x, 6.0, camera.global_position.z).lerp(Vector3(head.x, 6.0, head.z), 0.5)
+	Engine.time_scale = 1.0
+	await wait_physics_frames(2)
+	Engine.time_scale = TIME_SCALE
+	await wait_physics_frames(240)
+	assert_gt(camera.lift(), 0.0, "le mur cache le facteur : la caméra s'est levée")
+	var too_small: Array[String] = []
+	assert_gte(_postman_height_on_screen(), on_the_square * MIN_SIZE_RATIO, "le facteur garde la taille de la place (%.0f px)" % on_the_square)
+	for heading: Vector3 in seen_on_the_square:
+		assert_true(_guide_tip_on_screen(heading), "la flèche jaune vers %s reste à l'écran" % heading)
+
+
+
 func test_the_safe_frame_corrects_a_shot_that_would_let_the_postman_leave() -> void:
 	# Plan serré et figé (fov 25, la zone ne suit pas) : le facteur sort du cadre sûr du plan, la caméra se décale.
 	var zone: CameraZone = _village_zone()
@@ -147,7 +193,7 @@ func test_a_building_between_camera_and_postman_lifts_the_camera_until_he_is_vis
 	var wall: StaticBody3D = StaticBody3D.new()
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(3.0, 3.0, 0.5)
+	box.size = Vector3(3.0, 2.0, 0.5)
 	shape.shape = box
 	wall.add_child(shape)
 	world.add_child(wall)
