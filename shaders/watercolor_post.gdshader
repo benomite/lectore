@@ -10,24 +10,24 @@ uniform vec4 paper_color : source_color = vec4(0.969, 0.941, 0.882, 1.0);
 uniform vec4 edge_color : source_color = vec4(0.290, 0.231, 0.196, 1.0); // sépia
 
 // Palette du carnet (docs/03) : ocre, sauge, terracotta, bleu doux.
-uniform vec4 palette_ochre : source_color = vec4(0.800, 0.620, 0.290, 1.0);
-uniform vec4 palette_sage : source_color = vec4(0.580, 0.670, 0.510, 1.0);
-uniform vec4 palette_terracotta : source_color = vec4(0.780, 0.420, 0.310, 1.0);
-uniform vec4 palette_blue : source_color = vec4(0.520, 0.650, 0.780, 1.0);
-uniform float palette_mix = 0.35;      // 0 = couleurs d'origine, 1 = collées à la palette (le papier est épargné)
+uniform vec4 palette_ochre : source_color = vec4(0.914, 0.725, 0.431, 1.0);
+uniform vec4 palette_sage : source_color = vec4(0.655, 0.769, 0.478, 1.0);
+uniform vec4 palette_terracotta : source_color = vec4(0.851, 0.510, 0.420, 1.0);
+uniform vec4 palette_blue : source_color = vec4(0.498, 0.655, 0.788, 1.0);
+uniform float palette_mix = 0.3;     // 0 = couleurs d'origine, 1 = collées à la palette (le papier est épargné)
 
 uniform float bleed_px = 3.0;          // amplitude des bavures de forme (pixels)
 uniform float bleed_scale = 0.012;     // taille des ondulations des bavures
-uniform float wet_bleed = 0.55;        // bords humides : la couleur coule au-delà du trait (0 = net)
-uniform float edge_strength = 0.5;     // assombrissement des bords de formes
+uniform float wet_bleed = 0.3;       // bords humides : la couleur coule au-delà du trait (0 = net)
+uniform float edge_strength = 0.3;    // assombrissement des bords de formes
 uniform float edge_width_px = 2.0;
 uniform float quantize_levels = 6.0;   // paliers par canal
-uniform float quantize_mix = 0.3;      // 0 = aucune quantification, 1 = franche
-uniform float wash = 0.1;              // lavis : le pigment est dilué, le papier transparaît
-uniform float pool_edge = 0.45;        // pigment qui s'accumule le long des bords
-uniform float pool_flat = 0.06;        // pigment qui se dépose en flaques dans les aplats
+uniform float quantize_mix = 0.15;     // 0 = aucune quantification, 1 = franche
+uniform float wash = 0.02;             // lavis : le pigment est dilué, le papier transparaît
+uniform float pool_edge = 0.25;       // pigment qui s'accumule le long des bords
+uniform float pool_flat = 0.03;       // pigment qui se dépose en flaques dans les aplats
 uniform float pool_scale = 0.012;      // taille des flaques
-uniform float grain_strength = 0.12;   // grain du papier
+uniform float grain_strength = 0.05;  // grain du papier
 uniform float grain_scale = 0.9;
 uniform float grain_pigment = 0.6;     // le pigment se loge dans le creux du grain (0 = grain uniforme)
 
@@ -123,10 +123,10 @@ void fragment() {
 	// 6. Grain du papier : multiplicatif, plus marqué là où il y a du pigment (granulation).
 	vec2 gp = p * grain_scale;
 	float fibre = vnoise(gp * vec2(0.35, 1.6));
-	float g = fbm(gp) * 0.45 + hash(p) * 0.35 + fibre * 0.2;
+	float g = fbm(gp) * 0.6 + hash(p) * 0.1 + fibre * 0.3;
 	float depth = mix(1.0, 1.0 - luma(c), grain_pigment);
 	c *= 1.0 + (g - 0.5) * 2.0 * grain_strength * (0.55 + depth);
-	c = mix(c, c * paper_color.rgb / vec3(0.9), 0.5);
+	c = mix(c, c * paper_color.rgb / vec3(0.9), 0.2);
 
 	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
 }
