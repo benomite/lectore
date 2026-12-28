@@ -167,17 +167,31 @@ func _refresh() -> void:
 ## texte d'un bloc et le même texte en syllabes colorées.
 func width_for(candidate: String) -> float:
 	var frame: float = get_theme_stylebox(&"panel").get_minimum_size().x
-	return minf(_one_line_width(candidate) + RESERVE_MARGIN, width_limit() - frame) + frame
+	return minf(_one_line_width(candidate) + RESERVE_MARGIN, _text_width_limit(candidate, frame)) + frame
 
 
 func _fit_text_width() -> void:
 	var frame: float = get_theme_stylebox(&"panel").get_minimum_size().x
-	_label.custom_minimum_size.x = minf(_one_line_width(text), width_limit() - frame)
+	_label.custom_minimum_size.x = minf(_one_line_width(text), _text_width_limit(text, frame))
+
+
+func _text_width_limit(candidate: String, frame: float) -> float:
+	return maxf(width_limit() - frame, widest_word_width(candidate))
 
 
 func _one_line_width(candidate: String) -> float:
 	var font_size: int = _label.get_theme_font_size(&"font_size")
 	return ceilf(_label.get_theme_font(&"font").get_multiline_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+
+
+## La largeur du mot le plus long du texte : en dessous, le retour à la ligne couperait un mot.
+func widest_word_width(candidate: String = text) -> float:
+	var font: Font = _label.get_theme_font(&"font")
+	var font_size: int = _label.get_theme_font_size(&"font_size")
+	var widest: float = 0.0
+	for word: String in candidate.split(" ", false):
+		widest = maxf(widest, ceilf(font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x))
+	return widest
 
 
 func _piece(piece: String, color: Color, font_size: int) -> Label:
