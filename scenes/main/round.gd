@@ -50,6 +50,7 @@ const VILLAGER_SHEET_GROUND: float = 1085.0 / 1152.0
 const PARTY_MIN_SECONDS: float = 1.5
 ## Pied de l'affiche de la leçon (repère du bâtiment), à droite du tableau de la carte.
 const POSTER_POSITION: Vector3 = Vector3(5.4, 0.0, 0.4)
+const SPOT_POMPON: StringName = &"pompon"
 ## Où Pompon, le chat du bureau de poste, attend le facteur au début de la tournée.
 const POMPON_HOME: Vector3 = Vector3(-1.4, 0.0, -7.4)
 ## Combien de pas derrière le facteur il trotte, à quelle distance de la porte il s'arrête, et à quelle
@@ -113,6 +114,7 @@ var _postcard_id: String = ""
 ## Les habitants du village (hors maisons) déjà arrivés, par id, et celui à qui le facteur parle.
 var _villagers: Dictionary = {}
 var _talking_to: String = ""
+var _spot_said: String = ""
 var _time: float = 0.0
 ## La fête de la semaine, donnée par le retour : une phrase par invité (VillageParty.toasts) et l'objet notable.
 var _party_toasts: Array[Dictionary] = []
@@ -421,8 +423,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if phase == Phase.FREE and near != "" and door_near_postman() == "":
 		talk_to(near)  # `interact` ou `read_aloud` répète ce qu'il a dit
 		get_viewport().set_input_as_handled()
-	elif phase == Phase.FREE and not reads and _pompon.is_near(_postman.global_position):
-		_pompon.purr()
+	elif phase == Phase.FREE and not reads and spot_near_postman() != "":
+		visit_spot(spot_near_postman())
 		get_viewport().set_input_as_handled()
 
 
@@ -570,6 +572,7 @@ func _physics_process(delta: float) -> void:
 		_check_poster()
 		_check_postcard()  # sans attendre : la lecture de la phrase se fait dans la coroutine
 		_check_villagers()
+		_check_spot_bubble()
 	elif phase == Phase.PARTY:
 		_party_age += delta
 		_check_party_guests()
@@ -700,6 +703,39 @@ func talk_to(id: String) -> String:
 	_say(text)
 	_talking_to = id
 	return text
+
+
+## Le coin vivant du village où `interact` fait réagir quelque chose : Pompon d'abord, puis la fontaine, la
+## cloche, les canards. `&""` si le facteur n'est près d'aucun.
+func spot_near_postman() -> StringName:
+	if _pompon.is_near(_postman.global_position):
+		return SPOT_POMPON
+	var life: VillageLife = _world.get_node_or_null(^"Life") as VillageLife
+	return life.spot_near(_postman.global_position) if life != null else &""
+
+
+## Le coin réagit (éclaboussure, cloche, canards, ronron) et sa phrase drôle, lue à voix haute, s'affiche.
+## Rend le texte dit.
+func visit_spot(spot_id: StringName) -> String:
+	if spot_id == SPOT_POMPON:
+		_pompon.purr()
+	else:
+		(_world.get_node(^"Life") as VillageLife).react(spot_id)
+	var text: String = spot_line(spot_id)
+	_say(text)
+	_spot_said = text
+	return text
+
+
+func spot_line(spot_id: StringName) -> String:
+	return str((lines.get("spots", {}) as Dictionary).get(String(spot_id), ""))
+
+
+func _check_spot_bubble() -> void:
+	if _spot_said != "" and spot_near_postman() == &"":
+		if _bubble.text == _spot_said:
+			_bubble.visible = false
+		_spot_said = ""
 
 
 ## S'approcher d'un habitant du village le fait parler (comme une porte : pas de bouton à trouver) ;

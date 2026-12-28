@@ -20,7 +20,7 @@ const SETTLE_FRAMES: int = 240
 const DOOR_STAND: float = 0.5
 const LETTER_BOXES: Array[String] = ["PostOffice/Postbox", "PostOffice/Parcel", "PathDecor/ToHouseA/LaneMailbox"]
 ## Ce qui vit sur la place passe devant la caméra sans être un objet posé : le villageois, les oiseaux, Pompon.
-const LIVING: Array[String] = ["Villager", "Flock", "Pompon"]
+const LIVING: Array[String] = ["Villager", "Flock", "Pompon", "Life"]
 ## La scène que filme la zone : le sol devant la façade du bâtiment (marge de chaque côté, profondeur
 ## depuis la ligne des portes), à hauteur des pieds et de la tête du facteur.
 const STAGE_MARGIN: float = 0.5

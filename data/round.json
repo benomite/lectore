@@ -82,6 +82,12 @@
       }
     },
     "closed_sign":"Fermé… pour l'instant !",
+    "spots": {
+      "pompon": "Prrr… Pompon adore les câlins !",
+      "fountain": "Plouf ! La fontaine te fait un bisou mouillé !",
+      "bell_post": "Ding dong ! Tout le village a entendu la cloche !",
+      "ducks": "Coin-coin ! Les canards disent bonjour au facteur !"
+    },
     "title_name": "Lectore",
     "title_start": "Partir en tournée",
     "title_quit": "Quitter",
