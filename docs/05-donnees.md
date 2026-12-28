@@ -64,7 +64,12 @@ la maison
 | `syllables` | oui | Découpage syllabique écrit. Calculé automatiquement, corrigeable par le parent. La concaténation doit redonner `text` (hors espaces). |
 | `tricky` | non | Indices `[début, fin[` du passage difficile dans `text` (pour `tricky_part`). Calculé si absent. |
 | `distractors` | non | Intrus orthographiques imposés. Complétés automatiquement. |
+| `meaning` | non | Une phrase du village qui emploie le mot et dit ce qu'il veut dire (« Le boulanger sort un gâteau tout chaud du four. »). |
+| `tip` | non | L'astuce d'orthographe, dite à l'enfant avec ses mots (« Un chapeau sur le a, et eau à la fin. »). |
+| `picture` | non | Nom d'un fichier de `assets/art/mots/` (ou chemin `res://` / `user://`) : l'image peinte du mot, sans aucun texte. |
 | `audio` | non | Chemin du fichier voix en cache. Rempli par le pipeline voix. |
+
+Dès qu'un mot a une `meaning` ou une `tip`, la première fois qu'il paraît dans la semaine (`WordPresentation`) le jeu le présente sur une carte : l'image (si la fiche en a une), le mot en syllabes, la phrase et l'astuce, lus à voix haute. Un mot sans image garde sa phrase et son astuce ; un mot sans phrase ni astuce n'est pas présenté.
 
 ## Catalogue de règles
 

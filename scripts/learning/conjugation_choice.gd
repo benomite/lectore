@@ -41,6 +41,15 @@ static func phrase(item: Dictionary) -> String:
 	return "%s %s" % [item.get("pronoun", ""), item.get("form", "")]
 
 
+## La règle de la personne dans les mots d'un enfant : « Avec vous, être fait êtes : vous êtes. »
+static func lesson_line(item: Dictionary) -> String:
+	var pronoun: String = str(item.get("pronoun", ""))
+	var spoken_pronoun: String = "je" if pronoun == "j'" else pronoun
+	var joiner: String = "" if pronoun.ends_with("'") else " "
+	var form: String = str(item.get("form", ""))
+	return "Avec %s, %s fait %s : %s%s%s." % [spoken_pronoun, item.get("infinitive", ""), form, pronoun, joiner, form]
+
+
 ## Une question : le verbe mouillé, la bonne forme et les choix mélangés.
 ## `help_level` >= 2 : un seul intrus (docs/02, « moins d'intrus »).
 static func build(item: Dictionary, help_level: int, seed: int) -> Dictionary:
@@ -56,6 +65,7 @@ static func build(item: Dictionary, help_level: int, seed: int) -> Dictionary:
 		"phrase": phrase(item),
 		"sentence_blank": "%s %s (%s)" % [pronoun, BLANK, infinitive],
 		"sentence_full": phrase(item),
+		"lesson": lesson_line(item),
 		## La consigne lue : le verbe et le pronom, sans la réponse.
 		"prompt": "Le verbe %s, avec %s." % [infinitive, pronoun],
 	}

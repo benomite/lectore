@@ -154,3 +154,15 @@ func test_after_the_last_try_the_answer_fills_the_gap_and_the_child_validates_it
 	await exercise.call(&"choose", q["answer"])
 	assert_signal_emitted(exercise, "finished", "on termine toujours sur une réussite")
 	assert_has(exercise.results()[0].help_used, RetryFlow.ANSWER_SHOWN)
+
+
+func test_a_wrong_person_form_says_the_right_form_with_its_person_aloud_and_on_screen() -> void:
+	_start("Madame Farine, vous ___ fatiguée.")
+	spoken.clear()
+	await exercise.call(&"choose", "avez")
+	var lesson: String = "Avec « vous », le verbe être se dit « êtes » : vous êtes."
+	assert_string_contains(spoken[0], lesson, "dite à voix haute")
+	var shown: Array[WordLabel] = _labels().filter(func(l: WordLabel) -> bool: return l.text == lesson)
+	assert_eq(shown.size(), 1, "et montrée")
+	assert_eq(ReadAloud.last_instruction, lesson, "la ligne se rouvre avec le bouton de lecture")
+	assert_eq(exercise.results()[0].wrong, ["avez"] as Array[String])
