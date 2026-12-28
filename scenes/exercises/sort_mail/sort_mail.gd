@@ -544,42 +544,29 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_parcel_input(event: InputEvent, item_id: String) -> void:
-	if _is_activation(event):
+	if PointedChoices.is_activation(event):
 		get_viewport().set_input_as_handled()
 		take(item_id)
 
 
 func _on_hole_input(event: InputEvent, hole: String) -> void:
-	if _is_activation(event):
+	if PointedChoices.is_activation(event):
 		get_viewport().set_input_as_handled()
 		drop_in(hole)
-
-
-static func _is_activation(event: InputEvent) -> bool:
-	if event is InputEventMouseButton:
-		return event.pressed and event.button_index == MOUSE_BUTTON_LEFT
-	return event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept")
 
 
 ## Le stick et les flèches vont de case en case et de colis en colis, dans l'ordre affiché : jamais ailleurs.
 func _link_focus() -> void:
 	if not is_inside_tree():
 		return
-	var holes: Array[Control] = []
+	var holes: Array[WordLabel] = []
 	for node: Node in _hole_row.get_children():
 		holes.append(_holes[str(node.get_meta(&"hole", ""))]["label"])
-	var parcels: Array[Control] = []
+	var parcels: Array[WordLabel] = []
 	for id: String in waiting_ids():
 		parcels.append(_parcels[id]["label"])
-	_chain_horizontally(holes)
-	_chain_horizontally(parcels)
-
-
-static func _chain_horizontally(controls: Array[Control]) -> void:
-	for index: int in controls.size():
-		var control: Control = controls[index]
-		control.focus_neighbor_left = control.get_path_to(controls[maxi(index - 1, 0)])
-		control.focus_neighbor_right = control.get_path_to(controls[mini(index + 1, controls.size() - 1)])
+	PointedChoices.chain(holes)
+	PointedChoices.chain(parcels)
 
 
 func _focus_first_parcel() -> void:

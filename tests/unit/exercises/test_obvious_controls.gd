@@ -82,6 +82,17 @@ func _assert_framed_and_lifted(label: Control) -> void:
 	assert_true(PointerFrame.is_pointed(label), "et c'est lui que lit le bouton de lecture")
 
 
+func _assert_choice_framed(label: Control) -> void:
+	var style: StyleBoxFlat = label.get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_gte(style.border_width_left, PointedChoices.POINTED_BORDER, "un gros cadre")
+	assert_eq(style.border_color, Palette.TERRACOTTA)
+	assert_eq(label.z_index, 1, "au-dessus de ses voisins")
+
+
+func _assert_choice_plain(label: Control) -> void:
+	assert_eq(label.z_index, 0, "plus visé, il rejoint ses voisins")
+
+
 func _assert_plain(label: Control) -> void:
 	assert_eq(label.scale, Vector2.ONE, "plus visé, il reprend sa taille")
 	assert_false(PointerFrame.is_pointed(label))
@@ -309,14 +320,14 @@ func test_spelling_points_a_choice_with_a_thick_frame_and_reads_it() -> void:
 		var scene: SpellingChoice = await _open_spelling(template)
 		var first: Control = scene.get_viewport().gui_get_focus_owner()
 		assert_not_null(first, "%s : un choix est déjà visé" % template)
-		_assert_framed_and_lifted(first)
+		_assert_choice_framed(first)
 		assert_eq(get_node("/root/ReadAloud").pick_target(), first)
 		var other: Control = first.find_next_valid_focus()
 		other.grab_focus()
-		_assert_plain(first)
-		_assert_framed_and_lifted(other)
+		_assert_choice_plain(first)
+		_assert_choice_framed(other)
 		other.mouse_entered.emit()
-		_assert_framed_and_lifted(other)
+		_assert_choice_framed(other)
 
 
 func test_tricky_part_a_wrong_choice_a_hint_and_a_success_move_nothing() -> void:

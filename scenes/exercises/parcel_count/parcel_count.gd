@@ -60,11 +60,11 @@ func choose(text: String) -> void:
 
 ## Les étiquettes proposées, dans l'ordre affiché.
 func choice_texts() -> PackedStringArray:
-	var out: PackedStringArray = []
-	for label: Node in _choices.get_children():
-		if not label.is_queued_for_deletion():
-			out.append((label as WordLabel).text)
-	return out
+	return PackedStringArray(_choice_labels.keys())
+
+
+func choice_label(text: String) -> WordLabel:
+	return _choice_labels.get(text)
 
 
 func parcel_count() -> int:
@@ -97,7 +97,7 @@ func _reread(_item_id: String) -> void:
 
 
 func _give_hint(_item_id: String, attempt: int) -> String:
-	if attempt <= 1 or not _hint.visible:
+	if attempt <= 1 or _hint.is_concealed():
 		_show_explanation()
 		return "rule_explanation"
 	for decoy: String in question["decoys"]:
@@ -155,7 +155,7 @@ func _present_next() -> void:
 	question = PluralChoice.build(_item, PluralChoice.pick_count(seed), request.help_level, seed)
 	_bubble.text = str(context_lines.get("intro", ""))
 	_sentence.text = question["sentence_blank"]
-	_hint.visible = false
+	_hint.conceal()
 	if request.help_level >= 1:
 		_show_explanation()
 	_fill_parcels(int(question["count"]))
@@ -173,8 +173,7 @@ func _show_explanation() -> void:
 	var text: String = str(_item.get("explanation", ""))
 	if text.is_empty():
 		return
-	_hint.text = text
-	_hint.visible = true
+	_hint.reveal(text)
 	_say_later(text)
 
 
@@ -214,42 +213,42 @@ func _fill_choices(texts: PackedStringArray) -> void:
 	for text: String in texts:
 		var label: WordLabel = word_label_scene.instantiate() as WordLabel
 		label.text = text
-		label.focus_mode = Control.FOCUS_ALL
-		label.gui_input.connect(_on_choice_input.bind(label))
-		label.focus_entered.connect(_on_choice_focus.bind(label, true))
-		label.focus_exited.connect(_on_choice_focus.bind(label, false))
+		PointedChoices.attach(label, _on_choice_chosen)
 		_choices.add_child(label)
 		_choice_labels[text] = label
+	_link_focus()
 
 
 func _remove_choice(text: String) -> void:
 	var label: WordLabel = _choice_labels.get(text)
 	_choice_labels.erase(text)
 	if label != null:
-		label.hide()
-		label.queue_free()
+		PointedChoices.vacate(label)
+		_link_focus()
 
 
 func _focus_first_choice() -> void:
 	if not is_inside_tree():
 		return
-	for label: Node in _choices.get_children():
-		if not label.is_queued_for_deletion():
-			(label as Control).grab_focus()
-			return
+	for label: WordLabel in _standing_choices():
+		label.grab_focus()
+		return
 
 
-func _on_choice_input(event: InputEvent, label: WordLabel) -> void:
-	var clicked: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
-	if clicked or event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
-		label.accept_event()
-		choose(label.text)
+func _standing_choices() -> Array[WordLabel]:
+	var standing: Array[WordLabel] = []
+	for label: WordLabel in _choice_labels.values():
+		standing.append(label)
+	return standing
 
 
-func _on_choice_focus(label: WordLabel, focused: bool) -> void:
-	# Étiquette visée : léger agrandissement (docs/03 « Les mots »).
-	label.pivot_offset = label.size / 2.0
-	label.scale = Vector2.ONE * (1.12 if focused else 1.0)
+func _link_focus() -> void:
+	if is_inside_tree():
+		PointedChoices.chain(_standing_choices())
+
+
+func _on_choice_chosen(label: WordLabel) -> void:
+	choose(label.text)
 
 
 func _pick_line(kind: String) -> String:

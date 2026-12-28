@@ -2,6 +2,7 @@ extends GutTest
 ## Le gabarit `wet_letter` lit sa consigne, fait choisir la forme conjuguée, joue la séquence
 ## non punitive de l'erreur et rend un résultat pour la progression.
 
+const Probe := preload("res://tests/unit/exercises/choice_probe.gd")
 const RULE_PATH: String = "res://data/rules/imparfait_2e_groupe.json"
 const CONTEXT_PATH: String = "res://data/contexts/maison_farine_lettre.json"
 
@@ -166,6 +167,44 @@ func test_a_wrong_form_says_the_right_form_with_its_person_and_the_rule_aloud_an
 	assert_eq(shown.size(), 1, "et montrée")
 	assert_eq(ReadAloud.last_instruction, lesson, "la ligne se rouvre avec le bouton de lecture")
 	assert_eq(exercise.results()[0].wrong, ["avez"] as Array[String])
+
+
+func _choices_row() -> Control:
+	return exercise.get_node(^"%Choices")
+
+
+func _right_form() -> WordLabel:
+	return exercise.call(&"choice_label", exercise.get(&"question")["answer"])
+
+
+func _first_wrong_form() -> void:
+	await exercise.call(&"choose", _wrong(exercise.get(&"question")))
+
+
+func _fresh_save_items() -> Array[Dictionary]:
+	var rule: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RULE_PATH))
+	return ConjugationChoice.items_from_rule(rule).slice(0, 3)
+
+
+func test_the_form_pointed_by_the_mouse_or_the_pad_is_unmistakable_and_the_only_one() -> void:
+	_start()
+	Probe.assert_the_pointed_choice_is_unmistakable(self, exercise, _choices_row())
+
+
+func test_answering_wrong_hinting_and_answering_right_move_no_form() -> void:
+	_start()
+	var steps: Array[Callable] = [_first_wrong_form, _first_wrong_form, _first_wrong_form, func() -> void: await exercise.call(&"choose", exercise.get(&"question")["answer"])]
+	await Probe.assert_nothing_moves(self, _choices_row(), steps)
+
+
+func test_a_fresh_save_finishes_the_wet_letter_with_the_mouse_alone() -> void:
+	exercise.start(ExerciseRequest.new("wet_letter", _fresh_save_items(), 0, null, 4))
+	await Probe.assert_mouse_alone_finishes(self, exercise, 3, _right_form)
+
+
+func test_a_fresh_save_finishes_the_wet_letter_with_the_keyboard_or_pad_alone() -> void:
+	exercise.start(ExerciseRequest.new("wet_letter", _fresh_save_items(), 0, null, 4))
+	await Probe.assert_pad_alone_finishes(self, exercise, _choices_row(), 3, _right_form)
 
 
 func test_the_lesson_line_of_every_person_names_the_person_the_verb_and_the_form() -> void:
