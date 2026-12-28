@@ -2,7 +2,9 @@ extends "res://scenes/exercises/wet_letter/wet_letter.gd"
 
 const BESIDE_THE_FIGURE: Rect2 = Rect2(0.44, 0.08, 0.53, 0.84)
 const FIGURE_SPOT: Vector3 = Vector3(-2.3, 0.0, 2.0)
-const SENTENCE_FONT_SIZE: int = 76
+const SENTENCE_FONT_SIZE: int = 80
+const CHOICE_FONT_SIZE: int = 68
+const CLUE_FONT_SIZE: int = 54
 const LONGEST_SPEECH_MS: int = 12000
 
 @export var admiring_seconds: float = 1.8
@@ -31,8 +33,10 @@ func choose(text: String) -> void:
 
 func _ready() -> void:
 	super()
+	_bubble.set_font_size(CLUE_FONT_SIZE)
 	_sentence.set_font_size(SENTENCE_FONT_SIZE)
 	_drops.hide()
+	_backdrop.color = Color.TRANSPARENT
 
 
 func _present(seed: int) -> void:
@@ -53,7 +57,8 @@ func _instruction() -> String:
 
 
 func _react_to_error(item_id: String) -> void:
-	_show_what_was_written()
+	_write_the_sentence()
+	_become_what_is_written()
 	super(item_id)
 	_flush_speech()
 	await _let_the_child_admire()
@@ -75,9 +80,10 @@ func _show_answer(item_id: String) -> void:
 
 
 func _on_item_done(_item_id: String) -> void:
-	_show_what_was_written()
+	_write_the_sentence()
 	if figure != null:
-		figure.jump_for_joy.call_deferred()
+		figure.become_with_joy(LivingSentence.verb_of(_item, _chosen))
+	_choices.modulate.a = 0.0
 	_bubble.text = _pick_line("success")
 	_say_later(_bubble.text)
 	_flush_speech()
@@ -86,6 +92,13 @@ func _on_item_done(_item_id: String) -> void:
 		_present_next()
 	else:
 		_item = {}
+
+
+func _fill_choices(texts: PackedStringArray) -> void:
+	super(texts)
+	_choices.modulate.a = 1.0
+	for label: WordLabel in _standing_choices():
+		label.set_font_size(CHOICE_FONT_SIZE)
 
 
 func _choice_syllables(text: String) -> PackedStringArray:
@@ -104,11 +117,10 @@ func _template_id() -> String:
 	return LivingSentence.TEMPLATE
 
 
-func _show_what_was_written() -> void:
+func _write_the_sentence() -> void:
 	_sentence.text = MissingWord.filled(question["sentence_blank"], _chosen)
 	_sentence.spoken_text = ""
 	_say_later(_sentence.text)
-	_become_what_is_written()
 
 
 func _become_what_is_written() -> void:

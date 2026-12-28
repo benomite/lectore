@@ -2,7 +2,7 @@ extends GutTest
 ## #342 : chaque exercice commence par une réplique de l'habitant qui dit pourquoi on le fait dans l'histoire.
 
 const DELIVERY_TEMPLATES: PackedStringArray = [
-	"find_address", "fix_label", "parcel_count", "wet_letter", "missing_word",
+	"find_address", "fix_label", "parcel_count", "living_sentence", "wet_letter", "missing_word",
 	"odd_one_out", "tricky_part", "letter_stamps", "syllable_typewriter",
 ]
 

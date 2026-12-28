@@ -34,8 +34,8 @@ func become(verb: String) -> void:
 	_paint_burst.restart()
 
 
-func jump_for_joy() -> void:
-	_restart_tween()
+func become_with_joy(verb: String) -> void:
+	become(verb)
 	for hop: int in 2:
 		_tween.tween_property(_card, "position:y", 0.22, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		_tween.tween_property(_card, "position:y", 0.0, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
@@ -65,6 +65,7 @@ func _painted_card(painting: Texture2D) -> QuadMesh:
 	var material: ShaderMaterial = card.material as ShaderMaterial
 	material.set_shader_parameter(&"washed_out_from", 0.2)
 	material.set_shader_parameter(&"washed_out_at", 0.1)
+	material.set_shader_parameter(&"sunlight", 0.95)
 	return card
 
 

@@ -84,7 +84,7 @@ func _templates(round_steps: Array[Dictionary]) -> Array[String]:
 
 func _rule_item_ids() -> Dictionary:
 	var out: Dictionary = {}
-	for item: Dictionary in ConjugationChoice.items_from_rule(rule) + MissingWord.items_from_rule(rule):
+	for item: Dictionary in ConjugationChoice.items_from_rule(rule) + MissingWord.items_from_rule(rule) + LivingSentence.items_from_rule(rule):
 		out[item["id"]] = item
 	return out
 
@@ -105,7 +105,7 @@ func test_each_round_mixes_conjugation_deliveries_and_the_ten_words() -> void:
 			assert_gt(words_played.size(), 0, "semaine %d, tournée %d : des mots de la semaine sont joués" % [week_seed, round_index + 1])
 
 
-func test_both_exercises_appear_and_no_two_rounds_in_a_row_play_the_same_sequence() -> void:
+func test_all_three_exercises_appear_and_no_two_rounds_in_a_row_play_the_same_sequence() -> void:
 	for week_seed: int in WEEKS:
 		var week: Array[Dictionary] = _play_week(week_seed)
 		var templates: Dictionary = {}
@@ -117,6 +117,7 @@ func test_both_exercises_appear_and_no_two_rounds_in_a_row_play_the_same_sequenc
 					"semaine %d : tournées %d et %d" % [week_seed, round_index, round_index + 1])
 		assert_true(templates.has(ConjugationChoice.TEMPLATE), "semaine %d : la lettre mouillée" % week_seed)
 		assert_true(templates.has(MissingWord.TEMPLATE), "semaine %d : la phrase à trou" % week_seed)
+		assert_true(templates.has(LivingSentence.TEMPLATE), "semaine %d : la phrase vivante" % week_seed)
 
 
 func test_no_two_deliveries_of_a_round_play_the_same_exercise() -> void:
@@ -149,25 +150,24 @@ func test_at_least_half_of_the_deliveries_of_every_round_practise_the_rule() -> 
 			assert_gte(on_the_rule * 2, deliveries.size(), "semaine %d, tournée %d : %s" % [week_seed, round_index + 1, deliveries])
 
 
-func test_the_missing_word_letter_comes_in_every_round() -> void:
+func test_the_week_opens_on_the_living_sentence() -> void:
 	for week_seed: int in WEEKS:
-		var week: Array[Dictionary] = _play_week(week_seed)
-		for round_index: int in ROUNDS:
-			assert_has(_templates(week[round_index]["steps"]), MissingWord.TEMPLATE, "semaine %d, tournée %d" % [week_seed, round_index + 1])
+		var first_step: Dictionary = _play_week(week_seed)[0]["steps"][0]
+		assert_eq(first_step["template"], LivingSentence.TEMPLATE, "semaine %d" % week_seed)
 
 
-func test_every_person_of_both_verbs_is_met_in_a_sentence_over_the_week() -> void:
-	var sentences: Dictionary = {}
-	for item: Dictionary in MissingWord.items_from_rule(rule):
-		sentences[item["id"]] = item
+func test_the_living_sentences_of_a_week_bring_every_form_of_both_verbs_to_life() -> void:
+	var scenes: Dictionary = {}
+	for item: Dictionary in LivingSentence.items_from_rule(rule):
+		scenes[item["id"]] = item["form"]
 	for week_seed: int in WEEKS:
 		var met: Dictionary = {}
 		for played: Dictionary in _play_week(week_seed):
 			for id: String in played["item_ids"]:
-				if sentences.has(id):
-					met[sentences[id]["answer"]] = true
+				if scenes.has(id):
+					met[scenes[id]] = true
 		for item: Dictionary in ConjugationChoice.items_from_rule(rule):
-			assert_true(met.has(item["form"]), "semaine %d : « %s %s » (%s) jamais lu dans une phrase" % [week_seed, item["pronoun"], item["form"], item["infinitive"]])
+			assert_true(met.has(item["form"]), "semaine %d : « %s » jamais joué" % [week_seed, item["form"]])
 
 
 func _unique(values: Array) -> Array:
