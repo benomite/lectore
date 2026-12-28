@@ -56,6 +56,10 @@ var typed: String = ""
 var accents_mode: bool = false
 ## La touche mise en avant.
 var selected: int = 0
+## Le curseur est descendu sous le clavier, sur « Réécouter », « Accents » ou « Effacer » : au stick
+## ou aux flèches, ces trois boutons s'atteignent comme les touches, et `interact` les presse.
+var cursor_on_buttons: bool = false
+var button_index: int = 1
 
 ## La lettre dictée (grande livraison, docs/02) : les phrases de LetterBuilder, dont les blancs sont
 ## les mots à écrire. Vide hors grande livraison : le gabarit écrit alors un mot seul.
@@ -66,6 +70,7 @@ var _words: Dictionary = {}  # item_id -> { "text": String, "syllables": PackedS
 var _order: PackedStringArray = []
 var _symbols: Array[WordLabel] = []
 var _sentences: Array[WordLabel] = []
+var _button_actions: Array[Callable] = []
 var _stick_direction: Vector2i = Vector2i.ZERO
 var _stick_wait: float = 0.0
 var _line_index: int = 0
@@ -91,6 +96,8 @@ func _ready() -> void:
 	_make_button(_replay, REPLAY_LABEL, replay)
 	_make_button(_accents, ACCENTS_LABEL, toggle_accents)
 	_make_button(_erase, ERASE_LABEL, erase)
+	var one_line: float = _hint.height_at(_hint.font_size())
+	StableSlot.wrap([_hint, _model, _bubble], one_line)
 	_page.resized.connect(_wrap_texts_to_the_page)
 	_wrap_texts_to_the_page()
 	if get_parent() == get_tree().root:
@@ -104,6 +111,33 @@ func _wrap_texts_to_the_page() -> void:
 	var width: float = maxf(_page.size.x, keys_width)
 	for label: WordLabel in [_instruction, _paper, _hint, _model, _bubble, _replay, _accents, _erase] + _sentences:
 		label.max_width = width
+	_reserve_written_widths()
+
+
+## Le papier et les phrases de la lettre gardent la largeur du mot une fois écrit, lettres espacées
+## comprises : taper ou effacer une lettre ne change pas leur cadre.
+func _reserve_written_widths() -> void:
+	if current_id != "":
+		_paper.custom_minimum_size.x = 0.0
+		for shown: String in _written_forms(current_id):
+			_paper.custom_minimum_size.x = maxf(_paper.custom_minimum_size.x, _paper.width_for(shown))
+	for i: int in mini(_sentences.size(), letter.size()):
+		var id: String = str(letter[i]["word_id"])
+		if not _words.has(id):
+			continue
+		_sentences[i].custom_minimum_size.x = 0.0
+		for shown: String in _written_forms(id):
+			var sentence: String = LetterBuilder.render(letter[i], shown)
+			_sentences[i].custom_minimum_size.x = maxf(_sentences[i].custom_minimum_size.x, _sentences[i].width_for(sentence))
+
+
+## Les écritures possibles d'un mot sur le papier : tout en blancs, tout tapé, ou écrit en clair.
+func _written_forms(item_id: String) -> PackedStringArray:
+	return PackedStringArray([
+		TypewriterLogic.slots_text("", _text(item_id)),
+		TypewriterLogic.slots_text(_text(item_id), _text(item_id)),
+		_text(item_id),
+	])
 
 
 func _on_start() -> void:
@@ -159,6 +193,9 @@ func erase() -> void:
 
 ## Tape la touche mise en avant (`interact`).
 func press_selected() -> void:
+	if cursor_on_buttons:
+		_button_actions[button_index].call()
+		return
 	var symbol: String = selected_symbol()
 	if symbol != "":
 		type_letter(symbol)
@@ -183,8 +220,35 @@ func select(index: int) -> void:
 	if _symbols.is_empty():
 		return
 	selected = clampi(index, 0, _symbols.size() - 1)
+	cursor_on_buttons = false
+	_show_cursor()
+
+
+## Le curseur d'un cran (le stick, les flèches) : une touche voisine ; en bas du clavier, la rangée des
+## boutons, d'où l'on remonte aux touches.
+func move_cursor(direction: Vector2i) -> void:
+	if cursor_on_buttons:
+		if direction.x != 0:
+			button_index = TypewriterLogic.step(button_index, direction.x, _button_actions.size())
+		elif direction.y < 0:
+			cursor_on_buttons = false
+		_show_cursor()
+	elif direction.y > 0 and selected + KEY_COLUMNS >= _symbols.size():
+		cursor_on_buttons = true
+		_show_cursor()
+	else:
+		select(TypewriterLogic.move(selected, direction, _symbols.size(), KEY_COLUMNS))
+
+
+## La touche ou le bouton visé : gros cadre, plus grand, lu par le bouton de lecture.
+func _show_cursor() -> void:
 	for i: int in _symbols.size():
-		_symbols[i].self_modulate = Palette.OCHRE if i == selected else Color.WHITE
+		var pointed: bool = i == selected and not cursor_on_buttons
+		_symbols[i].self_modulate = Palette.OCHRE if pointed else Color.WHITE
+		PointedChoices.apply(_symbols[i], pointed)
+	var buttons: Array[WordLabel] = [_replay, _accents, _erase]
+	for i: int in buttons.size():
+		PointedChoices.apply(buttons[i], cursor_on_buttons and i == button_index)
 
 
 func selected_symbol() -> String:
@@ -268,7 +332,7 @@ func _show_answer(item_id: String) -> void:
 	_model.text = _text(item_id)
 	_model.syllables = _words[item_id]["syllables"]
 	_model.colored_syllables = true
-	_model.visible = true
+	_show_in_the_message_line(_model)
 	await _speak(_text(item_id))
 
 
@@ -317,6 +381,7 @@ func _next_item() -> void:
 	_bubble.visible = false
 	_revealed = 0
 	_hint.visible = false
+	_reserve_written_widths()
 	_clear_paper()
 	if request.help_level >= FIRST_LETTER_FROM_HELP:
 		_reveal(1)
@@ -410,7 +475,13 @@ func _reveal(count: int) -> void:
 	_revealed = maxi(_revealed, count)
 	_hint.text = TypewriterLogic.hint_pattern(_text(current_id), _revealed)
 	_hint.spoken_text = _text(current_id)
-	_hint.visible = true
+	_show_in_the_message_line(_hint)
+
+
+## L'indice, le modèle et la bulle partagent une seule ligne réservée : un seul s'y montre à la fois.
+func _show_in_the_message_line(shown: WordLabel) -> void:
+	for label: WordLabel in [_hint, _model, _bubble]:
+		label.visible = label == shown
 
 
 ## Le clavier : une étiquette blanche par caractère, rangée par lignes de `KEY_COLUMNS` touches.
@@ -426,6 +497,7 @@ func _rebuild_keys() -> void:
 		var label: WordLabel = LABEL_SCENE.instantiate() as WordLabel
 		label.mouse_filter = Control.MOUSE_FILTER_STOP
 		label.gui_input.connect(_on_symbol_input.bind(i))
+		label.mouse_entered.connect(select.bind(i))
 		label.custom_minimum_size = KEY_SIZE
 		_keys.add_child(label)
 		var frame: StyleBoxFlat = label.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
@@ -452,6 +524,12 @@ func _make_button(button: WordLabel, label_text: String, action: Callable) -> vo
 	button.text = label_text
 	button.mouse_filter = Control.MOUSE_FILTER_STOP
 	button.gui_input.connect(_on_button_input.bind(action))
+	var index: int = _button_actions.size()
+	_button_actions.append(action)
+	button.mouse_entered.connect(func() -> void:
+		cursor_on_buttons = true
+		button_index = index
+		_show_cursor())
 
 
 func _on_button_input(event: InputEvent, action: Callable) -> void:
@@ -476,7 +554,7 @@ func _push_stick(direction: Vector2i, delta: float) -> void:
 	if direction != _stick_direction or _stick_wait <= 0.0:
 		_stick_direction = direction
 		_stick_wait = STICK_REPEAT_SECONDS
-		select(TypewriterLogic.move(selected, direction, _symbols.size(), KEY_COLUMNS))
+		move_cursor(direction)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -488,7 +566,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var direction: Vector2i = _arrow_direction(event)
 		if direction == Vector2i.ZERO:
 			return
-		select(TypewriterLogic.move(selected, direction, _symbols.size(), KEY_COLUMNS))
+		move_cursor(direction)
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -511,7 +589,7 @@ func _say(text: String) -> void:
 	if text.strip_edges().is_empty():
 		return
 	_bubble.text = text
-	_bubble.visible = true
+	_show_in_the_message_line(_bubble)
 	await _speak(text)
 
 

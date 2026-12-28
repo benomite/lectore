@@ -1,7 +1,7 @@
 extends Node
 ## Autoload ReadAloud : le bouton de lecture (action `read_aloud`), partout, tout le temps
 ## (docs/01 « Contrôles », docs/04 « Texte et lecture à voix haute », invariant n°2).
-## Cible, dans l'ordre : le WordLabel focalisé, le WordLabel sous le curseur, puis le WorldText
+## Cible, dans l'ordre : le WordLabel focalisé, le WordLabel visé (cadre PointedChoices), le WordLabel sous le curseur, puis le WorldText
 ## visible le plus proche de l'axe de visée. Sans cible, relit la dernière consigne.
 
 const ACTION: StringName = &"read_aloud"
@@ -45,6 +45,9 @@ func pick_target() -> WordLabel:
 	var labels: Array[WordLabel] = _labels()
 	for label: WordLabel in labels:
 		if label.has_focus():
+			return label
+	for label: WordLabel in labels:
+		if PointedChoices.is_pointed(label):
 			return label
 	for label: WordLabel in labels:
 		if not label.world_anchored and label.get_global_rect().has_point(label.get_global_mouse_position()):

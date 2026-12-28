@@ -241,7 +241,13 @@ func test_keyboard_arrows_move_the_highlight_one_key() -> void:
 	assert_eq(exercise.selected_symbol(), "z", "le clavier boucle")
 	key.physical_keycode = KEY_DOWN
 	exercise._unhandled_input(key)
-	assert_eq(exercise.selected_symbol(), TypewriterLogic.LETTERS[Typewriter.KEY_COLUMNS - 1], "bas depuis z : la colonne de z, en haut du clavier")
+	assert_true(exercise.cursor_on_buttons, "bas depuis z : la rangée des boutons, sous le clavier")
+	exercise._unhandled_input(key)
+	assert_true(exercise.cursor_on_buttons, "on ne descend pas plus bas")
+	key.physical_keycode = KEY_UP
+	exercise._unhandled_input(key)
+	assert_false(exercise.cursor_on_buttons, "haut : on remonte aux touches")
+	assert_eq(exercise.selected_symbol(), "z", "sur la touche d'où l'on était descendu")
 
 
 func test_letters_are_ignored_once_the_word_is_full_and_between_words() -> void:
@@ -350,7 +356,8 @@ func test_in_a_round_the_letter_and_the_keys_keep_the_normal_label_size_on_a_pag
 			opened.toggle_accents()
 			await wait_process_frames(2)
 		for key: WordLabel in opened.key_labels():
-			assert_almost_eq(key.font_size() * key.get_global_transform().get_scale().x, normal, 0.01, "touche %s" % key.text)
+			var pointed_lift: float = PointedChoices.POINTED_SCALE if PointedChoices.is_pointed(key) else 1.0
+			assert_almost_eq(key.font_size() * key.get_global_transform().get_scale().x, normal * pointed_lift, 0.01, "touche %s" % key.text)
 			assert_gte(key.size.x, Typewriter.KEY_SIZE.x, "touche %s assez large" % key.text)
 			assert_gte(key.size.y, Typewriter.KEY_SIZE.y, "touche %s assez haute" % key.text)
 			assert_true(page.encloses(key.get_global_rect()), "touche dans la page : %s" % key.text)
