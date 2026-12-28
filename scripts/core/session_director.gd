@@ -13,7 +13,7 @@ signal round_finished(summary: Dictionary)
 
 const REWARDS_PATH: String = "res://data/rewards.json"
 const LETTER_PATH: String = "res://data/letters/lettre.json"
-const HOUSES: PackedStringArray = ["HouseA", "HouseB", "HouseC"]
+const HOUSES: PackedStringArray = ["HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
 ## Tournées passées dont on évite les habitants.
 const RECENT_ROUNDS: int = 6
 ## Mots des semaines passées repris dans une tournée (la semaine en cours reste l'essentiel).

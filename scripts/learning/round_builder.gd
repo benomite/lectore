@@ -18,6 +18,8 @@ const BIG_TEMPLATE: String = "typewriter"
 const KIND_RETURN: String = "return"
 ## Le lieu du tri et du retour.
 const POST_OFFICE: String = "PostOffice"
+## Les maisons qui ne sont plus sur la place du bureau de poste : le moulin, la ferme, la bibliothèque.
+const BEYOND_THE_SQUARE: PackedStringArray = ["HouseD", "HouseE", "HouseF"]
 
 ## Mots par livraison de mot, items de règle par livraison de règle.
 const ITEMS_PER_DELIVERY: int = 3
@@ -110,22 +112,41 @@ static func _is_rule_delivery(delivery: Dictionary, rule: Dictionary) -> bool:
 	return rule.has("id") and delivery["items"].has(rule["id"])
 
 
-## La première maison de `houses` que `taken` ne prend pas ; la première tout court sinon.
+## La première maison de `houses` que `taken` ne prend pas, au-delà de la place si la tournée n'y est pas
+## encore allée ; la première tout court sinon.
 static func _free_house(houses: PackedStringArray, taken: Array) -> String:
-	for house: String in houses:
-		if not taken.has(house):
-			return house
+	var free: Array = Array(houses).filter(func(house: String) -> bool: return not taken.has(house))
+	var free_beyond: Array = free.filter(func(house: String) -> bool: return BEYOND_THE_SQUARE.has(house))
+	if not free_beyond.is_empty() and not taken.any(func(house: String) -> bool: return BEYOND_THE_SQUARE.has(house)):
+		return str(free_beyond[0])
+	if not free.is_empty():
+		return str(free[0])
 	return str(houses[0]) if not houses.is_empty() else POST_OFFICE
 
 
-## L'ordre des maisons visitées pour une graine : la livraison i va à `house_order(...)[i]`.
+## L'ordre des maisons visitées pour une graine : la livraison i va à `house_order(...)[i]`, et une tournée
+## va toujours au moins une fois au-delà de la place.
 ## Connu avant le tirage des contextes, car chaque maison a son habitant (ContextPicker.character_of).
 static func house_order(seed: int, houses: PackedStringArray) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed + 2
 	var order: Array = Array(houses)
 	_shuffle(rng, order)
+	_bring_one_beyond_the_square_into_the_round(order)
 	return order
+
+
+static func _bring_one_beyond_the_square_into_the_round(order: Array) -> void:
+	var visited: int = mini(SessionPlanner.DELIVERIES, order.size())
+	for i: int in visited:
+		if BEYOND_THE_SQUARE.has(str(order[i])):
+			return
+	for later: int in range(visited, order.size()):
+		if BEYOND_THE_SQUARE.has(str(order[later])):
+			var swapped: Variant = order[visited - 1]
+			order[visited - 1] = order[later]
+			order[later] = swapped
+			return
 
 
 ## Les items de règle d'une livraison jouée par `template` (`played` : les ids déjà joués cette

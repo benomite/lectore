@@ -139,7 +139,7 @@ func test_a_completed_delivery_records_its_place() -> void:
 func test_the_map_shows_labels_only_for_delivered_places_and_marks_the_postman() -> void:
 	await _start_round()
 	var map: VillageMap = round_scene.village_map()
-	assert_eq(map.places.size(), 4, "les 4 lieux sont lus dans les Building de la scène")
+	assert_eq(map.places.size(), 7, "les 7 lieux sont lus dans les Building de la scène")
 	map.open(["PostOffice", "HouseB"] as Array[String], Vector2(-13, 1.8))
 	assert_true(map.is_open())
 	assert_eq(map.label_texts(), ["La Poste", "Chez Zoé"] as Array[String], "seuls les lieux livrés ont un nom")
@@ -148,8 +148,9 @@ func test_the_map_shows_labels_only_for_delivered_places_and_marks_the_postman()
 	var label: WordLabel = map.label_for("HouseB")
 	assert_true(label.is_in_group(WordLabel.TARGET_GROUP), "une vraie étiquette nette, que le bouton de lecture lit")
 	assert_null(label.material, "jamais de matériau ni de shader sur un mot")
-	map.open(["PostOffice", "HouseA", "HouseB", "HouseC"] as Array[String], Vector2(0, 0))
-	assert_eq(map.label_texts().size(), 4, "tout livré : tout est nommé")
+	map.open(["PostOffice", "HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"] as Array[String], Vector2(0, 0))
+	assert_eq(map.label_texts().size(), 7, "tout livré : tout est nommé")
+	assert_eq(map.label_texts().slice(4), ["Le Moulin", "La Ferme", "Les Livres"] as Array[String], "le moulin, la ferme et la bibliothèque ont leur nom sur la carte")
 	assert_true(map.get_node("Root/Marks/PostmanMark").visible)
 
 
@@ -203,7 +204,7 @@ func test_the_map_opens_at_the_map_board_with_interact_and_closes_with_interact_
 	await wait_physics_frames(2)
 	round_scene.toggle_map()
 	var shown: Array[String] = []
-	for house: String in ["HouseA", "HouseB", "HouseC"]:
+	for house: String in ["HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]:
 		if state.places.has(house):
 			shown.append(house)
 	assert_eq(map.label_texts().size(), 1 + shown.size(), "la carte nomme le bureau et les maisons livrées")

@@ -10,6 +10,9 @@ const ZONE_BUILDINGS: Dictionary = {
 	"HouseAZone": "Houses/HouseA",
 	"HouseBZone": "Houses/HouseB",
 	"HouseCZone": "Houses/HouseC",
+	"HouseDZone": "Houses/HouseD",
+	"HouseEZone": "Houses/HouseE",
+	"HouseFZone": "Houses/HouseF",
 }
 const LETTER_BOXES: Array[String] = ["PostOffice/Postbox", "PostOffice/Parcel", "PathDecor/ToHouseA/LaneMailbox"]
 ## Ce qui vit sur la place passe devant la caméra sans être un objet posé : le villageois, les oiseaux, Pompon.

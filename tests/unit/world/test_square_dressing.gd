@@ -34,7 +34,7 @@ func test_ground_is_painted_face() -> void:
 func test_every_house_volume_and_roof_is_painted_face() -> void:
 	var buildings: Array[Node] = [world.get_node("PostOffice")]
 	buildings.append_array(world.get_node("Houses").get_children())
-	assert_eq(buildings.size(), 4)
+	assert_eq(buildings.size(), 7)
 	for building: Node in buildings:
 		assert_true((building as Building).painted_volume, "%s est habillé" % building.name)
 		assert_true(building is HeroBuilding, "%s est un bâtiment vedette" % building.name)

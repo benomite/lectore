@@ -8,12 +8,18 @@ const MODELS: Dictionary = {
 	"Houses/HouseA": "res://assets/models/meshy/boulangerie_mme_farine.glb",
 	"Houses/HouseB": "res://assets/models/meshy/atelier_zoe.glb",
 	"Houses/HouseC": "res://assets/models/meshy/maison_papi_gaston.glb",
+	"Houses/HouseD": "res://assets/models/meshy/moulin.glb",
+	"Houses/HouseE": "res://assets/models/meshy/ferme.glb",
+	"Houses/HouseF": "res://assets/models/meshy/bibliotheque.glb",
 }
 const ZONES: Dictionary = {
 	"PostOffice": "PostOfficeZone",
 	"Houses/HouseA": "HouseAZone",
 	"Houses/HouseB": "HouseBZone",
 	"Houses/HouseC": "HouseCZone",
+	"Houses/HouseD": "HouseDZone",
+	"Houses/HouseE": "HouseEZone",
+	"Houses/HouseF": "HouseFZone",
 }
 const MIN_HEIGHT_IN_POSTMEN: float = 2.0
 const MAX_HEIGHT_IN_POSTMEN: float = 3.5
@@ -47,7 +53,7 @@ func _postman_height() -> float:
 	return ((round_scene.postman().get_node("Model/Sprite") as PaintedSprite).size.y)
 
 
-func test_the_post_office_and_the_three_houses_are_the_meshy_models() -> void:
+func test_the_post_office_and_the_six_houses_are_the_meshy_models() -> void:
 	for path: String in MODELS:
 		var hero: HeroBuilding = _hero(path)
 		assert_not_null(hero, "%s est un bâtiment vedette" % path)

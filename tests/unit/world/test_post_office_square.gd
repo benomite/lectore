@@ -55,7 +55,7 @@ func test_the_old_village_scene_is_gone() -> void:
 
 func test_deliverable_buildings_keep_their_door() -> void:
 	var buildings: Array[Node] = world.find_children("*", "Building", true, false)
-	assert_eq(buildings.size(), 4, "la poste et trois maisons à livrer")
+	assert_eq(buildings.size(), 7, "la poste et six maisons à livrer")
 	for building: Node in buildings:
 		assert_not_null((building as Building).door(), "%s a sa porte" % building.name)
 	assert_true(world.get_node("PostOffice") is Building)
@@ -97,10 +97,10 @@ func test_there_is_a_horizon_of_hills_and_rooftops() -> void:
 		assert_lt(hill.global_position.z, sea, "les collines sont loin derrière la place")
 
 
-func test_between_three_and_five_framed_shots() -> void:
+func test_between_three_and_seven_framed_shots() -> void:
 	var count: int = _zones().size()
 	assert_gte(count, 3)
-	assert_lte(count, 5)
+	assert_lte(count, 7)
 	assert_eq(camera.zone(), world.get_node("CameraZones/PostOfficeZone"), "l'arrivée est le plan de la poste")
 
 

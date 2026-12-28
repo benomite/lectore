@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_basile_lettre",
+  "place": "maison",
+  "character": "basile_meunier",
+  "templates": ["wet_letter"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Ma roue a éclaboussé ma lettre !",
+    "intro": "L'eau a mouillé le verbe. Choisis la bonne forme.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Oups ! Une goutte a fait plouf !",
+      "Ho ho ! Le verbe a pris un bain !"
+    ],
+    "success": [
+      "Bravo ! Le verbe est tout sec !",
+      "Super ! La lettre est sauvée !"
+    ]
+  }
+}

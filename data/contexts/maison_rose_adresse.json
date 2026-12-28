@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_rose_adresse",
+  "place": "maison",
+  "character": "rose_fermiere",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Bonjour {prenom} ! Mes vaches t'attendent !",
+    "intro": "Trouve le mot {word} sur la porte de ma ferme.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est la maison des vaches !",
+      "Meuh ! Cette adresse sent le foin !"
+    ],
+    "success": [
+      "Merci ! Ma ferme est en fête !",
+      "Bravo ! Ta lettre est arrivée à la ferme !"
+    ]
+  }
+}

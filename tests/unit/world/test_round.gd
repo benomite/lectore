@@ -115,7 +115,7 @@ func test_sorted_mail_sends_the_postman_on_his_round() -> void:
 		await sort.drop_in(sort.right_hole_of(id))
 	await wait_process_frames(3)
 	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "tout est trié : le facteur part")
-	assert_true(["HouseA", "HouseB", "HouseC"].has(round_scene.target), "vers la première maison")
+	assert_true(SessionDirector.HOUSES.has(round_scene.target), "vers la première maison")
 	assert_eq(kinds, ["sort", "delivery"] as Array[String])
 
 
@@ -333,7 +333,7 @@ func test_leaving_the_delivery_brings_the_camera_back_to_the_door() -> void:
 
 
 func test_each_house_has_a_placeholder_set_with_camera_spot_and_frame() -> void:
-	for house: String in ["HouseA", "HouseB", "HouseC"]:
+	for house: String in SessionDirector.HOUSES:
 		var scene: PackedScene = PlaceSets.scene_for(house)
 		assert_not_null(scene, "un décor provisoire pour %s" % house)
 		var place: PlaceSet = autofree(scene.instantiate()) as PlaceSet

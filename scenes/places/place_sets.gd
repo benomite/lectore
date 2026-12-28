@@ -7,6 +7,9 @@ const BY_BUILDING: Dictionary = {
 	"HouseA": "res://scenes/places/bakery.tscn",
 	"HouseB": "res://scenes/places/riverside.tscn",
 	"HouseC": "res://scenes/places/garden.tscn",
+	"HouseD": "res://scenes/places/mill.tscn",
+	"HouseE": "res://scenes/places/farm.tscn",
+	"HouseF": "res://scenes/places/library.tscn",
 }
 
 ## Où les décors sont posés dans le monde : loin derrière l'horizon du village (#259). À z = -60, le décor

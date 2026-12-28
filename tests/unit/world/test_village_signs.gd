@@ -42,16 +42,16 @@ func test_every_street_has_a_sign_with_its_name() -> void:
 
 
 func test_every_place_has_a_sign_with_its_name() -> void:
-	for building: String in ["PostOffice", "HouseA", "HouseB", "HouseC"]:
+	for building: String in ["PostOffice", "HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]:
 		var sign_text: WorldText = _sign_named("Place_%s" % building)
 		assert_not_null(sign_text, "un panneau pour %s" % building)
 		assert_eq(sign_text.text, data["places"][building])
-	assert_not_null(_sign_named("Arrow_pond_0"), "l'étang se lit sur le panneau de son carrefour")
-	assert_true(_sign_named("Arrow_pond_0").text.ends_with(data["places"]["Pond"]))
+	assert_not_null(_sign_named("Arrow_pond_1"), "l'étang se lit sur le panneau de son carrefour")
+	assert_true(_sign_named("Arrow_pond_1").text.contains(data["places"]["Pond"]))
 
 
 func test_the_place_signs_stand_over_their_door() -> void:
-	for building: String in ["PostOffice", "HouseA", "HouseB", "HouseC"]:
+	for building: String in ["PostOffice", "HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]:
 		var door: Vector3 = round_scene.door_of(building)
 		var sign_text: WorldText = _sign_named("Place_%s" % building)
 		assert_almost_eq(sign_text.global_position.x, door.x, 1.2, "le panneau de %s est au-dessus de sa porte" % building)

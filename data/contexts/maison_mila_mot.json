@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_mila_mot",
+  "place": "maison",
+  "character": "mila_bibliothecaire",
+  "templates": ["missing_word"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Un mot s'est caché entre deux pages !",
+    "intro": "Un petit mot s'est envolé. Lequel va dans le trou ?",
+    "hint": "Relisons la phrase ensemble.",
+    "error": [
+      "Chut ! Ce mot-là appartient à un autre livre !",
+      "Oups ! Ma phrase a tourné la page !"
+    ],
+    "success": [
+      "Bravo ! Ma lettre est complète !",
+      "Super ! Le mot est revenu à sa place !"
+    ]
+  }
+}

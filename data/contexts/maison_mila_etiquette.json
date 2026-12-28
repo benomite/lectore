@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_mila_etiquette",
+  "place": "maison",
+  "character": "mila_bibliothecaire",
+  "templates": ["fix_label"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Oh ! Mon étiquette s'est décollée !",
+    "intro": "Aide-moi à réparer l'étiquette.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oh ! Mon colis a pris le titre d'un autre !",
+      "Chut ! Cette étiquette a perdu le fil !"
+    ],
+    "success": [
+      "Merci ! Mon étiquette est comme neuve !",
+      "Bravo ! Mon colis a retrouvé son titre !"
+    ]
+  }
+}

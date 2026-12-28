@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_basile_etiquette",
+  "place": "maison",
+  "character": "basile_meunier",
+  "templates": ["fix_label"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Zut ! Ma farine a mangé l'étiquette !",
+    "intro": "Aide-moi à réparer l'étiquette.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oh ! Mon sac s'appelle comme un caillou !",
+      "Ho ho ! Cette étiquette est toute farineuse !"
+    ],
+    "success": [
+      "Merci ! Mon étiquette est comme neuve !",
+      "Bravo ! Mon sac a retrouvé son nom !"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_basile_colis",
+  "place": "maison",
+  "character": "basile_meunier",
+  "templates": ["parcel_count"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Mes sacs de grain sont arrivés ?",
+    "intro": "Compte les colis. Choisis la bonne étiquette.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Oh là là ! J'ai compté des sacs de travers !",
+      "Ho ho ! Mes sacs font la farandole !"
+    ],
+    "success": [
+      "Merci ! Mon grenier est bien rempli !",
+      "Bravo ! Mes colis sont rangés !"
+    ]
+  }
+}

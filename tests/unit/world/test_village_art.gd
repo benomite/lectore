@@ -4,7 +4,7 @@ extends GutTest
 ## la boîte aux lettres et le colis sont peints, et aucun aplat de couleur ne reste à l'écran.
 
 const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
-const HOUSES: Array[String] = ["HouseA", "HouseB", "HouseC"]
+const HOUSES: Array[String] = ["HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
 ## Caméra du village : vue de face, légèrement plongeante.
 const VIEW: Basis = Basis.IDENTITY
 
@@ -44,7 +44,7 @@ func test_post_office_and_three_houses_are_each_their_own_model() -> void:
 	for building: Node in buildings:
 		assert_true(building is HeroBuilding, "%s est un bâtiment vedette" % building.name)
 		models[(building as HeroBuilding).model.resource_path] = true
-	assert_eq(models.size(), 4, "quatre bâtiments, quatre modèles")
+	assert_eq(models.size(), 7, "sept bâtiments, sept modèles")
 
 
 func test_post_office_is_the_tallest_building_and_keeps_its_props() -> void:

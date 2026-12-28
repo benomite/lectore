@@ -94,6 +94,16 @@ func test_big_delivery_round_is_one_typewriter_step_with_every_word_then_return(
 	assert_gt(RoundBuilder.estimate_seconds(steps), 0)
 
 
+func test_the_big_delivery_goes_beyond_the_square_when_the_village_has_places_there() -> void:
+	var registry := ExerciseRegistry.create_default()
+	var village: PackedStringArray = ["HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
+	for seed: int in 20:
+		var plan: SessionPlan = SessionPlanner.make_plan(seed, "succeed", week["words"], {}, registry, DAY, week["rule_id"])
+		var steps: Array[Dictionary] = RoundBuilder.steps(plan, week["words"], {}, village, [], letter)
+		var places: Array = steps.filter(func(s: Dictionary) -> bool: return s["kind"] != "return").map(func(s: Dictionary) -> String: return s["place"])
+		assert_true(places.any(func(place: String) -> bool: return RoundBuilder.BEYOND_THE_SQUARE.has(place)), "graine %d : %s" % [seed, places])
+
+
 func test_without_letter_data_the_big_round_falls_back_to_a_normal_round() -> void:
 	var registry := ExerciseRegistry.create_default()
 	var plan: SessionPlan = SessionPlanner.make_plan(3, "succeed", week["words"], {}, registry, DAY, week["rule_id"])

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "mila_bibliothecaire",
+  "name": "Mila",
+  "place": "HouseF",
+  "personality": "Bibliothécaire curieuse et chuchoteuse, qui adore les histoires et raconte tout à voix basse.",
+  "portrait": "res://assets/art/perso/mila_bibliothecaire_portrait_v1.png",
+  "sheet": "res://assets/art/perso/mila_bibliothecaire_sheet_v1.png",
+  "expressions": {
+    "happy": "res://assets/art/perso/mila_bibliothecaire_happy_v1.png",
+    "puzzled": "res://assets/art/perso/mila_bibliothecaire_puzzled_v1.png"
+  },
+  "color": "#9C8BC4",
+  "party": "Chut, le mot {word} est dans mon livre !"
+}

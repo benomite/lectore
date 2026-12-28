@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_rose_etiquette",
+  "place": "maison",
+  "character": "rose_fermiere",
+  "templates": ["fix_label"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Zut ! La vache a léché mon étiquette !",
+    "intro": "Aide-moi à réparer l'étiquette.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oh ! Mon colis s'appelle comme un cochon !",
+      "Meuh ! Cette étiquette est toute mâchouillée !"
+    ],
+    "success": [
+      "Merci ! Mon étiquette est comme neuve !",
+      "Bravo ! Mon colis a retrouvé son nom !"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_mila_adresse_etagere",
+  "place": "maison",
+  "character": "mila_bibliothecaire",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Mes livres dorment sur leurs étagères !",
+    "intro": "Trouve le mot {word} sur ma grande étagère.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est l'échelle !",
+      "Chut ! Ce n'est pas la bonne page !"
+    ],
+    "success": [
+      "Merci ! Mes livres chuchotent bravo !",
+      "Super ! Voilà une lettre bien rangée !"
+    ]
+  }
+}

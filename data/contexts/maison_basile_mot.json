@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_basile_mot",
+  "place": "maison",
+  "character": "basile_meunier",
+  "templates": ["missing_word"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "La meule a moulu un mot de ma lettre !",
+    "intro": "Un petit mot s'est envolé. Lequel va dans le trou ?",
+    "hint": "Relisons la phrase ensemble.",
+    "error": [
+      "Ho ho ! Ce mot-là est resté dans la farine !",
+      "Oups ! Ma phrase tourne comme la roue !"
+    ],
+    "success": [
+      "Bravo ! Ma lettre est complète !",
+      "Super ! Le mot est revenu à sa place !"
+    ]
+  }
+}

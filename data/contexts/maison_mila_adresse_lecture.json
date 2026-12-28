@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_mila_adresse_lecture",
+  "place": "maison",
+  "character": "mila_bibliothecaire",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "J'ai gardé une place pour toi, tout bas !",
+    "intro": "Trouve le mot {word} sur ma table de lecture.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est le globe !",
+      "Chut ! La lampe a éteint l'adresse !"
+    ],
+    "success": [
+      "Merci ! Ma table de lecture est contente !",
+      "Bravo ! Ta lettre se lit toute seule !"
+    ]
+  }
+}

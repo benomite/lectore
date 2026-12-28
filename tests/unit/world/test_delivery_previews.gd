@@ -6,6 +6,9 @@ const PREVIEWS: Dictionary = {
 	"res://scenes/places/bakery_preview.tscn": "res://scenes/places/bakery.tscn",
 	"res://scenes/places/riverside_preview.tscn": "res://scenes/places/riverside.tscn",
 	"res://scenes/places/garden_preview.tscn": "res://scenes/places/garden.tscn",
+	"res://scenes/places/mill_preview.tscn": "res://scenes/places/mill.tscn",
+	"res://scenes/places/farm_preview.tscn": "res://scenes/places/farm.tscn",
+	"res://scenes/places/library_preview.tscn": "res://scenes/places/library.tscn",
 	"res://scenes/places/letter_preview.tscn": "res://scenes/places/bakery.tscn",
 }
 

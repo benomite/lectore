@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_mila_colis",
+  "place": "maison",
+  "character": "mila_bibliothecaire",
+  "templates": ["parcel_count"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Mes nouveaux livres sont arrivés ?",
+    "intro": "Compte les colis. Choisis la bonne étiquette.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Oh là là ! J'ai compté les pages de travers !",
+      "Chut ! Mes colis ont changé de rayon !"
+    ],
+    "success": [
+      "Merci ! Mes livres sont bien rangés !",
+      "Bravo ! Mes colis sont à leur place !"
+    ]
+  }
+}

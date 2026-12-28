@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_basile_adresse_meule",
+  "place": "maison",
+  "character": "basile_meunier",
+  "templates": ["find_address"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Ma meule ronronne comme un gros chat !",
+    "intro": "Trouve le mot {word} sur ma meule.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Oups ! Ici, c'est la roue qui tourne !",
+      "Ho ho ! Cette adresse est toute farineuse !"
+    ],
+    "success": [
+      "Merci ! Ma meule te dit bravo !",
+      "Super ! Voilà une lettre bien moulue !"
+    ]
+  }
+}

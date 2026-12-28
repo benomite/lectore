@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_mila_lettre",
+  "place": "maison",
+  "character": "mila_bibliothecaire",
+  "templates": ["wet_letter"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Ma tasse de thé a mouillé ma lettre !",
+    "intro": "Le thé a mouillé le verbe. Choisis la bonne forme.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Oups ! Une goutte a fait une tache !",
+      "Chut ! Le verbe a pris un bain de thé !"
+    ],
+    "success": [
+      "Bravo ! Le verbe est tout sec !",
+      "Super ! La lettre est sauvée !"
+    ]
+  }
+}
