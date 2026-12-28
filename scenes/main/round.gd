@@ -702,7 +702,7 @@ func _open_exercise(step: Dictionary) -> void:
 		ExerciseFrame.anchor_to(_host, ExerciseFrame.LETTER_PAGE)
 	_host.add_child(exercise)
 	if _place != null:
-		ExerciseFrame.fit_layers(exercise, ExerciseFrame.LETTER_PAGE if letter_page else _place.exercise_frame)
+		ExerciseFrame.fit_layers(exercise, ExerciseFrame.frame_of(_place, str(step["kind"])))
 	exercise.item_missed.connect(func(_item_id: String) -> void:
 		_inhabitant.wobble()
 		_pompon.tilt_head())
@@ -710,7 +710,7 @@ func _open_exercise(step: Dictionary) -> void:
 	exercise.finished.connect(_on_exercise_finished, CONNECT_ONE_SHOT)
 	exercise_opened.emit(exercise)
 	exercise.start(step["request"])
-	if _place != null:
+	if _place != null and not letter_page:
 		ExerciseFrame.fit_page(exercise, _host)
 
 

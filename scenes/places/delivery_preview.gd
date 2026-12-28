@@ -60,4 +60,5 @@ func _ready() -> void:
 
 func _start_demo() -> void:
 	exercise.call(&"_start_demo")
-	ExerciseFrame.fit_page(exercise, host)
+	if not letter_page:
+		ExerciseFrame.fit_page(exercise, host)

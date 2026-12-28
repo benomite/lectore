@@ -26,8 +26,9 @@ func test_each_preview_shows_its_place_in_the_village_with_a_real_exercise_in_th
 	assert_true(camera.global_transform.is_equal_approx(place.shot()), "posée sur le plan du lieu")
 	assert_eq(camera.fov, place.fov)
 	var host: Control = preview.get(&"host")
-	assert_eq(host.anchor_left, place.exercise_frame.position.x, "l'exercice est dans le cadre du lieu")
-	assert_eq(host.anchor_right, place.exercise_frame.end.x)
+	var frame: Rect2 = ExerciseFrame.LETTER_PAGE if preview.get(&"letter_page") else place.exercise_frame
+	assert_eq(host.anchor_left, frame.position.x, "l'exercice est dans son cadre")
+	assert_eq(host.anchor_right, frame.end.x)
 	var exercise: Exercise = preview.get(&"exercise")
 	assert_eq(exercise.get_parent(), host)
 	assert_not_null(exercise.request, "l'exercice est lancé")

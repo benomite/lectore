@@ -136,7 +136,7 @@ func _check_the_view_is_the_place(place: PlaceSet) -> void:
 
 func _check_the_exercise_sits_beside_the_inhabitant(place: PlaceSet) -> void:
 	var screen: Vector2 = round_scene.get_viewport().get_visible_rect().size
-	var frame: Rect2 = place.exercise_frame
+	var frame: Rect2 = ExerciseFrame.frame_of(place, str(director.current_step()["kind"]))
 	var frame_px: Rect2 = Rect2(frame.position * screen, frame.size * screen).grow(1.0)
 	var exercise: Exercise = round_scene.exercise
 	var spilled: Array[String] = []

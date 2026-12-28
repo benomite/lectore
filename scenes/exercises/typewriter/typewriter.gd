@@ -90,9 +90,19 @@ func _ready() -> void:
 	_make_button(_replay, REPLAY_LABEL, replay)
 	_make_button(_accents, ACCENTS_LABEL, toggle_accents)
 	_make_button(_erase, ERASE_LABEL, erase)
+	resized.connect(_wrap_texts_to_the_page)
+	_wrap_texts_to_the_page()
 	if get_parent() == get_tree().root:
 		_backdrop.visible = true
 		_start_demo.call_deferred()
+
+
+## Les textes passent à la ligne à la largeur de la page, jamais plus étroite que le clavier.
+func _wrap_texts_to_the_page() -> void:
+	var keys_width: float = KEY_COLUMNS * KEY_SIZE.x + (KEY_COLUMNS - 1) * _keys.get_theme_constant(&"h_separation")
+	var width: float = maxf(size.x, keys_width)
+	for label: WordLabel in [_instruction, _paper, _hint, _model, _bubble, _replay, _accents, _erase] + _sentences:
+		label.max_width = width
 
 
 func _on_start() -> void:
@@ -364,6 +374,7 @@ func _rebuild_sentences() -> void:
 		var label: WordLabel = LABEL_SCENE.instantiate() as WordLabel
 		_letter.add_child(label)
 		_sentences.append(label)
+	_wrap_texts_to_the_page()
 
 
 ## Tous les mots sont écrits : la lettre finie est montrée en entier puis lue, phrase après phrase,
