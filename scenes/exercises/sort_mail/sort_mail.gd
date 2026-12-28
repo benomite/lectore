@@ -21,7 +21,7 @@ const COLORED_FROM_HELP: int = 2
 const HINT_COLORED: String = "colored_syllables"
 const HINT_HOLE: String = "hole_highlight"
 ## Chaque colis, posé comme rangé, occupe la même place : rien ne bouge quand un colis part.
-const PARCEL_SIZE: Vector2 = Vector2(260, 90)
+const PARCEL_SIZE: Vector2 = Vector2(260, 112)
 const PARCEL_MARGIN: float = 20.0
 const HOLE_HEADER_HEIGHT: float = 90.0
 const HOLE_PADDING: float = 28.0
@@ -47,7 +47,7 @@ var boings: int = 0
 ## Combien de fois un colis a été saisi avec son petit son.
 var pickups: int = 0
 
-var _parcels: Dictionary = {}  # id -> { "box": PanelContainer, "label": WordLabel, "hole": String, "placed": bool, "place": Control }
+var _parcels: Dictionary = {}  # id -> { "box": Panel, "label": WordLabel, "hole": String, "placed": bool, "place": Control }
 var _holes: Dictionary = {}  # étiquette -> { "slot": PanelContainer, "label": WordLabel, "stack": VBoxContainer }
 var _busy: bool = false
 var _confirming: bool = false
@@ -357,7 +357,7 @@ func _build_holes() -> void:
 func _build_parcels() -> void:
 	for entry: Dictionary in plan["parcels"]:
 		var id: String = str(entry["id"])
-		var box := PanelContainer.new()
+		var box := Panel.new()
 		box.custom_minimum_size = PARCEL_SIZE
 		box.mouse_filter = Control.MOUSE_FILTER_STOP
 		box.gui_input.connect(_on_parcel_input.bind(id))
@@ -369,14 +369,16 @@ func _build_parcels() -> void:
 		label.text = str(entry["text"])
 		label.syllables = entry["syllables"]
 		label.colored_syllables = request.help_level >= COLORED_FROM_HELP
-		label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		label.focus_mode = Control.FOCUS_ALL
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.gui_input.connect(_on_parcel_input.bind(id))
 		label.focus_entered.connect(_point_at.bind(box))
 		label.focus_exited.connect(_unpoint.bind(box))
-		box.add_child(label)
+		var centered := CenterContainer.new()
+		centered.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		centered.add_child(label)
+		box.add_child(centered)
+		centered.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		var place := Control.new()
 		place.custom_minimum_size = PARCEL_SIZE
 		place.mouse_filter = Control.MOUSE_FILTER_IGNORE

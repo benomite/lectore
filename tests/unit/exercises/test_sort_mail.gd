@@ -300,7 +300,7 @@ func test_the_held_parcel_is_unmistakable_lifted_framed_and_heard() -> void:
 func test_what_the_child_points_at_gets_a_thick_frame() -> void:
 	await _start()
 	var focused: Control = exercise.get_viewport().gui_get_focus_owner()
-	assert_eq(exercise.pointed(), focused.get_parent(), "le colis du clavier ou de la manette est cadré aussi")
+	assert_true(exercise.pointed().is_ancestor_of(focused), "le colis du clavier ou de la manette est cadré aussi")
 	var box: Control = exercise.box_of("maison")
 	box.mouse_entered.emit()
 	assert_eq(exercise.pointed(), box)
