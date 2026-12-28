@@ -6,6 +6,9 @@ const OBJECTS_THE_EXERCISES_NEVER_SHOW: PackedStringArray = [
 	"pinceau", "pinceaux", "pot", "pots", "peinture", "tableau", "tableaux", "vache", "vaches", "poule", "poules",
 	"meule", "thé", "roue", "abreuvoir", "couleurs", "pâte", "page", "pages", "fleurs", "commande", "sœur",
 ]
+const OBJECTS_A_TEMPLATE_NEVER_SHOWS: Dictionary = {
+	"letter_stamps": ["colis", "carton", "cartons"],
+}
 const WORD_SEPARATORS: PackedStringArray = [" ", "'", "’", ",", ".", "!", "?", ":", ";", "…", "-"]
 
 var contexts: Array[Dictionary] = []
@@ -28,11 +31,19 @@ func _shown_by_the_scene(context: Dictionary) -> PackedStringArray:
 	return PackedStringArray()
 
 
+func _never_shown_for(context: Dictionary) -> PackedStringArray:
+	var forbidden: PackedStringArray = OBJECTS_THE_EXERCISES_NEVER_SHOW.duplicate()
+	for template: String in context["templates"]:
+		forbidden.append_array(PackedStringArray(OBJECTS_A_TEMPLATE_NEVER_SHOWS.get(template, [])))
+	return forbidden
+
+
 func _named_but_not_shown(context: Dictionary, line: String) -> PackedStringArray:
 	var shown: PackedStringArray = _shown_by_the_scene(context)
+	var forbidden: PackedStringArray = _never_shown_for(context)
 	var out := PackedStringArray()
 	for word: String in _words_of(line):
-		if OBJECTS_THE_EXERCISES_NEVER_SHOW.has(word) and not shown.has(word):
+		if forbidden.has(word) and not shown.has(word):
 			out.append(word)
 	return out
 
@@ -56,3 +67,8 @@ func test_the_check_catches_flour_bags_in_a_parcel_count() -> void:
 func test_a_place_the_instruction_names_may_be_named_by_the_request() -> void:
 	var context: Dictionary = {"templates": ["find_address"], "lines": {"intro": "Trouve le mot {word} sur ma meule."}}
 	assert_eq(_named_but_not_shown(context, "Mon colis cherche ma meule, aide-le à lire l'adresse !"), PackedStringArray())
+
+
+func test_the_check_catches_a_parcel_named_on_the_stamp_screen() -> void:
+	var context: Dictionary = {"templates": ["letter_stamps"], "lines": {"intro": "Tamponne le mot."}}
+	assert_eq(_named_but_not_shown(context, "Mon colis attend son tampon, écris le mot !"), PackedStringArray(["colis"]))
