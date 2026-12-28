@@ -30,6 +30,12 @@ const SCREEN_MARGIN: float = 48.0
 ## (une consigne qui fait entendre le mot à recomposer sans l'écrire). Vide : `text`.
 @export var spoken_text: String = ""
 
+## Forme du papier : étiquette, étiquette de colis, lettre, enseigne ou bulle d'habitant.
+@export var shape: PaperLabel.Shape = PaperLabel.Shape.LABEL:
+	set(value):
+		shape = value
+		_paint_paper()
+
 ## Largeur au-delà de laquelle le texte passe à la ligne, étiquette comprise. 0 : la largeur de
 ## l'écran moins ses marges. Un texte plus étroit garde sa largeur, sur une ligne.
 @export var max_width: float = 0.0:
@@ -46,6 +52,7 @@ var world_anchored: bool = false
 
 func _ready() -> void:
 	add_to_group(TARGET_GROUP)
+	_paint_paper()
 	_label.add_theme_color_override("font_color", Palette.TEXT)
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	get_viewport().size_changed.connect(_fit_text_width)
@@ -91,6 +98,12 @@ func syllables_by_word() -> Array[PackedStringArray]:
 	for word: String in words:
 		result.append(Syllabifier.split(word))
 	return result
+
+
+func _paint_paper() -> void:
+	if is_node_ready():
+		add_theme_stylebox_override(&"panel", PaperLabel.style(shape))
+		_refresh()
 
 
 func _refresh() -> void:

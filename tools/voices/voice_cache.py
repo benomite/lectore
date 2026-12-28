@@ -360,6 +360,29 @@ def action_buttons(root, action):
     return re.findall(r'&"%s": "([^"]+)"' % action, source)
 
 
+def lesson_texts(rule):
+    """Les textes de la leçon d'une règle : miroir de `RuleLesson.texts` (leçon complète, puis rappel)."""
+    lesson = rule.get("lesson")
+    if not lesson:
+        return []
+    pages, reminder = lesson["pages"], lesson["reminder"]
+    out = []
+    for page in pages:
+        shown = []
+        for raw in page["lines"]:
+            example = raw.get("example", "")
+            shown.append((raw["text"], example, raw["text"] if example == "" else "%s. %s" % (raw["text"], example)))
+            out.append(page["title"])
+            for text, shown_example, _ in shown:
+                out += [text, shown_example]
+            out.append(shown[-1][2])
+    out.append(rule.get("title", ""))
+    for text in reminder:
+        out += [text, ""]
+    out.append(" ".join(reminder))
+    return [text for text in out if text != ""]
+
+
 def round_texts(root, week):
     """Tous les clips qu'une tournée sur `week` peut faire dire (docs/07), sans doublon.
 
@@ -451,6 +474,10 @@ def round_texts(root, week):
             text = sentence["text"]
             spoken.append(text.replace("___", "\u2026"))
             spoken += [text.replace("___", word) for word in [sentence["answer"]] + sentence["decoys"]]
+
+    # La leçon de chaque règle (RuleLesson) : titres, lignes, exemples, et ce que dit chaque étape.
+    for rule_path in sorted((root / "data/rules").glob("*.json")):
+        spoken += lesson_texts(load_data(rule_path))
 
     for ctx_path in sorted((root / "data/contexts").glob("*.json")):
         for line in _lines_of(load_data(ctx_path).get("lines", {})):

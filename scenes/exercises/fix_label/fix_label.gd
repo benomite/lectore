@@ -57,6 +57,7 @@ var _speech: PackedStringArray = []
 
 
 func _ready() -> void:
+	_parcel.add_theme_stylebox_override(&"panel", PaperLabel.roomy_style(PaperLabel.Shape.TAG))
 	# Ouvert seul (sans tournée), l'écran montre une étiquette déchirée d'exemple.
 	if SampleWeek.is_standalone(self):
 		_start_sample.call_deferred()

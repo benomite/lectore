@@ -4,7 +4,7 @@ extends RefCounted
 ## avant qu'elle soit enregistrée : rend des erreurs en français, lisibles par le parent.
 
 const ORIGINS: PackedStringArray = ["catalogue", "llm"]
-const FIELDS: PackedStringArray = ["version", "id", "title", "domain", "templates", "explanation", "items", "sentences", "origin"]
+const FIELDS: PackedStringArray = ["version", "id", "title", "domain", "templates", "explanation", "items", "sentences", "origin", "lesson"]
 const REQUIRED: PackedStringArray = ["version", "id", "title", "domain", "templates", "explanation", "items"]
 ## Domaines connus et ce que doit porter chacun de leurs items.
 const DOMAINS: PackedStringArray = ["accords_gn", "orthographe"]
@@ -40,6 +40,8 @@ static func validate(rule: Variant, registry: ExerciseRegistry = null) -> Packed
 		errors += _template_errors(data["templates"], registry)
 	if data.has("sentences"):
 		errors += _sentence_errors(data["sentences"])
+	if data.has("lesson"):
+		errors += RuleLesson.errors(data["lesson"])
 	if data.has("domain") and not _is_slug(data["domain"]):
 		errors.append("Le domaine doit tenir en lettres minuscules, chiffres et « _ ».")
 	elif data.has("domain") and not DOMAINS.has(str(data["domain"])):

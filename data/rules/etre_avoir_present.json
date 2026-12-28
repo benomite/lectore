@@ -5,6 +5,37 @@
   "domain": "conjugaison",
   "templates": ["wet_letter", "missing_word"],
   "explanation": "Être dit comment on est (tu es content), avoir dit ce qu'on a (tu as un chat).",
+  "lesson": {
+    "pages": [
+      {
+        "title": "Le verbe être",
+        "lines": [
+          { "text": "je suis", "example": "Dans la boulangerie, je suis content." },
+          { "text": "tu es", "example": "Zoé, tu es très gentille." },
+          { "text": "il est", "example": "Léon est au bord de la rivière." },
+          { "text": "nous sommes", "example": "Zoé et moi, nous sommes à la poste." },
+          { "text": "vous êtes", "example": "Madame Farine, vous êtes fatiguée." },
+          { "text": "ils sont", "example": "Zoé et Léon sont dans la boulangerie." }
+        ]
+      },
+      {
+        "title": "Le verbe avoir",
+        "lines": [
+          { "text": "j'ai", "example": "Au potager, j'ai un arrosoir." },
+          { "text": "tu as", "example": "Sur la route, tu as un beau vélo." },
+          { "text": "il a", "example": "Papi Gaston a un chapeau de paille." },
+          { "text": "nous avons", "example": "Zoé et moi, nous avons un grand seau." },
+          { "text": "vous avez", "example": "Papi Gaston, vous avez un beau chapeau." },
+          { "text": "ils ont", "example": "Léon et Zoé ont un seau de poissons." }
+        ]
+      }
+    ],
+    "reminder": [
+      "Être : je suis, tu es, il est, nous sommes, vous êtes, ils sont.",
+      "Avoir : j'ai, tu as, il a, nous avons, vous avez, ils ont.",
+      "Si on peut dire « était », c'est « est » ; si on peut dire « avait », c'est « a »."
+    ]
+  },
   "items": [
     { "pronoun": "je", "infinitive": "être", "form": "suis", "syllables": ["suis"], "distractors": ["ai", "es"] },
     { "pronoun": "j'", "infinitive": "avoir", "form": "ai", "syllables": ["ai"], "distractors": ["suis", "as"] },

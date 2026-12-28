@@ -65,6 +65,8 @@
     "pause_continue": "Continuer",
     "pause_volume": "Volume du son",
     "pause_title": "Retour à l'écran titre",
-    "album_back": "Retour"
+    "album_back": "Retour",
+    "lesson_next": "Appuie sur {interact} pour continuer.",
+    "lesson_poster": "Une affiche : la leçon de la semaine. Appuie sur {interact} pour la relire."
   }
 }
