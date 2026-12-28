@@ -14,6 +14,10 @@ const FRAMING_SPOTS: Array[Vector3] = [
 	Vector3(0.0, 0.0, -6.0), Vector3(-17.0, 0.0, 1.0), Vector3(12.0, 0.0, 1.0), Vector3(38.0, 0.0, 0.0),
 	Vector3(31.0, 0.0, 1.0), Vector3(0.0, 0.0, 14.0), Vector3(0.0, 0.0, 20.0), Vector3(-22.5, 0.0, -12.0),
 ]
+const MIN_POSTMAN_SCREEN_SHARE: float = 1.0 / 8.0
+const POSTMAN_HEIGHT: float = 1.8
+const VISIBLE_GROUND_AROUND_POSTMAN: float = 2.0
+const MAX_VISIBLE_STREET_LENGTH: float = 14.0
 const STREET_SAMPLE_STEP: float = 1.0
 ## Le temps que la caméra, qui glisse à vitesse bornée, rejoigne un facteur posé à l'autre bout du village.
 const SETTLE_FRAMES: int = 300
@@ -164,7 +168,15 @@ func test_the_camera_follows_the_postman_around_the_village_and_sees_all_around_
 		var pitch: float = rad_to_deg(-camera.global_basis.get_euler().x)
 		assert_between(pitch, MIN_PITCH_DEGREES, MAX_PITCH_DEGREES, "%s : la caméra regarde de haut" % spot)
 		for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
-			assert_true(camera.is_position_in_frustum(spot + way * 3.0), "%s : le sol à 3 m (%s) est dans l'image" % [spot, way])
+			assert_true(camera.is_position_in_frustum(spot + way * VISIBLE_GROUND_AROUND_POSTMAN), "%s : le sol à %s m (%s) est dans l'image" % [spot, VISIBLE_GROUND_AROUND_POSTMAN, way])
+		var screen_height: float = camera.get_viewport().get_visible_rect().size.y
+		var feet: Vector2 = camera.unproject_position(spot)
+		var head: Vector2 = camera.unproject_position(spot + Vector3.UP * POSTMAN_HEIGHT)
+		assert_gte((feet.y - head.y) / screen_height, MIN_POSTMAN_SCREEN_SHARE, "%s : le facteur fait au moins 1/8 de la hauteur de l'écran, visage, casquette et sac lisibles" % spot)
+		assert_between(head.y, 0.0, screen_height, "%s : la tête du facteur est dans l'image" % spot)
+		assert_between(feet.y, 0.0, screen_height, "%s : ses pieds sont dans l'image" % spot)
+		var ground_seen: float = camera.global_position.distance_to(spot) * 2.0 * tan(deg_to_rad(camera.fov) * 0.5)
+		assert_lt(ground_seen, MAX_VISIBLE_STREET_LENGTH, "%s : l'écran montre une rue ou un coin de place, pas tout le village" % spot)
 		assert_lt(camera.global_position.distance_to(spot + Vector3.UP), 16.0, "%s : la caméra reste près du facteur" % spot)
 
 
