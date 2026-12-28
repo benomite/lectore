@@ -38,7 +38,7 @@ func _ready() -> void:
 	add_child(layer)
 	if letter_page:
 		var paper := ColorRect.new()
-		paper.color = Color(Palette.PAPER, 0.92)
+		paper.color = Color(Palette.PAPER, Palette.EXERCISE_VEIL_ALPHA)
 		paper.set_anchors_preset(Control.PRESET_FULL_RECT)
 		paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.add_child(paper)
