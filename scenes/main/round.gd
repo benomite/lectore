@@ -12,7 +12,7 @@ extends Control
 signal exercise_opened(exercise: Exercise)
 signal phase_changed(phase: Phase)
 
-enum Phase { IDLE, WALK, EXERCISE, RETURN, FREE, PARTY, LESSON }
+enum Phase { IDLE, WALK, EXERCISE, RETURN, FREE, PARTY, LESSON, WELCOME }
 
 const LINES_PATH: String = "res://data/round.json"
 ## Distance (au sol) à une porte pour y être arrivé.
@@ -57,8 +57,13 @@ const POMPON_HOME: Vector3 = Vector3(-13.6, 0.0, 2.6)
 const POMPON_FOLLOW_DISTANCE: float = 1.8
 const POMPON_DOOR_DISTANCE: float = 1.0
 const POMPON_RUB_DISTANCE: float = 0.6
+## L'habitant qui accueille le facteur devant le bureau de poste, et où il se tient (par rapport à la porte).
+const WELCOMER: String = "mme_farine"
+const WELCOMER_OFFSET: Vector3 = Vector3(-2.0, 0.0, 1.6)
+## Temps (s) qu'une phrase de l'accueil reste affichée après sa lecture, quand l'enfant la lit lui-même.
+const WELCOME_LINGER_SECONDS: float = 1.5
 
-## Lance la tournée à l'ouverture de la scène. Les tests la lancent eux-mêmes.
+## Lance la tournée à l'ouverture de la scène (`begin` : l'accueil, puis la tournée). Les tests la lancent eux-mêmes.
 @export var autostart: bool = true
 
 ## Le directeur de tournée ; par défaut l'autoload SessionDirector (injectable pour les tests).
@@ -73,11 +78,21 @@ var lines: Dictionary = {}
 ## Les habitants du village (data/characters/), par id.
 var characters: Dictionary = {}
 var phase: Phase = Phase.IDLE
+## Attend la fin d'une phrase de l'accueil (`stage` : `greeting`, `job`, `move`, `move_ok`, `short`, `why_exercise`…).
+## Par défaut la fin de sa lecture ; les tests et les aperçus le remplacent (un aperçu s'y arrête).
+var opening_pace: Callable = _pace_by_speech
+## La phrase de l'accueil dite en ce moment, `&""` hors accueil.
+var opening_stage: StringName = &""
 var exercise: Exercise = null
 ## Le lieu à rejoindre (`PostOffice`, `HouseA`…), "" en temps libre.
 var target: String = ""
 
 var _place: PlaceSet = null
+var _controls: ControlsLesson = null
+## Le contrôle que l'habitant attend en ce moment : un bouton pressé avant qu'on le demande ne compte pas.
+var _awaited_control: StringName = &""
+## Vrai tant que l'enfant n'a fini aucune tournée : chaque écran dit aussi pourquoi.
+var _guided: bool = false
 var _doors_already_here: Array[String] = []
 var _last_postman_position: Vector3 = Vector3.ZERO
 var _standing_still_s: float = 0.0
@@ -180,7 +195,7 @@ func _ready() -> void:
 	if sound != null:
 		sound.call(&"start_ambience")  # oiseaux, et la rivière quand on s'en approche
 	if autostart:
-		start.call_deferred()
+		begin.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -189,8 +204,20 @@ func _exit_tree() -> void:
 		sound.call(&"stop_ambience")
 
 
-## Lance une tournée. `seed` < 0 : tirée par le directeur.
+## Lance une tournée telle que le jeu la donne : l'accueil au village d'abord, puis la tournée.
+func begin(seed: int = -1) -> void:
+	_prepare()
+	await _welcome()
+	director.call(&"start_round", seed)
+
+
+## Lance une tournée sans accueil. `seed` < 0 : tirée par le directeur.
 func start(seed: int = -1) -> void:
+	_prepare()
+	director.call(&"start_round", seed)
+
+
+func _prepare() -> void:
 	if director == null:
 		director = get_node(^"/root/SessionDirector")
 	if not director.is_connected(&"step_started", _on_step_started):
@@ -205,7 +232,6 @@ func start(seed: int = -1) -> void:
 	_connect_postcards()
 	refresh_postcards()
 	refresh_growth()
-	director.call(&"start_round", seed)
 
 
 ## La tournée quitte l'écran : le directeur la garde à son étape.
@@ -367,6 +393,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_album.close()
 			get_viewport().set_input_as_handled()
 		return  # `read_aloud` lit l'étiquette visée de l'album (ReadAloud)
+	if phase == Phase.WELCOME:
+		_watch_controls_buttons(event)
+		return  # `read_aloud` relit la phrase dite (ReadAloud)
 	if phase == Phase.PARTY:
 		_handle_party_input(event)
 		return
@@ -544,6 +573,8 @@ func _physics_process(delta: float) -> void:
 	elif phase == Phase.PARTY:
 		_party_age += delta
 		_check_party_guests()
+	elif phase == Phase.WELCOME and _awaited_control == &"move":
+		_controls.observe_position(_postman.global_position)
 
 
 # --- Pompon ---
@@ -714,6 +745,110 @@ func _face_postman(villager_node: Node3D) -> void:
 	sprite.flip_h = shown["mirrored"]
 
 
+# --- Accueil : l'habitant, le métier, les contrôles ---
+
+
+## L'accueil du village, avant la première étape : au tout début, l'habitant se présente, dit le métier du
+## facteur puis fait essayer chaque contrôle une fois ; ensuite, une seule phrase de bienvenue. Une tournée
+## reprise n'a pas d'accueil. Sans profil, il n'y en a pas non plus.
+func _welcome() -> void:
+	var profile: Node = state()
+	if profile == null:
+		return
+	_guided = (profile.call(&"history") as Array).is_empty()
+	if not (profile.call(&"round_resume") as Dictionary).is_empty():
+		return
+	_set_phase(Phase.WELCOME)
+	_postman.controlled = false
+	var host: Dictionary = characters.get(WELCOMER, {})
+	_inhabitant.show_inhabitant(host)
+	var neighbour: Node3D = _make_villager(host, door_of("PostOffice") + WELCOMER_OFFSET) if not host.is_empty() else null
+	if neighbour != null:
+		_world.add_child(neighbour)
+		_face_postman(neighbour)
+	if bool(profile.get(&"welcome_done")):
+		await _tell(&"short", "short_greeting")
+	else:
+		await _tell(&"greeting", "welcome_greeting")
+		await _tell(&"job", "welcome_job")
+		await _teach_controls()
+		profile.call(&"mark_welcome_done")
+		await _tell(&"go", "welcome_go")
+	if neighbour != null:
+		neighbour.queue_free()
+	_inhabitant.hide_card()
+	_bubble.visible = false
+	opening_stage = &""
+
+
+## Chaque contrôle à son tour : la phrase qui le nomme (avec le bouton de l'appareil), l'attente que l'enfant
+## l'essaie, puis un bravo.
+func _teach_controls() -> void:
+	_controls = ControlsLesson.new()
+	_postman.controlled = true
+	while not _controls.is_done():
+		var action: StringName = _controls.current()
+		await _tell(action, "welcome_%s" % action, action)
+		_awaited_control = action
+		while _controls.current() == action:
+			await get_tree().process_frame
+		_awaited_control = &""
+		await _tell(StringName("%s_ok" % action), "welcome_%s_ok" % action)
+	_postman.controlled = false
+	_postman.walk_direction = Vector3.ZERO
+
+
+## L'habitant dit la phrase `line_id` (sur l'étiquette nette, lue à voix haute), puis on attend sa fin.
+## `button` : l'action dont le nom du bouton est dans la phrase.
+func _tell(stage: StringName, line_id: String, button: StringName = &"") -> void:
+	opening_stage = stage
+	var text: String = _line_naming_button(line_id, button) if button != &"" else PostmanName.fill(str(lines.get(line_id, "")))
+	var reader: Node = get_node_or_null(^"/root/ReadAloud")
+	if reader != null:
+		reader.call(&"set_instruction", text)
+	_say(text)
+	await opening_pace.call(stage)
+
+
+func _pace_by_speech(_stage: StringName) -> void:
+	if not wait_for_speech:
+		return
+	await _wait_speech()
+	await get_tree().create_timer(WELCOME_LINGER_SECONDS).timeout
+
+
+func _watch_controls_buttons(event: InputEvent) -> void:
+	for action: StringName in ControlsLesson.BUTTONS:
+		if action == _awaited_control and event.is_action_pressed(action):
+			_controls.press(action)
+
+
+## Les contrôles de l'accueil, null avant qu'ils ne commencent.
+func controls() -> ControlsLesson:
+	return _controls
+
+
+## Le premier jour : ce que dit l'écran, et pourquoi, jusqu'à la première tournée finie.
+func _with_why(text: String, kind: String) -> String:
+	if not _guided:
+		return text
+	var why: Variant = (lines.get("first_walk", {}) as Dictionary).get(kind, "")
+	if why is Dictionary:
+		why = (why as Dictionary).get(target, "")
+	return (text + " " + str(why)).strip_edges()
+
+
+## Avant son exercice, le premier jour : l'habitant dit à quoi il sert.
+func _explain_exercise(kind: String) -> void:
+	var why: String = str((lines.get("first_exercise", {}) as Dictionary).get(kind, ""))
+	if not _guided or why == "":
+		return
+	opening_stage = StringName("why_%s" % kind)
+	_say(why)
+	await opening_pace.call(opening_stage)
+	opening_stage = &""
+
+
 # --- Étapes ---
 
 
@@ -741,13 +876,13 @@ func _begin_step(step: Dictionary) -> void:
 	_inhabitant.hide_card()
 	match str(step["kind"]):
 		RoundBuilder.KIND_SORT:
-			_show_instruction(str(lines.get("go_sort", "")))
+			_show_instruction(_with_why(str(lines.get("go_sort", "")), "sort"))
 		RoundBuilder.KIND_DELIVERY:
-			_show_instruction(str((lines.get("go_delivery", {}) as Dictionary).get(target, "")))
+			_show_instruction(_with_why(str((lines.get("go_delivery", {}) as Dictionary).get(target, "")), "delivery"))
 		RoundBuilder.KIND_BIG:
-			_show_instruction(str((lines.get("go_big", {}) as Dictionary).get(target, "")))
+			_show_instruction(_with_why(str((lines.get("go_big", {}) as Dictionary).get(target, "")), "big"))
 		_:
-			_show_instruction(str(lines.get("go_return", "")))
+			_show_instruction(_with_why(str(lines.get("go_return", "")), "return"))
 	_check_arrival()
 
 
@@ -811,6 +946,7 @@ func _open_exercise(step: Dictionary) -> void:
 	_instruction.visible = false
 	_enter_place(str(step["place"]))
 	await _greet(step.get("context", {}), str(step["place"]))
+	await _explain_exercise(str(step["kind"]))
 	_bubble.visible = false
 	await _present_words(step)
 	# Le fond papier sert à un exercice sans décor (tri au bureau de poste) et à la lettre dictée, dont la
