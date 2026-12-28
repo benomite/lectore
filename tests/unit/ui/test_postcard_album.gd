@@ -28,7 +28,11 @@ func test_the_album_lists_exactly_the_found_cards_in_data_order() -> void:
 	var found: Array = [cards[2]["id"], cards[0]["id"]]
 	var album: PostcardAlbum = _album(found, cards)
 	assert_eq(album.listed, [cards[0]["id"], cards[2]["id"]] as Array[String])
-	assert_eq(album.empty, [cards[1]["id"], cards[3]["id"]] as Array[String])
+	var missing: Array[String] = []
+	for card: Dictionary in cards.slice(1):
+		if card["id"] != cards[2]["id"]:
+			missing.append(card["id"])
+	assert_eq(album.empty, missing)
 	assert_eq(album.riddle_labels().size(), 2)
 
 
