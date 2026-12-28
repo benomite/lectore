@@ -97,7 +97,7 @@ Domaines prévus (premier catalogue) : accords dans le groupe nominal (pluriel e
 
 ### La leçon d'une règle (`lesson`, facultatif)
 
-Une règle qui porte `lesson` donne sa leçon avant la première livraison de la semaine : `pages` (un `title` et des `lines`, montrées une à une, chacune `text` et son `example`, une phrase du village), puis `reminder` (1 à 3 lignes) que les tournées suivantes disent à la place. Chaque ligne se dit à voix haute avec son exemple ; l'enfant avance avec `interact` et relit n'importe quelle ligne avec le bouton de lecture ; l'affiche du bureau de poste rouvre la leçon complète. Une règle sans `lesson` n'a ni leçon ni affiche. Exemple : `data/rules/etre_avoir_present.json`. Les textes de la leçon entrent dans les clips à générer (`RoundTexts`, `voice_cache.py`).
+Une règle qui porte `lesson` donne sa leçon avant la première livraison de la semaine : `pages` (un `title` et des `lines`, montrées une à une, chacune `text` et son `example`, une phrase du village), puis `reminder` (1 à 3 lignes) que les tournées suivantes disent à la place. Chaque ligne se dit à voix haute avec son exemple ; l'enfant avance avec `interact` et relit n'importe quelle ligne avec le bouton de lecture ; l'affiche du bureau de poste rouvre la leçon complète. Quand la tournée s'ouvre sur « La phrase vivante », l'enfant joue d'abord : seul le rappel est dit, après cette première livraison. Une règle sans `lesson` n'a ni leçon ni affiche. Exemple : `data/rules/etre_avoir_present.json`. Les textes de la leçon entrent dans les clips à générer (`RoundTexts`, `voice_cache.py`).
 
 La structure de `items` dépend du domaine (pluriel, conjugaison, phrase) : chaque domaine a son sous-schéma dans `data/schemas/rules/`. Le planificateur ne joue une règle qu'avec un gabarit de son champ `templates`.
 
@@ -119,6 +119,10 @@ La structure de `items` dépend du domaine (pluriel, conjugaison, phrase) : chaq
 | `distractors` | oui | 1 ou 2 formes fausses, différentes de `form` ; une seule reste avec l'aide « moins d'intrus ». |
 
 Les syllabes des intrus sont calculées (`Syllabifier`). L'id de l'item, clé de progression, est « pronom_forme » (`nous_finissions`). `tools/validate_data.py` refuse un item sans `syllables`, ou dont les syllabes ne redonnent pas la forme.
+
+### Phrases vivantes (`living`)
+
+Une règle qui liste `living_sentence` (« La phrase vivante ») dans ses `templates` porte un champ `living` : l'indice de chaque verbe et des scènes. Chaque scène a un personnage peint, trois fois : seul, avec l'objet (avoir), déguisé en l'objet (être), dans `assets/art/phrases/<personnage>_<seul|avoir|etre>_v1.png`. Le schéma est dans `data/schemas/rule.schema.json`, l'exemple dans `data/rules/etre_avoir_present.json`.
 
 ### Phrases à trou (`gaps`)
 
