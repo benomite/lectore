@@ -37,12 +37,6 @@ func _ready() -> void:
 	splash = _place(SplashDroplets.new(), "Splash", SquareScenery.FOUNTAIN_POSITION + Vector3.UP * SPLASH_HEIGHT) as SplashDroplets
 
 
-func spot_ids() -> Array[StringName]:
-	var out: Array[StringName] = []
-	out.append_array(_spots.keys())
-	return out
-
-
 func spot_near(ground: Vector3) -> StringName:
 	for id: StringName in _spots:
 		var spot: Dictionary = _spots[id]

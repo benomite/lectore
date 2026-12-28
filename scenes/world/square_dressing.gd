@@ -41,7 +41,6 @@ var trees: Array[Node3D] = []
 var villager: Villager
 var flock: BirdFlock
 var light: MovingLight
-var life: VillageLife
 var sways: Array[FoliageSway] = []
 
 
@@ -144,7 +143,7 @@ func _add_birds() -> void:
 
 
 func _add_life() -> void:
-	life = VillageLife.new()
+	var life: VillageLife = VillageLife.new()
 	life.name = "Life"
 	add_child(life)
 
