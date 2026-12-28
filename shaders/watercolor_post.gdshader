@@ -2,9 +2,8 @@ shader_type canvas_item;
 // Post-traitement aquarelle du SEUL monde 3D (ADR 0002).
 // Posé sur le SubViewportContainer qui affiche le SubViewport 3D. Les textes vivent dans un
 // CanvasLayer au-dessus : ils ne passent jamais ici (invariant n°3).
-// Une seule passe. Coût : 9 lectures de texture (1 + 8 Sobel, réutilisées pour la bavure humide : aucune de plus
-// qu'avant), 5 fbm de 3 octaves (bavure x2, lavis, flaques, papier) = 15 vnoise, contre 16 avant (4 fbm de 4 octaves),
-// + 3 vnoise ; la palette ajoute 4 distances.
+// Une seule passe. Coût : 9 lectures de texture (1 + 8 Sobel, réutilisées pour la bavure et l'effacement du détail),
+// 6 fbm de 3 octaves (bavure x2, lavis, nappes, flaques, papier) = 18 vnoise ; la palette ajoute 4 distances.
 
 uniform vec4 paper_color : source_color = vec4(0.969, 0.941, 0.882, 1.0);
 uniform vec4 edge_color : source_color = vec4(0.290, 0.231, 0.196, 1.0); // sépia
@@ -21,8 +20,12 @@ uniform float bleed_scale = 0.012;     // taille des ondulations des bavures
 uniform float wet_bleed = 0.3;       // bords humides : la couleur coule au-delà du trait (0 = net)
 uniform float edge_strength = 0.3;    // assombrissement des bords de formes
 uniform float edge_width_px = 2.0;
-uniform float quantize_levels = 6.0;   // paliers par canal
-uniform float quantize_mix = 0.15;     // 0 = aucune quantification, 1 = franche
+uniform float quantize_levels = 12.0;  // paliers par canal
+uniform float quantize_mix = 0.05;     // 0 = aucune quantification, 1 = franche
+uniform float wash_variation = 0.07;   // grands lavis : l'aplat varie en larges nappes de teinte et de clarté
+uniform float wash_scale = 0.004;      // taille des nappes
+uniform float detail_soften = 0.6;     // le détail fin des textures s'efface dans les aplats (0 = intact)
+uniform float edge_threshold = 0.45;   // seuls les vrais contours de formes comptent, pas les joints des textures
 uniform float wash = 0.02;             // lavis : le pigment est dilué, le papier transparaît
 uniform float pool_edge = 0.25;       // pigment qui s'accumule le long des bords
 uniform float pool_flat = 0.03;       // pigment qui se dépose en flaques dans les aplats
@@ -32,9 +35,9 @@ uniform float grain_scale = 0.9;
 uniform float grain_pigment = 0.6;     // le pigment se loge dans le creux du grain (0 = grain uniforme)
 
 float hash(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
 }
 
 float vnoise(vec2 p) {
@@ -60,16 +63,19 @@ float luma(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));
 }
 
-vec3 nearest_palette(vec3 c) {
-	vec3 best = palette_ochre.rgb;
-	float d = distance(c, best);
-	float d1 = distance(c, palette_sage.rgb);
-	if (d1 < d) { d = d1; best = palette_sage.rgb; }
-	float d2 = distance(c, palette_terracotta.rgb);
-	if (d2 < d) { d = d2; best = palette_terracotta.rgb; }
-	float d3 = distance(c, palette_blue.rgb);
-	if (d3 < d) { best = palette_blue.rgb; }
-	return best;
+float palette_weight(vec3 c, vec3 tone) {
+	float d = distance(c, tone);
+	return exp(-d * d * 30.0);
+}
+
+vec3 soft_palette(vec3 c) {
+	float wo = palette_weight(c, palette_ochre.rgb);
+	float ws = palette_weight(c, palette_sage.rgb);
+	float wt = palette_weight(c, palette_terracotta.rgb);
+	float wb = palette_weight(c, palette_blue.rgb);
+	float total = wo + ws + wt + wb;
+	vec3 tone = (palette_ochre.rgb * wo + palette_sage.rgb * ws + palette_terracotta.rgb * wt + palette_blue.rgb * wb) / max(total, 0.0001);
+	return mix(c, tone, clamp(total, 0.0, 1.0));
 }
 
 void fragment() {
@@ -95,26 +101,31 @@ void fragment() {
 	float r = luma(cr), bl = luma(cbl), b = luma(cb), br = luma(cbr);
 	float gx = -tl - 2.0 * l - bl + tr + 2.0 * r + br;
 	float gy = -tl - 2.0 * t - tr + bl + 2.0 * b + br;
-	float edge = smoothstep(0.08, 0.5, length(vec2(gx, gy)));
+	float edge = smoothstep(edge_threshold, edge_threshold + 0.8, length(vec2(gx, gy)));
 	float irregular = 0.5 + 0.5 * vnoise(p * 0.05);
 	edge *= irregular; // le bord est irrégulier : jamais un contour épais et régulier
 
 	// 3. Bords humides : près d'un bord, la couleur coule vers celle de ses voisins.
 	vec3 around = (ctl + ct + ctr + cl + cr + cbl + cb + cbr) * 0.125;
-	float wet = smoothstep(0.02, 0.35, length(vec2(gx, gy))) * (0.6 + 0.4 * irregular);
+	float wet = smoothstep(edge_threshold, edge_threshold + 0.6, length(vec2(gx, gy))) * (0.6 + 0.4 * irregular);
 	c = mix(c, mix(c, around, 0.85), wet * wet_bleed);
+	float flat_zone = 1.0 - smoothstep(0.0, edge_threshold, length(vec2(gx, gy)));
+	c = mix(c, around, detail_soften * flat_zone);
 
 	// 4. Quantification douce, puis attraction vers la palette (le papier clair et les noirs sont épargnés).
 	vec3 q = floor(c * quantize_levels + 0.5) / quantize_levels;
 	c = mix(c, q, quantize_mix);
 	float inked = smoothstep(0.06, 0.28, distance(c, paper_color.rgb));
-	c = mix(c, nearest_palette(c), palette_mix * inked);
+	c = mix(c, soft_palette(c), palette_mix * inked);
 
 	// 5. Lavis, puis pigment : flaques dans les aplats, accumulation foncée le long des bords.
 	float blotch = fbm(p * 0.006 + vec2(5.0, 9.0));
+	float sheet = fbm(p * wash_scale + vec2(13.0, 29.0)) - 0.5;
+	c *= 1.0 + sheet * 2.0 * wash_variation;
+	c = mix(c, c * vec3(1.04, 1.0, 0.94), smoothstep(-0.2, 0.2, sheet) * wash_variation * 3.0);
 	c = mix(c, paper_color.rgb, wash * (0.4 + blotch));
 	float pool = fbm(p * pool_scale + vec2(71.0, 3.0));
-	float flat_area = 1.0 - smoothstep(0.0, 0.5, length(vec2(gx, gy)));
+	float flat_area = flat_zone;
 	c *= 1.0 - pool_flat * flat_area * smoothstep(0.4, 0.75, pool) * inked;
 	// Au bord le pigment se concentre : plus foncé et plus saturé, teinté sépia.
 	vec3 pooled = c * c * edge_color.rgb * 2.2;

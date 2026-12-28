@@ -103,6 +103,25 @@ func test_filter_is_light_and_palette_stays_saturated() -> void:
 		assert_lte(gap, 0.04, "palette_%s reste la couleur validée de docs/03" % found.get_string(1))
 
 
+## #360 : plus de mosaïque de cellules : joints de textures ignorés par les bords, palette douce, hash sans motif, larges nappes.
+func test_filter_paints_broad_washes_not_a_cell_mosaic() -> void:
+	var view: SubViewportContainer = root.get_node("WorldView") as SubViewportContainer
+	var code: String = ((view.material as ShaderMaterial).shader).code
+	var floats: RegEx = RegEx.new()
+	floats.compile("uniform float (\\w+)\\s*=\\s*([0-9.]+)")
+	var defaults: Dictionary = {}
+	for found: RegExMatch in floats.search_all(code):
+		defaults[found.get_string(1)] = found.get_string(2).to_float()
+	assert_gte(defaults["edge_threshold"], 0.4, "les joints des textures ne tracent pas de bords")
+	assert_gte(defaults["detail_soften"], 0.5, "le détail fin s'efface dans les aplats")
+	assert_gt(defaults["wash_variation"], 0.0, "les aplats varient en larges nappes")
+	assert_lt(defaults["wash_scale"], defaults["bleed_scale"], "les nappes sont plus larges que les bavures")
+	assert_gte(defaults["quantize_levels"], 10.0, "pas de paliers visibles")
+	assert_false(code.contains("nearest_palette"), "la palette attire en douceur : aucune frontière dure entre cellules")
+	assert_false(code.contains("123.34"), "le hash n'a pas de motif régulier")
+	assert_gt(defaults["grain_strength"], 0.0, "le grain du papier reste visible")
+
+
 func test_veil_behind_exercises_lets_the_place_show() -> void:
 	assert_lte(Palette.EXERCISE_VEIL_ALPHA, 0.4, "le lieu reste visible derrière les étiquettes")
 
