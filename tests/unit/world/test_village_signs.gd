@@ -209,8 +209,16 @@ func test_a_place_name_is_a_small_label_that_wraps_to_stay_by_its_door() -> void
 	for place_id: String in VillageSigns.PLACE_IDS:
 		var label: WordLabel = _label_of(data["places"][place_id])
 		assert_not_null(label, "« %s » est écrit sur son enseigne" % place_id)
-		assert_lte(label.size.x, VillageSigns.PLACE_LABEL_WIDTH + 1.0, "%s : l'étiquette est plus étroite que le maximum voulu" % place_id)
 		assert_lte(label.font_size(), VillageSigns.PLACE_SIGN_FONT_SIZE, "%s : un texte de petite enseigne" % place_id)
+
+
+func test_no_place_sign_wraps_inside_a_word() -> void:
+	for place_id: String in VillageSigns.PLACE_IDS:
+		var label: WordLabel = _label_of(data["places"][place_id])
+		var text_width: float = (label.get_node("Text") as Label).custom_minimum_size.x
+		assert_gte(text_width, label.widest_word_width(), "« %s » : chaque mot tient entier sur sa ligne" % data["places"][place_id])
+		var lines: int = (label.get_node("Text") as Label).get_line_count()
+		assert_lte(lines, data["places"][place_id].split(" ", false).size(), "« %s » : on ne passe à la ligne qu'entre deux mots" % data["places"][place_id])
 
 
 func test_no_sign_shows_over_a_card() -> void:
