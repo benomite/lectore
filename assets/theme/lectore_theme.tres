@@ -1,0 +1,11 @@
+[gd_resource type="Theme" load_steps=3 format=3]
+
+[ext_resource type="FontFile" uid="uid://dp1e4nwf2jdvj" path="res://assets/fonts/Andika-Regular.ttf" id="1_andika"]
+
+[sub_resource type="FontVariation" id="FontVariation_andika"]
+base_font = ExtResource("1_andika")
+spacing_top = -5
+spacing_bottom = -5
+
+[resource]
+default_font = SubResource("FontVariation_andika")
