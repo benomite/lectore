@@ -43,6 +43,8 @@ var _choice_labels: Dictionary = {}  # texte -> WordLabel
 func _ready() -> void:
 	_backdrop.color = Palette.PAPER
 	_backdrop.visible = false
+	for text: WordLabel in [_bubble, _prompt, _hint]:
+		StableSlot.wrap([text])
 	if get_parent() == get_tree().root:
 		_start_demo.call_deferred()
 
@@ -84,6 +86,12 @@ func _make_question(_word: Dictionary, _seed: int) -> Dictionary:
 
 ## Le texte de l'étiquette de consigne ; "" la cache (l'enfant entend le mot, ne le lit pas).
 func _prompt_text() -> String:
+	return ""
+
+
+## Le plus large des textes que l'étiquette de consigne montrera en plus du mot entier et de son départ :
+## sa place est réservée d'avance, pour que rien ne bouge quand elle se remplit.
+func _widest_prompt_text() -> String:
 	return ""
 
 
@@ -184,6 +192,9 @@ func _present_next() -> void:
 	_bubble.text = str(context_lines.get("intro", ""))
 	_bubble.spoken_text = " ".join(PackedStringArray([_bubble.text, str(question["spoken"])])).strip_edges()
 	_hint.conceal()
+	_prompt.custom_minimum_size.x = 0.0
+	for shown: String in [_prompt_text(), str(question["full"]), _widest_prompt_text()]:
+		_prompt.custom_minimum_size.x = maxf(_prompt.custom_minimum_size.x, _prompt.width_for(shown))
 	_set_prompt(_prompt_text())
 	_fill_choices(question["choices"])
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")

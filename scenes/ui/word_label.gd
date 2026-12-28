@@ -8,6 +8,7 @@ extends PanelContainer
 const TARGET_GROUP: StringName = &"read_aloud_targets"
 ## Écart gardé entre une étiquette et chaque bord de l'écran.
 const SCREEN_MARGIN: float = 48.0
+const RESERVE_MARGIN: float = 8.0
 
 @export var text: String = "":
 	set(value):
@@ -161,19 +162,34 @@ func _refresh() -> void:
 			_syllable_row.add_child(_piece(words[w][s], color, font_size))
 
 
-func _fit_text_width() -> void:
-	var font_size: int = _label.get_theme_font_size(&"font_size")
-	var one_line: float = ceilf(_label.get_theme_font(&"font").get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+## La largeur de l'étiquette, cadre compris, si elle portait `candidate` : de quoi réserver la place
+## du plus large des textes qu'elle montrera. `RESERVE_MARGIN` absorbe l'écart d'arrondi entre un
+## texte d'un bloc et le même texte en syllabes colorées.
+func width_for(candidate: String) -> float:
 	var frame: float = get_theme_stylebox(&"panel").get_minimum_size().x
-	_label.custom_minimum_size.x = minf(one_line, maxf(width_limit() - frame, widest_word_width()))
+	return minf(_one_line_width(candidate) + RESERVE_MARGIN, _text_width_limit(candidate, frame)) + frame
+
+
+func _fit_text_width() -> void:
+	var frame: float = get_theme_stylebox(&"panel").get_minimum_size().x
+	_label.custom_minimum_size.x = minf(_one_line_width(text), _text_width_limit(text, frame))
+
+
+func _text_width_limit(candidate: String, frame: float) -> float:
+	return maxf(width_limit() - frame, widest_word_width(candidate))
+
+
+func _one_line_width(candidate: String) -> float:
+	var font_size: int = _label.get_theme_font_size(&"font_size")
+	return ceilf(_label.get_theme_font(&"font").get_multiline_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
 
 
 ## La largeur du mot le plus long du texte : en dessous, le retour à la ligne couperait un mot.
-func widest_word_width() -> float:
+func widest_word_width(candidate: String = text) -> float:
 	var font: Font = _label.get_theme_font(&"font")
 	var font_size: int = _label.get_theme_font_size(&"font_size")
 	var widest: float = 0.0
-	for word: String in text.split(" ", false):
+	for word: String in candidate.split(" ", false):
 		widest = maxf(widest, ceilf(font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x))
 	return widest
 
