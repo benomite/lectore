@@ -165,6 +165,11 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 			spoken.append(str(speech["greeting"]))
 			spoken.append(str(speech["request"]))
 			spoken.append(str((speech["word"] as Dictionary)["text"]))
+		# Sa phrase à la fête de fin de semaine : un mot de la semaine à la place de `{word}`.
+		var party: String = str(character.get("party", ""))
+		if party != "":
+			for w: String in week_words:
+				spoken.append(party.replace("{word}", w))
 
 	# L'album des cartes postales : la devinette et la phrase de chaque carte, sur leurs étiquettes.
 	for card: Variant in _json(data_root.path_join("postcards.json")).get("postcards", []):

@@ -10,5 +10,6 @@
     "happy": "res://assets/art/perso/papi_gaston_happy_v1.png",
     "puzzled": "res://assets/art/perso/papi_gaston_puzzled_v1.png"
   },
-  "color": "#A7C47A"
+  "color": "#A7C47A",
+  "party": "Avec {word}, tu as été patient comme une graine."
 }

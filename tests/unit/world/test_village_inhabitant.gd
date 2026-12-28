@@ -146,9 +146,8 @@ func test_every_inhabitant_stands_on_the_ground_as_a_painted_sheet_with_no_plain
 	var scene: RoundScene = await _round_after(_unlock_round())
 	var characters: Dictionary = ContextPicker.load_characters()
 	for id: Variant in characters:
-		var data: Dictionary = (characters[id] as Dictionary).duplicate()
-		data["spot"] = [0.0, 0.0]
-		var standing: Node3D = scene._make_villager(data)
+		var data: Dictionary = characters[id]
+		var standing: Node3D = scene._make_villager(data, Vector3.ZERO)
 		add_child_autofree(standing)
 		var figure: PaintedSprite = standing.get_node("Painting") as PaintedSprite
 		assert_eq(figure.painting, InhabitantLook.sheet(data), "%s : sa planche" % id)

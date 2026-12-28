@@ -124,6 +124,9 @@ def check_context_semantics(data, characters_dir):
 def check_character_semantics(data):
     """Habitant du village (`speech`) : le mot de sa demande a ses syllabes (invariant 5) et y figure."""
     errors = []
+    party = data.get("party")
+    if party and sum(any(ch.isalnum() for ch in token) for token in party.split()) > MAX_LINE_WORDS:
+        errors.append(f"$.party: « {party} » dépasse {MAX_LINE_WORDS} mots")
     speech = data.get("speech")
     if speech:
         word = speech["word"]
