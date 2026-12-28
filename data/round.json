@@ -1,7 +1,6 @@
 {
   "version": 1,
   "lines": {
-    "go_sort": "Trie le courrier au bureau de poste.",
     "go_delivery": {
       "HouseA": "Livre le colis à la boulangerie.",
       "HouseB": "Livre le colis à l'atelier au bord de la rivière.",

@@ -14,6 +14,10 @@ const WEEK_PATH: String = "res://tests/fixtures/week_ce2.json"
 const TIME_SCALE: float = 4.0
 const MAX_ACTIONS: int = 60
 const MAX_TRIP_FRAMES: int = 1200
+## Comme un enfant devant un mur : s'il n'avance plus, il fait un pas de côté, puis repart vers la porte.
+const STUCK_CHECK_FRAMES: int = 20
+const STUCK_DISTANCE: float = 0.3
+const DETOUR_FRAMES: int = 45
 const PAD: int = 0
 
 var round_scene: RoundScene
@@ -108,11 +112,25 @@ func _postman_in_frame() -> bool:
 ## Marche au stick jusqu'à la porte de `place` (la scène voit l'arrivée toute seule) ; rend faux s'il n'arrive pas.
 func _walk_with_stick(place: String) -> bool:
 	var goal: Vector3 = round_scene.door_of(place) + Vector3(0.0, 0.0, 0.6)
+	var detour_frames: int = 0
+	var detour: Vector2 = Vector2.ZERO
+	var checkpoint: Vector3 = round_scene.postman().global_position
 	for frame: int in MAX_TRIP_FRAMES:
 		if round_scene.phase != RoundScene.Phase.WALK:
 			_stick(Vector2.ZERO)
 			return true
-		_stick(_stick_toward(goal))
+		var toward: Vector2 = _stick_toward(goal)
+		if frame % STUCK_CHECK_FRAMES == 0:
+			var here: Vector3 = round_scene.postman().global_position
+			if detour_frames == 0 and here.distance_to(checkpoint) < STUCK_DISTANCE:
+				detour = toward.orthogonal() if (frame / STUCK_CHECK_FRAMES) % 2 == 0 else -toward.orthogonal()
+				detour_frames = DETOUR_FRAMES
+			checkpoint = here
+		if detour_frames > 0:
+			detour_frames -= 1
+			_stick(detour.normalized())
+		else:
+			_stick(toward)
 		sticked_frames += 1
 		await wait_physics_frames(1)
 		# Arrivé : la caméra quitte le village pour le décor de la livraison (#157), le cadre sûr ne vaut plus.
@@ -142,7 +160,10 @@ func test_a_whole_round_on_the_square_is_walked_with_the_stick_and_keeps_the_pos
 		match round_scene.phase:
 			RoundScene.Phase.WALK:
 				var place: String = round_scene.target
-				assert_true(await _walk_with_stick(place), "le facteur arrive à %s au stick" % place)
+				var arrived: bool = await _walk_with_stick(place)
+				assert_true(arrived, "le facteur arrive à %s au stick (bloqué en %s)" % [place, round_scene.postman().global_position])
+				if not arrived:
+					break
 				walked.append(place)
 			RoundScene.Phase.EXERCISE:
 				await _fail_everything(round_scene.exercise)

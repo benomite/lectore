@@ -169,7 +169,7 @@ func _only_word_template(template: String) -> ExerciseRegistry:
 		var stages: PackedStringArray = PackedStringArray(ExerciseRegistry.TEMPLATES[id]["stages"])
 		if id == template:
 			stages = PackedStringArray(["hear", "recognize", "rebuild", "write"])
-		elif id != SessionPlanner.SORT_TEMPLATE and not stages.has("rule"):
+		elif not stages.has("rule"):
 			continue
 		registry.register(id, ExerciseRegistry.TEMPLATES[id]["path"], stages)
 	return registry

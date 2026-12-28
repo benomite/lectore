@@ -184,4 +184,4 @@ func test_round_builder_hands_each_delivery_its_context_to_the_exercise() -> voi
 		i += 1
 	assert_eq(i, 3)
 	var without: Array[Dictionary] = RoundBuilder.steps(plan, week["words"], rule, HOUSES)
-	assert_null((without[1]["request"] as ExerciseRequest).context, "sans contexte : les répliques par défaut")
+	assert_null((without[0]["request"] as ExerciseRequest).context, "sans contexte : les répliques par défaut")
