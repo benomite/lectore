@@ -54,6 +54,7 @@ func _ready() -> void:
 		_add_villager()
 		_add_birds()
 		_add_light()
+		_add_life()
 
 
 func _paint_ground() -> void:
@@ -139,6 +140,12 @@ func _add_birds() -> void:
 		marker.position = spot
 		perches.add_child(marker)
 	add_child(flock)
+
+
+func _add_life() -> void:
+	var life: VillageLife = VillageLife.new()
+	life.name = "Life"
+	add_child(life)
 
 
 func _add_light() -> void:
