@@ -167,6 +167,15 @@ func test_the_parcel_tag_and_the_typewriter_letter_wear_their_paper_after_ready(
 	_assert_paper(typewriter.get_node("%Letter") as Control, PaperLabel.Shape.LETTER)
 
 
+func test_word_labels_are_written_in_andika_with_the_same_sizes() -> void:
+	var label: WordLabel = root.get_node("TextLayer/ScreenWord") as WordLabel
+	var font: Font = label.get_node("Text").get_theme_font(&"font")
+	assert_eq(font.resource_path, "res://assets/fonts/Andika-Regular.ttf")
+	label.set_font_size(48)
+	assert_eq(label.font_size(), 48, "les tailles posées par les scènes restent")
+	assert_eq(label.get_node("Text").get_theme_font(&"font").resource_path, font.resource_path)
+
+
 func _assert_paper(panel: Control, shape: PaperLabel.Shape) -> void:
 	var box: StyleBoxFlat = panel.get_theme_stylebox(&"panel") as StyleBoxFlat
 	var expected: StyleBoxFlat = PaperLabel.style(shape)

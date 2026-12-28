@@ -1,0 +1,6 @@
+[gd_resource type="Theme" load_steps=2 format=3]
+
+[ext_resource type="FontFile" uid="uid://dp1e4nwf2jdvj" path="res://assets/fonts/Andika-Regular.ttf" id="1_andika"]
+
+[resource]
+default_font = ExtResource("1_andika")
