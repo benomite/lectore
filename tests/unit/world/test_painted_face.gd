@@ -37,7 +37,7 @@ func test_shader_is_triplanar_in_world_space_with_stepped_blue_violet_light() ->
 	assert_true(code.contains("void light()"), "lumière écrite à la main, pas de dégradé PBR")
 	assert_true(code.contains("floor("), "lumière en paliers")
 	assert_true(code.contains("ambient_light_disabled"), "l'ombre est la couleur de l'ombre, pas l'ambiance")
-	assert_true(code.contains("shadow_color : source_color = vec4(0.52, 0.48, 0.78"), "ombre bleu-violet par défaut")
+	assert_true(code.contains("shadow_color : source_color = vec4(0.74, 0.71, 0.86"), "ombre bleu-violet par défaut")
 
 
 func test_building_draws_its_volume_when_painted() -> void:

@@ -65,7 +65,7 @@ func test_shader_is_stepped_blue_violet_and_world_projected() -> void:
 	var code: String = (load(SHADER_PATH) as Shader).code
 	assert_true(code.contains("MODEL_MATRIX") and code.contains("p.zy") and code.contains("p.xz"), "peinture projetée dans le monde")
 	assert_true(code.contains("void light()") and code.contains("floor("), "lumière en paliers")
-	assert_true(code.contains("shadow_color : source_color = vec4(0.52, 0.48, 0.78"), "ombre bleu-violet")
+	assert_true(code.contains("shadow_color : source_color = vec4(0.74, 0.71, 0.86"), "ombre bleu-violet")
 	assert_true(code.contains("ambient_light_disabled"), "pas de lumière d'ambiance PBR")
 
 

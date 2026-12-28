@@ -16,7 +16,6 @@
 [ext_resource type="Texture2D" path="res://assets/art/objets/boite_aux_lettres_colis_v1.png" id="11_props"]
 [ext_resource type="Script" path="res://scenes/world/square_dressing.gd" id="12_dressing"]
 [ext_resource type="Script" path="res://scenes/world/square_scenery.gd" id="13_scenery"]
-[ext_resource type="Script" path="res://scenes/world/ground_patch.gd" id="12_patch"]
 [ext_resource type="Script" path="res://scenes/world/village_place.gd" id="13_place"]
 [ext_resource type="Script" path="res://scenes/world/vegetable_bed.gd" id="14_bed"]
 
@@ -218,14 +217,14 @@ shape = SubResource("Shape_river_south")
 [node name="ToHouseC" type="Node3D" parent="PathDecor"]
 
 [node name="VegetableBed" type="MeshInstance3D" parent="PathDecor/ToHouseC"]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -16.8, 0, 13.6)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -14.8, 0, 13.6)
 script = ExtResource("14_bed")
 size = Vector2(2, 0.8)
 
 [node name="ToHouseD" type="Node3D" parent="PathDecor"]
 
 [node name="LaneMailbox" type="MeshInstance3D" parent="PathDecor/ToHouseD"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.4, 0, -2.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.4, 0, -4.7)
 script = ExtResource("6_sprite")
 painting = ExtResource("11_props")
 region = Rect2(0.11, 0.24, 0.38, 0.54)

@@ -24,8 +24,6 @@ uniform float shadow_weight : hint_range(0.0, 1.0) = 1.0;
 uniform vec4 wash_color : source_color = vec4(0.969, 0.941, 0.882, 1.0);
 uniform float wash : hint_range(0.0, 1.0) = 0.0;
 
-// Vent (feuillage) : même réglage que shaders/foliage_sway.gdshader, posé par `FoliageSway`. Sans force
-// (valeur par défaut), le modèle ne bouge pas. Le temps vient du script, pas de TIME.
 uniform float sway_time = 0.0;
 uniform float strength = 0.0;
 uniform float flutter = 0.0;

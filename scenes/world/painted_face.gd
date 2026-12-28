@@ -51,13 +51,6 @@ const KINDS: Dictionary = {
 	},
 }
 
-## Le lavis du sol de la place (#199) : la peinture se dilue un peu vers un papier chaud, pour un sol un
-## peu plus calme que les maisons. Léger (#211) : à 0,85 les pavés disparaissaient, la place n'était plus
-## qu'un aplat beige ; les pavés peints restent lisibles, comme dans docs/captures/197/.
-const GROUND_WASH: float = 0.5
-const GROUND_WASH_COLOR: Color = Color(0.99, 0.97, 0.91)
-
-
 ## Un matériau neuf pour cette sorte de face. `painting` remplace la peinture de remplacement ;
 ## `tile_size` (mètres du monde par répétition) remplace la valeur de la sorte si elle est > 0.
 static func material(kind: StringName, painting: Texture2D = null, tile_size: float = 0.0) -> ShaderMaterial:
@@ -71,13 +64,4 @@ static func material(kind: StringName, painting: Texture2D = null, tile_size: fl
 	var light: Dictionary = spec.get("light", {})
 	for param: String in light:
 		mat.set_shader_parameter(StringName(param), light[param])
-	return mat
-
-
-## Le sol de la place, lavé (#199) : même peinture, diluée vers un papier chaud. Les rues qui en partent
-## prennent le même (#211) : les pavés continuent, pas de dalle d'une autre couleur.
-static func washed_ground(painting: Texture2D = null) -> ShaderMaterial:
-	var mat: ShaderMaterial = material(GROUND, painting)
-	mat.set_shader_parameter(&"wash", GROUND_WASH)
-	mat.set_shader_parameter(&"wash_color", GROUND_WASH_COLOR)
 	return mat

@@ -186,10 +186,15 @@ func test_the_arrow_gives_way_to_the_door_sign_near_the_door() -> void:
 
 func _walk_along(route: Array[Vector3]) -> void:
 	var postman: Postman = round_scene.postman()
+	var steps_left: int = 4000
 	for waypoint: Vector3 in route:
 		while postman.global_position.distance_to(waypoint) > 0.01:
 			postman.global_position += (waypoint - postman.global_position).limit_length(0.05)
 			await wait_physics_frames(1)
+			steps_left -= 1
+			if steps_left < 0:
+				fail_test("le facteur est bloqué avant %s" % waypoint)
+				return
 
 
 func _door_front(place: String) -> Vector3:

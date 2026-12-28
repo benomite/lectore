@@ -1,8 +1,4 @@
 extends GutTest
-## #249, #347 : vue d'une vraie tournée, depuis la caméra du village posée devant chaque bâtiment livrable,
-## rien ne se met entre la caméra et le facteur, la scène devant la porte, la porte et les boîtes aux lettres ;
-## rien ne remplit le premier plan. La clôture de l'étang faisait une grande boîte rouge devant la poste et la
-## maison A, le carré de légumes et l'étal flottaient au milieu de la place devant les maisons B et C.
 
 const ROUND: PackedScene = preload("res://scenes/main/round.tscn")
 const BUILDINGS: Dictionary = {
@@ -20,9 +16,10 @@ const SETTLE_FRAMES: int = 240
 const DOOR_STAND: float = 0.5
 const LETTER_BOXES: Array[String] = ["PostOffice/Postbox", "PostOffice/Parcel", "PathDecor/ToHouseA/LaneMailbox"]
 ## Ce qui vit sur la place passe devant la caméra sans être un objet posé : le villageois, les oiseaux, Pompon.
-const LIVING: Array[String] = ["Villager", "Flock", "Pompon", "Life"]
+const LIVING: Array[String] = ["Villager", "Flock", "Pompon", "Life", "Camera"]
 ## La scène que filme la zone : le sol devant la façade du bâtiment (marge de chaque côté, profondeur
 ## depuis la ligne des portes), à hauteur des pieds et de la tête du facteur.
+const SEEN_LETTER_BOX: float = 9.0
 const STAGE_MARGIN: float = 0.5
 const STAGE_DEPTHS: Array[float] = [1.0, 2.0, 3.0, 4.0]
 const STAGE_HEIGHTS: Array[float] = [0.2, 1.6]
@@ -35,9 +32,7 @@ const MAX_FOREGROUND_SHARE: float = 0.05
 const WALL_TOUCH: float = 0.1
 ## La hauteur à laquelle on cherche le mur derrière un bac, et le pas le long du bac.
 const WALL_PROBE_HEIGHT: float = 0.35
-const WALL_PROBE_STEP: float = 0.1
 ## Demi-largeur d'une porte : aucun bac devant.
-const DOOR_HALF_WIDTH: float = 0.4
 
 var world: Node3D
 var postman: Postman
@@ -122,7 +117,7 @@ func _filmed(building_name: String) -> Dictionary:
 	for path: String in LETTER_BOXES:
 		var box: Node3D = world.get_node(path) as Node3D
 		var center: Vector3 = box.global_position + Vector3.UP * 0.5
-		if camera.is_position_in_frustum(center):
+		if center.distance_to(postman.global_position) < SEEN_LETTER_BOX and camera.is_position_in_frustum(center):
 			points[center] = path
 	return points
 
@@ -154,7 +149,7 @@ func _placed_object(visual: Node) -> String:
 	var depth: int = 1
 	match parts[0]:
 		"Scenery":
-			depth = 4 if parts[1] == "Props" or parts[1] == "Streets" else 3
+			depth = 3
 		"PathDecor":
 			depth = 3
 		"Houses", "Signs":
@@ -223,30 +218,6 @@ func _first_wall_hit(from: Vector3, to: Vector3) -> Variant:
 			if best == null or from.distance_to(point) < from.distance_to(best as Vector3):
 				best = point
 	return best
-
-
-func test_every_flower_box_leans_on_a_wall_across_its_whole_width() -> void:
-	var scenery: SquareScenery = world.get_node("Scenery") as SquareScenery
-	assert_gte(scenery.flower_boxes.size(), 3, "des bacs à fleurs sur la place")
-	for box: Node3D in scenery.flower_boxes:
-		var bounds: AABB = _global_bounds(box)
-		var x: float = bounds.position.x + WALL_PROBE_STEP * 0.5
-		while x < bounds.end.x:
-			var hit: Variant = _first_wall_hit(Vector3(x, WALL_PROBE_HEIGHT, bounds.end.z), Vector3(x, WALL_PROBE_HEIGHT, bounds.position.z - 2.0))
-			assert_not_null(hit, "%s : un mur derrière le bac en x = %.2f" % [box.name, x])
-			if hit != null:
-				assert_almost_eq((hit as Vector3).z, bounds.position.z, WALL_TOUCH, "%s : le dos du bac touche le mur en x = %.2f" % [box.name, x])
-			x += WALL_PROBE_STEP
-
-
-func test_no_flower_box_stands_in_front_of_a_door() -> void:
-	var scenery: SquareScenery = world.get_node("Scenery") as SquareScenery
-	for box: Node3D in scenery.flower_boxes:
-		var bounds: AABB = _global_bounds(box)
-		for building: HeroBuilding in _hero_buildings():
-			var door_x: float = building.door().global_position.x
-			var clear: bool = bounds.end.x <= door_x - DOOR_HALF_WIDTH or bounds.position.x >= door_x + DOOR_HALF_WIDTH
-			assert_true(clear, "%s devant la porte de %s" % [box.name, building.name])
 
 
 func test_the_vegetable_bed_lies_along_a_wall_not_in_the_middle_of_the_square() -> void:

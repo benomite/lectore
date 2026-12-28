@@ -15,9 +15,9 @@ const SEEN_FROM_THE_ROUTE: float = 9.0
 const ROUTES: Dictionary = {
 	"HouseA": [Vector3(-6.0, 0.0, -5.5), Vector3(-9.0, 0.0, -2.0), Vector3(-16.0, 0.0, -2.0)],
 	"HouseB": [Vector3(6.0, 0.0, -5.5), Vector3(9.0, 0.0, -2.0), Vector3(14.0, 0.0, -2.0)],
-	"HouseC": [Vector3(-3.0, 0.0, -2.0), Vector3(-3.0, 0.0, 5.0), Vector3(-4.0, 0.0, 12.5), Vector3(-9.0, 0.0, 13.0)],
+	"HouseC": [Vector3(-3.0, 0.0, -2.0), Vector3(-3.0, 0.0, 5.0), Vector3(-0.8, 0.0, 16.5), Vector3(-9.0, 0.0, 17.5)],
 	"HouseD": [Vector3(6.0, 0.0, -5.5), Vector3(10.0, 0.0, -1.0), Vector3(30.0, 0.0, 0.5)],
-	"HouseE": [Vector3(3.0, 0.0, -2.0), Vector3(3.0, 0.0, 5.0), Vector3(4.0, 0.0, 13.0), Vector3(10.0, 0.0, 13.0)],
+	"HouseE": [Vector3(3.0, 0.0, -2.0), Vector3(3.0, 0.0, 5.0), Vector3(0.8, 0.0, 16.5), Vector3(10.0, 0.0, 17.5)],
 	"HouseF": [Vector3(-6.0, 0.0, -5.5), Vector3(-9.0, 0.0, 0.0), Vector3(-26.0, 0.0, 1.0)],
 }
 
@@ -115,21 +115,19 @@ func test_each_path_has_something_to_see_along_the_way_to_the_door() -> void:
 
 
 func test_the_river_has_a_bridge_and_only_the_bridge_crosses_it() -> void:
-	assert_not_null(world.get_node("PathDecor/ToHouseB/River"), "une rivière")
-	var bridge: Node3D = world.get_node("PathDecor/ToHouseB/Bridge") as Node3D
+	var bridge: Node3D = (world.get_node("Scenery") as SquareScenery).bridge
 	assert_not_null(bridge, "un pont")
-	var river: Node3D = world.get_node("PathDecor/ToHouseB/River") as Node3D
-	assert_almost_eq(bridge.global_position.x, river.global_position.x, 0.1, "le pont enjambe la rivière")
+	assert_almost_eq(bridge.global_position.x, VillageGround.RIVER_X, 0.1, "le pont enjambe la rivière")
 	assert_almost_eq(bridge.global_position.z, 0.0, 0.5, "le pont est sur la rue de l'est")
 	postman.controlled = false
 	postman.global_position = Vector3(33.0, 0.0, 8.0)
 	postman.walk_direction = Vector3.RIGHT
 	await wait_physics_frames(120)
-	assert_lt(postman.global_position.x, river.global_position.x, "la rivière barre le chemin hors du pont")
+	assert_lt(postman.global_position.x, VillageGround.RIVER_X, "la rivière barre le chemin hors du pont")
 	postman.global_position = Vector3(33.0, 0.0, 0.0)
 	await wait_physics_frames(2)
 	await _walk_seconds([Vector3(41.0, 0.0, 0.0)] as Array[Vector3])
-	assert_gt(postman.global_position.x, river.global_position.x, "le pont laisse passer")
+	assert_gt(postman.global_position.x, VillageGround.RIVER_X, "le pont laisse passer")
 
 
 func test_every_delivery_door_is_reached_from_the_post_office_by_the_streets_in_25_seconds_at_most() -> void:

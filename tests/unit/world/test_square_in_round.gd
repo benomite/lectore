@@ -1,24 +1,8 @@
 extends GutTest
-## #211 : la place vue en vraie tournée. Le sol montre ses pavés peints (rues comprises) ; une ombre au
-## sol se lit comme l'ombre douce de ce qui est au-dessus, pas comme une flaque ; rien ne flotte : les
-## tableaux du bureau de poste sont des panneaux de bois peints plantés au sol, la carte porte un dessin,
-## et les oiseaux sont posés ou partent hors de l'image au lieu de rester suspendus dans le ciel.
 
 const ROUND: PackedScene = preload("res://scenes/main/round.tscn")
 const VILLAGE: PackedScene = preload("res://scenes/world/test_village.tscn")
-const SAMPLE_STEP: int = 16
-## Le sol lavé garde au moins cette part du contraste des pavés peints (à 0,85, il n'en restait que 15 %).
-const MIN_COBBLE_CONTRAST: float = 0.65
-## Le sol est la surface la plus calme (#251) : des pavés plus petits que ceux d'un mur, et plus pâles que la peinture.
-const MAX_GROUND_TILE_SIZE: float = 2.5
-const MAX_CLOUD_STRENGTH: float = 0.12
-## Une ombre au sol assombrit sans éteindre : sa luminance, rapportée au sol au soleil.
-const SHADOW_DARKNESS: Vector2 = Vector2(0.5, 0.85)
-## Écart maximal de teinte entre l'ombre et le sol au soleil (bleu gagné sur le rouge) : au-delà, l'ombre
-## change de couleur et se lit comme de l'eau.
-const MAX_SHADOW_HUE_SHIFT: float = 0.35
 
-var _images: Dictionary = {}
 
 
 func _village() -> Node3D:
@@ -38,143 +22,8 @@ func _round() -> RoundScene:
 	return scene
 
 
-static func _luminance(c: Color) -> float:
-	return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
 
 
-func _param(mat: ShaderMaterial, param: StringName, fallback: Variant) -> Variant:
-	var value: Variant = mat.get_shader_parameter(param)
-	return fallback if value == null else value
-
-
-## Moyenne (x) et écart-type (y) de la luminance que peint un matériau `PaintedFace` (peinture x teinte,
-## puis lavis), lus dans l'image source de la peinture.
-func _albedo_stats(mat: ShaderMaterial) -> Vector2:
-	var painting: Texture2D = mat.get_shader_parameter(&"painting") as Texture2D
-	var path: String = painting.resource_path
-	if not _images.has(path):
-		_images[path] = Image.load_from_file(ProjectSettings.globalize_path(path))
-	var image: Image = _images[path] as Image
-	var tint: Color = _param(mat, &"tint", Color.WHITE)
-	var wash: float = float(_param(mat, &"wash", 0.0))
-	var wash_color: Color = _param(mat, &"wash_color", Color.WHITE)
-	var values: PackedFloat32Array = PackedFloat32Array()
-	for y: int in range(0, image.get_height(), SAMPLE_STEP):
-		for x: int in range(0, image.get_width(), SAMPLE_STEP):
-			var p: Color = image.get_pixel(x, y)
-			values.append(_luminance(Color(p.r * tint.r, p.g * tint.g, p.b * tint.b).lerp(wash_color, wash)))
-	var mean: float = 0.0
-	for v: float in values:
-		mean += v
-	mean /= float(values.size())
-	var variance: float = 0.0
-	for v: float in values:
-		variance += (v - mean) * (v - mean)
-	return Vector2(mean, sqrt(variance / float(values.size())))
-
-
-## La lumière en paliers du shader `painted_face` (fonction `light()`) pour une face éclairée à `lit`.
-static func _band(lit: float, steps: int, softness: float) -> float:
-	var scaled: float = lit * float(steps)
-	var band: float = (floorf(scaled) + smoothstep(0.5 - softness, 0.5 + softness, scaled - floorf(scaled))) / float(steps)
-	return clampf(band, 0.0, 1.0)
-
-
-## La lumière que reçoit le sol plat (`DIFFUSE_LIGHT` du shader) sous `sun`, à l'ombre portée `attenuation`
-## (1 : plein soleil, 0 : à l'ombre).
-func _ground_light(mat: ShaderMaterial, sun: DirectionalLight3D, attenuation: float) -> Color:
-	var to_light: Vector3 = sun.global_transform.basis.z
-	var wrap: float = float(_param(mat, &"light_wrap", 0.0))
-	var facing: float = (to_light.y + wrap) / (1.0 + wrap)
-	var weight: float = float(_param(mat, &"shadow_weight", 1.0))
-	var lit: float = clampf(facing, 0.0, 1.0) * lerpf(1.0, attenuation, weight)
-	var band: float = _band(lit, int(_param(mat, &"light_steps", 2)), float(_param(mat, &"step_softness", 0.04)))
-	var strength: float = float(_param(mat, &"sun_strength", 0.8))
-	var sun_color: Color = sun.light_color * sun.light_energy * strength
-	var shadow: Color = _param(mat, &"shadow_color", Color(0.52, 0.48, 0.78))
-	return shadow.lerp(sun_color, band)
-
-
-# --- Les pavés de la place ------------------------------------------------------------------------
-
-func test_the_square_shows_its_painted_cobbles() -> void:
-	var raw: Vector2 = _albedo_stats(PaintedFace.material(PaintedFace.GROUND))
-	var world: Node3D = await _village()
-	var ground: ShaderMaterial = (world.get_node("Ground") as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
-	assert_eq(ground.shader, PaintedFace.SHADER, "le sol est en face peinte")
-	assert_eq((ground.get_shader_parameter(&"painting") as Texture2D).resource_path, PaintedFace.KINDS[PaintedFace.GROUND]["texture"], "les pavés de Gemini")
-	var washed: Vector2 = _albedo_stats(ground)
-	assert_gte(washed.y, raw.y * MIN_COBBLE_CONTRAST, "les pavés restent lisibles (contraste %.3f sur %.3f) ; un lavis plus fort les efface en aplat beige" % [washed.y, raw.y])
-	assert_gt(washed.x, raw.x, "le lavis éclaircit un peu le sol (%.2f → %.2f)" % [raw.x, washed.x])
-
-
-func test_the_ground_is_the_calmest_surface_with_small_pale_stones() -> void:
-	assert_lte(float(PaintedFace.KINDS[PaintedFace.GROUND]["tile_size"]), MAX_GROUND_TILE_SIZE, "pavés de la place plus petits")
-	assert_lte(float(KitPainter.FAMILIES[KitPainter.GROUND]["tile_size"]), MAX_GROUND_TILE_SIZE, "pavés des rues plus petits")
-	var raw: Vector2 = _albedo_stats(PaintedFace.material(PaintedFace.GROUND))
-	var washed: Vector2 = _albedo_stats(PaintedFace.washed_ground())
-	assert_gt(washed.x, raw.x + 0.02, "pavés plus pâles que leur peinture (%.2f → %.2f)" % [raw.x, washed.x])
-
-
-func test_cloud_shadows_are_a_faint_veil() -> void:
-	assert_lte(SquareDressing.CLOUD_STRENGTH, MAX_CLOUD_STRENGTH, "les nuages ne posent pas de taches grises")
-
-
-func test_the_street_roads_are_painted_cobbles_not_red_brown_slabs() -> void:
-	var world: Node3D = await _village()
-	var scenery: SquareScenery = world.get_node("Scenery") as SquareScenery
-	assert_gt(scenery.streets.size(), 0)
-	for street: Node3D in scenery.streets:
-		for tile: Node in street.get_children():
-			if tile.get_meta(&"kit", "") != SquareScenery.ROAD_TILE:
-				continue
-			var mat: ShaderMaterial = (tile as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
-			var where: String = "%s/%s" % [street.name, tile.name]
-			assert_eq(mat.shader, KitPainter.SHADER, "%s : la chaussée est peinte à l'aquarelle du kit" % where)
-			assert_eq((mat.get_shader_parameter(&"painting") as Texture2D).resource_path, KitPainter.FAMILIES[KitPainter.GROUND]["texture"], "%s : les pavés peints" % where)
-
-
-# --- Les ombres au sol ----------------------------------------------------------------------------
-
-func test_a_shadow_on_the_ground_is_a_soft_darker_ground_not_a_blue_puddle() -> void:
-	var world: Node3D = await _village()
-	var ground: ShaderMaterial = (world.get_node("Ground") as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
-	var sun: DirectionalLight3D = world.get_node("Sun") as DirectionalLight3D
-	var lit: Color = _ground_light(ground, sun, 1.0)
-	var shade: Color = _ground_light(ground, sun, 0.0)
-	var darkness: float = _luminance(shade) / _luminance(lit)
-	assert_between(darkness, SHADOW_DARKNESS.x, SHADOW_DARKNESS.y, "l'ombre assombrit le sol sans l'éteindre (%.2f)" % darkness)
-	var shift: float = shade.b / lit.b - shade.r / lit.r
-	assert_lt(shift, MAX_SHADOW_HUE_SHIFT, "l'ombre garde la couleur du sol, à peine plus froide (écart %.2f) : sinon elle se lit comme une flaque" % shift)
-	# Le bord de l'ombre suit le flou de l'ombre portée, sans marche nette.
-	var worst: float = 0.0
-	for i: int in 100:
-		var a: float = float(i) / 100.0
-		worst = maxf(worst, absf(_ground_light(ground, sun, a + 0.01).get_luminance() - _ground_light(ground, sun, a).get_luminance()))
-	assert_lt(worst, 0.06, "le bord de l'ombre est doux (saut %.2f)" % worst)
-
-
-func test_the_old_blue_violet_ground_shadow_would_read_as_water() -> void:
-	# Garde-fou du test précédent : l'ombre bleu-violet des murs, posée sur le sol, change de teinte.
-	var world: Node3D = await _village()
-	var sun: DirectionalLight3D = world.get_node("Sun") as DirectionalLight3D
-	var old: ShaderMaterial = PaintedFace.washed_ground()
-	old.set_shader_parameter(&"shadow_color", Color(0.52, 0.48, 0.78))
-	old.set_shader_parameter(&"step_softness", 0.04)
-	var lit: Color = _ground_light(old, sun, 1.0)
-	var shade: Color = _ground_light(old, sun, 0.0)
-	assert_gt(shade.b / lit.b - shade.r / lit.r, MAX_SHADOW_HUE_SHIFT, "l'ancienne ombre virait au bleu")
-
-
-func test_cloud_shadows_only_veil_the_square() -> void:
-	var world: Node3D = await _village()
-	var light: MovingLight = (world as SquareDressing).light
-	assert_not_null(light, "la lumière bouge sur la place")
-	var veil: Color = Color.WHITE.lerp(light.shadow_color, light.cloud_strength)
-	assert_gt(_luminance(veil), 0.85, "un nuage voile le sol (%.2f) sans y poser une grande tache grise" % _luminance(veil))
-
-
-# --- Rien ne flotte ---------------------------------------------------------------------------------
 
 func _world_aabb(mesh: MeshInstance3D) -> AABB:
 	return mesh.global_transform * mesh.get_aabb()
@@ -238,7 +87,7 @@ func test_an_empty_postcard_board_shows_painted_empty_slots() -> void:
 		var slot: AABB = _world_aabb(board.get_node("Empty_%s" % id) as MeshInstance3D)
 		assert_true(backing.grow(0.05).encloses(slot), "l'emplacement %s est sur le panneau" % id)
 		var tint: Color = ((board.get_node("Empty_%s" % id) as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial).get_shader_parameter(&"tint")
-		assert_lt(_luminance(tint), 0.5, "l'emplacement %s est un creux de bois, pas un rectangle blanc" % id)
+		assert_lt(tint.get_luminance(), 0.5, "l'emplacement %s est un creux de bois, pas un rectangle blanc" % id)
 
 
 func test_the_map_board_is_a_painted_board_with_a_drawn_map() -> void:

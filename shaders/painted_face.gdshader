@@ -32,8 +32,6 @@ uniform float wash : hint_range(0.0, 1.0) = 0.0;
 // la colore seule. Un bois peint en bleu-vert devient un bois chaud sans perdre ses veines.
 uniform float desaturate : hint_range(0.0, 1.0) = 0.0;
 
-// Vent (feuillage, #175) : même réglage que shaders/foliage_sway.gdshader, posé par `FoliageSway`. Sans
-// force (valeur par défaut), le volume ne bouge pas. Le temps vient du script, pas de TIME.
 uniform float sway_time = 0.0;
 uniform float strength = 0.0;
 uniform float flutter = 0.0;

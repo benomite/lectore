@@ -13,7 +13,7 @@ const STREETS: Array[Dictionary] = [
 const STREET_WIDTH: float = 3.0
 
 const FOUNTAIN_MODEL: PackedScene = preload("res://assets/models/meshy/fontaine.glb")
-const FOUNTAIN_POSITION: Vector3 = Vector3.ZERO
+const FOUNTAIN_POSITION: Vector3 = Vector3(-6.5, 0.0, 3.4)
 const FOUNTAIN_RADIUS: float = 1.25
 const FOUNTAIN_HEIGHT: float = 2.7
 
