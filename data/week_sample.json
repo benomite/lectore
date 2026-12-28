@@ -4,6 +4,7 @@
   "words": [
     {
       "id": "chapeau",
+      "picture": "chapeau_v1.png",
       "text": "chapeau",
       "display": "le chapeau",
       "syllables": ["cha", "peau"],
@@ -12,6 +13,7 @@
     },
     {
       "id": "gateau",
+      "picture": "gateau_v1.png",
       "text": "gâteau",
       "display": "le gâteau",
       "syllables": ["gâ", "teau"],
@@ -20,6 +22,7 @@
     },
     {
       "id": "cheval",
+      "picture": "cheval_v1.png",
       "text": "cheval",
       "display": "le cheval",
       "syllables": ["che", "val"],

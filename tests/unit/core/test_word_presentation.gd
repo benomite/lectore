@@ -145,3 +145,20 @@ func test_a_card_without_picture_shows_the_sentence_and_the_tip() -> void:
 	assert_false(card.picture_visible())
 	assert_eq(card.meaning_text(), MEANING)
 	assert_eq(card.tip_text(), TIP)
+
+
+func test_every_painted_word_of_the_example_weeks_has_its_picture_and_the_card_shows_it() -> void:
+	var painted: int = 0
+	for path: String in ["res://data/week_sample.json", "res://data/wordlists/exemple/semaine-exemple.json"]:
+		var week: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		for word: Dictionary in week["words"]:
+			if not word.has("picture"):
+				continue
+			painted += 1
+			var presentation: Dictionary = WordPresentation.of(word)
+			assert_not_null(WordPresentation.picture_of(presentation), "%s : l'image de %s existe" % [path, word["id"]])
+			var card := WordPresentationCard.new()
+			add_child_autofree(card)
+			card.show_word(presentation, "Continuer")
+			assert_true(card.picture_visible(), "%s : la carte montre l'image de %s" % [path, word["id"]])
+	assert_eq(painted, 5)

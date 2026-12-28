@@ -6,6 +6,7 @@
   "words": [
     {
       "id": "chapeau",
+      "picture": "chapeau_v1.png",
       "text": "chapeau",
       "display": "le chapeau",
       "syllables": ["cha", "peau"],
@@ -16,6 +17,7 @@
     },
     {
       "id": "gateau",
+      "picture": "gateau_v1.png",
       "text": "gâteau",
       "syllables": ["gâ", "teau"],
       "meaning": "Le boulanger sort un gâteau tout chaud du four.",
