@@ -23,7 +23,7 @@ const ERASE_LABEL: String = "Effacer"
 ## Touches par ligne du clavier ; chaque touche est un carré d'au moins `KEY_SIZE`. Tout le texte garde la
 ## taille d'une étiquette normale : la page tient en largeur (lettre au-dessus, clavier dessous), jamais réduite.
 const KEY_COLUMNS: int = 13
-const KEY_SIZE: Vector2 = Vector2(64.0, 64.0)
+const KEY_SIZE: Vector2 = Vector2(56.0, 56.0)
 const KEY_MARGIN: Vector2 = Vector2(8.0, 4.0)
 ## La phrase qu'on écrit garde son étiquette pleine ; les autres restent lisibles mais s'effacent.
 const QUIET_SENTENCE: Color = Color(1.0, 1.0, 1.0, 0.55)
