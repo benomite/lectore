@@ -1327,6 +1327,7 @@ func _show_next_postcard() -> void:
 	var intro: String = _free_time_line()
 	_instruction.text = intro
 	_instruction.visible = intro != ""
+	_bubble.visible = false
 	var riddle: String = str(card.get("riddle", ""))
 	_riddle.text = riddle
 	_riddle_wanted = true

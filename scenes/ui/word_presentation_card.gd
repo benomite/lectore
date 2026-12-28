@@ -93,7 +93,7 @@ func close() -> void:
 
 ## Le rectangle (en pixels d'écran) où la carte se pose : toujours le même, à droite de l'habitant.
 func card_rect() -> Rect2:
-	return (get_node("Column") as Control).get_global_rect()
+	return (get_node("Backdrop") as Control).get_global_rect()
 
 
 func picture_visible() -> bool:
