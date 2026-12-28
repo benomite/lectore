@@ -830,6 +830,7 @@ func end_party() -> void:
 	_party_toasts.clear()
 	_party_notable_text = ""
 	_party_talking_to = ""
+	_bubble.visible = false
 	for id: Variant in _villagers:
 		(_villagers[id] as Node3D).visible = true
 	var sound: Node = get_node_or_null(^"/root/Sound")

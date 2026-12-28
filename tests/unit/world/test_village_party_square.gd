@@ -137,9 +137,14 @@ func test_the_party_lasts_until_the_child_ends_it_and_then_free_time_begins() ->
 	assert_eq(round_scene.phase, RoundScene.Phase.PARTY, "elle ne finit pas toute seule")
 	round_scene._unhandled_input(_interact())
 	assert_eq(round_scene.phase, RoundScene.Phase.PARTY, "l'appui qui a fermé le retour ne la ferme pas")
+	var guest_id: String = round_scene.party_guest_ids()[0]
+	round_scene.postman().global_position = round_scene.party_guest(guest_id).global_position + Vector3(0, 0, 0.8)
+	await wait_physics_frames(2)
+	assert_ne(round_scene.bubble_text(), "", "la phrase de l'invité est affichée")
 	round_scene._party_age = RoundScene.PARTY_MIN_SECONDS
 	round_scene._unhandled_input(_interact())
 	assert_eq(round_scene.phase, RoundScene.Phase.FREE)
+	assert_eq(round_scene.bubble_text(), "", "la phrase d'un invité parti ne reste pas sur l'étiquette")
 	assert_null(round_scene.party_decor(), "la place redevient la place normale")
 	assert_eq(round_scene.party_guest_ids().size(), 0)
 	assert_true(round_scene.postman().controlled)
