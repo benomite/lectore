@@ -311,7 +311,7 @@ func test_sort_keeps_its_paper_backdrop_and_sets_no_place() -> void:
 	assert_null(round_scene.place_set(), "aucun décor pour le tri")
 	var backdrop: ColorRect = round_scene.find_child("ExerciseBackdrop", true, false) as ColorRect
 	assert_true(backdrop.visible, "le fond papier reste pour le tri")
-	assert_eq(backdrop.color, Color(Palette.PAPER, 0.92))
+	assert_eq(backdrop.color, Color(Palette.PAPER, Palette.EXERCISE_VEIL_ALPHA))
 	await _fail_everything(round_scene.exercise)
 	await wait_physics_frames(30)
 	assert_false(backdrop.visible, "le fond s'efface quand le tri est fini")
