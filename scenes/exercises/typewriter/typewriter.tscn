@@ -25,7 +25,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.968627, 0.941176, 0.882353, 1)
 
-[node name="Layout" type="HBoxContainer" parent="."]
+[node name="Layout" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -34,10 +34,11 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 alignment = 1
-theme_override_constants/separation = 40
+theme_override_constants/separation = 16
 
 [node name="Letter" type="VBoxContainer" parent="Layout"]
 layout_mode = 2
+size_flags_horizontal = 4
 mouse_filter = 2
 alignment = 1
 theme_override_constants/separation = 16
@@ -57,6 +58,7 @@ focus_mode = 2
 
 [node name="Machine" type="VBoxContainer" parent="Layout"]
 layout_mode = 2
+size_flags_horizontal = 4
 mouse_filter = 2
 alignment = 1
 theme_override_constants/separation = 12
@@ -93,7 +95,7 @@ mouse_filter = 2
 size_flags_horizontal = 4
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
-columns = 7
+columns = 13
 
 [node name="Buttons" type="HFlowContainer" parent="Layout/Machine"]
 layout_mode = 2

@@ -11,6 +11,8 @@ const CARD: PackedScene = preload("res://scenes/ui/inhabitant_card.tscn")
 ## Le bâtiment livré (`HouseA`…), qui donne son lieu (`PlaceSets.BY_BUILDING`).
 @export var building: String = "HouseA"
 @export var exercise_scene: PackedScene
+## Vrai pour la lettre dictée : sa page prend l'écran sur le fond papier, comme en tournée.
+@export var letter_page: bool = false
 
 var place: PlaceSet = null
 var camera: GuidedCamera = null
@@ -34,14 +36,21 @@ func _ready() -> void:
 	layer.name = "Hud"
 	layer.layer = 11
 	add_child(layer)
+	if letter_page:
+		var paper := ColorRect.new()
+		paper.color = Color(Palette.PAPER, 0.92)
+		paper.set_anchors_preset(Control.PRESET_FULL_RECT)
+		paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(paper)
 	host = Control.new()
 	host.name = "ExerciseHost"
 	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(host)
-	ExerciseFrame.anchor_to(host, place.exercise_frame)
+	var frame: Rect2 = ExerciseFrame.LETTER_PAGE if letter_page else place.exercise_frame
+	ExerciseFrame.anchor_to(host, frame)
 	exercise = exercise_scene.instantiate() as Exercise
 	host.add_child(exercise)
-	ExerciseFrame.fit_layers(exercise, place.exercise_frame)
+	ExerciseFrame.fit_layers(exercise, frame)
 	card = CARD.instantiate() as InhabitantCard
 	layer.add_child(card)
 	var characters: Dictionary = ContextPicker.load_characters()
