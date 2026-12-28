@@ -91,7 +91,8 @@ void fragment() {
 	water = mix(water, water_deep.rgb * 0.86, smoothstep(-0.55, -0.02, shore) * 0.6);
 	painted = mix(painted, bank.rgb, smoothstep(0.55, 0.12, shore) * 0.55);
 	painted = mix(painted, paper.rgb, smoothstep(0.13, 0.04, abs(shore - 0.05)) * 0.7);
-	ALBEDO = mix(painted, water, smoothstep(0.05, -0.03, shore));
+	float bridged = smoothstep(0.05, -0.05, paving_edge);
+	ALBEDO = mix(mix(painted, water, smoothstep(0.05, -0.03, shore)), stones, bridged);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

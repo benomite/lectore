@@ -13,11 +13,11 @@ uniform float tile_size = 3.0;
 // Netteté du raccord entre deux projections (plus haut = raccord plus court, moins de flou sur les arêtes).
 uniform float blend_sharpness = 8.0;
 // Couleur de l'ombre (bleu-violet) : ce que la face devient quand le soleil ne l'atteint pas.
-uniform vec4 shadow_color : source_color = vec4(0.52, 0.48, 0.78, 1.0);
+uniform vec4 shadow_color : source_color = vec4(0.74, 0.71, 0.86, 1.0);
 // Nombre de paliers de lumière entre l'ombre et le plein soleil, et douceur de la marche.
 uniform int light_steps : hint_range(1, 6) = 2;
 uniform float step_softness : hint_range(0.0, 0.5) = 0.04;
-uniform float sun_strength : hint_range(0.0, 2.0) = 0.8;
+uniform float sun_strength : hint_range(0.0, 2.0) = 1.05;
 // Lumière enveloppante (#199) : 0 = la face s'éteint à 90° du soleil ; plus haut, la lumière tourne
 // autour du volume (un feuillage rond se peint en douceur, sans bande dure à travers la boule).
 uniform float light_wrap : hint_range(0.0, 1.0) = 0.0;

@@ -33,7 +33,7 @@ const KINDS: Dictionary = {
 		# un sol clair, se lisait comme une flaque d'eau au pied des maisons, des arbres et de la fontaine.
 		"light": {
 			"step_softness": 0.5,
-			"shadow_color": Color(0.52, 0.47, 0.47),
+			"shadow_color": Color(0.73, 0.7, 0.82),
 		},
 	},
 	FOLIAGE: {
@@ -54,7 +54,7 @@ const KINDS: Dictionary = {
 ## Le lavis du sol de la place (#199) : la peinture se dilue un peu vers un papier chaud, pour un sol un
 ## peu plus calme que les maisons. Léger (#211) : à 0,85 les pavés disparaissaient, la place n'était plus
 ## qu'un aplat beige ; les pavés peints restent lisibles, comme dans docs/captures/197/.
-const GROUND_WASH: float = 0.3
+const GROUND_WASH: float = 0.5
 const GROUND_WASH_COLOR: Color = Color(0.99, 0.97, 0.91)
 
 

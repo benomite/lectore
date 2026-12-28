@@ -20,22 +20,41 @@
 [ext_resource type="Script" path="res://scenes/world/village_place.gd" id="13_place"]
 [ext_resource type="Script" path="res://scenes/world/vegetable_bed.gd" id="14_bed"]
 
+[ext_resource type="Shader" path="res://shaders/painted_sky.gdshader" id="30_sky"]
+[ext_resource type="Texture2D" path="res://assets/art/decors/ciel_v1.png" id="31_sky_painting"]
+[ext_resource type="Shader" path="res://shaders/ink_lines.gdshader" id="32_ink"]
+
 [sub_resource type="BoxShape3D" id="Shape_river_north"]
 size = Vector3(3.2, 2, 21)
 
 [sub_resource type="BoxShape3D" id="Shape_river_south"]
 size = Vector3(3.2, 2, 29)
 
+[sub_resource type="ShaderMaterial" id="Mat_sky"]
+shader = ExtResource("30_sky")
+shader_parameter/painting = ExtResource("31_sky_painting")
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("Mat_sky")
+
+[sub_resource type="ShaderMaterial" id="Mat_ink"]
+render_priority = 100
+shader = ExtResource("32_ink")
+
+[sub_resource type="QuadMesh" id="Mesh_ink"]
+material = SubResource("Mat_ink")
+size = Vector2(2, 2)
+
 [sub_resource type="Environment" id="Env"]
-background_mode = 1
-background_color = Color(0.82, 0.88, 0.92, 1)
+background_mode = 2
+sky = SubResource("Sky")
 ambient_light_source = 2
 ambient_light_color = Color(0.560784, 0.54902, 0.768627, 1)
 ambient_light_energy = 0.9
 tonemap_mode = 0
 fog_enabled = true
-fog_light_color = Color(0.86, 0.9, 0.9, 1)
-fog_density = 0.007
+fog_light_color = Color(0.93, 0.93, 0.9, 1)
+fog_density = 0.01
 fog_sky_affect = 0.0
 
 [sub_resource type="StandardMaterial3D" id="Mat_ground"]
@@ -65,7 +84,7 @@ environment = SubResource("Env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-38, -50, 0)
-light_color = Color(1, 0.85098, 0.627451, 1)
+light_color = Color(1, 0.96, 0.87, 1)
 light_energy = 1.3
 shadow_enabled = true
 shadow_blur = 2.5
@@ -249,8 +268,9 @@ collision_layer = 0
 collision_mask = 2
 monitorable = false
 script = ExtResource("4_zone")
-view_offset = Vector3(0, 6.5, 4.8)
-fov = 45.0
+view_offset = Vector3(0, 2.6, 9)
+look_height = 1.9
+fov = 46.0
 follow_min = Vector3(-100, 0, -100)
 follow_max = Vector3(100, 0, 100)
 
@@ -264,3 +284,8 @@ current = true
 fov = 45.0
 script = ExtResource("5_camera")
 target = NodePath("../Postman")
+
+[node name="InkLines" type="MeshInstance3D" parent="Camera"]
+extra_cull_margin = 16384.0
+cast_shadow = 0
+mesh = SubResource("Mesh_ink")
