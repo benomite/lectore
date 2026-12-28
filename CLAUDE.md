@@ -56,6 +56,6 @@ The bold labels of the bindings below stay in French: Brigade looks them up by t
 - **Setup worktree** : `.claude/brigade/worktree-setup.sh <n> <WT>`
 - **Gates** : `.claude/brigade/gates.sh <WT>`
 - **Zones de fichiers** : scenes/ (world, player, exercises, ui, parent), scripts/ (core, learning, exercises), shaders/, data/ (JSON), assets/, tools/ (Python), tests/, docs/
-- **Dev local** : Open the project in Godot 4.8 (Godot.app) or run `godot --path .`; unit tests: `godot --headless -s addons/gut/gut_cmdln.gd -gexit`
+- **Dev local** : Open the project in Godot 4.8 (Godot.app) or run `.claude/brigade/godot.sh --path .`; unit tests: `.claude/brigade/godot.sh --headless -s addons/gut/gut_cmdln.gd -gexit`, one script with `-gdir=res://tests/unit/<dir> -gselect=<script>`. A cook's sandbox runs only the commands of `.claude/brigade/bac-a-sable.json`: call Godot through `.claude/brigade/godot.sh`, never `godot`
 - **Doc vivante** : docs/00-vision.md
-- **Captures** : `godot --path . --resolution 1280x720 -s res://tools/capture_scene.gd -- <res://scène.tscn> <sortie.png>` — needs a real window (not `--headless`), so it does not run inside a sandbox that blocks the macOS window server.
+- **Captures** : `.claude/brigade/godot.sh --path . --resolution 1280x720 -s res://tools/capture_scene.gd -- <res://scène.tscn> <sortie.png>` — needs a real window (not `--headless`), so it does not run inside a sandbox that blocks the macOS window server.

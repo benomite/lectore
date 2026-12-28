@@ -1,0 +1,9 @@
+{
+  "ecriture": ["~/Library/Application Support/Godot", "~/Library/Caches/Godot", "~/.cache/lectore-godot"],
+  "verification": [
+    ".claude/brigade/gates.sh",
+    ".claude/brigade/godot.sh",
+    "python3 tools/validate_data.py",
+    "python3 -m unittest discover -s tools/tests"
+  ]
+}
