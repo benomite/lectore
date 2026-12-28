@@ -6,7 +6,7 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Chut, {prenom} ! Entre sur la pointe des pieds !",
+    "greeting": "Chut, mon colis cherche ma bibliothèque, lis l'adresse !",
     "intro": "Trouve le mot {word} sur la porte de ma bibliothèque.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [

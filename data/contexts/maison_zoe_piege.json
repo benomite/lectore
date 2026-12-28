@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_zoe_piege",
+  "place": "maison",
+  "character": "zoe_peintre",
+  "templates": ["tricky_part"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Ma peinture a mangé un bout du mot, complète-le !",
+    "intro": "Complète le mot avec le bon morceau.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Ce pot a changé de couleur !",
+      "Un pinceau a barbouillé ce mot !"
+    ],
+    "success": [
+      "C'est le bon, quelle belle couleur !",
+      "Mes tableaux sont fiers de toi !"
+    ]
+  }
+}

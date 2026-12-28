@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_basile_machine",
+  "place": "maison",
+  "character": "basile_meunier",
+  "templates": ["syllable_typewriter"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Ma lettre n'est pas finie, aide-moi à la compléter !",
+    "intro": "Complète la lettre.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Ce sac a changé de nom en route !",
+      "Mon moulin a fait voler ce mot !"
+    ],
+    "success": [
+      "C'est le bon, ma meule applaudit !",
+      "Mon moulin est fier de toi !"
+    ]
+  }
+}

@@ -6,7 +6,7 @@
   "templates": ["fix_label"],
   "parcel": "carton",
   "lines": {
-    "greeting": "Oh ! Mon étiquette a pris la pluie !",
+    "greeting": "La pluie a mouillé mon étiquette, aide-moi à la réparer !",
     "intro": "Aide-moi à réparer l'étiquette.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [

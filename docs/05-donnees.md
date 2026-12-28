@@ -156,7 +156,7 @@ La phrase se lit le trou en suspens (« Papi Gaston … un grand potager »), ch
 
 - Chaque réplique est une **voix fixe** générée une fois (voir [07](07-pipeline-assets-voix.md#voix)), sauf les emplacements `{word}`, `{plural}`… qui jouent l'audio du mot inséré.
 - Une bulle ≤ 10 mots, vocabulaire CE2.
-- Un contexte de livraison (`"place": "maison"`) a en plus `lines.greeting` : le salut de l'habitant à la porte, lu avant l'exercice. `tools/validate_data.py` vérifie que l'habitant existe, que le salut est là et que chaque réplique tient en 10 mots.
+- Un contexte de livraison (`"place": "maison"`) a en plus `lines.greeting` : la réplique d'ouverture de l'habitant à la porte, lue avant l'exercice : elle dit pourquoi on le fait dans l'histoire (« La pluie a effacé le verbe de ma lettre, aide-moi ! ») et demande quelque chose à l'enfant. Chaque habitant de maison a un contexte pour chaque gabarit de livraison ; la phrase n'a pas de « : » (la voix coupe un clip après chaque deux-points). `tools/validate_data.py` vérifie que l'habitant existe, que le salut est là et que chaque réplique tient en 10 mots.
 - Une tournée tire un contexte par livraison (`ContextPicker`) : celui du gabarit qui n'a pas servi depuis le plus longtemps, jamais deux fois le même dans une tournée. Il faut donc au moins trois contextes par gabarit pour qu'aucun ne revienne avant trois tournées. Les ids tirés sont gardés dans `plan.contexts` de l'historique.
 
 ## Habitants
