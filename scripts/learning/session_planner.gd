@@ -133,7 +133,8 @@ static func _rule_rank(template: String, plays: Dictionary, last: String) -> int
 
 
 ## Complète un plan pour qu'il se joue comme une tournée entière (P1-11) : toujours
-## DELIVERIES livraisons, et jusqu'à `items_per_delivery` mots par livraison de mot.
+## DELIVERIES livraisons, et jusqu'à `items_per_delivery` mots par livraison de mot (un de plus pour un
+## gabarit rapide, voir RoundBuilder.word_delivery_capacity).
 ## make_plan raccourcit la tournée plutôt que de répéter un gabarit ; ici, quand les gabarits
 ## manquent (le prototype n'en a que trois), une livraison reprend le gabarit le moins joué de
 ## la tournée, avec d'autres mots : trois livraisons comptent plus que la variété. Jamais un
@@ -184,7 +185,7 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 		# qui l'ont eu à leur dernière apparition (sauf s'il n'y a pas d'autre gabarit permis).
 		for pass_index in 2:
 			for id: String in order:
-				if delivery["items"].size() >= items_per_delivery:
+				if delivery["items"].size() >= RoundBuilder.word_delivery_capacity(delivery["template"], items_per_delivery):
 					break
 				if delivered.has(id):
 					continue
@@ -215,7 +216,7 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 				continue
 			if template == last and candidates.size() > 1:
 				continue
-			if delivery["items"].size() >= items_per_delivery:
+			if delivery["items"].size() >= RoundBuilder.word_delivery_capacity(template, items_per_delivery):
 				continue
 			if target.is_empty() or (not _seen(record).has(template) and _seen(record).has(target["template"])):
 				target = delivery
@@ -259,7 +260,7 @@ static func _candidates(registry: ExerciseRegistry, role: String, stage: String)
 ## Les gabarits des livraisons déjà dans la tournée qu'un mot peut rejoindre : en découverte, tous ceux
 ## de ses paliers (`fix_label` reçoit aussi des mots à entendre) ; ailleurs, ceux de `_candidates`.
 static func _joinable(registry: ExerciseRegistry, role: String, stage: String) -> PackedStringArray:
-	if role != "discover":
+	if role != "discover" and WordProgress.stage_rank(stage) >= WordProgress.stage_rank("recognize"):
 		return _candidates(registry, role, stage)
 	var out := PackedStringArray()
 	for tier: PackedStringArray in _tiers(registry, role, stage):

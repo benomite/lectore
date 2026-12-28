@@ -37,6 +37,11 @@ const DEFAULT_SECONDS_PER_ITEM: int = 45
 const STEP_INTRO_S: int = 25
 ## Un trajet à pied entre deux lieux du village.
 const WALK_S: int = 25
+## L'habitant accueille le facteur et le remercie : deux répliques lues à voix haute à chaque livraison.
+const DELIVERY_DIALOGUE_S: int = 10
+## Un gabarit dont l'item se joue en 35 secondes au plus (trouver une adresse, l'intrus) prend un mot de plus
+## par livraison : trois livraisons tiennent alors les 10 minutes de la tournée sans quatrième arrêt.
+const QUICK_ITEM_S: int = 35
 ## Le retour : tampon, récompense.
 const RETURN_S: int = 60
 ## L'ouverture de la tournée est du vrai temps de jeu : la leçon de la règle (complète, ou son rappel), et une fiche par mot présenté.
@@ -177,6 +182,12 @@ static func _form_of(item: Dictionary) -> String:
 	return str(item.get("form", item.get("answer", "")))
 
 
+## Combien de mots une livraison de mot du gabarit `template` peut porter : `base`, un de plus pour un gabarit rapide.
+static func word_delivery_capacity(template: String, base: int) -> int:
+	var item_s: int = int(SECONDS_PER_ITEM.get(template, DEFAULT_SECONDS_PER_ITEM))
+	return base + 1 if base > 1 and item_s <= QUICK_ITEM_S else base
+
+
 static func _items_per_rule_delivery(template: String) -> int:
 	if template == ConjugationChoice.TEMPLATE:
 		return WET_LETTER_ITEMS
@@ -213,7 +224,7 @@ static func estimate_seconds(round_steps: Array[Dictionary], lesson_mode: String
 			total += WALK_S + RETURN_S
 			continue
 		if step["kind"] == KIND_DELIVERY or step["kind"] == KIND_BIG:
-			total += WALK_S
+			total += WALK_S + DELIVERY_DIALOGUE_S
 		var request: ExerciseRequest = step["request"]
 		total += STEP_INTRO_S + request.items.size() * int(SECONDS_PER_ITEM.get(step["template"], DEFAULT_SECONDS_PER_ITEM))
 	return total
