@@ -245,10 +245,10 @@ func _show_cursor() -> void:
 	for i: int in _symbols.size():
 		var pointed: bool = i == selected and not cursor_on_buttons
 		_symbols[i].self_modulate = Palette.OCHRE if pointed else Color.WHITE
-		PointerFrame.apply(_symbols[i], pointed)
+		PointedChoices.apply(_symbols[i], pointed)
 	var buttons: Array[WordLabel] = [_replay, _accents, _erase]
 	for i: int in buttons.size():
-		PointerFrame.apply(buttons[i], cursor_on_buttons and i == button_index)
+		PointedChoices.apply(buttons[i], cursor_on_buttons and i == button_index)
 
 
 func selected_symbol() -> String:

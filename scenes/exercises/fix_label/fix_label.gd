@@ -365,7 +365,7 @@ func _make_focusable(label: WordLabel, row: int, col: int) -> void:
 
 
 func _highlight(label: WordLabel, on: bool) -> void:
-	PointerFrame.apply(label, on)
+	PointedChoices.apply(label, on)
 
 
 ## Case vide de l'étiquette : papier, bord sépia, sans texte.

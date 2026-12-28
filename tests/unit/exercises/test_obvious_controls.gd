@@ -76,10 +76,10 @@ func _children_frames(frames: Dictionary, container: Node, prefix: String) -> vo
 
 func _assert_framed_and_lifted(label: Control) -> void:
 	var style: StyleBoxFlat = label.get_theme_stylebox(&"panel") as StyleBoxFlat
-	assert_gte(style.border_width_left, PointerFrame.POINTED_BORDER, "un gros cadre")
+	assert_gte(style.border_width_left, PointedChoices.POINTED_BORDER, "un gros cadre")
 	assert_eq(style.border_color, Palette.TERRACOTTA)
 	assert_gt(label.scale.x, 1.05, "un peu plus grand")
-	assert_true(PointerFrame.is_pointed(label), "et c'est lui que lit le bouton de lecture")
+	assert_true(PointedChoices.is_pointed(label), "et c'est lui que lit le bouton de lecture")
 
 
 func _assert_choice_framed(label: Control) -> void:
@@ -95,7 +95,7 @@ func _assert_choice_plain(label: Control) -> void:
 
 func _assert_plain(label: Control) -> void:
 	assert_eq(label.scale, Vector2.ONE, "plus visé, il reprend sa taille")
-	assert_false(PointerFrame.is_pointed(label))
+	assert_false(PointedChoices.is_pointed(label))
 
 
 # --- fix_label ---
