@@ -8,6 +8,8 @@ extends RefCounted
 const POINTED_META: StringName = &"pointer_frame_pointed"
 const BASE_STYLE_META: StringName = &"pointer_frame_base_style"
 const PIVOT_WIRED_META: StringName = &"pointer_frame_pivot_wired"
+const SORT_WIRED_META: StringName = &"pointer_frame_sort_wired"
+const SCALE_META: StringName = &"pointer_frame_scale"
 const POINTED_BORDER: int = 8
 const HELD_BORDER: int = 10
 const POINTED_SCALE: float = 1.08
@@ -27,7 +29,9 @@ static func apply(control: Control, pointed: bool, held: bool = false) -> void:
 		control.add_theme_stylebox_override(&"panel", _framed(base as StyleBoxFlat, held))
 	else:
 		control.add_theme_stylebox_override(&"panel", base)
-	control.scale = Vector2.ONE * (HELD_SCALE if held else POINTED_SCALE if pointed else 1.0)
+	control.set_meta(SCALE_META, HELD_SCALE if held else POINTED_SCALE if pointed else 1.0)
+	_keep_scale_through_sorts(control)
+	_show_scale(control)
 	control.z_index = 1 if pointed or held else 0
 
 
@@ -48,6 +52,21 @@ static func _framed(base: StyleBoxFlat, held: bool) -> StyleBoxFlat:
 		style.shadow_size = SHADOW_SIZE
 		style.shadow_offset = SHADOW_OFFSET
 	return style
+
+
+static func _show_scale(control: Control) -> void:
+	control.pivot_offset = control.size / 2.0
+	control.scale = Vector2.ONE * float(control.get_meta(SCALE_META))
+
+
+static func _keep_scale_through_sorts(control: Control) -> void:
+	var container: Container = control.get_parent() as Container
+	if container == null or control.has_meta(SORT_WIRED_META):
+		return
+	control.set_meta(SORT_WIRED_META, true)
+	container.sort_children.connect(func() -> void:
+		if is_instance_valid(control) and control.get_parent() == container:
+			_show_scale(control))
 
 
 static func _keep_pivot_centred(control: Control) -> void:

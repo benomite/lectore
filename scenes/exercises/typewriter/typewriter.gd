@@ -96,8 +96,9 @@ func _ready() -> void:
 	_make_button(_replay, REPLAY_LABEL, replay)
 	_make_button(_accents, ACCENTS_LABEL, toggle_accents)
 	_make_button(_erase, ERASE_LABEL, erase)
-	for shown_by_turns: WordLabel in [_hint, _model, _bubble]:
-		StableSlot.wrap(shown_by_turns)
+	var one_line: float = _hint.height_at(_hint.font_size())
+	StableSlot.wrap([_hint, _model], one_line)
+	StableSlot.wrap([_bubble], one_line)
 	_page.resized.connect(_wrap_texts_to_the_page)
 	_wrap_texts_to_the_page()
 	if get_parent() == get_tree().root:

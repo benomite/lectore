@@ -44,7 +44,7 @@ func _ready() -> void:
 	_backdrop.color = Palette.PAPER
 	_backdrop.visible = false
 	for text: WordLabel in [_bubble, _prompt, _hint]:
-		StableSlot.wrap(text)
+		StableSlot.wrap([text])
 	if get_parent() == get_tree().root:
 		_start_demo.call_deferred()
 

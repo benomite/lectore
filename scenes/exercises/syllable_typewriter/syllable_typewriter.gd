@@ -71,7 +71,7 @@ var _speech: PackedStringArray = []
 
 func _ready() -> void:
 	_letter.add_theme_stylebox_override(&"panel", PaperLabel.roomy_style(PaperLabel.Shape.LETTER))
-	StableSlot.wrap(_bubble)
+	StableSlot.wrap([_bubble])
 
 
 func puzzle() -> SyllableTypewriterPuzzle:
@@ -200,7 +200,6 @@ func _react_to_error(_item_id: String) -> void:
 	_errors += 1
 	_show_bubble(line)
 	_say(line)
-	_wobble()
 
 
 func _reread(_item_id: String) -> void:
@@ -393,16 +392,6 @@ func _highlight(label: WordLabel, on: bool) -> void:
 func _show_bubble(line: String) -> void:
 	_bubble.text = line
 	_bubble.visible = true
-
-
-## L'habitant s'étonne : la lettre tangue un peu, sans bruit d'échec.
-func _wobble() -> void:
-	if not is_inside_tree():
-		return
-	_letter.pivot_offset = _letter.size / 2.0
-	var tween: Tween = create_tween()
-	for angle: float in [-0.05, 0.05, -0.03, 0.0]:
-		tween.tween_property(_letter, "rotation", angle, 0.08)
 
 
 func _clear(container: Node) -> void:
