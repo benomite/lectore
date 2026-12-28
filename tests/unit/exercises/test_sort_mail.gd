@@ -228,3 +228,169 @@ func test_syllable_week_uses_the_syllable_instruction() -> void:
 	spoken.clear()
 	await exercise.drop_in("ba")
 	assert_eq(spoken[2], lines["hint"].replace("{word}", "lama"), "indice de syllabe, pas de son")
+
+
+func _click(control: Control) -> void:
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	control.gui_input.emit(press)
+
+
+func _press_action(action: StringName) -> void:
+	var press := InputEventAction.new()
+	press.action = action
+	press.pressed = true
+	var focused: Control = exercise.get_viewport().gui_get_focus_owner()
+	focused.gui_input.emit(press)
+	await wait_process_frames(2)
+
+
+func _focus_hole_with_the_pad(hole: String) -> void:
+	var order: PackedStringArray = exercise.hole_labels()
+	var slot: Control = exercise.slot_of(hole)
+	for step: int in order.size():
+		var focused: Control = exercise.get_viewport().gui_get_focus_owner()
+		if slot.is_ancestor_of(focused):
+			return
+		var current: int = -1
+		for index: int in order.size():
+			if exercise.slot_of(order[index]).is_ancestor_of(focused):
+				current = index
+		var side: Side = SIDE_RIGHT if order.find(hole) > current else SIDE_LEFT
+		var next: Control = focused.find_valid_focus_neighbor(side)
+		assert_not_null(next, "le stick atteint la case « %s »" % hole)
+		if next == null:
+			return
+		next.grab_focus()
+	assert_true(slot.is_ancestor_of(exercise.get_viewport().gui_get_focus_owner()), "le stick a atteint la case « %s »" % hole)
+
+
+func _layout_rect(control: Control) -> Rect2:
+	return Rect2(control.get_global_transform() * control.pivot_offset - control.size / 2.0, control.size)
+
+
+func _rects() -> Dictionary:
+	var out: Dictionary = {"instruction": _layout_rect(exercise.get_node("%Instruction") as Control)}
+	for hole: String in exercise.hole_labels():
+		out["hole " + hole] = _layout_rect(exercise.slot_of(hole))
+	for id: String in exercise.waiting_ids():
+		out["parcel " + id] = _layout_rect(exercise.box_of(id))
+	return out
+
+
+func test_the_held_parcel_is_unmistakable_lifted_framed_and_heard() -> void:
+	await _start()
+	var box: Control = exercise.box_of("lapin")
+	var resting: StyleBoxFlat = box.get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_eq(exercise.pickups, 0)
+	exercise.take("lapin")
+	var held: StyleBoxFlat = box.get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_gte(held.border_width_left, 10, "un gros cadre")
+	assert_gt(held.border_width_left, resting.border_width_left * 3)
+	assert_eq(held.border_color, Palette.TERRACOTTA)
+	assert_gt(held.shadow_size, 0, "une ombre : le colis est soulevé")
+	assert_gt(box.scale.x, 1.1, "et plus gros")
+	assert_eq(exercise.pickups, 1, "un petit son")
+	exercise.release()
+	assert_lt(box.scale.x, 1.1, "reposé, il n'est plus soulevé")
+	assert_eq((box.get_theme_stylebox(&"panel") as StyleBoxFlat).shadow_size, 0)
+
+
+func test_what_the_child_points_at_gets_a_thick_frame() -> void:
+	await _start()
+	var focused: Control = exercise.get_viewport().gui_get_focus_owner()
+	assert_true(exercise.pointed().is_ancestor_of(focused), "le colis du clavier ou de la manette est cadré aussi")
+	var box: Control = exercise.box_of("maison")
+	box.mouse_entered.emit()
+	assert_eq(exercise.pointed(), box)
+	assert_gte((box.get_theme_stylebox(&"panel") as StyleBoxFlat).border_width_left, 6, "colis visé à la souris")
+	box.mouse_exited.emit()
+	assert_null(exercise.pointed())
+	var slot: Control = exercise.slot_of("on")
+	slot.mouse_entered.emit()
+	assert_gte((slot.get_theme_stylebox(&"panel") as StyleBoxFlat).border_width_left, 8, "case visée à la souris")
+	slot.mouse_exited.emit()
+
+
+func test_placing_a_parcel_moves_nothing_else() -> void:
+	await _start()
+	await wait_process_frames(2)
+	var before: Dictionary = _rects()
+	exercise.take("lapin")
+	await exercise.drop_in("in")
+	await wait_process_frames(2)
+	var after: Dictionary = _rects()
+	for key: String in before:
+		if key != "parcel lapin":
+			assert_eq(after[key], before[key], "%s n'a pas bougé" % key)
+	assert_true(exercise.slot_of("in").get_global_rect().encloses(exercise.box_of("lapin").get_global_rect()), "le colis rangé tient dans sa case")
+
+
+func test_a_bounce_and_its_hint_move_nothing_either() -> void:
+	await _start()
+	await wait_process_frames(2)
+	var before: Dictionary = _rects()
+	exercise.take("chapeau")
+	await exercise.drop_in(_wrong_hole("chapeau"))
+	await wait_process_frames(2)
+	var after: Dictionary = _rects()
+	var moved: Array[String] = []
+	for key: String in before:
+		if after[key] != before[key]:
+			moved.append("%s %s -> %s" % [key, before[key], after[key]])
+	assert_eq(moved, [], "ni la bulle, ni le rebond ne déplacent rien")
+
+
+func test_a_placed_parcel_does_not_block_a_click_on_its_hole() -> void:
+	await _start()
+	assert_eq(exercise.box_of("lapin").mouse_filter, Control.MOUSE_FILTER_STOP)
+	assert_eq(exercise.slot_of("in").mouse_filter, Control.MOUSE_FILTER_STOP)
+	exercise.take("lapin")
+	await exercise.drop_in("in")
+	assert_eq(exercise.box_of("lapin").mouse_filter, Control.MOUSE_FILTER_IGNORE, "un clic sur lui atteint la case")
+
+
+func test_the_whole_sorting_of_a_fresh_save_finishes_with_the_mouse_alone() -> void:
+	exercise.start(SampleWeek.request_for("sort_mail", 5))
+	await wait_process_frames(2)
+	for id: String in exercise.waiting_ids():
+		_click(exercise.box_of(id))
+		assert_eq(exercise.held_id, id, "un clic saisit « %s »" % id)
+		_click(exercise.slot_of(exercise.right_hole_of(id)))
+		await wait_process_frames(2)
+		assert_ne(exercise.hole_of(id), "", "un clic sur la case range « %s »" % id)
+	assert_true(exercise.waiting_ids().is_empty())
+	assert_signal_emitted(exercise, "finished")
+
+
+func test_the_whole_sorting_of_a_fresh_save_finishes_with_the_keyboard_or_pad_alone() -> void:
+	exercise.start(SampleWeek.request_for("sort_mail", 5))
+	await wait_process_frames(3)
+	var total: int = exercise.waiting_ids().size()
+	for turn: int in total:
+		var focused: Control = exercise.get_viewport().gui_get_focus_owner()
+		assert_not_null(focused, "le colis à prendre est déjà visé")
+		var id: String = ""
+		for candidate: String in exercise.waiting_ids():
+			if exercise.box_of(candidate).is_ancestor_of(focused):
+				id = candidate
+		assert_ne(id, "")
+		await _press_action(&"interact")
+		assert_eq(exercise.held_id, id, "interact saisit le colis visé")
+		_focus_hole_with_the_pad(exercise.right_hole_of(id))
+		await _press_action(&"interact")
+		assert_ne(exercise.hole_of(id), "", "interact dépose le colis dans la case visée")
+	assert_true(exercise.waiting_ids().is_empty())
+	assert_signal_emitted(exercise, "finished")
+
+
+func test_cancel_puts_the_parcel_back_and_it_is_aimed_again() -> void:
+	await _start()
+	exercise.take("lapin")
+	var cancel := InputEventAction.new()
+	cancel.action = &"ui_cancel"
+	cancel.pressed = true
+	exercise._unhandled_input(cancel)
+	assert_eq(exercise.held_id, "")
+	assert_true(exercise.box_of("lapin").is_ancestor_of(exercise.get_viewport().gui_get_focus_owner()), "le colis reposé est de nouveau visé")
