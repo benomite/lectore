@@ -10,5 +10,6 @@
     "happy": "res://assets/art/perso/mila_bibliothecaire_happy_v1.png",
     "puzzled": "res://assets/art/perso/mila_bibliothecaire_puzzled_v1.png"
   },
-  "color": "#9C8BC4"
+  "color": "#9C8BC4",
+  "party": "Chut... le mot {word} est dans mon livre !"
 }

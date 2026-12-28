@@ -10,5 +10,6 @@
     "happy": "res://assets/art/perso/rose_fermiere_happy_v1.png",
     "puzzled": "res://assets/art/perso/rose_fermiere_puzzled_v1.png"
   },
-  "color": "#D9A0A0"
+  "color": "#D9A0A0",
+  "party": "Tu as semé le mot {word}, il a bien poussé !"
 }

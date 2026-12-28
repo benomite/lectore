@@ -10,5 +10,6 @@
     "happy": "res://assets/art/perso/basile_meunier_happy_v1.png",
     "puzzled": "res://assets/art/perso/basile_meunier_puzzled_v1.png"
   },
-  "color": "#C9B28A"
+  "color": "#C9B28A",
+  "party": "Le mot {word} ? Je l'ai moulu pour toi !"
 }
