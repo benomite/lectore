@@ -6,8 +6,14 @@ const SUBPIXEL: float = 1.0
 static func places_of(row: Control) -> Array[Rect2]:
 	var places: Array[Rect2] = []
 	for child: Node in row.get_children():
-		places.append((child as Control).get_rect())
+		places.append(resting_rect_of(child as Control))
 	return places
+
+
+static func resting_rect_of(control: Control) -> Rect2:
+	var lifted: Rect2 = control.get_global_rect()
+	var resting_size: Vector2 = lifted.size / control.scale
+	return Rect2(lifted.get_center() - resting_size / 2.0, resting_size)
 
 
 static func pointed_labels(labels: Array[WordLabel]) -> Array[String]:
