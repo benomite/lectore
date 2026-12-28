@@ -125,14 +125,13 @@ func test_the_street_roads_are_painted_cobbles_not_red_brown_slabs() -> void:
 	var scenery: SquareScenery = world.get_node("Scenery") as SquareScenery
 	assert_gt(scenery.streets.size(), 0)
 	for street: Node3D in scenery.streets:
-		for part: String in ["Straight", "Bend"]:
-			for tile: Node in street.get_node(part).get_children():
-				if tile.get_meta(&"kit", "") != SquareScenery.ROAD_TILE:
-					continue
-				var mat: ShaderMaterial = (tile as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
-				var where: String = "%s/%s/%s" % [street.name, part, tile.name]
-				assert_eq(mat.shader, KitPainter.SHADER, "%s : la chaussée est peinte à l'aquarelle du kit" % where)
-				assert_eq((mat.get_shader_parameter(&"painting") as Texture2D).resource_path, KitPainter.FAMILIES[KitPainter.GROUND]["texture"], "%s : les pavés peints" % where)
+		for tile: Node in street.get_children():
+			if tile.get_meta(&"kit", "") != SquareScenery.ROAD_TILE:
+				continue
+			var mat: ShaderMaterial = (tile as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+			var where: String = "%s/%s" % [street.name, tile.name]
+			assert_eq(mat.shader, KitPainter.SHADER, "%s : la chaussée est peinte à l'aquarelle du kit" % where)
+			assert_eq((mat.get_shader_parameter(&"painting") as Texture2D).resource_path, KitPainter.FAMILIES[KitPainter.GROUND]["texture"], "%s : les pavés peints" % where)
 
 
 # --- Les ombres au sol ----------------------------------------------------------------------------

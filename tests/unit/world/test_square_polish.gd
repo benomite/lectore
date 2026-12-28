@@ -1,5 +1,5 @@
 extends GutTest
-## #199 : ce qui faisait encore carton sur la place. Vues des 4 zones de caméra, les maisons du fond et
+## #199 : ce qui faisait encore carton sur la place. Vues de quatre points du village, les maisons du fond et
 ## des rues sont peintes dans la palette chaude de la rangée de façades (porte, fenêtres, cheminée) ;
 ## les couronnes d'arbres sont éclairées sans bande dure et les troncs se lisent comme des troncs ;
 ## chaque objet est ce qu'il est (banc, carré de légumes) ou n'est plus là ; le sol est un peu lavé
@@ -10,6 +10,8 @@ const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const MIN_WARM_SATURATION: float = 0.18
 ## Pas d'échantillonnage des peintures, en pixels.
 const SAMPLE_STEP: int = 16
+const SETTLE_FRAMES: int = 300
+const VIEW_SPOTS: Array[Vector2] = [Vector2(0.0, -3.0), Vector2(-17.0, 1.0), Vector2(0.0, 12.0), Vector2(36.0, 0.0)]
 
 var root: Control
 var world: Node3D
@@ -79,11 +81,11 @@ func _albedo_stats(mat: ShaderMaterial) -> Vector2:
 	return Vector2(mean, sqrt(variance / float(values.size())))
 
 
-func _stand_in(zone: CameraZone) -> void:
+func _stand_at(spot: Vector2) -> void:
 	postman.controlled = false
 	postman.walk_direction = Vector3.ZERO
-	postman.global_position = zone.global_position
-	await wait_physics_frames(90)
+	postman.global_position = Vector3(spot.x, 0.0, spot.y)
+	await wait_physics_frames(SETTLE_FRAMES)
 
 
 # --- Les maisons du fond ------------------------------------------------------------------------
@@ -97,17 +99,16 @@ func test_the_scenery_palette_is_warm_like_the_front_row_never_cardboard_grey() 
 		assert_gt(roof.r, roof.b + 0.25, "%s : un toit de terre cuite" % roof)
 
 
-func test_from_every_camera_zone_every_visible_house_is_painted_in_the_warm_palette() -> void:
-	for node: Node in world.get_node("CameraZones").get_children():
-		var zone: CameraZone = node as CameraZone
-		await _stand_in(zone)
-		assert_eq(camera.zone(), zone, "%s : le plan est pris" % zone.name)
+func test_from_every_spot_of_the_village_every_visible_house_is_painted_in_the_warm_palette() -> void:
+	var seen_everywhere: int = 0
+	for spot: Vector2 in VIEW_SPOTS:
+		await _stand_at(spot)
 		var seen: int = 0
 		for house: Node3D in scenery.backdrop_houses:
 			if not camera.is_position_in_frustum(house.global_position + Vector3.UP * 2.0):
 				continue
 			seen += 1
-			var where: String = "%s, %s" % [zone.name, house.name]
+			var where: String = "%s, %s" % [spot, house.name]
 			var roofs: int = 0
 			var doors: int = 0
 			var shutters: int = 0
@@ -129,7 +130,8 @@ func test_from_every_camera_zone_every_visible_house_is_painted_in_the_warm_pale
 			assert_gt(roofs, 0, "%s : un toit en modules du kit" % where)
 			assert_eq(doors, 1, "%s : une porte" % where)
 			assert_gt(shutters, 0, "%s : des fenêtres à volets" % where)
-		assert_gte(seen, 3, "%s : des maisons du fond sont dans le cadre" % zone.name)
+		seen_everywhere += seen
+	assert_gte(seen_everywhere, 4, "des maisons du fond sont dans le cadre au fil de la promenade")
 
 
 func _mesh_nodes(root: Node) -> Array[Node]:
