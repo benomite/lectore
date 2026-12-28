@@ -83,14 +83,14 @@ func test_all_wrong_round_reaches_the_return_with_stamp_and_reward() -> void:
 		match round_scene.phase:
 			RoundScene.Phase.WALK:
 				assert_ne(round_scene.instruction_text(), "", "une consigne écrite pour chaque trajet")
-				assert_ne(round_scene.marker_position(), Vector3.INF, "une flèche montre la porte")
+				_assert_the_walk_shows_the_way_to_the_door()
 				await _go_to(round_scene.target)
 			RoundScene.Phase.EXERCISE:
 				await _fail_everything(round_scene.exercise)
 			RoundScene.Phase.RETURN:
 				break
 	assert_eq(round_scene.phase, RoundScene.Phase.RETURN, "la tournée arrive au retour")
-	assert_eq(kinds, ["sort", "delivery", "delivery", "delivery", "return"] as Array[String])
+	assert_eq(kinds, ["delivery", "delivery", "delivery", "return"] as Array[String])
 	var screen: RoundReturn = round_scene.return_screen()
 	assert_true(screen.visible)
 	assert_eq(screen.filled_slots(), 1, "un tampon sur la carte")
@@ -103,20 +103,58 @@ func test_all_wrong_round_reaches_the_return_with_stamp_and_reward() -> void:
 		screen.close()
 	assert_eq(round_scene.phase, RoundScene.Phase.FREE, "puis le temps libre")
 	assert_true(round_scene.postman().controlled, "le facteur marche de nouveau")
+	await wait_physics_frames(2)
+	assert_eq(round_scene.guide_direction(), Vector3.ZERO, "pas de flèche au sol en temps libre")
+	assert_eq(round_scene.marker_position(), Vector3.INF, "pas de signe de porte en temps libre")
 
 
-func test_sorted_mail_sends_the_postman_on_his_round() -> void:
+func test_the_round_starts_with_the_walk_to_the_first_house() -> void:
 	round_scene.start(5)
-	var sort: SortMail = round_scene.exercise as SortMail
-	assert_not_null(sort, "le tri du matin au bureau de poste est le gabarit sort_mail")
-	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
-	for id: String in sort.waiting_ids():
-		sort.take(id)
-		await sort.drop_in(sort.right_hole_of(id))
-	await wait_process_frames(3)
-	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "tout est trié : le facteur part")
+	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "plus de tri du courrier : le facteur part")
 	assert_true(SessionDirector.HOUSES.has(round_scene.target), "vers la première maison")
-	assert_eq(kinds, ["sort", "delivery"] as Array[String])
+	assert_eq(kinds, ["delivery"] as Array[String])
+
+
+func _direction_to_target() -> Vector3:
+	var to_door: Vector3 = round_scene.door_of(round_scene.target) - round_scene.postman().global_position
+	to_door.y = 0.0
+	return to_door.normalized()
+
+
+func _assert_the_walk_shows_the_way_to_the_door() -> void:
+	var guide: Vector3 = round_scene.guide_direction()
+	if guide == Vector3.ZERO:
+		assert_ne(round_scene.marker_position(), Vector3.INF, "près de la porte, le signe de la porte remplace la flèche")
+	else:
+		assert_gt(guide.dot(_direction_to_target()), 0.99, "la flèche au sol montre la porte de %s" % round_scene.target)
+
+
+func test_every_walk_shows_the_arrow_toward_its_target_and_it_turns_as_the_postman_walks() -> void:
+	round_scene.start(5)
+	for action in MAX_ACTIONS:
+		if round_scene.phase == RoundScene.Phase.RETURN:
+			break
+		if round_scene.phase == RoundScene.Phase.EXERCISE:
+			assert_eq(round_scene.guide_direction(), Vector3.ZERO, "pas de flèche pendant un exercice")
+			assert_eq(round_scene.marker_position(), Vector3.INF, "pas de signe de porte pendant un exercice")
+			await _fail_everything(round_scene.exercise)
+		elif round_scene.phase == RoundScene.Phase.WALK:
+			_assert_the_walk_shows_the_way_to_the_door()
+			var sideways: Vector3 = round_scene.postman().global_position + Vector3(3.0, 0.0, 9.0)
+			round_scene.postman().global_position = sideways
+			await wait_physics_frames(2)
+			if round_scene.guide_direction() != Vector3.ZERO:
+				assert_gt(round_scene.guide_direction().dot(_direction_to_target()), 0.99, "elle tourne avec le facteur")
+			await _go_to(round_scene.target)
+	assert_eq(round_scene.guide_direction(), Vector3.ZERO, "pas de flèche au retour")
+
+
+func test_the_arrow_gives_way_to_the_door_sign_near_the_door() -> void:
+	round_scene.start(5)
+	round_scene.postman().global_position = round_scene.door_of(round_scene.target) + Vector3(0, 0, RoundScene.GUIDE_HANDOVER_DISTANCE - 1.0)
+	await wait_physics_frames(2)
+	assert_eq(round_scene.guide_direction(), Vector3.ZERO, "près de la porte, plus de flèche au sol")
+	assert_ne(round_scene.marker_position(), Vector3.INF, "la porte se signale")
 
 
 func _walk_along(route: Array[Vector3]) -> void:
@@ -150,7 +188,6 @@ func test_wrong_door_gets_a_gentle_line_once_when_the_postman_stops_there() -> v
 	var spoken: Array[String] = []
 	round_scene.speaker = func(text: String) -> void: spoken.append(text)
 	round_scene.start(5)
-	await _fail_everything(round_scene.exercise)
 	assert_eq(round_scene.phase, RoundScene.Phase.WALK)
 	await wait_physics_frames(30)
 	assert_eq(round_scene.bubble_text(), "", "quitter le bureau n'est pas une erreur, même immobile devant sa porte")
@@ -169,7 +206,6 @@ func test_wrong_door_gets_a_gentle_line_once_when_the_postman_stops_there() -> v
 
 func test_walking_past_a_wrong_door_without_stopping_never_scolds() -> void:
 	round_scene.start(5)
-	await _fail_everything(round_scene.exercise)
 	var scold: String = str(round_scene.lines["wrong_door"])
 	var wrong: String = _another_house(round_scene.target)
 	var crossed_wrong_door: bool = false
@@ -188,7 +224,6 @@ func test_walking_past_a_wrong_door_without_stopping_never_scolds() -> void:
 
 func test_a_full_round_walked_to_each_door_never_scolds() -> void:
 	round_scene.start(5)
-	await _fail_everything(round_scene.exercise)
 	var scold: String = str(round_scene.lines["wrong_door"])
 	var postman: Postman = round_scene.postman()
 	for action in MAX_ACTIONS:
@@ -218,7 +253,6 @@ func test_each_house_has_an_inhabitant_who_greets_laughs_kindly_and_thanks() -> 
 	round_scene.exercise_opened.connect(func(exercise: Exercise) -> void: exercise.set(&"speaker", record))
 	round_scene.start(5)
 	assert_false(round_scene.inhabitant().visible, "personne ne salue au bureau de poste")
-	await _fail_everything(round_scene.exercise)  # le tri
 	var houses: int = 0
 	for action in MAX_ACTIONS:
 		if round_scene.phase == RoundScene.Phase.RETURN:
@@ -253,10 +287,9 @@ func test_each_house_has_an_inhabitant_who_greets_laughs_kindly_and_thanks() -> 
 	assert_eq(houses, 3, "un habitant à chacune des trois maisons")
 
 
-## Va à la première maison de la tournée (après le tri) et rend sa porte.
+## Va à la première maison de la tournée et rend sa porte.
 func _arrive_at_first_house() -> String:
 	round_scene.start(5)
-	await _fail_everything(round_scene.exercise)  # le tri
 	var house: String = round_scene.target
 	await _go_to(house)
 	return house
@@ -304,19 +337,6 @@ func test_the_inhabitant_beside_the_exercise_reacts_with_painted_faces() -> void
 	assert_eq(card.face_texture(), InhabitantLook.face(character, InhabitantLook.HAPPY))
 
 
-## Le tri au bureau de poste n'a pas de décor : il garde son fond papier, retiré à la sortie.
-func test_sort_keeps_its_paper_backdrop_and_sets_no_place() -> void:
-	round_scene.start(5)
-	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
-	assert_null(round_scene.place_set(), "aucun décor pour le tri")
-	var backdrop: ColorRect = round_scene.find_child("ExerciseBackdrop", true, false) as ColorRect
-	assert_true(backdrop.visible, "le fond papier reste pour le tri")
-	assert_eq(backdrop.color, Color(Palette.PAPER, Palette.EXERCISE_VEIL_ALPHA))
-	await _fail_everything(round_scene.exercise)
-	await wait_physics_frames(30)
-	assert_false(backdrop.visible, "le fond s'efface quand le tri est fini")
-
-
 func test_leaving_the_delivery_brings_the_camera_back_to_the_door() -> void:
 	var house: String = await _arrive_at_first_house()
 	var place: PlaceSet = round_scene.place_set()
@@ -341,12 +361,11 @@ func test_each_house_has_a_placeholder_set_with_camera_spot_and_frame() -> void:
 		assert_not_null(place.get_node_or_null("Shot"), "un plan de caméra")
 		assert_gt(place.exercise_frame.size.x * place.exercise_frame.size.y, 0.0, "un cadre pour l'exercice")
 		assert_not_null(place.get_node_or_null("Floor"), "des formes simples")
-	assert_null(PlaceSets.scene_for("PostOffice"), "le bureau de poste n'a pas de décor : le tri reste au village")
+	assert_null(PlaceSets.scene_for("PostOffice"), "le bureau de poste n'a pas de décor")
 
 
-## #64 : le colis est ramassé au tri (une fois), puis un « livré » sonne à chaque livraison ;
-## même tout raté, jamais d'autre bruit d'échec que le « boing » drôle.
-func test_parcel_sounds_on_pickup_and_each_delivery() -> void:
+## #64 : un « livré » sonne à chaque livraison ; même tout raté, jamais d'autre bruit d'échec que le « boing » drôle.
+func test_parcel_sounds_on_each_delivery() -> void:
 	var sound: Node = get_node("/root/Sound")
 	sound.played.clear()
 	round_scene.start(5)
@@ -358,7 +377,6 @@ func test_parcel_sounds_on_pickup_and_each_delivery() -> void:
 				await _fail_everything(round_scene.exercise)
 			RoundScene.Phase.RETURN:
 				break
-	assert_eq(sound.played.count(&"pickup"), 1, "le colis est ramassé au bureau, une fois")
 	assert_eq(sound.played.count(&"delivered"), 3, "un « livré » par livraison")
 	assert_eq(sound.played.count(&"right"), 0, "rien n'a été réussi : pas de fanfare")
 	for played: StringName in sound.played:

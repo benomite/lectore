@@ -6,8 +6,8 @@
   "templates": ["wet_letter"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Mon thé a mouillé ma lettre, retrouve le verbe !",
-    "intro": "Le thé a mouillé le verbe. Choisis la bonne forme.",
+    "greeting": "Ma lettre a pris l'eau, retrouve le verbe !",
+    "intro": "L'eau a mouillé le verbe. Choisis la bonne forme.",
     "hint": "Écoute bien : {word}.",
     "error": [
       "Oups ! Une goutte a fait une tache !",

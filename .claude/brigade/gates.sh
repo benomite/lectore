@@ -8,4 +8,5 @@ cd "$WT"
 python3 tools/validate_data.py
 python3 -m unittest discover -s tools/tests
 # 2. Godot: unit tests (GUT) once installed, else a bare headless start.
-if [ -d addons/gut ]; then godot --headless -s addons/gut/gut_cmdln.gd -gexit; elif [ -f project.godot ]; then godot --headless --quit; else echo "no Godot project yet"; fi
+GODOT="$(dirname "${BASH_SOURCE[0]}")/godot.sh"
+if [ -d addons/gut ]; then "$GODOT" --headless -s addons/gut/gut_cmdln.gd -gexit; elif [ -f project.godot ]; then "$GODOT" --headless --quit; else echo "no Godot project yet"; fi

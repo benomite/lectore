@@ -1,7 +1,6 @@
 class_name RoundScene
 extends Control
-## Une tournée jouée dans le village (P1-11, docs/01 « Boucle de jeu ») : le tri au bureau de
-## poste, trois livraisons, le retour au bureau (tampon et récompense), puis le temps libre.
+## Une tournée jouée dans le village (P1-11, docs/01 « Boucle de jeu ») : trois livraisons, le retour au bureau (tampon et récompense), puis le temps libre.
 ## SessionDirector compose la tournée ; cette scène guide le facteur et ouvre les exercices.
 ##
 ## L'enfant ne peut pas rester bloqué : la consigne est écrite, lue et relue par le bouton de
@@ -26,6 +25,15 @@ const PRESENTATION_LAYER: int = 12
 ## Hauteur de la flèche au-dessus de la porte, et son rebond.
 const MARKER_HEIGHT: float = 3.9
 const MARKER_BOB: float = 0.25
+## La flèche jaune peinte au sol : à quelle distance du facteur elle se pose, sa taille (largeur, longueur
+## de la pointe, longueur de la hampe), et à quelle distance (au sol) de la porte elle laisse la place
+## à la flèche de la porte.
+const GUIDE_AHEAD: float = 2.4
+const GUIDE_WIDTH: float = 1.3
+const GUIDE_HEAD_LENGTH: float = 0.9
+const GUIDE_SHAFT_LENGTH: float = 1.1
+const GUIDE_GROUND_LIFT: float = 0.06
+const GUIDE_HANDOVER_DISTANCE: float = 7.0
 ## Pied du tableau des cartes postales (repère du bâtiment) : un panneau sur poteaux, planté au sol à
 ## gauche de la façade du bureau de poste, juste derrière la boîte aux lettres (#211 : il flottait en l'air).
 const BOARD_POSITION: Vector3 = Vector3(-2.8, 0.0, 0.4)
@@ -50,6 +58,7 @@ const VILLAGER_SHEET_GROUND: float = 1085.0 / 1152.0
 const PARTY_MIN_SECONDS: float = 1.5
 ## Pied de l'affiche de la leçon (repère du bâtiment), à droite du tableau de la carte.
 const POSTER_POSITION: Vector3 = Vector3(5.4, 0.0, 0.4)
+const SPOT_POMPON: StringName = &"pompon"
 ## Où Pompon, le chat du bureau de poste, attend le facteur au début de la tournée.
 const POMPON_HOME: Vector3 = Vector3(-1.4, 0.0, -7.4)
 ## Combien de pas derrière le facteur il trotte, à quelle distance de la porte il s'arrête, et à quelle
@@ -101,6 +110,7 @@ var _growth_go: String = ""
 ## La phrase du bouton de la carte telle qu'elle est écrite, "" quand elle n'a pas été donnée.
 var _map_intro_shown: String = ""
 var _marker: Node3D
+var _guide: MeshInstance3D
 var _signs: VillageSigns
 var _map: VillageMap
 var _map_board: Node3D
@@ -113,6 +123,7 @@ var _postcard_id: String = ""
 ## Les habitants du village (hors maisons) déjà arrivés, par id, et celui à qui le facteur parle.
 var _villagers: Dictionary = {}
 var _talking_to: String = ""
+var _spot_said: String = ""
 var _time: float = 0.0
 ## La fête de la semaine, donnée par le retour : une phrase par invité (VillageParty.toasts) et l'objet notable.
 var _party_toasts: Array[Dictionary] = []
@@ -182,6 +193,9 @@ func _ready() -> void:
 	_marker = _make_marker()
 	_marker.visible = false
 	_world.add_child(_marker)
+	_guide = _make_guide()
+	_guide.visible = false
+	_world.add_child(_guide)
 	refresh_growth()
 	_riddle = _bubble.duplicate() as WordLabel
 	_riddle.unique_name_in_owner = false
@@ -343,6 +357,13 @@ func marker_position() -> Vector3:
 	return _marker.global_position if _marker.visible else Vector3.INF
 
 
+## Le sens (au sol, normé) où pointe la flèche peinte au sol, `Vector3.ZERO` quand elle n'est pas là.
+func guide_direction() -> Vector3:
+	if not _guide.visible:
+		return Vector3.ZERO
+	return Vector3(-sin(_guide.rotation.y), 0.0, -cos(_guide.rotation.y))
+
+
 func inhabitant() -> InhabitantCard:
 	return _inhabitant
 
@@ -421,8 +442,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if phase == Phase.FREE and near != "" and door_near_postman() == "":
 		talk_to(near)  # `interact` ou `read_aloud` répète ce qu'il a dit
 		get_viewport().set_input_as_handled()
-	elif phase == Phase.FREE and not reads and _pompon.is_near(_postman.global_position):
-		_pompon.purr()
+	elif phase == Phase.FREE and not reads and spot_near_postman() != "":
+		visit_spot(spot_near_postman())
 		get_viewport().set_input_as_handled()
 
 
@@ -551,6 +572,7 @@ func _physics_process(delta: float) -> void:
 			_map.set_postman(_postman_ground())
 		else:
 			_map.close()  # s'éloigner du tableau referme la carte
+	_update_guide()
 	if _marker.visible:
 		var door: Vector3 = door_of(target)
 		_marker.global_position = door + Vector3.UP * (MARKER_HEIGHT + sin(_time * 3.0) * MARKER_BOB)
@@ -570,6 +592,7 @@ func _physics_process(delta: float) -> void:
 		_check_poster()
 		_check_postcard()  # sans attendre : la lecture de la phrase se fait dans la coroutine
 		_check_villagers()
+		_check_spot_bubble()
 	elif phase == Phase.PARTY:
 		_party_age += delta
 		_check_party_guests()
@@ -702,6 +725,39 @@ func talk_to(id: String) -> String:
 	return text
 
 
+## Le coin vivant du village où `interact` fait réagir quelque chose : Pompon d'abord, puis la fontaine, la
+## cloche, les canards. `&""` si le facteur n'est près d'aucun.
+func spot_near_postman() -> StringName:
+	if _pompon.is_near(_postman.global_position):
+		return SPOT_POMPON
+	var life: VillageLife = _world.get_node_or_null(^"Life") as VillageLife
+	return life.spot_near(_postman.global_position) if life != null else &""
+
+
+## Le coin réagit (éclaboussure, cloche, canards, ronron) et sa phrase drôle, lue à voix haute, s'affiche.
+## Rend le texte dit.
+func visit_spot(spot_id: StringName) -> String:
+	if spot_id == SPOT_POMPON:
+		_pompon.purr()
+	else:
+		(_world.get_node(^"Life") as VillageLife).react(spot_id)
+	var text: String = spot_line(spot_id)
+	_say(text)
+	_spot_said = text
+	return text
+
+
+func spot_line(spot_id: StringName) -> String:
+	return str((lines.get("spots", {}) as Dictionary).get(String(spot_id), ""))
+
+
+func _check_spot_bubble() -> void:
+	if _spot_said != "" and spot_near_postman() == &"":
+		if _bubble.text == _spot_said:
+			_bubble.visible = false
+		_spot_said = ""
+
+
 ## S'approcher d'un habitant du village le fait parler (comme une porte : pas de bouton à trouver) ;
 ## s'en éloigner range sa bulle. Jeu libre seulement.
 func _check_villagers() -> void:
@@ -781,15 +837,15 @@ func _welcome() -> void:
 	opening_stage = &""
 
 
-## Chaque contrôle à son tour : la phrase qui le nomme (avec le bouton de l'appareil), l'attente que l'enfant
-## l'essaie, puis un bravo.
+## Chaque contrôle à son tour : la phrase qui le nomme (avec le bouton de l'appareil), puis un bravo. Le
+## contrôle compte dès que la phrase paraît, même pendant qu'elle est lue ; ensuite on attend la fin de la lecture.
 func _teach_controls() -> void:
 	_controls = ControlsLesson.new()
 	_postman.controlled = true
 	while not _controls.is_done():
 		var action: StringName = _controls.current()
-		await _tell(action, "welcome_%s" % action, action)
 		_awaited_control = action
+		await _tell(action, "welcome_%s" % action, action)
 		while _controls.current() == action:
 			await get_tree().process_frame
 		_awaited_control = &""
@@ -868,15 +924,13 @@ func _begin_step(step: Dictionary) -> void:
 	_set_phase(Phase.WALK)
 	_postman.controlled = true
 	_refresh_bike()
-	_marker.visible = true
+	_update_guide()
 	_doors_already_here = doors_near_postman()
 	_last_postman_position = _postman.global_position
 	_standing_still_s = 0.0
 	_bubble.visible = false
 	_inhabitant.hide_card()
 	match str(step["kind"]):
-		RoundBuilder.KIND_SORT:
-			_show_instruction(_with_why(str(lines.get("go_sort", "")), "sort"))
 		RoundBuilder.KIND_DELIVERY:
 			_show_instruction(_with_why(str((lines.get("go_delivery", {}) as Dictionary).get(target, "")), "delivery"))
 		RoundBuilder.KIND_BIG:
@@ -884,6 +938,23 @@ func _begin_step(step: Dictionary) -> void:
 		_:
 			_show_instruction(_with_why(str(lines.get("go_return", "")), "return"))
 	_check_arrival()
+
+
+## En marche, une flèche jaune au sol devant le facteur montre la porte ; près de la porte, c'est la
+## pointe terre cuite qui rebondit au-dessus d'elle qui dit « c'est ici ». Ni l'une ni l'autre ailleurs.
+func _update_guide() -> void:
+	var walking: bool = phase == Phase.WALK and target != ""
+	var to_door: Vector3 = door_of(target) - _postman.global_position if walking else Vector3.ZERO
+	to_door.y = 0.0
+	var near_door: bool = walking and to_door.length() <= GUIDE_HANDOVER_DISTANCE
+	_marker.visible = near_door
+	_guide.visible = walking and not near_door
+	if not _guide.visible:
+		return
+	var heading: Vector3 = to_door.normalized()
+	_guide.global_position = _postman.global_position + heading * GUIDE_AHEAD
+	_guide.global_position.y = _postman.global_position.y + GUIDE_GROUND_LIFT
+	_guide.rotation = Vector3(0.0, atan2(-heading.x, -heading.z), 0.0)
 
 
 func _track_standing_still(delta: float) -> void:
@@ -917,6 +988,7 @@ func _arrive() -> void:
 	_postman.controlled = false
 	_postman.walk_direction = Vector3.ZERO
 	_marker.visible = false
+	_guide.visible = false
 	_bubble.visible = false
 	var step: Dictionary = director.call(&"current_step")
 	if step["kind"] == RoundBuilder.KIND_RETURN:
@@ -931,8 +1003,6 @@ func _arrive() -> void:
 				_growth_go = str((grown as Dictionary)["go"])  # la dernière étape gagnée
 		_return.open(summary, lines)
 		return
-	if step["kind"] == RoundBuilder.KIND_SORT:
-		_play_sfx(&"pickup")  # les colis sont ramassés au bureau de poste
 	_open_exercise(step)
 
 
@@ -949,7 +1019,7 @@ func _open_exercise(step: Dictionary) -> void:
 	await _explain_exercise(str(step["kind"]))
 	_bubble.visible = false
 	await _present_words(step)
-	# Le fond papier sert à un exercice sans décor (tri au bureau de poste) et à la lettre dictée, dont la
+	# Le fond papier sert à un exercice sans décor et à la lettre dictée, dont la
 	# page prend l'écran moins la carte de l'habitant : le décor la rendrait illisible, le cadre du lieu la réduirait.
 	var letter_page: bool = step["kind"] == RoundBuilder.KIND_BIG
 	_backdrop.visible = _place == null or letter_page
@@ -1497,6 +1567,31 @@ func _make_marker() -> Node3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Palette.TERRACOTTA
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	arrow.material_override = material
+	arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return arrow
+
+
+## La flèche jaune posée au sol : une hampe et une pointe à plat, la pointe vers -Z, sans texte.
+func _make_guide() -> MeshInstance3D:
+	var half: float = GUIDE_WIDTH / 2.0
+	var tail: float = GUIDE_SHAFT_LENGTH + GUIDE_HEAD_LENGTH
+	var outline: Array[Vector2] = [
+		Vector2(-half / 2.0, 0.0), Vector2(-half / 2.0, -GUIDE_SHAFT_LENGTH), Vector2(-half, -GUIDE_SHAFT_LENGTH),
+		Vector2(0.0, -tail), Vector2(half, -GUIDE_SHAFT_LENGTH), Vector2(half / 2.0, -GUIDE_SHAFT_LENGTH), Vector2(half / 2.0, 0.0),
+	]
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_normal(Vector3.UP)
+	for corner: int in [0, 1, 5, 0, 5, 6, 2, 3, 4]:
+		surface.add_vertex(Vector3(outline[corner].x, 0.0, outline[corner].y))
+	var arrow := MeshInstance3D.new()
+	arrow.name = "Guide"
+	arrow.mesh = surface.commit()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Palette.ARROW_YELLOW
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	arrow.material_override = material
 	arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return arrow

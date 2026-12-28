@@ -80,9 +80,9 @@ func test_the_first_round_of_the_week_opens_with_the_full_lesson_before_the_firs
 		round_scene.lesson().advance()
 		assert_eq(round_scene.phase, RoundScene.Phase.LESSON)
 	round_scene.lesson().advance()
-	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE, "la leçon finie, le tri s'ouvre : le facteur est devant la poste")
-	assert_eq(round_scene.target, "PostOffice")
-	assert_not_null(round_scene.exercise)
+	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "la leçon finie, le facteur part vers la première livraison")
+	assert_eq(round_scene.target, str(director.current_step()["place"]))
+	assert_null(round_scene.exercise)
 	assert_eq(round_scene.inhabitant().name_text(), "", "la carte de l'habitant qui donnait la leçon se range")
 
 
@@ -95,14 +95,14 @@ func test_a_later_round_of_the_week_opens_with_the_reminder_only() -> void:
 	assert_eq(round_scene.lesson().step_count(), 1, "un seul écran de rappel")
 	assert_between(round_scene.lesson().line_labels().size(), 2, 3)
 	round_scene.lesson().advance()
-	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE, "le rappel dit, le tri commence")
+	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "le rappel dit, la première livraison commence")
 
 
 func test_a_week_whose_rule_has_no_lesson_data_has_no_lesson_and_no_poster() -> void:
 	assert_eq(bank.rule_id, "pluriel_s_x", "la semaine de test porte une règle sans leçon")
 	await _open_scene()
 	round_scene.start(5)
-	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE, "pas de leçon : le tri s'ouvre aussitôt")
+	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "pas de leçon : la marche vers la première livraison commence aussitôt")
 	assert_false(round_scene.open_lesson())
 	assert_false((round_scene.get_node(POSTER_PATH) as Node3D).visible)
 
@@ -125,7 +125,7 @@ func test_the_poster_at_the_post_office_reopens_the_full_lesson_and_gives_the_wa
 	assert_eq(round_scene.lesson().step_count(), 12, "la leçon complète, pas le rappel")
 	round_scene.lesson().close()
 	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "la tournée reprend où elle en était")
-	assert_eq(round_scene.target, "PostOffice")
+	assert_eq(round_scene.target, str(director.current_step()["place"]))
 	assert_true(round_scene.postman().controlled)
 
 

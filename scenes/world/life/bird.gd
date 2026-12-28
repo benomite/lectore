@@ -33,7 +33,7 @@ func _ready() -> void:
 	var sphere: SphereMesh = SphereMesh.new()
 	sphere.radius = 0.11
 	sphere.height = 0.2
-	sphere.material = _paint(Color("#6b5b6e"))
+	sphere.material = paint(Color("#6b5b6e"))
 	body.mesh = sphere
 	body.position.y = 0.1
 	add_child(body)
@@ -42,7 +42,7 @@ func _ready() -> void:
 		wing.name = "Wing%s" % ("L" if side < 0.0 else "R")
 		var plate: BoxMesh = BoxMesh.new()
 		plate.size = Vector3(0.22, 0.02, 0.12)
-		plate.material = _paint(Color("#4d4254"))
+		plate.material = paint(Color("#4d4254"))
 		wing.mesh = plate
 		wing.position = Vector3(side * 0.14, 0.14, 0.0)
 		add_child(wing)
@@ -50,7 +50,7 @@ func _ready() -> void:
 	_set_wings(0.0)
 
 
-static func _paint(color: Color) -> StandardMaterial3D:
+static func paint(color: Color) -> StandardMaterial3D:
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.albedo_color = color
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
