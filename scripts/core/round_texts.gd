@@ -35,6 +35,7 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 	var spoken := PackedStringArray()
 	spoken.append_array(week_texts(week))
 	var week_words: PackedStringArray = spoken.duplicate()
+	spoken.append_array(WordPresentation.spoken_texts(week))
 
 	var rewards_data: Dictionary = _json(data_root.path_join("rewards.json"))
 	var rewards: Array = []

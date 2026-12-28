@@ -22,7 +22,9 @@
     "syllables": [
      "gâ",
      "teau"
-    ]
+    ],
+    "meaning": "Le boulanger sort un gâteau tout chaud du four.",
+    "tip": "Un chapeau sur le a, et eau à la fin."
    },
    {
     "id": "cheval",
@@ -107,6 +109,8 @@
   "il faut",
   "maison",
   "la maison",
+  "Le boulanger sort un gâteau tout chaud du four",
+  "Un chapeau sur le a, et eau à la fin",
   "Trie le courrier au bureau de poste",
   "Livre le colis à la boulangerie",
   "Livre le colis à l'atelier au bord de la rivière",
