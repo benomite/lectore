@@ -34,7 +34,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 alignment = 1
-theme_override_constants/separation = 96
+theme_override_constants/separation = 40
 
 [node name="Letter" type="VBoxContainer" parent="Layout"]
 layout_mode = 2
@@ -42,45 +42,14 @@ mouse_filter = 2
 alignment = 1
 theme_override_constants/separation = 16
 
-[node name="LetterText" parent="Layout/Letter" instance=ExtResource("2_label")]
+[node name="LetterSentences" type="VBoxContainer" parent="Layout/Letter"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 2
-
-[node name="Instruction" parent="Layout/Letter" instance=ExtResource("2_label")]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 8
 
 [node name="Paper" parent="Layout/Letter" instance=ExtResource("2_label")]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 2
-
-[node name="Hint" parent="Layout/Letter" instance=ExtResource("2_label")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 2
-
-[node name="Model" parent="Layout/Letter" instance=ExtResource("2_label")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 2
-
-[node name="Bubble" parent="Layout/Letter" instance=ExtResource("2_label")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="Replay" parent="Layout/Letter" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
@@ -90,31 +59,53 @@ focus_mode = 2
 layout_mode = 2
 mouse_filter = 2
 alignment = 1
-theme_override_constants/separation = 24
+theme_override_constants/separation = 12
 
-[node name="Ring" type="Control" parent="Layout/Machine"]
+[node name="Instruction" parent="Layout/Machine" instance=ExtResource("2_label")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(560, 560)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Hint" parent="Layout/Machine" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 2
+
+[node name="Model" parent="Layout/Machine" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 2
+
+[node name="Bubble" parent="Layout/Machine" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Keys" type="GridContainer" parent="Layout/Machine"]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 7
 
-[node name="CenterLetter" parent="Layout/Machine/Ring" instance=ExtResource("2_label")]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-grow_horizontal = 2
-grow_vertical = 2
-scale = Vector2(2.2, 2.2)
-
-[node name="Buttons" type="HBoxContainer" parent="Layout/Machine"]
+[node name="Buttons" type="HFlowContainer" parent="Layout/Machine"]
 layout_mode = 2
 mouse_filter = 2
 alignment = 1
-theme_override_constants/separation = 32
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 8
+
+[node name="Replay" parent="Layout/Machine/Buttons" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 2
 
 [node name="AccentsButton" parent="Layout/Machine/Buttons" instance=ExtResource("2_label")]
 unique_name_in_owner = true

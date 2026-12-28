@@ -218,7 +218,9 @@ func test_practice_never_gives_a_word_a_template_harder_than_its_target_stage() 
 func test_succeed_is_marked_big_delivery_with_week_words() -> void:
 	var plan: SessionPlan = _plan(3, "succeed")
 	assert_true(plan.big_delivery)
-	assert_eq(plan.big_items.size(), 10)
+	assert_eq(plan.big_items.size(), LetterBuilder.MAX_SENTENCES, "une lettre courte, pas tous les mots")
+	for id: String in plan.big_items:
+		assert_true(words.any(func(w: Dictionary) -> bool: return w["id"] == id), "%s est un mot de la semaine" % id)
 	assert_eq(plan.to_dict()["big_delivery"], true)
 	assert_eq(SessionPlanner.fill_round(plan, words, {}, registry).big_delivery, true, "fill_round garde la marque")
 	assert_false(_plan(3, "practice").big_delivery)
@@ -312,8 +314,10 @@ func test_simulated_week_gives_each_word_at_least_three_templates() -> void:
 			var distinct := {}
 			for t: String in history.get(w["id"], []):
 				distinct[t] = true
-			# Aucune exception : le planificateur joue chaque mot à chaque tournée ordinaire (fill_round).
-			assert_gte(distinct.size(), 3, "graine %d, %s : %s" % [seed, w["id"], history.get(w["id"], [])])
+			# Le planificateur joue chaque mot à chaque tournée ordinaire (fill_round) ; la lettre courte de la
+			# grande livraison ne porte que quelques mots, les autres rencontrent un gabarit de moins.
+			var in_the_letter: bool = history.get(w["id"], []).has("typewriter")
+			assert_gte(distinct.size(), 3 if in_the_letter else 2, "graine %d, %s : %s" % [seed, w["id"], history.get(w["id"], [])])
 
 
 func test_planner_avoids_the_last_template_of_a_word_and_a_rule() -> void:

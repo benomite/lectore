@@ -39,33 +39,34 @@ func test_hints_grow_with_attempts_and_never_give_the_whole_word() -> void:
 	assert_eq(TypewriterLogic.hint_name(2), TypewriterLogic.HINT_MORE_LETTERS)
 
 
-func test_stick_picks_the_dial_symbol_clockwise_from_the_top() -> void:
-	assert_eq(TypewriterLogic.index_at(Vector2(0, -1), 26), 0, "haut : a")
-	assert_eq(TypewriterLogic.index_at(Vector2(1, 0), 4), 1, "droite, 4 cases")
-	assert_eq(TypewriterLogic.index_at(Vector2(0, 1), 26), 13, "bas : n")
-	assert_eq(TypewriterLogic.index_at(Vector2(-1, 0), 4), 3, "gauche, 4 cases")
-	assert_eq(TypewriterLogic.index_at(Vector2(-0.01, -1), 26), 0, "juste avant le haut : retombe sur a")
-	assert_eq(TypewriterLogic.index_at(Vector2(0.1, 0.1), 26), -1, "stick au repos : rien de montré")
+func test_stick_pushes_along_its_strongest_axis_and_rests_in_the_deadzone() -> void:
+	assert_eq(TypewriterLogic.direction_of(Vector2(0, -1)), Vector2i.UP)
+	assert_eq(TypewriterLogic.direction_of(Vector2(1, 0)), Vector2i.RIGHT)
+	assert_eq(TypewriterLogic.direction_of(Vector2(0.2, 0.9)), Vector2i.DOWN, "plus bas que droite : bas")
+	assert_eq(TypewriterLogic.direction_of(Vector2(-0.8, 0.3)), Vector2i.LEFT)
+	assert_eq(TypewriterLogic.direction_of(Vector2(0.1, 0.1)), Vector2i.ZERO, "stick au repos : rien ne bouge")
 
 
-func test_stepping_wraps_around_the_dial() -> void:
+func test_stepping_wraps_around_the_keyboard() -> void:
 	assert_eq(TypewriterLogic.step(0, -1, 26), 25)
 	assert_eq(TypewriterLogic.step(25, 1, 26), 0)
 	assert_eq(TypewriterLogic.step(3, 1, 26), 4)
 
 
-func test_dial_has_26_letters_in_alphabetical_order_and_accents_apart() -> void:
+func test_moving_up_or_down_keeps_the_column_and_wraps_to_the_other_edge() -> void:
+	assert_eq(TypewriterLogic.move(2, Vector2i.DOWN, 26, 7), 9)
+	assert_eq(TypewriterLogic.move(9, Vector2i.UP, 26, 7), 2)
+	assert_eq(TypewriterLogic.move(23, Vector2i.DOWN, 26, 7), 2, "sous la dernière ligne : retour en haut, même colonne")
+	assert_eq(TypewriterLogic.move(2, Vector2i.UP, 26, 7), 23, "au-dessus de la première ligne : la dernière, même colonne")
+	assert_eq(TypewriterLogic.move(6, Vector2i.UP, 26, 7), 20, "la dernière ligne est incomplète : on remonte d'une ligne")
+	assert_eq(TypewriterLogic.move(4, Vector2i.RIGHT, 26, 7), 5)
+	assert_eq(TypewriterLogic.move(4, Vector2i.ZERO, 26, 7), 4)
+
+
+func test_keyboard_has_26_letters_in_alphabetical_order_and_accents_apart() -> void:
 	assert_eq(TypewriterLogic.LETTERS.size(), 26)
 	assert_eq(TypewriterLogic.LETTERS[0], "a")
 	assert_eq(TypewriterLogic.LETTERS[25], "z")
 	for accent: String in ["é", "è", "ê", "à", "â", "î", "ô", "ù", "û", "ç"]:
 		assert_true(TypewriterLogic.ACCENTS.has(accent), accent)
 
-
-func test_dial_positions_start_at_the_top() -> void:
-	var top: Vector2 = TypewriterLogic.position_at(0, 26, 100.0)
-	assert_almost_eq(top.x, 0.0, 0.01)
-	assert_almost_eq(top.y, -100.0, 0.01)
-	var right: Vector2 = TypewriterLogic.position_at(1, 4, 100.0)
-	assert_almost_eq(right.x, 100.0, 0.01)
-	assert_almost_eq(right.y, 0.0, 0.01)

@@ -240,20 +240,25 @@ def _fixed_lines_of_typewriter(root):
     return out
 
 
+def letter_words_by_kind(week):
+    """Les mots de la semaine rangés comme LetterBuilder.kind_of : `phrase` s'il a une espace, `word` sinon."""
+    return {
+        "word": [w for w in week["words"] if " " not in w["text"]],
+        "phrase": [w for w in week["words"] if " " in w["text"]],
+    }
+
+
 def letter_texts(root, week):
     """Les phrases de la lettre de la grande livraison (data/letters/*.json), avec chaque mot de la
-    semaine à la place du blanc : l'appel, la fin et la consigne « lettre écrite » en plus.
+    semaine à la place du blanc : la consigne « lettre écrite » en plus.
     Le jeu lit la lettre phrase après phrase (Typewriter._read_finished_letter)."""
     out = []
     for path in sorted((Path(root) / "data/letters").glob("*.json")):
         letter = json.loads(path.read_text())
-        out += [letter.get(k, "") for k in ("greeting", "closing", "done")]
-        templates = [letter.get(k, "") for k in ("first", "last")] + list(letter.get("frames", []))
-        for template in templates:
-            if "{word}" in template:
-                out += [template.replace("{word}", w["text"]) for w in week["words"]]
-            else:
-                out.append(template)
+        out.append(letter.get("done", ""))
+        for kind, kind_words in letter_words_by_kind(week).items():
+            templates = [letter[kind].get(k, "") for k in ("first", "last")] + list(letter[kind].get("frames", []))
+            out += [t.replace("{word}", w["text"]) for t in templates if t for w in kind_words]
     return [t for t in out if t]
 
 

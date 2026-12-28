@@ -96,6 +96,10 @@ func test_each_round_mixes_conjugation_deliveries_and_the_ten_words() -> void:
 			var played: Dictionary = week[round_index]
 			var conjugation: Array = _templates(played["steps"]).filter(func(t: String) -> bool: return rule_templates.has(t))
 			assert_gt(conjugation.size(), 0, "semaine %d, tournée %d : une livraison de conjugaison" % [week_seed, round_index + 1])
+			if round_index == ROUNDS - 1:
+				var written: Array = played["item_ids"].filter(func(id: String) -> bool: return bank.words.any(func(w: Dictionary) -> bool: return w["id"] == id))
+				assert_eq(written.size(), LetterBuilder.MAX_SENTENCES, "semaine %d : la lettre de la grande livraison porte %d mots" % [week_seed, LetterBuilder.MAX_SENTENCES])
+				continue
 			for word: Dictionary in bank.words:
 				assert_true(played["item_ids"].has(word["id"]), "semaine %d, tournée %d : « %s » est joué" % [week_seed, round_index + 1, word["id"]])
 

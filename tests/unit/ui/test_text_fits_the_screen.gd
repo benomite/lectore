@@ -1,8 +1,8 @@
 extends GutTest
 ## #261 : aucun texte n'est coupé par le bord de l'écran, en 1280×720 comme en 1920×1080. Une
-## phrase longue passe à la ligne dans son étiquette blanche ; le cadran de la machine à écrire
+## phrase longue passe à la ligne dans son étiquette blanche ; le clavier de la machine à écrire
 ## reste entier à l'écran. Si un test rougit : la scène pose un WordLabel trop large pour son
-## emplacement, donne-lui un `max_width` (voir `Typewriter._leave_room_for_the_dial`).
+## emplacement, donne-lui un `max_width` (voir `Typewriter._leave_room_for_the_keys`).
 
 const ROUND_RETURN: PackedScene = preload("res://scenes/ui/round_return.tscn")
 const TYPEWRITER: PackedScene = preload("res://scenes/exercises/typewriter/typewriter.tscn")
@@ -90,10 +90,10 @@ func test_the_return_screen_after_the_big_delivery_fits_the_screen() -> void:
 		assert_gt(_lines_of(screen.get_node(^"%NotableLine") as WordLabel), 1, "l'objet rare passe à la ligne en %s" % window)
 
 
-func test_the_whole_typewriter_dial_is_on_screen_beside_the_letter() -> void:
+func test_the_whole_typewriter_keyboard_is_on_screen_beside_the_letter() -> void:
 	var letter: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/letters/lettre.json"))
 	var lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Typewriter.DEFAULT_CONTEXT)).get("lines", {})
-	var week: Array = JSON.parse_string(FileAccess.get_file_as_string(WEEK_PATH))["words"]
+	var week: Array = JSON.parse_string(FileAccess.get_file_as_string(WEEK_PATH))["words"].slice(0, LetterBuilder.MAX_SENTENCES)
 	var context := {"lines": lines, "letter": LetterBuilder.sentences(letter, week), "done": letter["done"]}
 	for window: Vector2i in WINDOWS:
 		var typewriter: Typewriter = TYPEWRITER.instantiate() as Typewriter
@@ -106,11 +106,11 @@ func test_the_whole_typewriter_dial_is_on_screen_beside_the_letter() -> void:
 				typewriter.toggle_accents()
 				await wait_process_frames(2)
 			_assert_every_label_on_screen(typewriter, "la machine à écrire en %s" % window)
-			_assert_on_screen(typewriter.get_node(^"%Ring") as Control, "le cadran en %s" % window)
+			_assert_on_screen(typewriter.get_node(^"%Keys") as Control, "le clavier en %s" % window)
 		for attempt: int in RetryFlow.DEFAULT_MAX_ATTEMPTS:
 			for typed: int in "chapeau".length():
 				typewriter.type_letter("x")
 			await wait_process_frames(6)
 		assert_true((typewriter.get_node(^"%Model") as Control).visible, "au dernier essai, le mot est montré")
 		_assert_every_label_on_screen(typewriter, "la machine à écrire au dernier essai en %s" % window)
-		_assert_on_screen(typewriter.get_node(^"%Ring") as Control, "le cadran au dernier essai en %s" % window)
+		_assert_on_screen(typewriter.get_node(^"%Keys") as Control, "le clavier au dernier essai en %s" % window)
