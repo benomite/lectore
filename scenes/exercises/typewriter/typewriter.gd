@@ -73,6 +73,7 @@ var _revealed: int = 0
 ## Vrai pendant qu'une réponse se joue (réaction, relecture, indice) : les touches attendent.
 var _busy: bool = false
 
+@onready var _page: Control = self as Node as Control
 @onready var _instruction: WordLabel = %Instruction
 @onready var _letter: VBoxContainer = %LetterSentences
 @onready var _paper: WordLabel = %Paper
@@ -90,7 +91,7 @@ func _ready() -> void:
 	_make_button(_replay, REPLAY_LABEL, replay)
 	_make_button(_accents, ACCENTS_LABEL, toggle_accents)
 	_make_button(_erase, ERASE_LABEL, erase)
-	resized.connect(_wrap_texts_to_the_page)
+	_page.resized.connect(_wrap_texts_to_the_page)
 	_wrap_texts_to_the_page()
 	if get_parent() == get_tree().root:
 		_backdrop.visible = true
@@ -100,7 +101,7 @@ func _ready() -> void:
 ## Les textes passent à la ligne à la largeur de la page, jamais plus étroite que le clavier.
 func _wrap_texts_to_the_page() -> void:
 	var keys_width: float = KEY_COLUMNS * KEY_SIZE.x + (KEY_COLUMNS - 1) * _keys.get_theme_constant(&"h_separation")
-	var width: float = maxf(size.x, keys_width)
+	var width: float = maxf(_page.size.x, keys_width)
 	for label: WordLabel in [_instruction, _paper, _hint, _model, _bubble, _replay, _accents, _erase] + _sentences:
 		label.max_width = width
 
