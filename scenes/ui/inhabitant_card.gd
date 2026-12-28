@@ -11,6 +11,8 @@ extends VBoxContainer
 
 ## La place du portrait : les peintures sont en buste, plus hautes que larges.
 const PORTRAIT_SIZE: Vector2 = Vector2(320.0, 440.0)
+## La bande de l'écran, à gauche, qui reste à l'habitant : rien d'autre ne la recouvre quand il est là.
+const PORTRAIT_ZONE_WIDTH: float = 400.0
 const HOP_HEIGHT: float = 28.0
 const TILT: float = 0.08
 ## Combien de temps il garde le visage de sa réaction avant de revenir au neutre.

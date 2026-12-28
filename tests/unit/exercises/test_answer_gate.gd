@@ -34,7 +34,7 @@ func _wrong_answers() -> int:
 func _answered_items() -> int:
 	var count: int = 0
 	for result: ExerciseResult in exercise.results():
-		if result.attempts > 0:
+		if result.attempts > 0 or not result.wrong.is_empty():
 			count += 1
 	return count
 

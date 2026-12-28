@@ -201,3 +201,24 @@ func test_without_a_letter_the_stamp_page_closes_at_once() -> void:
 	screen.close()
 	assert_false(screen.is_showing_letter())
 	assert_signal_emitted(screen, "closed")
+
+
+func test_the_stamp_card_lies_on_a_painted_post_office_counter() -> void:
+	screen.open(_make_summary({"id": "timbre_moulin", "kind": "stamp", "text": "un timbre"}), _lines())
+	await wait_process_frames(2)
+	var backdrop: PostCounterBackdrop = screen.get_node("%Backdrop") as PostCounterBackdrop
+	assert_not_null(backdrop, "le fond est le guichet peint, plus une page blanche")
+	var card_rect: Rect2 = (screen.get_node("%Card") as Control).get_global_rect()
+	assert_gt(backdrop.counter_top, card_rect.position.y, "le comptoir commence derrière la carte")
+	assert_lt(backdrop.counter_top, card_rect.end.y, "la carte est posée dessus")
+
+
+func test_the_letter_arrives_in_a_painted_envelope_that_opens() -> void:
+	screen.min_show_s = 0.0
+	screen.open(_letter_summary(), _lines())
+	var envelope: PaintedEnvelope = screen.get_node("%Envelope") as PaintedEnvelope
+	screen.close()
+	assert_true(envelope.is_closed(), "l'enveloppe arrive fermée")
+	assert_false(screen.is_envelope_open())
+	await wait_seconds(PaintedEnvelope.OPENING_SECONDS + 0.4)
+	assert_true(screen.is_envelope_open(), "puis elle s'ouvre")

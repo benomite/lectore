@@ -2,9 +2,14 @@
 
 [ext_resource type="Script" path="res://scenes/ui/round_return.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/word_label.tscn" id="2_label"]
+[ext_resource type="Script" path="res://scenes/ui/post_counter_backdrop.gd" id="3_counter"]
+[ext_resource type="Script" path="res://scenes/ui/painted_envelope.gd" id="4_envelope"]
 
 [sub_resource type="StyleBoxFlat" id="Card"]
 bg_color = Color(0.968627, 0.941176, 0.882353, 1)
+shadow_color = Color(0.24, 0.15, 0.08, 0.35)
+shadow_size = 10
+shadow_offset = Vector2(0, 8)
 border_width_left = 4
 border_width_top = 4
 border_width_right = 4
@@ -28,7 +33,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Backdrop" type="ColorRect" parent="."]
+[node name="Backdrop" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -37,6 +42,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+script = ExtResource("3_counter")
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -66,6 +72,7 @@ layout_mode = 2
 size_flags_horizontal = 4
 
 [node name="Card" type="PanelContainer" parent="Center/Column/Summary"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
@@ -152,6 +159,13 @@ size_flags_horizontal = 4
 mouse_filter = 2
 theme_override_constants/separation = 16
 alignment = 1
+
+[node name="Envelope" type="Control" parent="Center/Column/Letter"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("4_envelope")
 
 [node name="LetterTitle" parent="Center/Column/Letter" instance=ExtResource("2_label")]
 unique_name_in_owner = true
