@@ -117,11 +117,10 @@ class RoundVoicesTest(unittest.TestCase):
         data = json.loads((ROOT / "data/rewards.json").read_text())
         rewards = [r["text"] for r in data["rewards"]]
         for line in vc._lines_of(lines):
-            for button in vc.action_buttons(ROOT, "interact") if "{interact}" in line else []:
-                self.assertSpoken(line.replace("{interact}", button))
-            for button in vc.action_buttons(ROOT, "bell") if "{bell}" in line else []:
-                self.assertSpoken(line.replace("{bell}", button))
-            for n in range(2, vc.MAX_STAMPS + 1) if "{notable}" not in line and "{interact}" not in line and "{bell}" not in line else []:
+            action = vc._button_action_of(line)
+            for button in vc.action_buttons(ROOT, action) if action else []:
+                self.assertSpoken(line.replace("{%s}" % action, button))
+            for n in range(2, vc.MAX_STAMPS + 1) if "{notable}" not in line and not action else []:
                 for reward in rewards:
                     self.assertSpoken(line.replace("{n}", str(n)).replace("{reward}", reward))
             for notable in data["notable"] if "{notable}" in line else []:
