@@ -44,6 +44,7 @@ func before_each() -> void:
 	director.game_state = state
 	round_scene = SCENE.instantiate() as RoundScene
 	round_scene.autostart = false
+	round_scene.fade_seconds = 0.0
 	round_scene.director = director
 	round_scene.speaker = _mute
 	round_scene.wait_for_speech = false

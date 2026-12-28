@@ -20,6 +20,32 @@ var director: Node
 var state: Node
 var kinds: Array[String] = []
 var save_dir: String = ""
+var camera_watch: CameraWatch
+
+
+class CameraWatch:
+	var camera: GuidedCamera
+	var postman: Node3D
+	var curtain: ColorRect
+	var seen_in_set: Array[bool] = []
+	var curtain_at_cut: Array[float] = []
+	var crossing: Array[Vector3] = []
+
+	func _init(watched_camera: GuidedCamera, watched_postman: Node3D, watched_curtain: ColorRect) -> void:
+		camera = watched_camera
+		postman = watched_postman
+		curtain = watched_curtain
+
+	func sample() -> void:
+		if not is_instance_valid(camera):
+			return
+		var in_street: bool = camera.global_position.distance_to(postman.global_position) < GuidedCamera.FAR_SET_DISTANCE
+		var in_place: bool = camera.global_position.distance_to(PlaceSets.ORIGIN) < GuidedCamera.FAR_SET_DISTANCE
+		if not in_street and not in_place:
+			crossing.append(camera.global_position)
+		if not seen_in_set.is_empty() and seen_in_set.back() != camera.in_set():
+			curtain_at_cut.append(curtain.modulate.a)
+		seen_in_set.append(camera.in_set())
 
 
 func after_each() -> void:
@@ -49,6 +75,7 @@ func before_each() -> void:
 			kinds.append(step["kind"]))
 	round_scene = SCENE.instantiate() as RoundScene
 	round_scene.autostart = false
+	round_scene.fade_seconds = 0.0
 	round_scene.director = director
 	round_scene.speaker = _mute
 	round_scene.wait_for_speech = false
@@ -307,7 +334,7 @@ func test_delivery_is_played_inside_the_place_set_of_the_house() -> void:
 	var camera: GuidedCamera = round_scene.postman().get_parent().get_node("Camera") as GuidedCamera
 	assert_true(camera.in_set(), "la caméra guidée est dans le décor")
 	await wait_physics_frames(120)
-	assert_lt(camera.global_position.distance_to(place.shot().origin), 0.3, "elle s'y est posée par glissement")
+	assert_lt(camera.global_position.distance_to(place.shot().origin), 0.3, "elle s'y est posée")
 	# L'exercice est dans le cadre du décor, qui reste visible autour.
 	var exercise: Exercise = round_scene.exercise
 	var host: Control = exercise.get_parent() as Control
@@ -335,6 +362,29 @@ func test_the_inhabitant_beside_the_exercise_reacts_with_painted_faces() -> void
 	await exercise.answer(str(ids[0]), true)
 	assert_eq(card.expression, InhabitantLook.HAPPY, "une bonne réponse : son visage ravi")
 	assert_eq(card.face_texture(), InhabitantLook.face(character, InhabitantLook.HAPPY))
+
+
+## #385 : entre la rue et le décor, la caméra ne traverse jamais le village (haies, pavés) : elle coupe sous un rideau
+## opaque, dans les deux sens.
+func test_the_camera_never_crosses_the_village_between_the_street_and_the_place() -> void:
+	round_scene.fade_seconds = 0.2
+	var camera: GuidedCamera = round_scene.postman().get_parent().get_node("Camera") as GuidedCamera
+	var curtain: ColorRect = round_scene.find_child("Curtain", true, false) as ColorRect
+	camera_watch = CameraWatch.new(camera, round_scene.postman(), curtain)
+	get_tree().physics_frame.connect(camera_watch.sample)
+	round_scene.start(5)
+	await _go_to(round_scene.target)
+	await wait_physics_frames(60)
+	assert_true(camera.in_set(), "la caméra est entrée dans le décor")
+	await _fail_everything(round_scene.exercise)
+	await wait_physics_frames(60)
+	get_tree().physics_frame.disconnect(camera_watch.sample)
+	assert_false(camera.in_set(), "et elle en est sortie")
+	assert_eq(camera_watch.crossing, [] as Array[Vector3], "jamais entre la rue et le décor")
+	assert_eq(camera_watch.curtain_at_cut.size(), 2, "une coupe à l'entrée, une à la sortie")
+	for opacity: float in camera_watch.curtain_at_cut:
+		assert_gt(opacity, 0.85, "le rideau est opaque quand la caméra change de plan (l'échantillon suit la coupe d'une image)")
+	assert_almost_eq(curtain.modulate.a, 0.0, 0.01, "le rideau est ouvert une fois revenu dans la rue")
 
 
 func test_leaving_the_delivery_brings_the_camera_back_to_the_door() -> void:

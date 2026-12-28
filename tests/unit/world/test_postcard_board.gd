@@ -40,6 +40,7 @@ func after_each() -> void:
 func _round_scene() -> RoundScene:
 	var scene: RoundScene = SCENE.instantiate() as RoundScene
 	scene.autostart = false
+	scene.fade_seconds = 0.0
 	scene.director = director
 	scene.speaker = func(t: String) -> void: spoken.append(t)
 	scene.wait_for_speech = false
