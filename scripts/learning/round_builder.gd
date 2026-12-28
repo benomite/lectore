@@ -1,22 +1,20 @@
 class_name RoundBuilder
 extends RefCounted
-## Les étapes d'une tournée (docs/01 « Boucle de jeu ») tirées d'un SessionPlan : le tri au
-## bureau de poste, trois livraisons (une maison chacune), le retour au bureau.
+## Les étapes d'une tournée (docs/01 « Boucle de jeu ») tirées d'un SessionPlan : trois livraisons (une maison chacune), le retour au bureau.
 ## Logique pure : construit les ExerciseRequest, estime la durée, choisit la récompense.
 ##
-## Une étape : { "kind": "sort" | "delivery" | "big" | "return", "index": int, "place": String,
+## Une étape : { "kind": "delivery" | "big" | "return", "index": int, "place": String,
 ## "template": String, "request": ExerciseRequest (null au retour) }. Une livraison porte aussi
 ## son "context" (le contexte de mission, {} sans habitant).
 ## Au rôle `succeed`, la tournée est la grande livraison : la livraison de la règle de la semaine,
 ## puis l'étape `big` (la lettre dictée, mot après mot sur le gabarit `typewriter`) dans une autre
 ## maison, puis le retour.
 
-const KIND_SORT: String = "sort"
 const KIND_DELIVERY: String = "delivery"
 const KIND_BIG: String = "big"
 const BIG_TEMPLATE: String = "typewriter"
 const KIND_RETURN: String = "return"
-## Le lieu du tri et du retour.
+## Le lieu du retour.
 const POST_OFFICE: String = "PostOffice"
 ## Les maisons qui ne sont plus sur la place du bureau de poste : le moulin, la ferme, la bibliothèque.
 const BEYOND_THE_SQUARE: PackedStringArray = ["HouseD", "HouseE", "HouseF"]
@@ -75,13 +73,6 @@ static func steps(
 		out.append({"kind": KIND_BIG, "index": 0, "place": _free_house(houses, taken), "template": BIG_TEMPLATE, "request": request})
 		out.append({"kind": KIND_RETURN, "index": 0, "place": POST_OFFICE, "template": "", "request": null})
 		return out
-	if not plan.sort.is_empty():
-		var sort_items: Array = _word_items(plan.sort["items"], by_id)
-		if plan.sort["template"] == SessionPlanner.SORT_TEMPLATE:
-			# Le tri range par syllabe ou par son : les colis sont choisis pour entrer dans 2 ou 3 cases.
-			sort_items = SortMailPlan.select(words, plan.sort["items"], plan.seed, plan.sort.get("avoid", []))
-		var sort_request := ExerciseRequest.new(plan.sort["template"], sort_items, 0, null, plan.seed * 10)
-		out.append({"kind": KIND_SORT, "index": 0, "place": POST_OFFICE, "template": plan.sort["template"], "request": sort_request})
 	# `house_order` a son propre tirage : on avance celui d'ici du même pas pour que la suite (décors) ne bouge pas.
 	_shuffle(rng, Array(houses))
 	for i: int in plan.deliveries.size():
@@ -211,7 +202,7 @@ static func _items_of_rule(rule: Dictionary, template: String) -> Array[Dictiona
 	return PluralChoice.items_from_rule(rule)
 
 
-## Durée estimée de la tournée, en secondes : exercices, trajets (aller au tri compris) et retour.
+## Durée estimée de la tournée, en secondes : exercices, trajets et retour.
 static func estimate_seconds(round_steps: Array[Dictionary]) -> int:
 	var total: int = 0
 	for step: Dictionary in round_steps:

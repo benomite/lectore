@@ -1,7 +1,7 @@
 class_name SessionPlanner
 extends RefCounted
 ## Compose une tournée (version simple de docs/02 « Composer une tournée ») :
-## un tri du matin puis 3 livraisons, chacune avec un gabarit adapté à l'étape du mot.
+## 3 livraisons, chacune avec un gabarit adapté à l'étape du mot.
 ## Déterministe à graine ; jamais deux fois le même gabarit dans une tournée, ni deux fois de suite le même
 ## gabarit pour un mot (ou une règle) quand un autre est permis ; on préfère ceux qu'il n'a pas encore eus.
 ## Le rôle choisit les gabarits : discover = entendre/reconnaître, practice = reconstruire,
@@ -11,10 +11,8 @@ extends RefCounted
 
 const ROLES: PackedStringArray = ["discover", "practice", "succeed", "review"]
 const DELIVERIES: int = 3
-const SORT_MIN: int = 4
-const SORT_MAX: int = 6
 const WORD_STAGES: PackedStringArray = ["hear", "recognize", "rebuild", "write"]
-## Le gabarit du tri du matin : il ne sert qu'au tri, jamais à une livraison.
+## Le tri du courrier n'est plus dans la tournée (il n'a pas de raison dans l'histoire) : son gabarit ne sert à aucune livraison.
 const SORT_TEMPLATE: String = "sort_mail"
 
 
@@ -56,19 +54,6 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 		if last != "":
 			crowd[last] = int(crowd.get(last, 0)) + 1
 
-	# Tri du matin : un gabarit « entendre », 4 à 6 mots (quel que soit le rôle).
-	var sort_template: String = _pick(rng, registry.ids_for_stage("hear"), used)
-	# Le tri se joue avec `sort_mail` quand il existe : `sort_mail` ne sert jamais à une livraison
-	# (voir _templates_for) et le gabarit tiré, qui ne sert pas au tri, est rendu aux livraisons
-	# (sinon une tournée « découverte » n'aurait parfois plus qu'un seul gabarit).
-	if sort_template != "" and registry.stages_of(SORT_TEMPLATE).has("hear"):
-		used.erase(sort_template)
-		used[SORT_TEMPLATE] = true
-		sort_template = SORT_TEMPLATE
-	if sort_template != "" and not order.is_empty():
-		var count: int = mini(order.size(), rng.randi_range(SORT_MIN, SORT_MAX))
-		plan.sort = {"template": sort_template, "items": _sort_items(order, count, sort_template, progress), "avoid": _last_with(order, sort_template, progress)}
-
 	# Livraisons : une pour la règle (si possible), les autres pour les mots les moins avancés.
 	var rule_templates: PackedStringArray = _rule_templates(registry, rule_id)
 	var rule_slots: Array[int] = []
@@ -78,7 +63,6 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 		for offset: int in mini(mini(rule_templates.size(), declared), DELIVERIES - 1):
 			rule_slots.append((first_slot + offset) % DELIVERIES)
 	var next_word: int = 0
-	var delivery_order: Array[String] = _sort_last(order, _played_sort_ids(plan, words))
 	for slot in DELIVERIES:
 		if rule_slots.has(slot):
 			var rule_template: String = _rule_template(rule_templates, used, progress.get(rule_id, {}))
@@ -86,8 +70,8 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 				used[rule_template] = true
 				plan.deliveries.append({"template": rule_template, "items": [rule_id], "help_level": 0})
 				continue
-		while next_word < delivery_order.size():
-			var id: String = delivery_order[next_word]
+		while next_word < order.size():
+			var id: String = order[next_word]
 			next_word += 1
 			var record: Dictionary = progress.get(id, {})
 			var template: String = ""
@@ -164,7 +148,6 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 	out.date = plan.date
 	out.big_delivery = plan.big_delivery
 	out.big_items = plan.big_items.duplicate()
-	out.sort = plan.sort.duplicate(true)
 	for delivery: Dictionary in plan.deliveries:
 		out.deliveries.append(delivery.duplicate(true))
 	var uses: Dictionary = {}
@@ -177,7 +160,7 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 		for id: Variant in delivery["items"]:
 			delivered[str(id)] = true
 	var role: String = plan.role if plan.role != "" else "practice"
-	var order: Array[String] = _sort_last(_word_order(rng, role, words, progress, plan.date), _played_sort_ids(plan, words))
+	var order: Array[String] = _word_order(rng, role, words, progress, plan.date)
 
 	# Livraisons manquantes : le gabarit le moins joué parmi ceux de l'étape du mot (ou plus facile).
 	for id: String in order:
@@ -216,13 +199,12 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 				delivered[id] = true
 				delivery["items"].append(id)
 
-	# Aucun mot oublié (#145) : chaque mot est joué à chaque tournée ordinaire, au tri ou en livraison.
-	# Un mot que ni le tri ni une livraison n'a pris rejoint une livraison dont le gabarit lui est permis
+	# Aucun mot oublié (#145) : chaque mot est joué à chaque tournée ordinaire, en livraison.
+	# Un mot qu'aucune livraison n'a pris rejoint une livraison dont le gabarit lui est permis
 	# (jamais plus dur que son étape), sans celui de sa dernière apparition ; d'abord là où il reste de la
 	# place, sinon en dépassant la taille (mieux vaut une livraison un peu plus fournie qu'un mot oublié).
-	var played: Array = _played_sort_ids(out, words)
 	for id: String in order:
-		if delivered.has(id) or played.has(id):
+		if delivered.has(id):
 			continue
 		var record: Dictionary = progress.get(id, {})
 		var candidates: PackedStringArray = _joinable(registry, role, target_stage(role, record.get("stage", "hear")))
@@ -405,58 +387,6 @@ static func _fresh(candidates: PackedStringArray, record: Dictionary) -> PackedS
 	if not unseen.is_empty():
 		return unseen
 	return others if not others.is_empty() else candidates
-
-
-## L'ordre des livraisons : les mots du tri passent après les autres, pour que chaque mot soit
-## vu à chaque tournée (au tri ou en livraison) plutôt que deux fois pour certains et jamais pour d'autres.
-static func _sort_last(order: Array[String], sorted: Array) -> Array[String]:
-	var out: Array[String] = []
-	var tail: Array[String] = []
-	for id: String in order:
-		if sorted.has(id):
-			tail.append(id)
-		else:
-			out.append(id)
-	out.append_array(tail)
-	return out
-
-
-## Les mots que le tri jouera vraiment : `sort_mail` choisit ses colis parmi tous les mots
-## (`SortMailPlan.select`, comme le fait RoundBuilder), pas seulement parmi ceux du plan. Les livraisons
-## laissent ces mots-là au tri pour que chaque mot soit vu à chaque tournée (#145).
-static func _played_sort_ids(plan: SessionPlan, words: Array) -> Array:
-	if plan.sort.is_empty():
-		return []
-	if plan.sort["template"] != SORT_TEMPLATE:
-		return plan.sort.get("items", [])
-	var out: Array = []
-	for w: Variant in SortMailPlan.select(words, plan.sort["items"], plan.seed, plan.sort.get("avoid", [])):
-		out.append(ExerciseRequest.item_id_of(w))
-	return out
-
-
-## Les mots dont la dernière apparition était ce gabarit : le tri (`SortMailPlan.select`, qui choisit
-## ses colis parmi tous les mots) ne les reprend que faute d'autres.
-static func _last_with(order: Array[String], template: String, progress: Dictionary) -> Array[String]:
-	var out: Array[String] = []
-	for id: String in order:
-		if _last_template(progress.get(id, {})) == template:
-			out.append(id)
-	return out
-
-
-## Les mots du tri : les premiers de l'ordre, sans ceux dont la dernière apparition était déjà ce
-## gabarit (sauf s'il n'y a pas assez d'autres mots pour remplir le tri).
-static func _sort_items(order: Array[String], count: int, template: String, progress: Dictionary) -> Array[String]:
-	var out: Array[String] = []
-	var repeats: Array[String] = []
-	for id: String in order:
-		if _last_template(progress.get(id, {})) == template:
-			repeats.append(id)
-		else:
-			out.append(id)
-	out.append_array(repeats)
-	return out.slice(0, count)
 
 
 ## Comme `_pick`, mais pour un mot : sans le gabarit de sa dernière apparition ; avec `prefer_unseen`,

@@ -209,8 +209,6 @@ func test_the_next_round_uses_the_new_words() -> void:
 	director.game_state = state
 	director.start_round(7, "2026-12-22")
 	var ids: Array[String] = []
-	for id: String in director.plan.sort["items"]:
-		ids.append(id)
 	for delivery: Dictionary in director.plan.deliveries:
 		for id: String in delivery["items"]:
 			ids.append(id)

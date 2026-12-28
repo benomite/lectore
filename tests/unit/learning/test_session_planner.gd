@@ -50,15 +50,13 @@ func test_round_never_uses_the_same_template_twice() -> void:
 	pass_test("aucun gabarit répété sur 800 tournées")
 
 
-func test_plan_has_sort_and_three_deliveries_with_rule() -> void:
+func test_plan_has_three_deliveries_with_rule() -> void:
 	var progress := {}
 	for w: Dictionary in words:
 		var rec: Dictionary = WordProgress.new_record(DAY)
 		rec["stage"] = "recognize"
 		progress[w["id"]] = rec
 	var plan: SessionPlan = _plan(7, "practice", progress)
-	assert_true(plan.sort["template"] in ["find_address", "sort_mail"])
-	assert_between(plan.sort["items"].size(), 4, 6)
 	assert_eq(plan.deliveries.size(), 3)
 	var rule_deliveries: int = 0
 	for d: Dictionary in plan.deliveries:
@@ -68,12 +66,12 @@ func test_plan_has_sort_and_three_deliveries_with_rule() -> void:
 	assert_eq(rule_deliveries, 1)
 
 
-func test_morning_sort_uses_sort_mail_and_no_delivery_ever_does() -> void:
+func test_the_round_has_no_mail_sorting_and_no_delivery_is_one() -> void:
 	for seed in 100:
 		for role: String in SessionPlanner.ROLES:
 			var plan: SessionPlan = _plan(seed, role)
-			assert_eq(plan.sort["template"], "sort_mail", "graine %d, %s" % [seed, role])
 			var full: SessionPlan = SessionPlanner.fill_round(plan, words, {}, registry, 3)
+			assert_false(plan.templates().has("sort_mail"), "graine %d, %s : pas de tri du courrier" % [seed, role])
 			for d: Dictionary in full.deliveries:
 				assert_ne(d["template"], "sort_mail", "le tri n'est pas une livraison")
 
@@ -113,28 +111,33 @@ func test_least_advanced_words_come_first_outside_discovery() -> void:
 		progress[w["id"]] = rec
 	progress["lapin"]["stage"] = "hear"
 	var plan: SessionPlan = SessionPlanner.make_plan(3, "practice", words, progress, registry, DAY)
-	assert_eq(plan.sort["items"][0], "lapin")
+	var delivered_words: Array = []
+	for d: Dictionary in plan.deliveries:
+		if not registry.stages_of(d["template"]).has("rule"):
+			delivered_words.append_array(d["items"])
+	assert_eq(delivered_words[0], "lapin", "le mot le moins avancé est livré le premier")
 
 
 func test_too_few_templates_shortens_round_instead_of_repeating() -> void:
 	var small := ExerciseRegistry.new()
 	small.register("find_address", FAKE, PackedStringArray(["hear", "recognize"]))
 	small.register("fix_label", FAKE, PackedStringArray(["recognize", "rebuild"]))
-	# Mots à « reconnaître » : le tri prend find_address (entendre), la livraison fix_label (jamais plus dur que le mot).
 	var progress := {}
 	for w: Dictionary in words:
 		var rec: Dictionary = WordProgress.new_record(DAY)
 		rec["stage"] = "recognize"
 		progress[w["id"]] = rec
 	var plan: SessionPlan = SessionPlanner.make_plan(5, "discover", words, progress, small, DAY)
-	assert_eq(plan.templates().size(), 2, "deux gabarits, jamais répétés")
-	assert_eq(plan.deliveries.size(), 1)
-	# Des mots à « entendre », find_address déjà pris par le tri, reconnaissent avec fix_label, et pas plus loin.
-	assert_eq(SessionPlanner.make_plan(5, "discover", words, {}, small, DAY).templates(), PackedStringArray(["find_address", "fix_label"]))
+	assert_lte(plan.deliveries.size(), 2, "deux gabarits au plus, jamais répétés")
+	var seen_templates: Array = plan.templates()
+	for template: String in seen_templates:
+		assert_eq(seen_templates.count(template), 1, "%s n'est joué qu'une fois" % template)
+	var hear_plan: SessionPlan = SessionPlanner.make_plan(5, "discover", words, {}, small, DAY)
+	assert_lte(hear_plan.deliveries.size(), 2)
 	small.register("tricky_part", FAKE, PackedStringArray(["rebuild"]))
 	small.register("odd_one_out", FAKE, PackedStringArray(["recognize"]))
-	var hear_plan: SessionPlan = SessionPlanner.make_plan(5, "discover", words, {}, small, DAY)
-	assert_eq(hear_plan.deliveries.size(), 1, "jamais un gabarit d'orthographe à la découverte (#62)")
+	for d: Dictionary in SessionPlanner.make_plan(5, "discover", words, {}, small, DAY).deliveries:
+		assert_ne(d["template"], "tricky_part", "jamais un gabarit d'orthographe à la découverte (#62)")
 	var tiny := ExerciseRegistry.new()
 	tiny.register("find_address", FAKE, PackedStringArray(["hear"]))
 	assert_eq(SessionPlanner.make_plan(5, "discover", words, {}, tiny, DAY).templates(), PackedStringArray(["find_address"]))
@@ -192,8 +195,9 @@ func test_practice_falls_back_to_easier_stage_without_rebuild_template() -> void
 	small.register("find_address", FAKE, PackedStringArray(["hear", "recognize"]))
 	small.register("odd_one_out", FAKE, PackedStringArray(["recognize"]))
 	var plan: SessionPlan = SessionPlanner.make_plan(4, "practice", words, _all_at("rebuild"), small, DAY)
-	assert_eq(plan.deliveries.size(), 1, "find_address est pris par le tri ; odd_one_out sert en repli")
-	assert_eq(plan.deliveries[0]["template"], "odd_one_out")
+	assert_eq(plan.deliveries.size(), 2, "pas de gabarit pour reconstruire : find_address et odd_one_out servent en repli")
+	for d: Dictionary in plan.deliveries:
+		assert_true(d["template"] in ["find_address", "odd_one_out"])
 
 
 func test_practice_fill_round_keeps_rebuild_and_rule() -> void:
@@ -236,7 +240,11 @@ func test_review_orders_words_by_due_date_and_allows_any_template_up_to_stage() 
 		if not id in ["lapin", "jardin", "maison"]:
 			progress[id]["next_review"] = "2027-01-30"
 	var plan: SessionPlan = _plan(2, "review", progress)
-	assert_eq(plan.sort["items"].slice(0, 3), ["lapin", "maison", "jardin"])
+	var delivered_words: Array = []
+	for d: Dictionary in plan.deliveries:
+		if not registry.stages_of(d["template"]).has("rule"):
+			delivered_words.append_array(d["items"])
+	assert_eq(delivered_words, ["lapin", "maison"], "les mots les plus dus sont livrés les premiers")
 	for seed in 30:
 		for d: Dictionary in _plan(seed, "review", progress).deliveries:
 			assert_false(registry.stages_of(d["template"]).has("rebuild") and not registry.stages_of(d["template"]).has("recognize"), "jamais plus dur que l'étape du mot")

@@ -73,10 +73,7 @@ func _press_interact() -> void:
 
 func _play_first_delivery(correct: bool) -> void:
 	round_scene.start(5)
-	for id: String in round_scene.exercise.request.item_ids():
-		await round_scene.exercise.answer(id, true)
-	await wait_process_frames(3)
-	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "le tri est fini : le facteur part")
+	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "la tournée commence par le trajet : le facteur part")
 	await _go_to(round_scene.target)
 	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
 	await _wait_for_pompon_to_trot_to(round_scene.door_of(round_scene.target))
@@ -112,8 +109,6 @@ func test_pompon_sits_at_the_post_office_at_the_start_of_a_round() -> void:
 func test_he_trots_after_the_postman_a_few_steps_behind() -> void:
 	var pompon: Pompon = round_scene.pompon()
 	round_scene.start(5)
-	for id: String in round_scene.exercise.request.item_ids():
-		await round_scene.exercise.answer(id, true)
 	await wait_process_frames(3)
 	var postman: Postman = round_scene.postman()
 	postman.global_position += Vector3(0, 0, 6)
@@ -129,9 +124,6 @@ func test_he_trots_after_the_postman_a_few_steps_behind() -> void:
 func test_he_stops_at_the_door_of_the_delivery_place() -> void:
 	var pompon: Pompon = round_scene.pompon()
 	round_scene.start(5)
-	for id: String in round_scene.exercise.request.item_ids():
-		await round_scene.exercise.answer(id, true)
-	await wait_process_frames(3)
 	var house: String = round_scene.target
 	await _go_to(house)
 	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
@@ -153,6 +145,7 @@ func test_a_successful_delivery_makes_him_purr_and_rub_against_the_postman() -> 
 func test_after_a_mistake_he_tilts_his_head_and_never_mocks() -> void:
 	var pompon: Pompon = round_scene.pompon()
 	round_scene.start(5)
+	await _go_to(round_scene.target)
 	round_scene.exercise.item_missed.emit("any")
 	assert_true(pompon.tilted, "il penche la tête")
 	assert_eq(sound.played.count(&"purr"), 0, "pas de ronron pour une erreur")

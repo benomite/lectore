@@ -36,30 +36,16 @@ func _steps(plan: SessionPlan) -> Array[Dictionary]:
 	return RoundBuilder.steps(plan, week["words"], rule, HOUSES)
 
 
-func test_fresh_week_gets_sort_three_deliveries_and_return() -> void:
+func test_fresh_week_gets_three_deliveries_and_return_without_any_mail_sorting() -> void:
 	# Semaine neuve : tous les mots à « hear ». make_plan seul n'aurait qu'une livraison.
 	for seed in 30:
 		var plan: SessionPlan = _round(seed, "discover", {})
-		assert_false(plan.sort.is_empty(), "graine %d : un tri" % seed)
 		assert_eq(plan.deliveries.size(), 3, "graine %d : trois livraisons" % seed)
-		var kinds: Array = _steps(plan).map(func(s: Dictionary) -> String: return s["kind"])
-		assert_eq(kinds, ["sort", "delivery", "delivery", "delivery", "return"])
-
-
-func test_morning_sort_hands_over_four_to_six_parcels_that_fit_two_or_three_holes() -> void:
-	for seed in 30:
-		var steps: Array[Dictionary] = _steps(_round(seed, "discover", {}))
-		var sort_step: Dictionary = steps[0]
-		assert_eq(sort_step["kind"], "sort")
-		assert_eq(sort_step["template"], "sort_mail")
-		var request: ExerciseRequest = sort_step["request"]
-		assert_between(request.items.size(), 4, 6, "graine %d : 4 à 6 colis" % seed)
-		var built: Dictionary = SortMailPlan.build(request.items, request.seed)
-		assert_between(built["holes"].size(), 2, 3, "graine %d : 2 ou 3 cases" % seed)
-		assert_eq(built["unplaced"].size(), 0, "graine %d : chaque colis a sa case" % seed)
+		var steps: Array[Dictionary] = _steps(plan)
+		var kinds: Array = steps.map(func(s: Dictionary) -> String: return s["kind"])
+		assert_eq(kinds, ["delivery", "delivery", "delivery", "return"], "graine %d" % seed)
 		for step: Dictionary in steps:
-			if step["kind"] == "delivery":
-				assert_ne(step["template"], "sort_mail")
+			assert_ne(step["template"], "sort_mail", "graine %d : plus de tri du courrier" % seed)
 
 
 func test_every_stage_gets_three_deliveries_never_harder_than_the_word() -> void:

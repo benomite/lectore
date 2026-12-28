@@ -6,8 +6,6 @@ extends RefCounted
 var seed: int = 0
 var role: String = ""
 var date: String = ""
-## Tri du matin : { "template": String, "items": Array[String] }, vide s'il n'y en a pas.
-var sort: Dictionary = {}
 ## Livraisons : { "template": String, "items": Array[String], "help_level": int }.
 var deliveries: Array[Dictionary] = []
 ## Rôle « succeed » (3e tournée) : la grosse livraison, avec les mots de la semaine comme éléments.
@@ -19,11 +17,9 @@ var big_items: Array[String] = []
 var contexts: Array[String] = []
 
 
-## Les gabarits de la tournée, dans l'ordre de jeu (tri puis livraisons).
+## Les gabarits de la tournée, dans l'ordre de jeu (les livraisons).
 func templates() -> PackedStringArray:
 	var out := PackedStringArray()
-	if not sort.is_empty():
-		out.append(sort["template"])
 	for delivery: Dictionary in deliveries:
 		out.append(delivery["template"])
 	return out
@@ -34,7 +30,6 @@ func to_dict() -> Dictionary:
 		"seed": seed,
 		"role": role,
 		"date": date,
-		"sort": sort.duplicate(true),
 		"deliveries": deliveries.duplicate(true),
 		"big_delivery": big_delivery,
 		"big_items": big_items.duplicate(),

@@ -1,7 +1,6 @@
 class_name RoundScene
 extends Control
-## Une tournée jouée dans le village (P1-11, docs/01 « Boucle de jeu ») : le tri au bureau de
-## poste, trois livraisons, le retour au bureau (tampon et récompense), puis le temps libre.
+## Une tournée jouée dans le village (P1-11, docs/01 « Boucle de jeu ») : trois livraisons, le retour au bureau (tampon et récompense), puis le temps libre.
 ## SessionDirector compose la tournée ; cette scène guide le facteur et ouvre les exercices.
 ##
 ## L'enfant ne peut pas rester bloqué : la consigne est écrite, lue et relue par le bouton de
@@ -632,8 +631,6 @@ func _on_step_started(step: Dictionary) -> void:
 	_bubble.visible = false
 	_inhabitant.hide_card()
 	match str(step["kind"]):
-		RoundBuilder.KIND_SORT:
-			_show_instruction(str(lines.get("go_sort", "")))
 		RoundBuilder.KIND_DELIVERY:
 			_show_instruction(str((lines.get("go_delivery", {}) as Dictionary).get(target, "")))
 		RoundBuilder.KIND_BIG:
@@ -688,8 +685,6 @@ func _arrive() -> void:
 				_growth_go = str((grown as Dictionary)["go"])  # la dernière étape gagnée
 		_return.open(summary, lines)
 		return
-	if step["kind"] == RoundBuilder.KIND_SORT:
-		_play_sfx(&"pickup")  # les colis sont ramassés au bureau de poste
 	_open_exercise(step)
 
 
@@ -705,7 +700,7 @@ func _open_exercise(step: Dictionary) -> void:
 	await _greet(step.get("context", {}), str(step["place"]))
 	_bubble.visible = false
 	await _present_words(step)
-	# Le fond papier sert à un exercice sans décor (tri au bureau de poste) et à la lettre dictée, dont la
+	# Le fond papier sert à un exercice sans décor et à la lettre dictée, dont la
 	# page prend l'écran moins la carte de l'habitant : le décor la rendrait illisible, le cadre du lieu la réduirait.
 	var letter_page: bool = step["kind"] == RoundBuilder.KIND_BIG
 	_backdrop.visible = _place == null or letter_page
