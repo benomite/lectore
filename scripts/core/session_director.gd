@@ -79,9 +79,7 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	var rule: Dictionary = RuleCatalog.load_rule(rule_id) if rule_id != "" else {}
 	var letter: Dictionary = _read_json(LETTER_PATH) if plan.big_delivery else {}
 	var played: Array = _played_items(week_rounds)
-	var round_seconds := func(candidate: SessionPlan) -> int:
-		return RoundBuilder.estimate_seconds(RoundBuilder.steps(candidate, words, rule, HOUSES, [], letter, played), opening_lesson, week_words, played)
-	plan = RoundBuilder.fill_to_duration(plan, words, words_progress, reg, round_seconds)
+	plan = SessionPlanner.fill_round(plan, words, words_progress, reg, RoundBuilder.ITEMS_PER_DELIVERY)
 	var templates := PackedStringArray()
 	for delivery: Dictionary in plan.deliveries:
 		templates.append(str(delivery["template"]))

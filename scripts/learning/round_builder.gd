@@ -21,9 +21,8 @@ const BEYOND_THE_SQUARE: PackedStringArray = ["HouseD", "HouseE", "HouseF"]
 
 ## Mots par livraison de mot, items de règle par livraison de règle.
 const ITEMS_PER_DELIVERY: int = 3
-## Une lettre mouillée fait passer une forme, en échauffement : la lettre à trou fait lire chaque
-## personne des deux verbes en phrase, et la tournée garde ses 10 à 15 minutes avec les deux gabarits.
-const WET_LETTER_ITEMS: int = 1
+## Une lettre mouillée fait passer autant de formes qu'une livraison de mot : les trois livraisons à trois items tiennent les 10 minutes de la tournée.
+const WET_LETTER_ITEMS: int = ITEMS_PER_DELIVERY
 ## Une lettre à trou fait passer cinq phrases : trois lettres dans la semaine couvrent les douze formes d'« être et avoir » et les deux mots qu'on en confond (à, et).
 const MISSING_WORD_ITEMS: int = 5
 ## Maisons en plus de la bonne, pour `find_address` en livraison.
@@ -43,10 +42,6 @@ const RETURN_S: int = 60
 ## L'ouverture de la tournée est du vrai temps de jeu : la leçon de la règle (complète, ou son rappel), et une fiche par mot présenté.
 const LESSON_SECONDS: Dictionary = {RuleLesson.FULL: 60, RuleLesson.REMINDER: 20}
 const WORD_CARD_S: int = 15
-## Une tournée dure 10 à 15 minutes (docs/01) : sous le minimum, elle prend une livraison de plus, jusqu'à ce maximum.
-const MIN_ROUND_S: int = 600
-const MAX_ROUND_S: int = 900
-const MAX_DELIVERIES: int = 4
 
 
 ## Les étapes de la tournée, dans l'ordre de jeu.
@@ -207,23 +202,6 @@ static func _items_of_rule(rule: Dictionary, template: String) -> Array[Dictiona
 	if str(rule.get("domain", "")) == "conjugaison":
 		return ConjugationChoice.items_from_rule(rule)
 	return PluralChoice.items_from_rule(rule)
-
-
-## Le plan rempli (SessionPlanner.fill_round), avec une livraison de plus tant que la tournée dure moins que
-## MIN_ROUND_S, sans dépasser MAX_DELIVERIES ni MAX_ROUND_S. `round_seconds` donne la durée estimée d'un plan.
-static func fill_to_duration(plan: SessionPlan, words: Array, progress: Dictionary, registry: ExerciseRegistry, round_seconds: Callable) -> SessionPlan:
-	var deliveries: int = SessionPlanner.DELIVERIES
-	var filled: SessionPlan = SessionPlanner.fill_round(plan, words, progress, registry, ITEMS_PER_DELIVERY, deliveries)
-	var seconds: int = int(round_seconds.call(filled))
-	while seconds < MIN_ROUND_S and deliveries < MAX_DELIVERIES:
-		deliveries += 1
-		var longer: SessionPlan = SessionPlanner.fill_round(plan, words, progress, registry, ITEMS_PER_DELIVERY, deliveries)
-		var longer_seconds: int = int(round_seconds.call(longer))
-		if longer_seconds <= seconds or longer_seconds > MAX_ROUND_S:
-			break
-		filled = longer
-		seconds = longer_seconds
-	return filled
 
 
 ## Durée estimée de la tournée, en secondes : l'ouverture (leçon `lesson_mode`, fiches des mots de `week_words`

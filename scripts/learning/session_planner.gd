@@ -139,7 +139,7 @@ static func _rule_rank(template: String, plays: Dictionary, last: String) -> int
 ## la tournée, avec d'autres mots : trois livraisons comptent plus que la variété. Jamais un
 ## gabarit plus dur que l'étape du mot. Les mots restent ceux de make_plan, puis les autres
 ## dans l'ordre du tirage ; un mot n'est livré qu'une fois (tri + 1 livraison au plus).
-static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, registry: ExerciseRegistry, items_per_delivery: int = 1, deliveries: int = DELIVERIES) -> SessionPlan:
+static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, registry: ExerciseRegistry, items_per_delivery: int = 1) -> SessionPlan:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = plan.seed + 1
 	var out := SessionPlan.new()
@@ -164,7 +164,7 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 
 	# Livraisons manquantes : le gabarit le moins joué parmi ceux de l'étape du mot (ou plus facile).
 	for id: String in order:
-		if out.deliveries.size() >= deliveries:
+		if out.deliveries.size() >= DELIVERIES:
 			break
 		if delivered.has(id):
 			continue
