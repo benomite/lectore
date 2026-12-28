@@ -31,10 +31,10 @@ const DELIVERY_DECOYS: int = 2
 ## Durées estimées (secondes) d'un enfant de 8 ans qui lit lentement, réessais compris en moyenne.
 ## Elles dimensionnent la tournée pour 10 à 15 minutes (docs/01) ; le vrai chrono est dans
 ## l'historique (`duration_s`) et se vérifie au playtest.
-const SECONDS_PER_ITEM: Dictionary = {"find_address": 30, "fix_label": 50, "parcel_count": 40, "wet_letter": 40, "missing_word": 40, "sort_mail": 30, "odd_one_out": 30, "tricky_part": 35, "letter_stamps": 60, "syllable_typewriter": 40}
+const SECONDS_PER_ITEM: Dictionary = {"find_address": 40, "fix_label": 50, "parcel_count": 40, "wet_letter": 40, "missing_word": 40, "sort_mail": 30, "odd_one_out": 30, "tricky_part": 35, "letter_stamps": 60, "syllable_typewriter": 40}
 const DEFAULT_SECONDS_PER_ITEM: int = 45
-## Consigne lue au début de chaque exercice.
-const STEP_INTRO_S: int = 15
+## Le début de chaque exercice : l'habitant salue et dit pourquoi, puis la consigne est lue.
+const STEP_INTRO_S: int = 25
 ## Un trajet à pied entre deux lieux du village.
 const WALK_S: int = 25
 ## Le retour : tampon, récompense.

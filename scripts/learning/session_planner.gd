@@ -228,7 +228,7 @@ static func fill_round(plan: SessionPlan, words: Array, progress: Dictionary, re
 ## Les gabarits permis pour un mot, du plus voulu au plus facile, selon le rôle :
 ## discover → au plus reconnaître, puis plus facile ; un mot encore à entendre, une fois les gabarits
 ## « entendre » pris, y reconnaît aussi (« entendre et reconnaître les 10 mots », docs/02), sans les
-## gabarits d'orthographe : les livraisons d'une tournée de découverte ne rejouent pas `find_address` ;
+## gabarits d'orthographe : sans le tri du courrier, `find_address` serait sinon le seul gabarit d'un mot à entendre ;
 ## practice → reconstruire d'abord, puis plus facile seulement s'il n'y en a pas ;
 ## autres rôles → l'étape du mot puis plus facile.
 static func _tiers(registry: ExerciseRegistry, role: String, stage: String) -> Array[PackedStringArray]:
@@ -241,8 +241,8 @@ static func _tiers(registry: ExerciseRegistry, role: String, stage: String) -> A
 		top = mini(top, WordProgress.stage_rank("rebuild"))
 	for rank in range(top, -1, -1):
 		out.append(_templates_for(registry, WordProgress.STAGES[rank]))
-	if role == "discover" and top < recognize:
-		out.append(_without_spelling(_templates_for(registry, "recognize")))
+	if top < recognize:
+		out.append(_hearing_word_extras(registry))
 	return out
 
 
@@ -276,7 +276,16 @@ static func _templates_up_to(registry: ExerciseRegistry, stage: String) -> Packe
 		for id: String in _templates_for(registry, WordProgress.STAGES[rank]):
 			if not out.has(id):
 				out.append(id)
+	if WordProgress.stage_rank(stage) < WordProgress.stage_rank("recognize"):
+		for id: String in _hearing_word_extras(registry):
+			if not out.has(id):
+				out.append(id)
 	return out
+
+
+## Ce qu'un mot encore à entendre joue en plus de `find_address` : les gabarits de reconnaissance qui ne sont pas de l'orthographe.
+static func _hearing_word_extras(registry: ExerciseRegistry) -> PackedStringArray:
+	return _without_spelling(_templates_for(registry, "recognize"))
 
 
 ## Le gabarit le moins utilisé de la tournée (égalités départagées par le tirage) ; "" si aucun.
