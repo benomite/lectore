@@ -484,6 +484,22 @@ func test_finding_the_last_postcard_removes_the_riddle() -> void:
 	assert_eq(round_scene.hidden_postcard_id(), "")
 
 
+func test_free_time_shows_one_bubble_at_a_time_beside_the_postman() -> void:
+	await _reach_free()
+	assert_ne(round_scene.riddle_text(), "", "la devinette seule au départ")
+	round_scene.call(&"_say", "Ronron !")
+	await wait_physics_frames(2)
+	assert_eq(round_scene.bubble_text(), "Ronron !", "une bulle parle")
+	assert_eq(round_scene.riddle_text(), "", "la devinette s'efface pendant ce temps")
+	var bubble: Control = round_scene.get_node("%Bubble") as Control
+	var screen: Vector2 = round_scene.get_viewport().get_visible_rect().size
+	assert_true(bubble.top_level, "la bulle est posée librement, pas dans la pile du haut")
+	assert_true(Rect2(Vector2.ZERO, screen).encloses(Rect2(bubble.position, bubble.get_combined_minimum_size())), "dans l'écran")
+	bubble.visible = false
+	await wait_physics_frames(2)
+	assert_ne(round_scene.riddle_text(), "", "la devinette revient quand la bulle se tait")
+
+
 func test_no_empty_instruction_label_before_any_instruction() -> void:
 	var label: Control = round_scene.get_node("%Instruction")
 	assert_false(label.visible, "pas de pastille blanche vide sans consigne")

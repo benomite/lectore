@@ -27,11 +27,15 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	var backdrop := ColorRect.new()
+	backdrop.name = "Backdrop"
 	backdrop.color = Color(Palette.PAPER, 0.97)
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.offset_left = InhabitantCard.PORTRAIT_ZONE_WIDTH
 	add_child(backdrop)
 	var column := VBoxContainer.new()
+	column.name = "Column"
 	column.set_anchors_preset(Control.PRESET_FULL_RECT)
+	column.offset_left = InhabitantCard.PORTRAIT_ZONE_WIDTH
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override(&"separation", SEPARATION)
 	add_child(column)
@@ -85,6 +89,11 @@ func close() -> void:
 		return
 	visible = false
 	closed.emit()
+
+
+## Le rectangle (en pixels d'écran) où la carte se pose : toujours le même, à droite de l'habitant.
+func card_rect() -> Rect2:
+	return (get_node("Column") as Control).get_global_rect()
 
 
 func picture_visible() -> bool:
