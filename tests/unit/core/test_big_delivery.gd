@@ -72,7 +72,7 @@ func test_round_three_is_the_big_delivery_and_the_others_are_normal() -> void:
 	assert_eq(_round(5)["kinds"], NORMAL, "tour 5")
 
 
-func test_the_big_step_dictates_every_word_of_the_week_on_the_typewriter() -> void:
+func test_the_big_step_dictates_a_short_letter_of_week_words_on_the_typewriter() -> void:
 	_round(1)
 	_round(2)
 	director.start_round(3, "2026-12-21")
@@ -81,10 +81,11 @@ func test_the_big_step_dictates_every_word_of_the_week_on_the_typewriter() -> vo
 	var step: Dictionary = director.current_step()
 	var request: ExerciseRequest = step["request"]
 	assert_eq(step["template"], "typewriter")
-	assert_eq(request.item_ids().size(), 10, "les 10 mots de la semaine")
+	assert_eq(request.item_ids().size(), LetterBuilder.MAX_SENTENCES, "une lettre courte : quelques mots de la semaine")
 	assert_not_null(director.instantiate("typewriter"), "le gabarit existe")
-	var blanks: int = (request.context["letter"] as Array).filter(func(s: Dictionary) -> bool: return s["word_id"] != "").size()
-	assert_eq(blanks, 10, "la lettre a un blanc par mot")
+	var sentences: Array = request.context["letter"]
+	assert_between(sentences.size(), 4, 6, "4 à 6 phrases")
+	assert_eq(sentences.map(func(s: Dictionary) -> String: return s["word_id"]), Array(request.item_ids()), "chaque phrase porte un mot de la semaine")
 
 
 func test_big_delivery_results_go_to_progress_and_the_round_to_the_history() -> void:
@@ -94,10 +95,11 @@ func test_big_delivery_results_go_to_progress_and_the_round_to_the_history() -> 
 	var played: Dictionary = _round(3)
 	assert_eq(state.history().size(), before + 1, "la tournée est dans l'historique")
 	assert_eq(state.history()[-1]["role"], "succeed")
-	for word: Dictionary in director.word_bank.words:
-		assert_true(progress.words.has(word["id"]), "« %s » est dans Progress" % word["id"])
+	var letter_words: Array = (director.steps[1]["request"] as ExerciseRequest).item_ids()
+	for id: String in letter_words:
+		assert_true(progress.words.has(id), "« %s » est dans Progress" % id)
 	var rule_items: int = (director.steps[0]["request"] as ExerciseRequest).items.size()
-	assert_eq((state.history()[-1]["results"] as Array).size(), rule_items + 10, "un résultat par item de la règle et par mot de la lettre")
+	assert_eq((state.history()[-1]["results"] as Array).size(), rule_items + LetterBuilder.MAX_SENTENCES, "un résultat par item de la règle et par mot de la lettre")
 	assert_true(played["summary"]["big_delivery_success"])
 
 
