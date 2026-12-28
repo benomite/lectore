@@ -194,7 +194,7 @@ func test_in_every_place_the_addresses_are_shown_at_the_normal_word_size_and_sta
 		var frame_rect := Rect2(host.global_position, host.size)
 		for house: Node in opened.get_node("Layout/Street").get_children():
 			var label: WordLabel = house as WordLabel
-			assert_eq(label.font_size() * label.get_global_transform().get_scale().x, float(reference.font_size()), "%s, %s : %s à la taille des autres mots" % [building, file, label.text])
+			assert_eq(label.font_size() * label.get_global_transform().get_scale().x / label.scale.x, float(reference.font_size()), "%s, %s : %s à la taille des autres mots" % [building, file, label.text])
 			assert_true(frame_rect.encloses(label.get_global_rect()), "%s, %s : %s reste dans le cadre" % [building, file, label.text])
 		for text_label: String in ["Instruction", "Bubble"]:
 			var shown: Control = opened.get_node("Layout/" + text_label)

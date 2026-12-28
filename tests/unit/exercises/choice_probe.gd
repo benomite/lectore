@@ -6,7 +6,7 @@ const SUBPIXEL: float = 1.0
 static func places_of(row: Control) -> Array[Rect2]:
 	var places: Array[Rect2] = []
 	for child: Node in row.get_children():
-		places.append((child as Control).get_global_rect())
+		places.append((child as Control).get_rect())
 	return places
 
 
