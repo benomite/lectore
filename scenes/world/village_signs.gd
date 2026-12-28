@@ -9,23 +9,33 @@ const RIGHT_ARROW: String = "→"
 const SHOW_RADIUS: float = 6.5
 const SIGN_FONT_SIZE: int = 30
 const POST_THICKNESS: float = 0.14
-const BOARD: Vector3 = Vector3(2.9, 0.78, 0.08)
-const BOARD_HEIGHTS: Array[float] = [0.95, 1.8, 2.65]
+const BOARD: Vector3 = Vector3(3.1, 1.3, 0.08)
+const BOARD_HEIGHTS: Array[float] = [0.95, 2.45, 3.95]
 const STREET_BOARD: int = 2
-const PLACE_BOARD_HEIGHT: float = 2.65
+const PLACE_BOARD_HEIGHT: float = 3.95
 const POST_TOP_MARGIN: float = 0.5
-const SIGN_Z: float = 0.9
+const SIGN_FRONT: float = 0.9
+const SIGN_ASIDE: float = 2.2
 
 const CROSSINGS: Array[Dictionary] = [
-	{"x": -8.5, "street": "bakery", "arrows": [["PostOffice", LEFT], ["HouseA", RIGHT]]},
-	{"x": 0.0, "street": "river", "arrows": [["HouseA", LEFT], ["HouseB", RIGHT]]},
-	{"x": 8.5, "street": "garden", "arrows": [["HouseB", LEFT], ["HouseC", RIGHT]]},
-	{"x": 27.5, "street": "mill", "arrows": [["HouseD", LEFT], ["HouseE", RIGHT]]},
-	{"x": 36.5, "street": "farm", "arrows": [["HouseE", LEFT], ["HouseF", RIGHT]]},
-	{"x": 45.5, "street": "library", "arrows": [["HouseF", LEFT]]},
-	{"x": 49.0, "street": "pond", "arrows": [["HouseF", LEFT], ["Pond", RIGHT]]},
+	{"at": Vector2(-12.5, -2.2), "street": "bakery", "arrows": [["PostOffice", RIGHT], ["HouseA", LEFT]]},
+	{"at": Vector2(-25.0, -2.2), "street": "library", "arrows": [["HouseA", RIGHT], ["HouseF", LEFT]]},
+	{"at": Vector2(33.0, -2.4), "street": "river", "arrows": [["HouseB", LEFT], ["HouseD", LEFT]]},
+	{"at": Vector2(28.0, 2.4), "street": "mill", "arrows": [["HouseD", RIGHT]]},
+	{"at": Vector2(-4.5, 15.9), "street": "garden", "arrows": [["HouseC", LEFT], ["HouseE", RIGHT]]},
+	{"at": Vector2(8.5, 15.9), "street": "farm", "arrows": [["HouseE", RIGHT]]},
+	{"at": Vector2(3.0, 21.3), "street": "pond", "arrows": [["HouseE", RIGHT], ["Pond", LEFT]]},
 ]
-const PLACE_X: Dictionary = {"PostOffice": -13.0, "HouseA": -4.0, "HouseB": 4.0, "HouseC": 13.0, "HouseD": 23.0, "HouseE": 32.0, "HouseF": 41.0}
+## Où se plante le panneau de chaque lieu : au sol, juste devant la façade du bâtiment (x, z).
+const PLACE_SPOTS: Dictionary = {
+	"PostOffice": Vector2(0.0, -10.0 + SIGN_FRONT),
+	"HouseA": Vector2(-17.0, -5.0 + SIGN_FRONT),
+	"HouseB": Vector2(15.0, -5.0 + SIGN_FRONT),
+	"HouseC": Vector2(-13.0, 11.0 + SIGN_FRONT),
+	"HouseD": Vector2(31.0 - SIGN_ASIDE, 6.0 - SIGN_FRONT),
+	"HouseE": Vector2(13.0, 11.0 + SIGN_FRONT),
+	"HouseF": Vector2(-27.0 - SIGN_ASIDE, 5.5 - SIGN_FRONT),
+}
 
 var _signs: Array[WorldText] = []
 var _boards: Array[MeshInstance3D] = []
@@ -34,8 +44,9 @@ var _boards: Array[MeshInstance3D] = []
 func build(streets: Dictionary, places: Dictionary) -> void:
 	for crossing: Dictionary in CROSSINGS:
 		_build_crossing(crossing, streets, places)
-	for place_id: String in PLACE_X:
-		var root: Node3D = _add_post("PlacePost_%s" % place_id, Vector3(float(PLACE_X[place_id]), 0.0, SIGN_Z), PLACE_BOARD_HEIGHT)
+	for place_id: String in PLACE_SPOTS:
+		var spot: Vector2 = PLACE_SPOTS[place_id]
+		var root: Node3D = _add_post("PlacePost_%s" % place_id, Vector3(spot.x, 0.0, spot.y), PLACE_BOARD_HEIGHT)
 		_add_board(root, "Place_%s" % place_id, PLACE_BOARD_HEIGHT, NoticeBoard.WOOD, str(places.get(place_id, "")), "")
 
 
@@ -55,7 +66,8 @@ func update_near(postman_ground: Vector3, shown: bool) -> void:
 
 func _build_crossing(crossing: Dictionary, streets: Dictionary, places: Dictionary) -> void:
 	var street_id: String = str(crossing["street"])
-	var root: Node3D = _add_post("Crossing_%s" % street_id, Vector3(float(crossing["x"]), 0.0, SIGN_Z), BOARD_HEIGHTS[STREET_BOARD])
+	var spot: Vector2 = crossing["at"]
+	var root: Node3D = _add_post("Crossing_%s" % street_id, Vector3(spot.x, 0.0, spot.y), BOARD_HEIGHTS[STREET_BOARD])
 	_add_board(root, "Street_%s" % street_id, BOARD_HEIGHTS[STREET_BOARD], NoticeBoard.WOOD, str(streets.get(street_id, "")), "")
 	var arrows: Array = crossing["arrows"]
 	for i: int in arrows.size():

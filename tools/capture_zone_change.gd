@@ -1,6 +1,6 @@
 extends SceneTree
-## Capture d'un changement de zone de la caméra guidée : le facteur marche de la poste à la maison A
-## et une image est prise tous les `STEP` pas de physique (la caméra glisse d'un plan à l'autre).
+## Capture d'une promenade de la caméra guidée : le facteur marche de la poste à la maison A
+## et une image est prise tous les `STEP` pas de physique (la caméra glisse avec lui).
 ## Vraie fenêtre requise (pas de --headless).
 ## Usage : godot --path . --resolution 1280x720 -s res://tools/capture_zone_change.gd -- <dossier de sortie>
 
@@ -24,7 +24,7 @@ func _initialize() -> void:
 		await process_frame
 	var world: Node3D = ui.get_node("WorldView/World/PostOfficeSquare") as Node3D
 	var postman: Postman = world.get_node("Postman") as Postman
-	var goal: Vector3 = (world.get_node("CameraZones/HouseAZone") as Node3D).global_position
+	var goal: Vector3 = (world.get_node("Houses/HouseA") as Building).door().global_position
 	postman.controlled = false
 	var shot: int = 0
 	for step: int in MAX_PHYSICS_STEPS:

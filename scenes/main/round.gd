@@ -47,7 +47,7 @@ const VILLAGER_SHEET_GROUND: float = 1085.0 / 1152.0
 ## Temps (s) avant que `interact` puisse finir la fête : l'appui qui ferme le retour ne la ferme pas aussitôt.
 const PARTY_MIN_SECONDS: float = 1.5
 ## Où Pompon, le chat du bureau de poste, attend le facteur au début de la tournée.
-const POMPON_HOME: Vector3 = Vector3(-13.6, 0.0, 2.6)
+const POMPON_HOME: Vector3 = Vector3(-1.4, 0.0, -7.4)
 ## Combien de pas derrière le facteur il trotte, à quelle distance de la porte il s'arrête, et à quelle
 ## distance il vient se frotter.
 const POMPON_FOLLOW_DISTANCE: float = 1.8
