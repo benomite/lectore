@@ -2,6 +2,7 @@ extends GutTest
 ## P1-09 : le gabarit `parcel_count` lit sa consigne, fait choisir la forme au bon nombre,
 ## joue la séquence non punitive de l'erreur et rend un résultat pour la progression du mot.
 
+const Probe := preload("res://tests/unit/exercises/choice_probe.gd")
 const RULE_PATH: String = "res://data/rules/pluriel_s_x.json"
 const CONTEXT_PATH: String = "res://data/contexts/poste_guichet.json"
 const ProgressScript := preload("res://scripts/core/progress.gd")
@@ -118,6 +119,44 @@ func test_after_the_last_try_the_answer_is_shown_and_validated_by_the_child() ->
 	var result: ExerciseResult = exercise.results()[0]
 	assert_false(result.success, "réponse montrée : pas réussi seul")
 	assert_has(result.help_used, RetryFlow.ANSWER_SHOWN)
+
+
+func _choices_row() -> Control:
+	return exercise.get_node(^"%Choices")
+
+
+func _right_name() -> WordLabel:
+	return exercise.call(&"choice_label", exercise.get(&"question")["answer"])
+
+
+func _first_wrong_name() -> void:
+	await exercise.call(&"choose", _wrong(exercise.get(&"question")))
+
+
+func _fresh_save_items() -> Array[Dictionary]:
+	var rule: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RULE_PATH))
+	return PluralChoice.items_from_rule(rule).slice(0, 3)
+
+
+func test_the_name_pointed_by_the_mouse_or_the_pad_is_unmistakable_and_the_only_one() -> void:
+	_start()
+	Probe.assert_the_pointed_choice_is_unmistakable(self, exercise, _choices_row())
+
+
+func test_answering_wrong_hinting_and_answering_right_move_no_name() -> void:
+	_start()
+	var steps: Array[Callable] = [_first_wrong_name, _first_wrong_name, _first_wrong_name, func() -> void: await exercise.call(&"choose", exercise.get(&"question")["answer"])]
+	await Probe.assert_nothing_moves(self, _choices_row(), steps)
+
+
+func test_a_fresh_save_finishes_the_parcel_count_with_the_mouse_alone() -> void:
+	exercise.start(ExerciseRequest.new("parcel_count", _fresh_save_items(), 0, null, 4))
+	await Probe.assert_mouse_alone_finishes(self, exercise, 3, _right_name)
+
+
+func test_a_fresh_save_finishes_the_parcel_count_with_the_keyboard_or_pad_alone() -> void:
+	exercise.start(ExerciseRequest.new("parcel_count", _fresh_save_items(), 0, null, 4))
+	await Probe.assert_pad_alone_finishes(self, exercise, _choices_row(), 3, _right_name)
 
 
 func test_result_is_recorded_in_the_word_progress() -> void:

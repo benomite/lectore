@@ -5,6 +5,7 @@ extends GutTest
 ## part dans la progression du mot.
 
 const SCENE: PackedScene = preload("res://scenes/exercises/find_address/find_address.tscn")
+const Probe := preload("res://tests/unit/exercises/choice_probe.gd")
 const CHAPEAU: Dictionary = {"id": "chapeau", "text": "chapeau", "syllables": ["cha", "peau"]}
 const GATEAU: Dictionary = {"id": "gateau", "text": "gâteau", "syllables": ["gâ", "teau"]}
 const CHEVAL: Dictionary = {"id": "cheval", "text": "cheval", "syllables": ["che", "val"]}
@@ -214,3 +215,37 @@ func test_every_house_find_address_instruction_asks_for_the_word_on_something_of
 		assert_true(intro.ends_with("."), file)
 		checked += 1
 	assert_eq(checked, 18)
+
+
+func _street() -> Control:
+	return exercise.get_node(^"Layout/Street")
+
+
+func _right_house() -> WordLabel:
+	for word: Dictionary in exercise.request.items:
+		if word["id"] == exercise.current_id:
+			return exercise.house_label(word["text"])
+	return null
+
+
+func test_the_house_pointed_by_the_mouse_or_the_pad_is_unmistakable_and_the_only_one() -> void:
+	await _start_chapeau()
+	Probe.assert_the_pointed_choice_is_unmistakable(self, exercise, _street())
+
+
+func test_answering_wrong_hinting_and_answering_right_move_no_house() -> void:
+	await _start_chapeau()
+	var steps: Array[Callable] = []
+	for address: String in ["gâteau", "cheval", "gâteau", "chapeau"]:
+		steps.append(exercise.choose.bind(address))
+	await Probe.assert_nothing_moves(self, _street(), steps)
+
+
+func test_the_whole_delivery_of_a_fresh_save_finishes_with_the_mouse_alone() -> void:
+	exercise.start(SampleWeek.request_for("find_address", 3))
+	await Probe.assert_mouse_alone_finishes(self, exercise, 3, _right_house)
+
+
+func test_the_whole_delivery_of_a_fresh_save_finishes_with_the_keyboard_or_pad_alone() -> void:
+	exercise.start(SampleWeek.request_for("find_address", 3))
+	await Probe.assert_pad_alone_finishes(self, exercise, _street(), 3, _right_house)

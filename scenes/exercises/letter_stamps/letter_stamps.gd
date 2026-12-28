@@ -85,9 +85,8 @@ func _show_answer(_item_id: String) -> void:
 	# Le mot est montré en entier, le bordereau se vide : l'enfant le recopie, lettre après lettre.
 	stamped = PackedStringArray()
 	_prompt.text = slip_text()
-	_hint.text = str(question["full"])
+	_hint.reveal(str(question["full"]))
 	_hint.spoken_text = str(question["spoken"])
-	_hint.visible = true
 	_light(next_letter())
 	_say_later(str(question["spoken"]))
 
@@ -100,7 +99,7 @@ func _ask_confirmation(_item_id: String) -> void:
 
 
 func _show_full_word() -> void:
-	_hint.visible = false
+	_hint.conceal()
 	_prompt.text = str(question["full"])
 
 

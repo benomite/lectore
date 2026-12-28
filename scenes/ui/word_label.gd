@@ -43,6 +43,13 @@ const SCREEN_MARGIN: float = 48.0
 		max_width = value
 		_refresh()
 
+## Nombre de lignes dont la place est gardée même quand le texte est plus court ou vide : une
+## étiquette qui se remplit ne pousse alors rien. 0 : la hauteur du texte.
+@export var reserved_lines: int = 0:
+	set(value):
+		reserved_lines = value
+		_refresh()
+
 ## Vrai pour l'étiquette d'un WorldText : visée par la direction du regard, pas par le curseur.
 var world_anchored: bool = false
 
@@ -57,6 +64,25 @@ func _ready() -> void:
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	get_viewport().size_changed.connect(_fit_text_width)
 	_refresh()
+
+
+## Montre `shown` : l'étiquette garde sa place, seule son encre change.
+func reveal(shown: String) -> void:
+	text = shown
+	modulate.a = 1.0
+	add_to_group(TARGET_GROUP)
+
+
+## Efface le texte sans retirer l'étiquette de la page : rien autour ne bouge, rien n'est à lire.
+func conceal() -> void:
+	text = ""
+	spoken_text = ""
+	modulate.a = 0.0
+	remove_from_group(TARGET_GROUP)
+
+
+func is_concealed() -> bool:
+	return modulate.a == 0.0
 
 
 ## Le texte lu par le bouton de lecture.
@@ -83,9 +109,13 @@ func font_size() -> int:
 ## La hauteur de l'étiquette, cadre compris, si son texte était écrit dans cette taille, une ligne
 ## par ligne du texte.
 func height_at(font_size: int) -> float:
+	return height_of_lines(font_size, text.split("\n").size())
+
+
+func height_of_lines(font_size: int, lines: int) -> float:
 	var label: Label = $Text
 	var line: float = label.get_theme_font(&"font").get_height(font_size) + label.get_theme_constant(&"line_spacing")
-	return get_theme_stylebox(&"panel").get_minimum_size().y + line * text.split("\n").size()
+	return get_theme_stylebox(&"panel").get_minimum_size().y + line * lines
 
 
 ## Les syllabes affichées, mot par mot (une liste par mot du texte).
@@ -111,6 +141,8 @@ func _refresh() -> void:
 		return
 	_label.text = text
 	_fit_text_width()
+	if reserved_lines > 0:
+		custom_minimum_size.y = height_of_lines(_label.get_theme_font_size(&"font_size"), reserved_lines)
 	_label.visible = not colored_syllables
 	_syllable_row.visible = colored_syllables
 	for child: Node in _syllable_row.get_children():

@@ -40,6 +40,7 @@ var _busy: bool = false
 
 
 func _ready() -> void:
+	_bubble.conceal()
 	# Ouvert seul (sans tournée), l'écran montre la rue et trois adresses d'exemple.
 	if SampleWeek.is_standalone(self):
 		_start_sample.call_deferred()
@@ -63,8 +64,8 @@ func _on_start() -> void:
 func choose(address: String) -> void:
 	if current_id == "" or _busy:
 		return
-	var house: WordLabel = _house(address)
-	if house == null or not house.visible:
+	var house: WordLabel = house_label(address)
+	if house == null or PointedChoices.is_vacated(house):
 		return
 	_last_choice = house
 	var correct: bool = address == _text(current_id)
@@ -83,7 +84,7 @@ func choose(address: String) -> void:
 func visible_addresses() -> PackedStringArray:
 	var out := PackedStringArray()
 	for house: WordLabel in _houses:
-		if house.visible:
+		if not PointedChoices.is_vacated(house):
 			out.append(house.text)
 	return out
 
@@ -121,7 +122,7 @@ func _give_hint(item_id: String, attempt: int) -> String:
 		_set_colored(true)
 		return HINT_COLORED
 	if _last_choice != null and _last_choice.text != _text(item_id):
-		_last_choice.visible = false
+		_vacate(_last_choice)
 		return HINT_FEWER
 	return ""
 
@@ -132,7 +133,8 @@ func _retry(_item_id: String) -> void:
 
 func _show_answer(item_id: String) -> void:
 	for house: WordLabel in _houses:
-		house.visible = house.text == _text(item_id)
+		if house.text != _text(item_id):
+			_vacate(house)
 	house_shown.emit(_text(item_id))
 	await _speak(_text(item_id))
 
@@ -192,22 +194,35 @@ func _build_street() -> void:
 		var house: WordLabel = HOUSE.instantiate() as WordLabel
 		house.text = word["text"]
 		house.syllables = word["syllables"]
-		house.focus_mode = Control.FOCUS_ALL
-		house.mouse_filter = Control.MOUSE_FILTER_STOP
-		house.gui_input.connect(_on_house_input.bind(house))
+		PointedChoices.attach(house, _on_house_chosen)
 		_street.add_child(house)
 		_houses.append(house)
+	_link_focus()
 
 
-func _on_house_input(event: InputEvent, house: WordLabel) -> void:
-	var clicked: bool = event is InputEventMouseButton and event.pressed \
-		and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
-	if clicked or event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
-		house.accept_event()
-		choose(house.text)
+func _on_house_chosen(house: WordLabel) -> void:
+	choose(house.text)
 
 
-func _house(address: String) -> WordLabel:
+func _vacate(house: WordLabel) -> void:
+	PointedChoices.vacate(house)
+	_link_focus()
+
+
+func _link_focus() -> void:
+	if is_inside_tree():
+		PointedChoices.chain(_standing_houses())
+
+
+func _standing_houses() -> Array[WordLabel]:
+	var standing: Array[WordLabel] = []
+	for house: WordLabel in _houses:
+		if not PointedChoices.is_vacated(house):
+			standing.append(house)
+	return standing
+
+
+func house_label(address: String) -> WordLabel:
 	for house: WordLabel in _houses:
 		if house.text == address:
 			return house
@@ -222,17 +237,15 @@ func _set_colored(on: bool) -> void:
 func _focus_first_house() -> void:
 	if not is_inside_tree():
 		return
-	for house: WordLabel in _houses:
-		if house.visible:
-			house.grab_focus()
-			return
+	for house: WordLabel in _standing_houses():
+		house.grab_focus()
+		return
 
 
 func _say(text: String) -> void:
 	if text.strip_edges().is_empty():
 		return
-	_bubble.text = text
-	_bubble.visible = true
+	_bubble.reveal(text)
 	await _speak(text)
 
 
