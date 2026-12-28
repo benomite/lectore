@@ -364,6 +364,7 @@ func _build_parcels() -> void:
 		box.mouse_entered.connect(_point_at.bind(box))
 		box.mouse_exited.connect(_unpoint.bind(box))
 		box.resized.connect(_center_pivot.bind(box))
+		_center_pivot(box)
 		var label: WordLabel = WORD_LABEL.instantiate() as WordLabel
 		label.max_width = PARCEL_SIZE.x - 2.0 * PARCEL_MARGIN
 		label.text = str(entry["text"])
@@ -450,7 +451,6 @@ func _bounce_back(item_id: String, hole: String) -> void:
 	var tween: Tween = create_tween()
 	tween.tween_property(ghost, "position", target, BOUNCE_S).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(ghost.queue_free)
-	box.pivot_offset = box.size / 2.0
 	var wobble: Tween = create_tween()
 	wobble.tween_interval(BOUNCE_S * 0.7)
 	wobble.tween_property(box, "rotation", 0.07, 0.07)
