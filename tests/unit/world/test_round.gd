@@ -103,6 +103,9 @@ func test_all_wrong_round_reaches_the_return_with_stamp_and_reward() -> void:
 		screen.close()
 	assert_eq(round_scene.phase, RoundScene.Phase.FREE, "puis le temps libre")
 	assert_true(round_scene.postman().controlled, "le facteur marche de nouveau")
+	await wait_physics_frames(2)
+	assert_eq(round_scene.guide_direction(), Vector3.ZERO, "pas de flèche au sol en temps libre")
+	assert_eq(round_scene.marker_position(), Vector3.INF, "pas de signe de porte en temps libre")
 
 
 func test_the_round_starts_with_the_walk_to_the_first_house() -> void:
@@ -146,7 +149,7 @@ func test_every_walk_shows_the_arrow_toward_its_target_and_it_turns_as_the_postm
 	assert_eq(round_scene.guide_direction(), Vector3.ZERO, "pas de flèche au retour")
 
 
-func test_the_arrow_gives_way_to_the_door_sign_near_the_door_and_is_gone_in_free_time() -> void:
+func test_the_arrow_gives_way_to_the_door_sign_near_the_door() -> void:
 	round_scene.start(5)
 	round_scene.postman().global_position = round_scene.door_of(round_scene.target) + Vector3(0, 0, RoundScene.GUIDE_HANDOVER_DISTANCE - 1.0)
 	await wait_physics_frames(2)
