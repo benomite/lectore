@@ -368,6 +368,15 @@ def action_buttons(root, action):
     return re.findall(r'&"%s": "([^"]+)"' % action, source)
 
 
+def living_sentence_texts(rule):
+    living = rule["living"]
+    texts = []
+    for scene in living["scenes"]:
+        for verb in ("avoir", "être"):
+            texts += [scene[verb]["clue"], living["hints"][verb], "%s %s." % (scene[verb]["words"], scene["thing"])]
+    return texts
+
+
 def lesson_texts(rule):
     """Les textes de la leçon d'une règle : miroir de `RuleLesson.texts` (leçon complète, puis rappel)."""
     lesson = rule.get("lesson")
@@ -481,6 +490,11 @@ def round_texts(root, week):
             text = sentence["text"]
             spoken.append(text.replace("___", "\u2026"))
             spoken += [text.replace("___", word) for word in [sentence["answer"]] + sentence["decoys"]]
+
+    for rule_path in sorted((root / "data/rules").glob("*.json")):
+        rule = load_data(rule_path)
+        if "living_sentence" in rule.get("templates", []):
+            spoken += living_sentence_texts(rule)
 
     # La leçon de chaque règle (RuleLesson) : titres, lignes, exemples, et ce que dit chaque étape.
     for rule_path in sorted((root / "data/rules").glob("*.json")):

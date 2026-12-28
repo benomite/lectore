@@ -153,18 +153,26 @@ func _present_next() -> void:
 	_item = raw
 	_confirming = false
 	_present(request.seed * 31 + _index)
-	_bubble.text = str(context_lines.get("intro", ""))
+	_bubble.text = _opening_line()
 	_sentence.text = question["sentence_blank"]
 	# Le trou se lit comme la consigne, jamais avec la réponse.
 	_sentence.spoken_text = question["prompt"]
 	_fill_choices(question["choices"])
-	var instruction: String = " ".join(PackedStringArray([_bubble.text, question["prompt"]])).strip_edges()
+	var instruction: String = _instruction()
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")
 	if reader != null:
 		reader.call(&"set_instruction", instruction)
 	_say_later(instruction)
 	_flush_speech()
 	_focus_first_choice()
+
+
+func _opening_line() -> String:
+	return str(context_lines.get("intro", ""))
+
+
+func _instruction() -> String:
+	return " ".join(PackedStringArray([_bubble.text, question["prompt"]])).strip_edges()
 
 
 ## La question de l'item en cours (`question`, avec `prompt` : ce que dit le trou) et le décor de la lettre.

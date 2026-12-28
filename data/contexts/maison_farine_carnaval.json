@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "maison_farine_carnaval",
+  "place": "maison",
+  "character": "mme_farine",
+  "templates": [
+    "living_sentence"
+  ],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "C'est le carnaval, aide-moi à écrire les images !",
+    "intro": "Lis la phrase et choisis le bon verbe.",
+    "hint": "Relis bien la phrase.",
+    "error": [
+      "Hihi ! Regarde ce qui arrive !",
+      "Oh là là ! Quelle surprise !"
+    ],
+    "success": [
+      "Bravo ! C'est la bonne image !",
+      "Oui ! Tu as choisi le bon verbe !"
+    ]
+  }
+}

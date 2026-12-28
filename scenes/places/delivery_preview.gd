@@ -46,13 +46,16 @@ func _ready() -> void:
 	host.name = "ExerciseHost"
 	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(host)
-	var frame: Rect2 = ExerciseFrame.LETTER_PAGE if letter_page else place.exercise_frame
-	ExerciseFrame.anchor_to(host, frame)
 	exercise = exercise_scene.instantiate() as Exercise
+	var frame: Rect2 = ExerciseFrame.LETTER_PAGE if letter_page else exercise.frame_in(place)
+	ExerciseFrame.anchor_to(host, frame)
 	host.add_child(exercise)
 	ExerciseFrame.fit_layers(exercise, frame)
 	card = CARD.instantiate() as InhabitantCard
 	layer.add_child(card)
+	if exercise.performs_in(place):
+		_start_demo.call_deferred()
+		return
 	var characters: Dictionary = ContextPicker.load_characters()
 	card.show_inhabitant(characters.get(ContextPicker.character_of(building, characters), {}))
 	_start_demo.call_deferred()

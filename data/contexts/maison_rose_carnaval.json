@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "maison_rose_carnaval",
+  "place": "maison",
+  "character": "rose_fermiere",
+  "templates": [
+    "living_sentence"
+  ],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Tout le monde se déguise, raconte-le avec moi !",
+    "intro": "Lis la phrase et choisis le bon verbe.",
+    "hint": "Relis bien la phrase.",
+    "error": [
+      "Hihi ! Regarde ce qui arrive !",
+      "Oh là là ! Quelle surprise !"
+    ],
+    "success": [
+      "Bravo ! C'est la bonne image !",
+      "Oui ! Tu as choisi le bon verbe !"
+    ]
+  }
+}

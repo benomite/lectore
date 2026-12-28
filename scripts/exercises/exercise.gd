@@ -77,6 +77,14 @@ func is_finished() -> bool:
 	return _finished
 
 
+func frame_in(place: PlaceSet) -> Rect2:
+	return place.exercise_frame
+
+
+func performs_in(_place: PlaceSet) -> bool:
+	return false
+
+
 # --- Crochets à surcharger par les gabarits (peuvent être des coroutines) ---
 
 

@@ -13,6 +13,7 @@ const TEMPLATES: Dictionary = {
 	"letter_stamps": {"path": "res://scenes/exercises/letter_stamps/letter_stamps.tscn", "stages": ["rebuild", "write"]},
 	"sort_mail": {"path": "res://scenes/exercises/sort_mail/sort_mail.tscn", "stages": ["hear"]},
 	"parcel_count": {"path": "res://scenes/exercises/parcel_count/parcel_count.tscn", "stages": ["rule"]},
+	"living_sentence": {"path": "res://scenes/exercises/living_sentence/living_sentence.tscn", "stages": ["rule"]},
 	"wet_letter": {"path": "res://scenes/exercises/wet_letter/wet_letter.tscn", "stages": ["rule"]},
 	"missing_word": {"path": "res://scenes/exercises/missing_word/missing_word.tscn", "stages": ["rule"]},
 	"typewriter": {"path": "res://scenes/exercises/typewriter/typewriter.tscn", "stages": ["write"]},

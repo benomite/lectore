@@ -3,7 +3,7 @@
   "id": "etre_avoir_present",
   "title": "Être et avoir au présent",
   "domain": "conjugaison",
-  "templates": ["wet_letter", "missing_word"],
+  "templates": ["living_sentence", "wet_letter", "missing_word"],
   "explanation": "Être dit comment on est (tu es content), avoir dit ce qu'on a (tu as un chat).",
   "lesson": {
     "pages": [
@@ -54,6 +54,56 @@
     { "pronoun": "elles", "infinitive": "être", "form": "sont", "syllables": ["sont"], "distractors": ["ont", "est"] },
     { "pronoun": "elles", "infinitive": "avoir", "form": "ont", "syllables": ["ont"], "distractors": ["sont", "a"] }
   ],
+  "living": {
+    "hints": {
+      "avoir": "On tient quelque chose ? Alors c'est le verbe avoir.",
+      "être": "On se déguise en quelque chose ? Alors c'est le verbe être."
+    },
+    "scenes": [
+      {
+        "figure": "farine",
+        "thing": "un gâteau",
+        "avoir": { "clue": "Madame Farine tient un gâteau.", "words": "Elle a", "form": "a" },
+        "être": { "clue": "Madame Farine se déguise en gâteau.", "words": "Elle est", "form": "est" }
+      },
+      {
+        "figure": "gaston",
+        "thing": "une citrouille",
+        "avoir": { "clue": "Papi Gaston tient une citrouille.", "words": "Il a", "form": "a" },
+        "être": { "clue": "Papi Gaston se déguise en citrouille.", "words": "Il est", "form": "est" }
+      },
+      {
+        "figure": "facteur",
+        "thing": "une lettre",
+        "avoir": { "clue": "Le facteur tient une lettre. Il dit :", "words": "J'ai", "form": "ai" },
+        "être": { "clue": "Le facteur se déguise en lettre. Il dit :", "words": "Je suis", "form": "suis" }
+      },
+      {
+        "figure": "leon",
+        "thing": "un poisson",
+        "avoir": { "clue": "Léon tient un poisson. Tu lui dis :", "words": "Tu as", "form": "as" },
+        "être": { "clue": "Léon se déguise en poisson. Tu lui dis :", "words": "Tu es", "form": "es" }
+      },
+      {
+        "figure": "zoe_facteur",
+        "thing": "des fleurs",
+        "avoir": { "clue": "Zoé et le facteur tiennent des fleurs. Ils disent :", "words": "Nous avons", "form": "avons" },
+        "être": { "clue": "Zoé et le facteur se déguisent en fleurs. Ils disent :", "words": "Nous sommes", "form": "sommes" }
+      },
+      {
+        "figure": "rose",
+        "thing": "une poule",
+        "avoir": { "clue": "Rose tient une poule. Le facteur lui dit « vous » :", "words": "Vous avez", "form": "avez" },
+        "être": { "clue": "Rose se déguise en poule. Le facteur lui dit « vous » :", "words": "Vous êtes", "form": "êtes" }
+      },
+      {
+        "figure": "basile_leon",
+        "thing": "des carottes",
+        "avoir": { "clue": "Basile et Léon tiennent des carottes.", "words": "Ils ont", "form": "ont" },
+        "être": { "clue": "Basile et Léon se déguisent en carottes.", "words": "Ils sont", "form": "sont" }
+      }
+    ]
+  },
   "gaps": {
     "hints": {
       "a": "On peut dire « avait » ? Alors c'est « a ».",

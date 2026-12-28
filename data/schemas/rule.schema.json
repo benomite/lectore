@@ -53,6 +53,30 @@
       "enum": ["catalogue", "llm"]
     },
     "items": { "type": "array", "minItems": 1, "items": { "type": "object" } },
+    "living": {
+      "description": "Scènes du gabarit living_sentence : un personnage peint tient une chose (avoir) ou se déguise en elle (être) ; `clue` raconte la scène, `words` est l'étiquette à choisir, `figure` le nom des peintures assets/art/phrases/<figure>_{seul,avoir,etre}_v1.png.",
+      "type": "object",
+      "required": ["hints", "scenes"],
+      "additionalProperties": false,
+      "properties": {
+        "hints": { "type": "object", "required": ["avoir", "être"], "additionalProperties": false, "properties": { "avoir": { "type": "string", "minLength": 1 }, "être": { "type": "string", "minLength": 1 } } },
+        "scenes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["figure", "thing", "avoir", "être"],
+            "additionalProperties": false,
+            "properties": {
+              "figure": { "type": "string", "pattern": "^[a-z_]+$" },
+              "thing": { "type": "string", "minLength": 1 },
+              "avoir": { "type": "object", "required": ["clue", "words", "form"], "additionalProperties": false, "properties": { "clue": { "type": "string", "minLength": 1 }, "words": { "type": "string", "minLength": 1 }, "form": { "type": "string", "pattern": "^[^ ]+$" } } },
+              "être": { "type": "object", "required": ["clue", "words", "form"], "additionalProperties": false, "properties": { "clue": { "type": "string", "minLength": 1 }, "words": { "type": "string", "minLength": 1 }, "form": { "type": "string", "pattern": "^[^ ]+$" } } }
+            }
+          }
+        }
+      }
+    },
     "gaps": {
       "description": "Phrases à trou du gabarit missing_word : un mot manque (« ___ »), l'enfant le choisit parmi 2 ou 3 ; l'indice dépend de la bonne réponse.",
       "type": "object",

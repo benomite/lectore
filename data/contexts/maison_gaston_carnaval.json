@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "maison_gaston_carnaval",
+  "place": "maison",
+  "character": "papi_gaston",
+  "templates": [
+    "living_sentence"
+  ],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Le carnaval arrive, écris ce que tu vois !",
+    "intro": "Lis la phrase et choisis le bon verbe.",
+    "hint": "Relis bien la phrase.",
+    "error": [
+      "Hihi ! Regarde ce qui arrive !",
+      "Oh là là ! Quelle surprise !"
+    ],
+    "success": [
+      "Bravo ! C'est la bonne image !",
+      "Oui ! Tu as choisi le bon verbe !"
+    ]
+  }
+}

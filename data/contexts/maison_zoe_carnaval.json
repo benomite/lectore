@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "maison_zoe_carnaval",
+  "place": "maison",
+  "character": "zoe_peintre",
+  "templates": [
+    "living_sentence"
+  ],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "J'ai peint le carnaval, écris sous mes images !",
+    "intro": "Lis la phrase et choisis le bon verbe.",
+    "hint": "Relis bien la phrase.",
+    "error": [
+      "Hihi ! Regarde ce qui arrive !",
+      "Oh là là ! Quelle surprise !"
+    ],
+    "success": [
+      "Bravo ! C'est la bonne image !",
+      "Oui ! Tu as choisi le bon verbe !"
+    ]
+  }
+}

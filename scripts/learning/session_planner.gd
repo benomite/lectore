@@ -59,6 +59,8 @@ static func make_plan(seed: int, role: String, words: Array, progress: Dictionar
 	var rule_slots: Array[int] = []
 	if rule_id != "" and not rule_templates.is_empty():
 		var first_slot: int = rng.randi_range(0, DELIVERIES - 1)
+		if (progress.get(rule_id, {}) as Dictionary).get("history", []).is_empty():
+			first_slot = 0
 		var declared: int = maxi(1, RuleCatalog.templates_of(rule_id).size())
 		for offset: int in mini(mini(rule_templates.size(), declared), DELIVERIES - 1):
 			rule_slots.append((first_slot + offset) % DELIVERIES)

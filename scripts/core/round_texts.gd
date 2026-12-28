@@ -150,6 +150,10 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 			for word: Variant in [sentence["answer"]] + (sentence.get("decoys", []) as Array):
 				spoken.append(MissingWord.filled(text, str(word)))
 
+	for rule: Dictionary in _rules(rule_dirs):
+		if (rule.get("templates", []) as Array).has(LivingSentence.TEMPLATE):
+			spoken.append_array(LivingSentence.spoken_texts(rule))
+
 	# La leçon de chaque règle (RuleLesson) : titres, lignes, exemples, et ce que dit chaque étape.
 	for rule: Dictionary in _rules(rule_dirs):
 		spoken.append_array(RuleLesson.texts(rule))

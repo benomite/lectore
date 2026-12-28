@@ -10,8 +10,8 @@ const LETTER_PAGE: Rect2 = Rect2(0.2, 0.04, 0.78, 0.92)
 
 
 ## Le cadre de l'exercice d'une livraison : la page de la lettre pour la grande livraison, celui du lieu sinon.
-static func frame_of(place: PlaceSet, kind: String) -> Rect2:
-	return LETTER_PAGE if kind == RoundBuilder.KIND_BIG else place.exercise_frame
+static func frame_of(place: PlaceSet, kind: String, exercise: Exercise) -> Rect2:
+	return LETTER_PAGE if kind == RoundBuilder.KIND_BIG else exercise.frame_in(place)
 
 
 ## Pose `control` sur `frame` (fractions de l'écran).

@@ -1051,7 +1051,9 @@ func _open_exercise(step: Dictionary) -> void:
 		ExerciseFrame.anchor_to(_host, ExerciseFrame.LETTER_PAGE)
 	_host.add_child(exercise)
 	if _place != null:
-		ExerciseFrame.fit_layers(exercise, ExerciseFrame.frame_of(_place, str(step["kind"])))
+		ExerciseFrame.fit_layers(exercise, ExerciseFrame.frame_of(_place, str(step["kind"]), exercise))
+		if exercise.performs_in(_place):
+			_inhabitant.hide_card()
 	exercise.item_missed.connect(func(_item_id: String) -> void:
 		_inhabitant.wobble()
 		_pompon.tilt_head())
