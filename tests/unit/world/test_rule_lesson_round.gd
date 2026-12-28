@@ -1,7 +1,4 @@
 extends GutTest
-## #340 : la tournée d'une semaine avec règle s'ouvre sur la leçon, avant le premier exercice : complète à la
-## première tournée de la semaine, rappel de 2 ou 3 lignes ensuite. L'affiche du bureau de poste la rouvre à tout
-## moment, et `open_lesson()` (le bouton d'une erreur) aussi. Une semaine sans règle n'a ni leçon ni affiche.
 
 const SCENE: PackedScene = preload("res://scenes/main/round.tscn")
 const DIRECTOR := preload("res://scripts/core/session_director.gd")
@@ -66,24 +63,26 @@ func _finish_a_round_of_the_week() -> void:
 	director.finish_round()
 
 
-func test_the_first_round_of_the_week_opens_with_the_full_lesson_before_the_first_exercise() -> void:
+func test_the_first_round_lets_the_child_play_with_the_verbs_before_any_lesson() -> void:
 	bank.rule_id = RULE_ID
 	await _open_scene()
 	round_scene.start(5)
-	assert_eq(round_scene.phase, RoundScene.Phase.LESSON, "la leçon passe avant tout exercice")
-	assert_true(round_scene.lesson().is_open())
-	assert_eq(round_scene.lesson().step_count(), 12)
-	assert_eq(round_scene.lesson().heading_text(), "Le verbe être")
+	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "le facteur part tout de suite")
+	assert_eq(str(director.current_step()["template"]), LivingSentence.TEMPLATE)
+	assert_false(round_scene.lesson().is_open())
+
+
+func test_the_short_reminder_comes_right_after_the_child_has_played_with_the_verbs() -> void:
+	bank.rule_id = RULE_ID
+	await _open_scene()
+	round_scene.start(5)
+	director.complete_step([])
+	assert_eq(round_scene.phase, RoundScene.Phase.LESSON, "l'enfant a vu les verbes agir, la règle peut se dire")
+	assert_eq(round_scene.lesson().step_count(), 1)
 	assert_ne(round_scene.inhabitant().name_text(), "", "un habitant donne la leçon")
-	assert_eq(spoken.back(), "je suis. Dans la boulangerie, je suis content.", "la première personne est dite")
-	assert_eq(round_scene.target, "", "le facteur n'est pas encore parti")
-	for i: int in 11:
-		round_scene.lesson().advance()
-		assert_eq(round_scene.phase, RoundScene.Phase.LESSON)
 	round_scene.lesson().advance()
-	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "la leçon finie, le facteur part vers la première livraison")
+	assert_eq(round_scene.phase, RoundScene.Phase.WALK)
 	assert_eq(round_scene.target, str(director.current_step()["place"]))
-	assert_null(round_scene.exercise)
 	assert_eq(round_scene.inhabitant().name_text(), "", "la carte de l'habitant qui donnait la leçon se range")
 
 

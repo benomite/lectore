@@ -40,7 +40,6 @@ var week_words: Array = []
 var big_delivery_success: bool = false
 ## La lettre d'histoire que ce tour apporte au retour (StoryLetter.letter_for) ; vide quand il n'en apporte pas.
 var story_letter: Dictionary = {}
-## La leçon que la tournée ouvre avant sa première étape (RuleLesson.FULL ou REMINDER) ; "" sans règle.
 var opening_lesson: String = ""
 
 ## Les ids des mots déjà présentés dans cette tournée.
@@ -134,7 +133,6 @@ func lesson_rule() -> Dictionary:
 	return rule if RuleLesson.has_lesson(rule) else {}
 
 
-## La leçon due à l'ouverture de la tournée : seulement avant sa première étape.
 func lesson_due() -> String:
 	return opening_lesson if current == _lesson_step() else ""
 

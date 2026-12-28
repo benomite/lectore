@@ -932,7 +932,6 @@ func _explain_exercise(kind: String) -> void:
 # --- Étapes ---
 
 
-## Avant la première étape, la leçon de la règle de la semaine (complète la première fois, en rappel ensuite).
 func _on_step_started(step: Dictionary) -> void:
 	if step.is_empty():
 		return
