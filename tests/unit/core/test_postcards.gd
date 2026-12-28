@@ -41,6 +41,34 @@ func test_data_has_complete_postcards() -> void:
 			assert_true(card.has(key), "%s manque" % key)
 
 
+const SUBJECTS: Array[String] = ["pont", "riviere_soir", "moulin", "ferme", "bibliotheque", "boulangerie_matin", "jardin_gaston", "atelier_zoe", "place_marche", "poste_pluie", "fete_village", "bateau_leon"]
+const PLACES: Array[String] = ["post_office", "house_a", "house_b", "house_c", "house_d", "house_e", "house_f"]
+const PLACE_X: Dictionary = {"post_office": -13.0, "house_a": -4.0, "house_b": 4.0, "house_c": 13.0, "house_d": 23.0, "house_e": 32.0, "house_f": 41.0}
+
+
+func test_there_are_twelve_postcards_spread_over_every_place() -> void:
+	var cards: Array = state.postcards()
+	assert_eq(cards.size(), 12)
+	var places: Array = cards.map(func(card: Dictionary) -> String: return str(card["place"]))
+	for place: String in PLACES:
+		assert_true(places.has(place), "aucune carte à %s" % place)
+
+
+func test_each_postcard_has_its_own_painted_picture_of_a_subject() -> void:
+	var pictures: Array = state.postcards().map(func(card: Dictionary) -> String: return str(card["picture"]))
+	for subject: String in SUBJECTS:
+		var path: String = "res://assets/art/postcards/postcard_%s_v1.png" % subject
+		assert_eq(pictures.count(path), 1, "%s : une carte et une seule" % subject)
+		assert_true(ResourceLoader.exists(path), "%s : la peinture n'est pas dans le dépôt" % path)
+	assert_eq(pictures.size(), SUBJECTS.size())
+
+
+func test_each_postcard_is_hidden_near_its_place() -> void:
+	for card: Dictionary in state.postcards():
+		var at: Array = card["position"]
+		assert_lt(absf(float(at[0]) - float(PLACE_X[card["place"]])), 9.0, "%s est loin de %s" % [card["id"], card["place"]])
+
+
 func test_find_is_saved_and_loaded() -> void:
 	var first: String = state.next_postcard()["id"]
 	state.record_postcard_found(first)

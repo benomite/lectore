@@ -10,14 +10,15 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "riddle", "place", "position", "text"],
+        "required": ["id", "riddle", "place", "position", "text", "picture"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
           "riddle": { "type": "string", "minLength": 1 },
-          "place": { "enum": ["post_office", "house_a", "house_b", "house_c"] },
+          "place": { "enum": ["post_office", "house_a", "house_b", "house_c", "house_d", "house_e", "house_f"] },
           "position": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
-          "text": { "type": "string", "minLength": 1 }
+          "text": { "type": "string", "minLength": 1 },
+          "picture": { "type": "string", "pattern": "^res://assets/art/postcards/postcard_[a-z_]+_v[0-9]+\\.png$" }
         }
       }
     }
