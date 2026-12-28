@@ -44,7 +44,17 @@ theme_override_constants/h_separation = 24
 theme_override_constants/v_separation = 16
 alignment = 1
 
-[node name="Bubble" parent="Layout" instance=ExtResource("2_label")]
-unique_name_in_owner = true
+[node name="BubbleSlot" type="Control" parent="Layout"]
+custom_minimum_size = Vector2(0, 140)
 layout_mode = 2
-size_flags_horizontal = 4
+mouse_filter = 2
+
+[node name="Bubble" parent="Layout/BubbleSlot" instance=ExtResource("2_label")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -20.0
+offset_right = 20.0
+grow_horizontal = 2

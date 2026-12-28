@@ -334,7 +334,12 @@ func test_a_bounce_and_its_hint_move_nothing_either() -> void:
 	exercise.take("chapeau")
 	await exercise.drop_in(_wrong_hole("chapeau"))
 	await wait_process_frames(2)
-	assert_eq(_rects(), before, "ni la bulle, ni le rebond ne déplacent rien")
+	var after: Dictionary = _rects()
+	var moved: Array[String] = []
+	for key: String in before:
+		if after[key] != before[key]:
+			moved.append("%s %s -> %s" % [key, before[key], after[key]])
+	assert_eq(moved, [], "ni la bulle, ni le rebond ne déplacent rien")
 
 
 func test_a_placed_parcel_does_not_block_a_click_on_its_hole() -> void:

@@ -26,7 +26,6 @@ const PARCEL_MARGIN: float = 20.0
 const HOLE_HEADER_HEIGHT: float = 90.0
 const HOLE_PADDING: float = 28.0
 const HOLE_SEPARATION: float = 8.0
-const BUBBLE_HEIGHT: float = 140.0
 const LIFT_SCALE: float = 1.18
 const POINTED_SCALE: float = 1.05
 const BOUNCE_S: float = 0.45
@@ -68,7 +67,6 @@ var _grab_sound: AudioStreamPlayer
 func _ready() -> void:
 	_sound = _make_player(make_boing(), -8.0)
 	_grab_sound = _make_player(SoundSynth.sfx(&"pickup"), -6.0)
-	_bubble.custom_minimum_size.y = BUBBLE_HEIGHT
 	_show_bubble(false)
 
 
