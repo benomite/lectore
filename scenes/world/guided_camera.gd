@@ -4,6 +4,7 @@ extends Camera3D
 ## est entré et glisse vers lui en douceur. Trois garanties, dans cet ordre :
 ## 1. le plan change sans à-coup (glissement amorti, borné en vitesse et en rotation) ;
 ## 2. un bâtiment qui cacherait le facteur fait monter la caméra, qui redescend quand la voie est libre ;
+##    levée, elle resserre son champ et le facteur garde sa taille à l'écran ;
 ## 3. le facteur reste dans le cadre sûr de l'écran : si le plan glissant l'en laisse sortir, la caméra
 ##    se décale du strict nécessaire.
 ## Aucune entrée joueur n'est lue ici : l'enfant ne gère que son personnage.
@@ -152,7 +153,7 @@ func _physics_process(delta: float) -> void:
 		_eased_fov = lerpf(_eased_fov, current.fov, weight)
 	_update_lift(focus, delta)
 	var lifted: Transform3D = _lifted(_eased, focus, _lift)
-	fov = _eased_fov
+	fov = _lifted_fov(_eased, lifted, _eased_fov)
 	var wanted: Vector3 = lifted.origin + _safe_shift(lifted)
 	if _rejoining:
 		# Le cadre sûr ne s'applique pas d'un coup : depuis le décor, il téléporterait la caméra.
@@ -190,6 +191,26 @@ func _lifted(base: Transform3D, focus: Vector3, height: float) -> Transform3D:
 		return base
 	var eye: Vector3 = base.origin + Vector3.UP * height
 	return Transform3D(Basis.looking_at(focus - eye, Vector3.UP), eye)
+
+
+## Champ de la caméra levée : levée, elle voit le facteur de plus loin et de plus haut, son champ se resserre
+## pour qu'il garde à l'écran la taille qu'il a dans le plan `base` (#386).
+func _lifted_fov(base: Transform3D, lifted: Transform3D, base_fov: float) -> float:
+	var seen_from_base: float = _postman_span(base)
+	if seen_from_base <= 0.0:
+		return base_fov
+	var kept: float = minf(_postman_span(lifted) / seen_from_base, 1.0)
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(base_fov) * 0.5) * kept))
+
+
+## Hauteur du facteur vu depuis `view`, des pieds à la tête, en tangente d'angle : sa taille à l'écran pour un champ donné.
+func _postman_span(view: Transform3D) -> float:
+	var inverse: Transform3D = view.affine_inverse()
+	var feet: Vector3 = inverse * (target.global_position + Vector3.UP * feet_height)
+	var head: Vector3 = inverse * (target.global_position + Vector3.UP * head_height)
+	if -feet.z < 0.1 or -head.z < 0.1:
+		return 0.0
+	return absf(head.y / -head.z - feet.y / -feet.z)
 
 
 ## Vrai si un bâtiment se trouve entre `eye` et la tête du facteur.
