@@ -131,6 +131,28 @@ func test_music_at_zero_is_silent() -> void:
 	assert_eq(_db(SOUND.BUS_MUSIC), AudioMix.MUTE_DB)
 
 
+func test_a_gentle_festive_tune_replaces_the_music_during_the_party_then_gives_it_back() -> void:
+	var calm: AudioStreamWAV = SoundSynth.music(2.0)
+	var festive: AudioStreamWAV = SoundSynth.party_music(2.0)
+	assert_eq(festive.loop_mode, AudioStreamWAV.LOOP_FORWARD)
+	assert_ne(festive.data, calm.data, "un air à lui")
+	sound.install_assets({&"music": calm, &"party": festive})
+	assert_false(sound.is_party_music_playing())
+	sound.start_party_music()
+	assert_true(sound.is_party_music_playing())
+	assert_eq(sound._music.stream, festive)
+	sound.stop_party_music()
+	assert_false(sound.is_party_music_playing())
+	assert_true(sound.is_music_playing())
+	assert_eq(sound._music.stream, calm)
+
+
+func test_a_party_asked_before_the_sounds_are_ready_starts_with_them() -> void:
+	sound.start_party_music()
+	sound.install_assets({&"music": SoundSynth.music(2.0), &"party": SoundSynth.party_music(2.0)})
+	assert_true(sound.is_party_music_playing())
+
+
 func test_a_broken_save_gives_the_default_volumes() -> void:
 	DirAccess.make_dir_recursive_absolute(save_dir)
 	var f: FileAccess = FileAccess.open(save_dir.path_join(SaveStore.PROFILE_FILE), FileAccess.WRITE)

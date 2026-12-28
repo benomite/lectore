@@ -12,6 +12,7 @@
     "puzzled": "res://assets/art/perso/leon_pecheur_puzzled_v1.png"
   },
   "color": "#C98B5A",
+  "party": "Le mot {word} ? Tu l'as attrapé comme un poisson !",
   "speech": {
     "greeting": "Bonjour {prenom} ! Moi, c'est Léon, le pêcheur.",
     "request": "Peux-tu lire le mot sur mon seau, s'il te plaît ? Il dit : poisson.",
