@@ -51,6 +51,10 @@ func _prompt_text() -> String:
 	return slip_text()
 
 
+func _widest_prompt_text() -> String:
+	return " ".join(letters)
+
+
 ## Un tampon se lit comme la lettre qu'il porte.
 func _choice_reads_as_word() -> bool:
 	return false

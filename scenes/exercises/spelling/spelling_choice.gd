@@ -43,6 +43,8 @@ var _choice_labels: Dictionary = {}  # texte -> WordLabel
 func _ready() -> void:
 	_backdrop.color = Palette.PAPER
 	_backdrop.visible = false
+	for text: WordLabel in [_bubble, _prompt, _hint]:
+		StableSlot.wrap(text)
 	if get_parent() == get_tree().root:
 		_start_demo.call_deferred()
 
@@ -60,7 +62,7 @@ func choose(text: String) -> void:
 func choice_texts() -> PackedStringArray:
 	var out: PackedStringArray = []
 	for label: Node in _choices.get_children():
-		if not label.is_queued_for_deletion():
+		if not label.is_queued_for_deletion() and (label as WordLabel).text != "":
 			out.append((label as WordLabel).text)
 	return out
 
@@ -84,6 +86,12 @@ func _make_question(_word: Dictionary, _seed: int) -> Dictionary:
 
 ## Le texte de l'étiquette de consigne ; "" la cache (l'enfant entend le mot, ne le lit pas).
 func _prompt_text() -> String:
+	return ""
+
+
+## Le plus large des textes que l'étiquette de consigne montrera en plus du mot entier et de son départ :
+## sa place est réservée d'avance, pour que rien ne bouge quand elle se remplit.
+func _widest_prompt_text() -> String:
 	return ""
 
 
@@ -185,6 +193,9 @@ func _present_next() -> void:
 	_bubble.text = str(context_lines.get("intro", ""))
 	_bubble.spoken_text = " ".join(PackedStringArray([_bubble.text, str(question["spoken"])])).strip_edges()
 	_hint.visible = false
+	_prompt.custom_minimum_size.x = 0.0
+	for shown: String in [_prompt_text(), str(question["full"]), _widest_prompt_text()]:
+		_prompt.custom_minimum_size.x = maxf(_prompt.custom_minimum_size.x, _prompt.width_for(shown))
 	_set_prompt(_prompt_text())
 	_fill_choices(question["choices"])
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")
@@ -221,6 +232,8 @@ func _fill_choices(texts: PackedStringArray) -> void:
 		label.gui_input.connect(_on_choice_input.bind(label))
 		label.focus_entered.connect(_on_choice_focus.bind(label, true))
 		label.focus_exited.connect(_on_choice_focus.bind(label, false))
+		label.mouse_entered.connect(func() -> void: PointerFrame.apply(label, true))
+		label.mouse_exited.connect(func() -> void: PointerFrame.apply(label, label.has_focus()))
 		_choices.add_child(label)
 		_choice_labels[text] = label
 
@@ -229,15 +242,20 @@ func _remove_choice(text: String) -> void:
 	var label: WordLabel = _choice_labels.get(text)
 	_choice_labels.erase(text)
 	if label != null:
-		label.hide()
-		label.queue_free()
+		label.custom_minimum_size = label.get_combined_minimum_size()
+		PointerFrame.apply(label, false)
+		label.text = ""
+		label.spoken_text = ""
+		label.modulate.a = 0.0
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.focus_mode = Control.FOCUS_NONE
 
 
 func _focus_first_choice() -> void:
 	if not is_inside_tree():
 		return
 	for label: Node in _choices.get_children():
-		if not label.is_queued_for_deletion():
+		if not label.is_queued_for_deletion() and (label as Control).focus_mode != Control.FOCUS_NONE:
 			(label as Control).grab_focus()
 			return
 
@@ -250,9 +268,7 @@ func _on_choice_input(event: InputEvent, label: WordLabel) -> void:
 
 
 func _on_choice_focus(label: WordLabel, focused: bool) -> void:
-	# Étiquette visée : léger agrandissement (docs/03 « Les mots »).
-	label.pivot_offset = label.size / 2.0
-	label.scale = Vector2.ONE * (1.12 if focused else 1.0)
+	PointerFrame.apply(label, focused)
 
 
 func _pick_line(kind: String) -> String:

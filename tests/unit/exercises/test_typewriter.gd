@@ -241,7 +241,13 @@ func test_keyboard_arrows_move_the_highlight_one_key() -> void:
 	assert_eq(exercise.selected_symbol(), "z", "le clavier boucle")
 	key.physical_keycode = KEY_DOWN
 	exercise._unhandled_input(key)
-	assert_eq(exercise.selected_symbol(), TypewriterLogic.LETTERS[Typewriter.KEY_COLUMNS - 1], "bas depuis z : la colonne de z, en haut du clavier")
+	assert_true(exercise.cursor_on_buttons, "bas depuis z : la rangée des boutons, sous le clavier")
+	exercise._unhandled_input(key)
+	assert_true(exercise.cursor_on_buttons, "on ne descend pas plus bas")
+	key.physical_keycode = KEY_UP
+	exercise._unhandled_input(key)
+	assert_false(exercise.cursor_on_buttons, "haut : on remonte aux touches")
+	assert_eq(exercise.selected_symbol(), "z", "sur la touche d'où l'on était descendu")
 
 
 func test_letters_are_ignored_once_the_word_is_full_and_between_words() -> void:

@@ -34,12 +34,16 @@ const MOVES: Dictionary = {
 	&"ui_down": Vector2i.DOWN,
 }
 const INTERACT: StringName = &"interact"
+## Chaque morceau et chaque case occupent la même place : un morceau posé ou retiré ne décale rien.
+const PIECE_SIZE: Vector2 = Vector2(168, 88)
 
 ## Dit un texte à voix haute. Par défaut `Speech.speak` ; les tests le remplacent.
 var speaker: Callable = _speak_with_speech
 ## Un puzzle par item de la demande, dans l'ordre.
 var puzzles: Array[FixLabelPuzzle] = []
 var current: int = 0
+## Pour chaque puzzle, les morceaux à leur place d'origine : un morceau pris laisse un vide à sa place.
+var trays: Array[PackedStringArray] = []
 
 var _row: int = Row.PIECES
 var _col: int = 0
@@ -58,6 +62,7 @@ var _speech: PackedStringArray = []
 
 func _ready() -> void:
 	_parcel.add_theme_stylebox_override(&"panel", PaperLabel.roomy_style(PaperLabel.Shape.TAG))
+	StableSlot.wrap(_bubble)
 	# Ouvert seul (sans tournée), l'écran montre une étiquette déchirée d'exemple.
 	if SampleWeek.is_standalone(self):
 		_start_sample.call_deferred()
@@ -147,7 +152,7 @@ func activate() -> void:
 	else:
 		match _row:
 			Row.PIECES:
-				if puzzle().place(_col):
+				if puzzle().place(puzzle().pool.find(focused_label().text)):
 					_render()
 					if puzzle().is_full():
 						await answer(item, puzzle().is_correct(), "".join(puzzle().placed))
@@ -178,11 +183,13 @@ func confirm_answer(item_id: String) -> void:
 
 func _on_start() -> void:
 	puzzles.clear()
+	trays.clear()
 	var items: Array = request.items
 	for i: int in items.size():
 		var word: Dictionary = _word_of(items[i])
 		word["id"] = ExerciseRequest.item_id_of(items[i])
 		puzzles.append(FixLabelPuzzle.create(word, request.help_level, request.seed + i))
+		trays.append(puzzles[i].pool.duplicate())
 	current = 0
 	if not puzzles.is_empty():
 		_present()
@@ -279,8 +286,17 @@ func _render() -> void:
 		if p.placed[slot] == "":
 			label.add_theme_stylebox_override(&"panel", _empty_slot_style())
 		_slots.add_child(label)
-	for i: int in p.pool.size():
-		_pieces.add_child(_new_label(p.pool[i], Row.PIECES, i))
+	var remaining: Dictionary = {}
+	for piece: String in p.pool:
+		remaining[piece] = int(remaining.get(piece, 0)) + 1
+	var shown: int = 0
+	for piece: String in trays[current]:
+		if int(remaining.get(piece, 0)) > 0:
+			remaining[piece] = int(remaining[piece]) - 1
+			_pieces.add_child(_new_label(piece, Row.PIECES, shown))
+			shown += 1
+		else:
+			_pieces.add_child(_gap())
 	for label: WordLabel in [_instruction, _bubble]:
 		_make_focusable(label, Row.INSTRUCTION if label == _instruction else Row.BUBBLE, 0)
 	if _row_labels(_row).is_empty():
@@ -310,16 +326,24 @@ func _row_labels(row: int) -> Array[WordLabel]:
 				out.append(child as WordLabel)
 		Row.PIECES:
 			for child: Node in _pieces.get_children():
-				out.append(child as WordLabel)
+				if child is WordLabel:
+					out.append(child as WordLabel)
 	return out
 
 
 func _new_label(text: String, row: int, col: int) -> WordLabel:
 	var label: WordLabel = WORD_LABEL.instantiate() as WordLabel
 	label.text = text
-	label.custom_minimum_size = Vector2(120, 88)
+	label.custom_minimum_size = PIECE_SIZE
 	_make_focusable(label, row, col)
 	return label
+
+
+func _gap() -> Control:
+	var gap := Control.new()
+	gap.custom_minimum_size = PIECE_SIZE
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return gap
 
 
 func _make_focusable(label: WordLabel, row: int, col: int) -> void:
@@ -329,6 +353,8 @@ func _make_focusable(label: WordLabel, row: int, col: int) -> void:
 	label.set_meta(&"fix_label_wired", true)
 	label.focus_entered.connect(func() -> void: _highlight(label, true))
 	label.focus_exited.connect(func() -> void: _highlight(label, false))
+	label.mouse_entered.connect(func() -> void: _highlight(label, true))
+	label.mouse_exited.connect(func() -> void: _highlight(label, label.has_focus()))
 	# Souris en secours (docs/01 « Contrôles ») : un clic vise et active.
 	label.gui_input.connect(func(event: InputEvent) -> void:
 		var click: InputEventMouseButton = event as InputEventMouseButton
@@ -339,18 +365,8 @@ func _make_focusable(label: WordLabel, row: int, col: int) -> void:
 			activate())
 
 
-## Le curseur : un cadre sépia autour de l'étiquette visée (le fond reste blanc).
 func _highlight(label: WordLabel, on: bool) -> void:
-	if not label.has_meta(&"base_style"):
-		label.set_meta(&"base_style", label.get_theme_stylebox(&"panel"))
-	var base: StyleBox = label.get_meta(&"base_style") as StyleBox
-	if not on or not base is StyleBoxFlat:
-		label.add_theme_stylebox_override(&"panel", base)
-		return
-	var style: StyleBoxFlat = (base as StyleBoxFlat).duplicate() as StyleBoxFlat
-	style.border_color = Palette.SEPIA
-	style.set_border_width_all(6)
-	label.add_theme_stylebox_override(&"panel", style)
+	PointerFrame.apply(label, on)
 
 
 ## Case vide de l'étiquette : papier, bord sépia, sans texte.
@@ -387,7 +403,8 @@ func _clear(container: Node) -> void:
 func _texts(container: Node) -> PackedStringArray:
 	var out := PackedStringArray()
 	for child: Node in container.get_children():
-		out.append((child as WordLabel).text)
+		if child is WordLabel:
+			out.append((child as WordLabel).text)
 	return out
 
 

@@ -40,6 +40,8 @@ const MOVES: Dictionary = {
 	&"ui_down": Vector2i.DOWN,
 }
 const INTERACT: StringName = &"interact"
+## Chaque puce occupe la même place, qu'elle soit encore proposée ou retirée par un indice.
+const CHIP_SIZE: Vector2 = Vector2(168, 88)
 
 ## Dit un texte à voix haute. Par défaut `Speech.speak` ; les tests le remplacent.
 var speaker: Callable = _speak_with_speech
@@ -47,6 +49,9 @@ var speaker: Callable = _speak_with_speech
 var puzzles: Array[SyllableTypewriterPuzzle] = []
 var current: int = 0
 
+var _tray: PackedStringArray = []  # les puces de l'étape, à leur place d'origine
+var _tray_step: int = -1
+var _cells: int = 0
 var _row: int = Row.CHIPS
 var _col: int = 0
 var _confirming: bool = false
@@ -66,6 +71,7 @@ var _speech: PackedStringArray = []
 
 func _ready() -> void:
 	_letter.add_theme_stylebox_override(&"panel", PaperLabel.roomy_style(PaperLabel.Shape.LETTER))
+	StableSlot.wrap(_bubble)
 
 
 func puzzle() -> SyllableTypewriterPuzzle:
@@ -86,7 +92,8 @@ func blank_text() -> String:
 func chip_texts() -> PackedStringArray:
 	var out := PackedStringArray()
 	for child: Node in _chips.get_children():
-		out.append((child as WordLabel).text)
+		if child is WordLabel:
+			out.append((child as WordLabel).text)
 	return out
 
 
@@ -255,6 +262,11 @@ func _present() -> void:
 	_lead.text = ("%s %s" % [LETTER_LEAD, puzzle().article]).strip_edges()
 	_lead.spoken_text = sentence()
 	_blank.spoken_text = sentence()
+	_blank.custom_minimum_size.x = maxf(_blank.width_for(puzzle().text), _blank.width_for("____"))
+	_tray_step = -1
+	_cells = 0
+	for choice: PackedStringArray in puzzle().choices:
+		_cells = maxi(_cells, choice.size())
 	_listen.text = LISTEN_LABEL
 	_listen.spoken_text = puzzle().spoken
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")
@@ -271,8 +283,21 @@ func _render() -> void:
 	_render_blank(p)
 	_clear(_chips)
 	var shown: PackedStringArray = p.chips()
-	for i: int in shown.size():
-		_chips.add_child(_new_label(shown[i], Row.CHIPS, i))
+	if p.typed.size() != _tray_step:
+		_tray = shown.duplicate()
+		_tray_step = p.typed.size()
+	var remaining: PackedStringArray = shown.duplicate()
+	var visible_count: int = 0
+	for chip: String in _tray:
+		var at: int = remaining.find(chip)
+		if at >= 0:
+			remaining.remove_at(at)
+			_chips.add_child(_new_label(chip, Row.CHIPS, visible_count))
+			visible_count += 1
+		else:
+			_chips.add_child(_gap())
+	for _spare: int in range(_tray.size(), _cells):
+		_chips.add_child(_gap())
 	for label: WordLabel in [_instruction, _bubble, _listen]:
 		_make_focusable(label, _row_of(label), 0)
 	if _row_labels(_row).is_empty():
@@ -322,16 +347,24 @@ func _row_labels(row: int) -> Array[WordLabel]:
 			out.append(_listen)
 		Row.CHIPS:
 			for child: Node in _chips.get_children():
-				out.append(child as WordLabel)
+				if child is WordLabel:
+					out.append(child as WordLabel)
 	return out
 
 
 func _new_label(text: String, row: int, col: int) -> WordLabel:
 	var label: WordLabel = WORD_LABEL.instantiate() as WordLabel
 	label.text = text
-	label.custom_minimum_size = Vector2(120, 88)
+	label.custom_minimum_size = CHIP_SIZE
 	_make_focusable(label, row, col)
 	return label
+
+
+func _gap() -> Control:
+	var gap := Control.new()
+	gap.custom_minimum_size = CHIP_SIZE
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return gap
 
 
 func _make_focusable(label: WordLabel, row: int, col: int) -> void:
@@ -341,6 +374,8 @@ func _make_focusable(label: WordLabel, row: int, col: int) -> void:
 	label.set_meta(&"typewriter_wired", true)
 	label.focus_entered.connect(func() -> void: _highlight(label, true))
 	label.focus_exited.connect(func() -> void: _highlight(label, false))
+	label.mouse_entered.connect(func() -> void: _highlight(label, true))
+	label.mouse_exited.connect(func() -> void: _highlight(label, label.has_focus()))
 	# Souris en secours (docs/01 « Contrôles ») : un clic vise et active.
 	label.gui_input.connect(func(event: InputEvent) -> void:
 		var click: InputEventMouseButton = event as InputEventMouseButton
@@ -351,18 +386,8 @@ func _make_focusable(label: WordLabel, row: int, col: int) -> void:
 			activate())
 
 
-## Le curseur : un cadre sépia autour de la puce visée (le fond reste blanc).
 func _highlight(label: WordLabel, on: bool) -> void:
-	if not label.has_meta(&"base_style"):
-		label.set_meta(&"base_style", label.get_theme_stylebox(&"panel"))
-	var base: StyleBox = label.get_meta(&"base_style") as StyleBox
-	if not on or not base is StyleBoxFlat:
-		label.add_theme_stylebox_override(&"panel", base)
-		return
-	var style: StyleBoxFlat = (base as StyleBoxFlat).duplicate() as StyleBoxFlat
-	style.border_color = Palette.SEPIA
-	style.set_border_width_all(6)
-	label.add_theme_stylebox_override(&"panel", style)
+	PointerFrame.apply(label, on)
 
 
 func _show_bubble(line: String) -> void:
