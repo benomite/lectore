@@ -448,6 +448,8 @@ func _hide_place(card: Dictionary) -> Vector3:
 func test_free_play_riddle_then_collecting_the_postcard_moves_to_the_next() -> void:
 	await _reach_free()
 	assert_eq(round_scene.phase, RoundScene.Phase.FREE)
+	var spoken: Array[String] = []
+	round_scene.speaker = func(text: String) -> void: spoken.append(text)
 	var cards: Array = state.postcards()
 	var first: Dictionary = cards[0]
 	assert_eq(round_scene.riddle_text(), str(first["riddle"]), "la devinette de la première carte")
@@ -455,7 +457,8 @@ func test_free_play_riddle_then_collecting_the_postcard_moves_to_the_next() -> v
 	round_scene.postman().global_position = _hide_place(first)
 	await wait_physics_frames(3)
 	assert_true(state.postcards_found.has(str(first["id"])), "la trouvaille est notée")
-	assert_eq(round_scene.bubble_text(), str(first["text"]), "la phrase de la carte est dite")
+	assert_true(spoken.has(str(first["text"])), "la phrase de la carte est dite")
+	assert_eq(round_scene.bubble_text(), "", "la bulle se tait quand la devinette suivante paraît")
 	assert_eq(round_scene.postcard_reveal().found_id, str(first["id"]), "la carte se retourne en grand")
 	assert_eq(round_scene.riddle_text(), str((cards[1] as Dictionary)["riddle"]), "la devinette suivante")
 	assert_eq(round_scene.hidden_postcard_id(), str((cards[1] as Dictionary)["id"]))
@@ -482,6 +485,22 @@ func test_finding_the_last_postcard_removes_the_riddle() -> void:
 	assert_eq(state.next_postcard(), {} as Dictionary)
 	assert_eq(round_scene.riddle_text(), "")
 	assert_eq(round_scene.hidden_postcard_id(), "")
+
+
+func test_free_time_shows_one_bubble_at_a_time_beside_the_postman() -> void:
+	await _reach_free()
+	assert_ne(round_scene.riddle_text(), "", "la devinette seule au départ")
+	round_scene.call(&"_say", "Ronron !")
+	await wait_physics_frames(2)
+	assert_eq(round_scene.bubble_text(), "Ronron !", "une bulle parle")
+	assert_eq(round_scene.riddle_text(), "", "la devinette s'efface pendant ce temps")
+	var bubble: Control = round_scene.get_node("%Bubble") as Control
+	var screen: Vector2 = round_scene.get_viewport().get_visible_rect().size
+	assert_true(bubble.top_level, "la bulle est posée librement, pas dans la pile du haut")
+	assert_true(Rect2(Vector2.ZERO, screen).encloses(Rect2(bubble.position, bubble.get_combined_minimum_size())), "dans l'écran")
+	bubble.visible = false
+	await wait_physics_frames(2)
+	assert_ne(round_scene.riddle_text(), "", "la devinette revient quand la bulle se tait")
 
 
 func test_no_empty_instruction_label_before_any_instruction() -> void:

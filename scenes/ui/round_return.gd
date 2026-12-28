@@ -12,6 +12,7 @@ const REWARD_NAME_FONT_SIZE: int = 60
 
 ## Cases d'une carte de tournée ; la onzième tournée commence une carte neuve.
 const CARD_SLOTS: int = 10
+const COUNTER_REST_FRACTION: float = 0.4
 const STAMP_SIZE: Vector2 = Vector2(64, 64)
 const WORD_LABEL: PackedScene = preload("res://scenes/ui/word_label.tscn")
 
@@ -47,14 +48,15 @@ var _chime: AudioStreamPlayer
 @onready var _notable_icon: TextureRect = %NotableIcon
 @onready var _growth_box: VBoxContainer = %Growth
 @onready var _continue: WordLabel = %Continue
-@onready var _backdrop: ColorRect = %Backdrop
+@onready var _backdrop: PostCounterBackdrop = %Backdrop
+@onready var _envelope: PaintedEnvelope = %Envelope
+@onready var _card: PanelContainer = %Card
 @onready var _reward_box: HBoxContainer = %Reward
 @onready var _reward_icon: TextureRect = %Icon
 @onready var _reward_name: WordLabel = %RewardName
 
 
 func _ready() -> void:
-	_backdrop.color = Color(Palette.PAPER, 0.96)
 	_continue.focus_mode = Control.FOCUS_ALL
 	_continue.mouse_filter = Control.MOUSE_FILTER_STOP
 	_continue.gui_input.connect(_on_continue_input)
@@ -97,10 +99,20 @@ func open(summary: Dictionary, lines: Dictionary) -> void:
 	_fill_reward()
 	_fill_card()
 	visible = true
+	_lay_counter_under.call_deferred(_card)
 	_opened_ms = Time.get_ticks_msec()
 	_say(" ".join(PackedStringArray([_title.text, _stamp_line.text, _reward_line.text if _reward_line.visible else "", _notable_line.text if _notable_line.visible else "", " ".join(announcements)])).strip_edges())
 	if is_inside_tree():
 		_continue.grab_focus()
+
+
+## Le comptoir commence à mi-hauteur de `resting_on` : la carte ou l'enveloppe est posée dessus.
+func _lay_counter_under(resting_on: Control) -> void:
+	_backdrop.counter_top = resting_on.global_position.y - global_position.y + resting_on.size.y * COUNTER_REST_FRACTION
+
+
+func is_envelope_open() -> bool:
+	return _envelope.is_open()
 
 
 func _say(spoken: String) -> void:
@@ -147,6 +159,8 @@ func _show_letter() -> void:
 		label.syllables = PackedStringArray((entry as Dictionary).get("syllables", []))
 		label.colored_syllables = true
 	_opened_ms = Time.get_ticks_msec()
+	_lay_counter_under.call_deferred(_envelope)
+	_envelope.open_up()
 	_say(_letter_text.text)
 
 

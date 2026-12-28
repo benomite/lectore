@@ -66,6 +66,9 @@ const POMPON_HOME: Vector3 = Vector3(-1.4, 0.0, -7.4)
 const POMPON_FOLLOW_DISTANCE: float = 1.8
 const POMPON_DOOR_DISTANCE: float = 1.0
 const POMPON_RUB_DISTANCE: float = 0.6
+const POSTMAN_HEAD_HEIGHT: float = 1.6
+## Écart horizontal, en pixels d'écran, entre la tête du facteur et sa bulle du temps libre.
+const BUBBLE_BESIDE_POSTMAN: float = 90.0
 ## L'habitant qui accueille le facteur devant le bureau de poste, et où il se tient (par rapport à la porte).
 const WELCOMER: String = "mme_farine"
 const WELCOMER_OFFSET: Vector3 = Vector3(-2.0, 0.0, 1.6)
@@ -118,6 +121,8 @@ var _album: PostcardAlbum
 var _presentation: WordPresentationCard
 var _reveal: PostcardReveal
 var _riddle: WordLabel
+## La devinette de la carte cachée est due à l'écran (elle ne s'affiche que si aucune autre bulle ne parle).
+var _riddle_wanted: bool = false
 var _postcard: Node3D
 var _postcard_id: String = ""
 ## Les habitants du village (hors maisons) déjà arrivés, par id, et celui à qui le facteur parle.
@@ -573,6 +578,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			_map.close()  # s'éloigner du tableau referme la carte
 	_update_guide()
+	_show_one_bubble()
+	_place_bubbles()
 	if _marker.visible:
 		var door: Vector3 = door_of(target)
 		_marker.global_position = door + Vector3.UP * (MARKER_HEIGHT + sin(_time * 3.0) * MARKER_BOB)
@@ -1308,7 +1315,8 @@ func _show_next_postcard() -> void:
 	var profile: Node = state()
 	var card: Dictionary = profile.call(&"next_postcard") if profile != null else {}
 	if card.is_empty():
-		_riddle.visible = false
+		_riddle_wanted = false
+		_show_one_bubble()
 		_show_instruction(_free_time_line())
 		return
 	_postcard_id = str(card.get("id", ""))
@@ -1319,9 +1327,11 @@ func _show_next_postcard() -> void:
 	var intro: String = _free_time_line()
 	_instruction.text = intro
 	_instruction.visible = intro != ""
+	_bubble.visible = false
 	var riddle: String = str(card.get("riddle", ""))
 	_riddle.text = riddle
-	_riddle.visible = true
+	_riddle_wanted = true
+	_show_one_bubble()
 	var spoken: String = (riddle + " " + intro).strip_edges()
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")
 	if reader != null:
@@ -1346,7 +1356,8 @@ func _check_postcard() -> void:
 	var card: Dictionary = profile.call(&"next_postcard")
 	profile.call(&"record_postcard_found", _postcard_id)
 	_clear_postcard()
-	_riddle.visible = false
+	_riddle_wanted = false
+	_show_one_bubble()
 	_play_sfx(&"pickup")
 	_reveal.show_card(card)
 	_say(str(card.get("text", "")))
@@ -1387,7 +1398,28 @@ func _say(text: String) -> void:
 		return
 	_bubble.text = text
 	_bubble.visible = true
+	_show_one_bubble()
 	speaker.call(text)
+
+
+## Une seule bulle à la fois : la devinette de la carte cachée s'efface tant qu'une autre bulle parle.
+func _show_one_bubble() -> void:
+	_riddle.visible = _riddle_wanted and not _bubble.visible
+
+
+## En temps libre, la bulle se pose à côté du facteur, à l'écran ; sinon elle reprend sa place sous la consigne.
+func _place_bubbles() -> void:
+	var beside_postman: bool = phase == Phase.FREE
+	var camera: Camera3D = _world.get_node_or_null("Camera") as Camera3D
+	for bubble: WordLabel in [_bubble, _riddle]:
+		bubble.top_level = beside_postman and camera != null
+		if not bubble.top_level or not bubble.visible:
+			continue
+		var ratio: Vector2 = get_viewport().get_visible_rect().size / camera.get_viewport().get_visible_rect().size
+		var head: Vector2 = camera.unproject_position(_postman.global_position + Vector3.UP * POSTMAN_HEAD_HEIGHT) * ratio
+		var room: Vector2 = get_viewport().get_visible_rect().size - bubble.get_combined_minimum_size() - Vector2.ONE * WordLabel.SCREEN_MARGIN
+		var wanted: Vector2 = head + Vector2(BUBBLE_BESIDE_POSTMAN, -bubble.get_combined_minimum_size().y)
+		bubble.position = wanted.clamp(Vector2.ONE * WordLabel.SCREEN_MARGIN, room.max(Vector2.ONE * WordLabel.SCREEN_MARGIN)).round()
 
 
 func _wait_speech() -> void:

@@ -162,3 +162,17 @@ func test_every_painted_word_of_the_example_weeks_has_its_picture_and_the_card_s
 			card.show_word(presentation, "Continuer")
 			assert_true(card.picture_visible(), "%s : la carte montre l'image de %s" % [path, word["id"]])
 	assert_eq(painted, 5)
+
+
+func test_the_card_always_sits_in_the_same_place_clear_of_the_inhabitant() -> void:
+	await _open_round()
+	var card: WordPresentationCard = round_scene.word_presentation()
+	card.show_word(WordPresentation.of({"id": "gateau", "text": "gâteau", "syllables": ["gâ", "teau"], "meaning": MEANING, "tip": TIP}), "Continuer")
+	await wait_process_frames(2)
+	var first: Rect2 = card.card_rect()
+	card.show_word(WordPresentation.of({"id": "il_faut", "text": "il faut", "syllables": ["il", "faut"], "tip": TIP}), "Continuer")
+	await wait_process_frames(2)
+	assert_eq(card.card_rect(), first, "la carte ne bouge pas d'un mot à l'autre")
+	var portrait: Rect2 = Rect2(Vector2.ZERO, Vector2(InhabitantCard.PORTRAIT_ZONE_WIDTH, card.get_viewport_rect().size.y))
+	assert_false(first.intersects(portrait), "la carte ne recouvre jamais le portrait")
+	assert_false((card.get_node("Backdrop") as Control).get_global_rect().intersects(portrait), "ni son fond")
