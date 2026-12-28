@@ -9,7 +9,7 @@ const WORD_BANK := preload("res://scripts/core/word_bank.gd")
 const PROGRESS := preload("res://scripts/core/progress.gd")
 const GAME_STATE := preload("res://scripts/core/game_state.gd")
 const WEEK_PATH: String = "res://tests/fixtures/week_ce2.json"
-const NORMAL: Array[String] = ["sort", "delivery", "delivery", "delivery", "return"]
+const NORMAL: Array[String] = ["delivery", "delivery", "delivery", "return"]
 ## La règle de la semaine (`pluriel_s_x` dans tests/fixtures/week_ce2.json) se joue avant la lettre.
 const BIG: Array[String] = ["delivery", "big", "return"]
 

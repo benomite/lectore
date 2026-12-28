@@ -36,30 +36,16 @@ func _steps(plan: SessionPlan) -> Array[Dictionary]:
 	return RoundBuilder.steps(plan, week["words"], rule, HOUSES)
 
 
-func test_fresh_week_gets_sort_three_deliveries_and_return() -> void:
+func test_fresh_week_gets_three_deliveries_and_return_without_any_mail_sorting() -> void:
 	# Semaine neuve : tous les mots à « hear ». make_plan seul n'aurait qu'une livraison.
 	for seed in 30:
 		var plan: SessionPlan = _round(seed, "discover", {})
-		assert_false(plan.sort.is_empty(), "graine %d : un tri" % seed)
 		assert_eq(plan.deliveries.size(), 3, "graine %d : trois livraisons" % seed)
-		var kinds: Array = _steps(plan).map(func(s: Dictionary) -> String: return s["kind"])
-		assert_eq(kinds, ["sort", "delivery", "delivery", "delivery", "return"])
-
-
-func test_morning_sort_hands_over_four_to_six_parcels_that_fit_two_or_three_holes() -> void:
-	for seed in 30:
-		var steps: Array[Dictionary] = _steps(_round(seed, "discover", {}))
-		var sort_step: Dictionary = steps[0]
-		assert_eq(sort_step["kind"], "sort")
-		assert_eq(sort_step["template"], "sort_mail")
-		var request: ExerciseRequest = sort_step["request"]
-		assert_between(request.items.size(), 4, 6, "graine %d : 4 à 6 colis" % seed)
-		var built: Dictionary = SortMailPlan.build(request.items, request.seed)
-		assert_between(built["holes"].size(), 2, 3, "graine %d : 2 ou 3 cases" % seed)
-		assert_eq(built["unplaced"].size(), 0, "graine %d : chaque colis a sa case" % seed)
+		var steps: Array[Dictionary] = _steps(plan)
+		var kinds: Array = steps.map(func(s: Dictionary) -> String: return s["kind"])
+		assert_eq(kinds, ["delivery", "delivery", "delivery", "return"], "graine %d" % seed)
 		for step: Dictionary in steps:
-			if step["kind"] == "delivery":
-				assert_ne(step["template"], "sort_mail")
+			assert_ne(step["template"], "sort_mail", "graine %d : plus de tri du courrier" % seed)
 
 
 func test_every_stage_gets_three_deliveries_never_harder_than_the_word() -> void:
@@ -144,8 +130,28 @@ func test_round_with_a_ten_word_week_lasts_10_to_15_minutes() -> void:
 		for role: String in SessionPlanner.ROLES:
 			for seed in 20:
 				var progress: Dictionary = {} if stage == "hear" else _progress_at(stage)
-				var minutes: float = RoundBuilder.estimate_seconds(_steps(_round(seed, role, progress))) / 60.0
+				var lesson: String = RuleLesson.mode_for(SessionPlanner.ROLES.find(role))
+				var minutes: float = RoundBuilder.estimate_seconds(_steps(_round(seed, role, progress)), lesson) / 60.0
 				assert_between(minutes, 10.0, 15.0, "%s, %s, graine %d : %.1f min" % [stage, role, seed, minutes])
+
+
+func test_the_opening_counts_in_the_estimate_lesson_reminder_and_one_card_per_new_word() -> void:
+	var steps: Array[Dictionary] = _steps(_round(3, "discover", {}))
+	var bare: int = RoundBuilder.estimate_seconds(steps)
+	assert_eq(RoundBuilder.estimate_seconds(steps, RuleLesson.FULL), bare + 60)
+	assert_eq(RoundBuilder.estimate_seconds(steps, RuleLesson.REMINDER), bare + 20)
+	var presented: Array = []
+	var ids: Array = []
+	for word: Dictionary in week["words"]:
+		var with_meaning: Dictionary = word.duplicate()
+		with_meaning["meaning"] = "Une phrase qui dit le mot."
+		presented.append(with_meaning)
+		ids.append(word["id"])
+	var card_seconds: int = RoundBuilder.opening_seconds(steps, "", presented, [])
+	assert_gt(card_seconds, 0)
+	assert_eq(card_seconds % RoundBuilder.WORD_CARD_S, 0, "quinze secondes par fiche")
+	assert_eq(RoundBuilder.estimate_seconds(steps, "", presented), bare + card_seconds)
+	assert_eq(RoundBuilder.estimate_seconds(steps, "", presented, ids), bare, "un mot déjà présenté n'a plus sa fiche")
 
 
 func test_every_reward_has_an_id_a_text_and_a_known_kind() -> void:

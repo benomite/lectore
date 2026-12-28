@@ -121,7 +121,6 @@ func test_an_old_profile_loads_with_only_the_post_office() -> void:
 func test_a_completed_delivery_records_its_place() -> void:
 	await _start_round()
 	round_scene.start(5)
-	await _fail_everything(round_scene.exercise)  # le tri, au bureau de poste
 	assert_eq(round_scene.phase, RoundScene.Phase.WALK)
 	assert_eq(state.known_places(), ["PostOffice"] as Array[String], "rien de livré encore")
 	var house: String = round_scene.target

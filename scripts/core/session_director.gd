@@ -76,6 +76,9 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 		words_progress = words_progress.duplicate()
 		words_progress[rule_id] = _rule_record(week_rounds, rule_id)
 	plan = SessionPlanner.make_plan(seed, role, words, words_progress, reg, date, rule_id)
+	var rule: Dictionary = RuleCatalog.load_rule(rule_id) if rule_id != "" else {}
+	var letter: Dictionary = _read_json(LETTER_PATH) if plan.big_delivery else {}
+	var played: Array = _played_items(week_rounds)
 	plan = SessionPlanner.fill_round(plan, words, words_progress, reg, RoundBuilder.ITEMS_PER_DELIVERY)
 	var templates := PackedStringArray()
 	for delivery: Dictionary in plan.deliveries:
@@ -88,7 +91,7 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 		owners.append(ContextPicker.character_of(str(order[i % order.size()]), characters))
 	var picked: Array[Dictionary] = ContextPicker.pick(templates, ContextPicker.load_contexts(), _recent_contexts(), seed, owners)
 	plan.contexts = ContextPicker.ids_of(picked)
-	steps = RoundBuilder.steps(plan, words, RuleCatalog.load_rule(rule_id) if rule_id != "" else {}, HOUSES, picked, _read_json(LETTER_PATH) if plan.big_delivery else {}, _played_items(week_rounds))
+	steps = RoundBuilder.steps(plan, words, rule, HOUSES, picked, letter, played)
 	results.clear()
 	_presented.clear()
 	summary = {}
@@ -158,6 +161,11 @@ func presentations_due(step: Dictionary) -> Array[Dictionary]:
 	for presentation: Dictionary in due:
 		_presented.append(presentation["id"])
 	return due
+
+
+## La durée estimée de la tournée à son ouverture, leçon et fiches des mots comprises.
+func estimated_seconds() -> int:
+	return RoundBuilder.estimate_seconds(steps, opening_lesson, week_words, _played_items(_rounds_of_this_week()))
 
 
 ## Crée l'exercice d'une étape ; null si le gabarit est inconnu.
