@@ -82,7 +82,7 @@ position = Vector3(3, 1, -22.5)
 shape = SubResource("Shape_long_edge")
 
 [node name="South" type="CollisionShape3D" parent="Edges"]
-position = Vector3(3, 1, 30.5)
+position = Vector3(3, 1, 30)
 shape = SubResource("Shape_long_edge")
 
 [node name="West" type="CollisionShape3D" parent="Edges"]
@@ -90,7 +90,7 @@ position = Vector3(-37.5, 1, 4)
 shape = SubResource("Shape_short_edge")
 
 [node name="East" type="CollisionShape3D" parent="Edges"]
-position = Vector3(43.5, 1, 4)
+position = Vector3(45, 1, 4)
 shape = SubResource("Shape_short_edge")
 
 [node name="PostOffice" parent="." instance=ExtResource("2_building")]
@@ -133,7 +133,7 @@ model_facade_z = 0.43
 model_door_x = 0.12
 
 [node name="HouseC" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 11)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 15)
 model = ExtResource("19_gardener")
 height = 4.4
 yaw_degrees = -90.0
@@ -141,21 +141,21 @@ model_facade_z = 0.72
 model_door_x = 0.3
 
 [node name="HouseD" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 31, 0, 6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.4, 0, -5)
 model = ExtResource("20_mill")
 height = 4.0
 model_facade_z = 0.75
 model_door_x = 0.0
 
 [node name="HouseE" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 11)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 15)
 model = ExtResource("21_farm")
 height = 4.0
 model_facade_z = 0.75
 model_door_x = 0.0
 
 [node name="HouseF" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -27, 0, 5.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.4, 0, -5)
 model = ExtResource("22_library")
 height = 4.2
 model_facade_z = 0.75
@@ -186,20 +186,6 @@ region = Rect2(0.11, 0.24, 0.38, 0.54)
 size = Vector2(0.92, 1.3)
 ground = 0.926
 
-[node name="River" type="MeshInstance3D" parent="PathDecor/ToHouseB"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0.02, -2)
-script = ExtResource("12_patch")
-painting = ExtResource("1_ground")
-size = Vector2(3, 64)
-tint = Color(0.45, 0.65, 0.95, 1)
-
-[node name="Bridge" type="MeshInstance3D" parent="PathDecor/ToHouseB"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0.04, 0)
-script = ExtResource("12_patch")
-painting = ExtResource("1_ground")
-size = Vector2(5, 4)
-tint = Color(0.85, 0.7, 0.5, 1)
-
 [node name="RiverBanks" type="StaticBody3D" parent="PathDecor/ToHouseB"]
 
 [node name="North" type="CollisionShape3D" parent="PathDecor/ToHouseB/RiverBanks"]
@@ -213,14 +199,14 @@ shape = SubResource("Shape_river_south")
 [node name="ToHouseC" type="Node3D" parent="PathDecor"]
 
 [node name="VegetableBed" type="MeshInstance3D" parent="PathDecor/ToHouseC"]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -14.8, 0, 9.6)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -16.8, 0, 13.6)
 script = ExtResource("14_bed")
 size = Vector2(2, 0.8)
 
 [node name="ToHouseD" type="Node3D" parent="PathDecor"]
 
 [node name="LaneMailbox" type="MeshInstance3D" parent="PathDecor/ToHouseD"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.5, 0, 2.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.4, 0, -2.4)
 script = ExtResource("6_sprite")
 painting = ExtResource("11_props")
 region = Rect2(0.11, 0.24, 0.38, 0.54)
@@ -230,7 +216,7 @@ ground = 0.926
 [node name="ToHouseE" type="Node3D" parent="PathDecor"]
 
 [node name="LaneParcel" type="MeshInstance3D" parent="PathDecor/ToHouseE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.4, 0, 12.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.4, 0, 16.4)
 script = ExtResource("6_sprite")
 painting = ExtResource("11_props")
 region = Rect2(0.48, 0.4, 0.44, 0.36)
@@ -240,7 +226,7 @@ ground = 0.93
 [node name="ToHouseF" type="Node3D" parent="PathDecor"]
 
 [node name="LaneMailbox" type="MeshInstance3D" parent="PathDecor/ToHouseF"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.5, 0, 2.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.4, 0, -2.6)
 script = ExtResource("6_sprite")
 painting = ExtResource("11_props")
 region = Rect2(0.11, 0.24, 0.38, 0.54)
@@ -248,7 +234,7 @@ size = Vector2(0.92, 1.3)
 ground = 0.926
 
 [node name="Pond" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 24)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 27)
 script = ExtResource("13_place")
 place_id = "Pond"
 

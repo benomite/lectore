@@ -2,16 +2,16 @@
   "version": 1,
   "postcards": [
     { "id": "carte_poste", "riddle": "Je dors à côté de la boîte aux lettres.", "place": "post_office", "position": [-3, -7.8], "text": "Bravo, tu as le nez d'un vrai facteur !", "picture": "res://assets/art/postcards/postcard_poste_pluie_v1.png" },
-    { "id": "carte_place_marche", "riddle": "Je me cache entre les étals de la place.", "place": "post_office", "position": [5.8, 4.6], "text": "Que de couleurs sur le marché !", "picture": "res://assets/art/postcards/postcard_place_marche_v1.png" },
+    { "id": "carte_place_marche", "riddle": "Je me cache entre les étals de la place.", "place": "post_office", "position": [5.4, 3.6], "text": "Que de couleurs sur le marché !", "picture": "res://assets/art/postcards/postcard_place_marche_v1.png" },
     { "id": "carte_maison_a", "riddle": "Je me cache derrière la maison de pierre.", "place": "house_a", "position": [-17.5, -10.4], "text": "Cette maison garde bien ses secrets.", "picture": "res://assets/art/postcards/postcard_boulangerie_matin_v1.png" },
     { "id": "carte_pont", "riddle": "Je dors sur le vieux pont de pierre.", "place": "house_b", "position": [38, 0.4], "text": "Un joli pont pour traverser !", "picture": "res://assets/art/postcards/postcard_pont_v1.png" },
     { "id": "carte_riviere_soir", "riddle": "Je brille au bord de l'eau quand le jour s'en va.", "place": "house_b", "position": [35.5, -7], "text": "Le soir, la rivière devient toute dorée.", "picture": "res://assets/art/postcards/postcard_riviere_soir_v1.png" },
     { "id": "carte_bateau_leon", "riddle": "Je guette le bateau de Léon sur la rive.", "place": "house_b", "position": [35.5, 3.4], "text": "Léon est fier de son petit bateau.", "picture": "res://assets/art/postcards/postcard_bateau_leon_v1.png" },
     { "id": "carte_maison_b", "riddle": "Je me cache près de la maison rose.", "place": "house_b", "position": [11.6, -3.2], "text": "Rose comme un matin de printemps !", "picture": "res://assets/art/postcards/postcard_atelier_zoe_v1.png" },
     { "id": "carte_fete_village", "riddle": "Je me cache sous les guirlandes de la fête.", "place": "house_c", "position": [3.4, 5.6], "text": "Quelle belle fête au village !", "picture": "res://assets/art/postcards/postcard_fete_village_v1.png" },
-    { "id": "carte_maison_c", "riddle": "Je dors devant la maison verte.", "place": "house_c", "position": [-15.5, 12.8], "text": "Papi Gaston prend soin de son jardin.", "picture": "res://assets/art/postcards/postcard_jardin_gaston_v1.png" },
-    { "id": "carte_moulin", "riddle": "Je dors près du moulin qui tourne.", "place": "house_d", "position": [35.5, 9.5], "text": "Le moulin tourne et tourne encore.", "picture": "res://assets/art/postcards/postcard_moulin_v1.png" },
-    { "id": "carte_ferme", "riddle": "Je me cache devant la grange de la ferme.", "place": "house_e", "position": [17.4, 12.8], "text": "La ferme se réveille avec le soleil.", "picture": "res://assets/art/postcards/postcard_ferme_v1.png" },
+    { "id": "carte_maison_c", "riddle": "Je dors devant la maison verte.", "place": "house_c", "position": [-15.5, 16.8], "text": "Papi Gaston prend soin de son jardin.", "picture": "res://assets/art/postcards/postcard_jardin_gaston_v1.png" },
+    { "id": "carte_moulin", "riddle": "Je dors près du moulin qui tourne.", "place": "house_d", "position": [31.8, -3.4], "text": "Le moulin tourne et tourne encore.", "picture": "res://assets/art/postcards/postcard_moulin_v1.png" },
+    { "id": "carte_ferme", "riddle": "Je me cache devant la grange de la ferme.", "place": "house_e", "position": [17.0, 16.8], "text": "La ferme se réveille avec le soleil.", "picture": "res://assets/art/postcards/postcard_ferme_v1.png" },
     { "id": "carte_bibliotheque", "riddle": "Je dors devant la maison des livres.", "place": "house_f", "position": [-31.5, -3.2], "text": "Ici, chaque livre est une aventure.", "picture": "res://assets/art/postcards/postcard_bibliotheque_v1.png" }
   ]
 }

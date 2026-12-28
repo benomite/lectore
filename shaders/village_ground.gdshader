@@ -1,0 +1,102 @@
+shader_type spatial;
+render_mode ambient_light_disabled, specular_disabled;
+
+const int MOST_LANES = 32;
+
+uniform sampler2D grass : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cobbles : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 lanes[MOST_LANES];
+uniform float lane_half_widths[MOST_LANES];
+uniform int lane_count = 0;
+uniform vec4 square = vec4(0.0, 0.0, 10.0, 8.0);
+uniform float square_roundness = 3.0;
+uniform vec4 river = vec4(38.0, 1.6, -40.0, 60.0);
+uniform vec4 pond = vec4(0.0, 34.0, 7.0, 3.5);
+uniform vec4 paper : source_color = vec4(0.985, 0.965, 0.91, 1.0);
+uniform vec4 water_deep : source_color = vec4(0.45, 0.66, 0.80, 1.0);
+uniform vec4 water_light : source_color = vec4(0.80, 0.90, 0.93, 1.0);
+uniform vec4 bank : source_color = vec4(0.62, 0.66, 0.42, 1.0);
+uniform vec4 shadow_color : source_color = vec4(0.74, 0.71, 0.86, 1.0);
+uniform float sun_strength = 1.05;
+
+varying vec3 world_pos;
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+float hash(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+float to_lane(vec2 p, vec4 lane) {
+	vec2 along = lane.zw - lane.xy;
+	float reached = clamp(dot(p - lane.xy, along) / max(dot(along, along), 0.001), 0.0, 1.0);
+	return distance(p, lane.xy + along * reached);
+}
+
+float to_square(vec2 p) {
+	vec2 q = abs(p - square.xy) - square.zw + square_roundness;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - square_roundness;
+}
+
+float to_paving(vec2 p) {
+	float nearest = to_square(p);
+	for (int i = 0; i < lane_count; i++) {
+		nearest = min(nearest, to_lane(p, lanes[i]) - lane_half_widths[i]);
+	}
+	return nearest;
+}
+
+float to_water(vec2 p) {
+	float meander = sin(p.y * 0.16) * 0.35;
+	float to_river = max(abs(p.x - river.x - meander) - river.y, max(river.z - p.y, p.y - river.w));
+	float to_pond = (length((p - pond.xy) / pond.zw) - 1.0) * min(pond.z, pond.w);
+	return min(to_river, to_pond);
+}
+
+void fragment() {
+	vec2 p = world_pos.xz;
+	float wobble = (vnoise(p * 0.9) - 0.5) * 0.7 + (vnoise(p * 3.7) - 0.5) * 0.22;
+	float patches = vnoise(p * 0.11);
+	float blooms = vnoise(p * 0.45 + 17.0);
+
+	vec3 meadow = texture(grass, p / 6.0).rgb;
+	meadow = mix(meadow, meadow * vec3(1.22, 1.10, 0.78), smoothstep(0.35, 0.8, patches));
+	meadow = mix(meadow, paper.rgb, 0.28 + 0.24 * smoothstep(0.5, 0.95, blooms));
+
+	float paving_edge = to_paving(p) + wobble;
+	vec3 stones = mix(texture(cobbles, p / 2.6).rgb, paper.rgb, 0.50 + 0.24 * smoothstep(0.35, 0.85, blooms));
+	stones *= mix(vec3(1.0), vec3(0.95, 0.93, 1.0), smoothstep(0.55, 0.9, vnoise(p * 0.23 + 5.0)));
+	float reserved_white = smoothstep(0.34, 0.10, abs(paving_edge - 0.05));
+	vec3 painted = mix(stones, meadow, smoothstep(-0.04, 0.10, paving_edge));
+	painted = mix(painted, paper.rgb, reserved_white * 0.55);
+	painted *= 1.0 - 0.13 * smoothstep(0.16, 0.0, abs(paving_edge - 0.34));
+
+	float shore = to_water(p) + wobble * 0.45;
+	float drift = TIME * 0.12;
+	float ripples = vnoise(vec2(p.x * 1.3 + sin(p.y * 0.7) * 0.4, p.y * 0.55 - drift * 3.0));
+	float glints = smoothstep(0.70, 0.76, vnoise(vec2(p.x * 0.9 + drift, p.y * 4.5 - drift * 2.0)));
+	vec3 water = mix(water_deep.rgb, water_light.rgb, smoothstep(0.25, 0.8, ripples));
+	water = mix(water, paper.rgb, glints * 0.75);
+	water = mix(water, water_deep.rgb * 0.86, smoothstep(-0.55, -0.02, shore) * 0.6);
+	painted = mix(painted, bank.rgb, smoothstep(0.55, 0.12, shore) * 0.55);
+	painted = mix(painted, paper.rgb, smoothstep(0.13, 0.04, abs(shore - 0.05)) * 0.7);
+	ALBEDO = mix(painted, water, smoothstep(0.05, -0.03, shore));
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
+
+void light() {
+	float lit = smoothstep(0.1, 0.9, clamp(dot(NORMAL, LIGHT) * 2.0, 0.0, 1.0) * ATTENUATION);
+	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT, mix(shadow_color.rgb, LIGHT_COLOR / PI * sun_strength, lit));
+}

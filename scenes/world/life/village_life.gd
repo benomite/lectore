@@ -4,9 +4,9 @@ extends Node3D
 const CHIMNEY_OFFSET: Vector3 = Vector3(0.9, 0.0, -1.0)
 const FLAG_BUILDING: String = "PostOffice"
 const FLAG_OFFSET: Vector3 = Vector3(-1.2, 0.0, -1.0)
-const WASHING_LINE_POSITION: Vector3 = Vector3(-21.5, 0.0, -4.0)
-const DUCKS_POSITION: Vector3 = Vector3(38.0, 0.02, 3.0)
-const DUCKS_SPOT: Vector3 = Vector3(36.0, 0.0, 6.5)
+const WASHING_LINE_POSITION: Vector3 = Vector3(-23.9, 0.0, -9.0)
+const DUCKS_POSITION: Vector3 = Vector3(0.0, 0.02, 32.0)
+const DUCKS_SPOT: Vector3 = Vector3(0.0, 0.0, 28.5)
 const BELL_POSITION: Vector3 = Vector3(9.5, 0.0, 2.2)
 const SPOT_RADIUS: float = 2.4
 const DUCKS_SPOT_RADIUS: float = 4.0
