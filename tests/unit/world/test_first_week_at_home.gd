@@ -15,7 +15,7 @@ const GAME_STATE := preload("res://scripts/core/game_state.gd")
 const RULE_ID: String = "etre_avoir_present"
 const PARENT_KEY: String = "sk_parent_machine"
 const WEEK_ID: String = "2026-W53"
-const MAX_ACTIONS: int = 80
+const MAX_ACTIONS: int = 100
 const WORDS: Array = [
 	["chapeau", ["cha", "peau"]], ["gâteau", ["gâ", "teau"]], ["bateau", ["ba", "teau"]], ["oiseau", ["oi", "seau"]],
 	["château", ["châ", "teau"]], ["cadeau", ["ca", "deau"]], ["maison", ["mai", "son"]], ["jardin", ["jar", "din"]],
@@ -180,6 +180,8 @@ func _child_plays_a_round(machine: Dictionary) -> void:
 	round_scene.start(11)
 	for action in MAX_ACTIONS:
 		match round_scene.phase:
+			RoundScene.Phase.LESSON:
+				round_scene.lesson().advance()
 			RoundScene.Phase.WALK:
 				round_scene.postman().global_position = round_scene.door_of(round_scene.target) + Vector3(0, 0, 0.6)
 				await wait_physics_frames(3)

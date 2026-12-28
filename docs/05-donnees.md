@@ -95,6 +95,10 @@ Dès qu'un mot a une `meaning` ou une `tip`, la première fois qu'il paraît dan
 
 Domaines prévus (premier catalogue) : accords dans le groupe nominal (pluriel en -s et -x, féminin, adjectif), accord sujet-verbe, être et avoir, verbes du 1er groupe et verbes fréquents (faire, aller, dire, venir, pouvoir, voir, vouloir, prendre) au présent, à l'imparfait, au futur et au passé composé, types et formes de phrases.
 
+### La leçon d'une règle (`lesson`, facultatif)
+
+Une règle qui porte `lesson` donne sa leçon avant la première livraison de la semaine : `pages` (un `title` et des `lines`, montrées une à une, chacune `text` et son `example`, une phrase du village), puis `reminder` (1 à 3 lignes) que les tournées suivantes disent à la place. Chaque ligne se dit à voix haute avec son exemple ; l'enfant avance avec `interact` et relit n'importe quelle ligne avec le bouton de lecture ; l'affiche du bureau de poste rouvre la leçon complète. Une règle sans `lesson` n'a ni leçon ni affiche. Exemple : `data/rules/etre_avoir_present.json`. Les textes de la leçon entrent dans les clips à générer (`RoundTexts`, `voice_cache.py`).
+
 La structure de `items` dépend du domaine (pluriel, conjugaison, phrase) : chaque domaine a son sous-schéma dans `data/schemas/rules/`. Le planificateur ne joue une règle qu'avec un gabarit de son champ `templates`.
 
 ### Domaine `conjugaison`

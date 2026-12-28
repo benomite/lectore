@@ -26,16 +26,22 @@
     "welcome_interact_ok": "Bien joué !",
     "welcome_read_aloud": "Si un mot est trop dur, appuie sur {read_aloud} : le jeu le lit à voix haute.",
     "welcome_read_aloud_ok": "Super ! Tu peux le faire quand tu veux.",
-    "welcome_go": "Tu sais tout ! On commence par ranger le courrier.",
+    "welcome_go": "Tu sais tout ! Allons livrer le courrier.",
     "short_greeting": "Re-bonjour, facteur ! Du courrier t'attend.",
     "first_walk": {
       "sort": "Les colis se rangent d'abord : ainsi, chaque courrier ira chez le bon habitant.",
-      "delivery": "Suis la flèche : un habitant attend son colis, et tu vas le lire pour lui.",
+      "delivery": {
+        "HouseA": "Madame Farine attend son colis : suis la flèche et va le lui porter !",
+        "HouseB": "Zoé attend son colis : suis la flèche et va le lui porter !",
+        "HouseC": "Papi Gaston attend son colis : suis la flèche et va le lui porter !",
+        "HouseD": "Basile attend son colis : suis la flèche et va le lui porter !",
+        "HouseE": "Rose attend son colis : suis la flèche et va le lui porter !",
+        "HouseF": "Mila attend son colis : suis la flèche et va le lui porter !"
+      },
       "big": "Suis la flèche : l'habitant a besoin de toi pour écrire sa lettre.",
       "return": "Au bureau de poste, tu auras ton tampon pour ta tournée."
     },
     "first_exercise": {
-      "sort": "Lis chaque colis, puis range-le : c'est comme ça qu'on trie le courrier.",
       "delivery": "Lis bien : tes réponses aident l'habitant à recevoir son colis.",
       "big": "Écoute la lettre et écris-la : l'habitant pourra la lire."
     },
@@ -87,6 +93,8 @@
     "pause_continue": "Continuer",
     "pause_volume": "Volume du son",
     "pause_title": "Retour à l'écran titre",
-    "album_back": "Retour"
+    "album_back": "Retour",
+    "lesson_next": "Appuie sur {interact} pour continuer.",
+    "lesson_poster": "Une affiche : la leçon de la semaine. Appuie sur {interact} pour la relire."
   }
 }

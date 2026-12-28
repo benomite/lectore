@@ -40,6 +40,8 @@ var week_words: Array = []
 var big_delivery_success: bool = false
 ## La lettre d'histoire que ce tour apporte au retour (StoryLetter.letter_for) ; vide quand il n'en apporte pas.
 var story_letter: Dictionary = {}
+## La leçon que la tournée ouvre avant sa première étape (RuleLesson.FULL ou REMINDER) ; "" sans règle.
+var opening_lesson: String = ""
 
 ## Les ids des mots déjà présentés dans cette tournée.
 var _presented: Array = []
@@ -68,6 +70,7 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	var week_rounds: Array[Dictionary] = _rounds_of_this_week()
 	var role: String = SessionPlanner.role_for(week_rounds.size())
 	story_letter = StoryLetter.letter_for(week, week_rounds.size(), words)
+	opening_lesson = RuleLesson.mode_for(week_rounds.size()) if not lesson_rule().is_empty() else ""
 	words = words + _revision_words(bank, role, words_progress, date)
 	if rule_id != "":
 		words_progress = words_progress.duplicate()
@@ -118,6 +121,19 @@ func save_for_later() -> bool:
 		"elapsed_s": (Time.get_ticks_msec() - _started_ms) / 1000.0,
 		"words_progress": _words_progress_at_start,
 	})
+
+
+## La règle de la semaine du parent, dont la leçon se rouvre à tout moment ; {} sans règle ou sans leçon.
+func lesson_rule() -> Dictionary:
+	var bank: Node = _dep(word_bank, ^"/root/WordBank")
+	var rule_id: String = str(bank.get(&"rule_id")) if bank != null else ""
+	var rule: Dictionary = RuleCatalog.load_rule(rule_id) if rule_id != "" else {}
+	return rule if RuleLesson.has_lesson(rule) else {}
+
+
+## La leçon due à l'ouverture de la tournée : seulement avant sa première étape.
+func lesson_due() -> String:
+	return opening_lesson if current == 0 else ""
 
 
 ## L'étape en cours ; vide hors tournée ou une fois la tournée finie.

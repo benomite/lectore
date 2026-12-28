@@ -12,7 +12,7 @@ extends Control
 signal exercise_opened(exercise: Exercise)
 signal phase_changed(phase: Phase)
 
-enum Phase { IDLE, WALK, EXERCISE, RETURN, FREE, PARTY, WELCOME }
+enum Phase { IDLE, WALK, EXERCISE, RETURN, FREE, PARTY, LESSON, WELCOME }
 
 const LINES_PATH: String = "res://data/round.json"
 ## Distance (au sol) à une porte pour y être arrivé.
@@ -48,6 +48,8 @@ const VILLAGER_SHEET_SIZE: Vector2 = Vector2(1.17, 1.98)
 const VILLAGER_SHEET_GROUND: float = 1085.0 / 1152.0
 ## Temps (s) avant que `interact` puisse finir la fête : l'appui qui ferme le retour ne la ferme pas aussitôt.
 const PARTY_MIN_SECONDS: float = 1.5
+## Pied de l'affiche de la leçon (repère du bâtiment), à droite du tableau de la carte.
+const POSTER_POSITION: Vector3 = Vector3(5.4, 0.0, 0.4)
 ## Où Pompon, le chat du bureau de poste, attend le facteur au début de la tournée.
 const POMPON_HOME: Vector3 = Vector3(-13.6, 0.0, 2.6)
 ## Combien de pas derrière le facteur il trotte, à quelle distance de la porte il s'arrête, et à quelle
@@ -86,7 +88,7 @@ var exercise: Exercise = null
 var target: String = ""
 
 var _place: PlaceSet = null
-var _lesson: ControlsLesson = null
+var _controls: ControlsLesson = null
 ## Le contrôle que l'habitant attend en ce moment : un bouton pressé avant qu'on le demande ne compte pas.
 var _awaited_control: StringName = &""
 ## Vrai tant que l'enfant n'a fini aucune tournée : chaque écran dit aussi pourquoi.
@@ -119,6 +121,12 @@ var _party_decor: PartyDecor = null
 var _party_guests: Dictionary = {}
 var _party_age: float = 0.0
 var _party_talking_to: String = ""
+## La leçon de la règle (#340), la phase où elle a été ouverte, ce qui suit sa fermeture, et si le facteur est
+## devant l'affiche qui la rouvre.
+var _lesson: LessonCard
+var _lesson_from: Phase = Phase.IDLE
+var _lesson_then: Callable = Callable()
+var _poster_was_near: bool = false
 
 @onready var _world: Node3D = $Village/WorldView/World/PostOfficeSquare
 @onready var _postman: Postman = _world.get_node("Postman") as Postman
@@ -131,6 +139,7 @@ var _party_talking_to: String = ""
 @onready var _pompon: Pompon = _make_pompon()
 @onready var _decor: PostOfficeDecor = _make_decor()
 @onready var _board: PostcardBoard = _make_board()
+@onready var _poster: LessonPoster = _make_poster()
 
 
 func _ready() -> void:
@@ -142,6 +151,11 @@ func _ready() -> void:
 	_bubble.visible = false
 	_return.visible = false
 	_return.closed.connect(_on_return_closed)
+	_lesson = LessonCard.new()
+	_lesson.name = "Lesson"
+	_lesson.speaker = func(text: String) -> void: speaker.call(text)
+	_lesson.closed.connect(_on_lesson_closed)
+	_host.add_child(_lesson)
 	_map = _make_map()
 	_setup_village_places()
 	_signs = _make_signs()
@@ -209,6 +223,7 @@ func _prepare() -> void:
 	if not director.is_connected(&"step_started", _on_step_started):
 		director.connect(&"step_started", _on_step_started)
 	_return.speaker = speaker
+	_poster.visible = not (director.call(&"lesson_rule") as Dictionary).is_empty()
 	_watch_growth()
 	# Les décorations gagnées aux tournées d'avant remplissent le bureau (celle d'aujourd'hui, demain).
 	_decor.show_owned(director.call(&"owned_rewards"), director.call(&"all_rewards"))
@@ -371,19 +386,25 @@ func pompon() -> Pompon:
 ## `read_aloud` lit une étiquette (la carte s'en charge). Près du tableau des cartes postales,
 ## `interact` ou `read_aloud` lit la phrase de chaque carte trouvée.
 func _unhandled_input(event: InputEvent) -> void:
+	if _lesson.is_open():
+		return  # la leçon passe d'une étape à l'autre avec `interact` ; `read_aloud` relit la ligne visée (ReadAloud)
 	if _album.is_open():
 		if event.is_action_pressed(&"interact"):
 			_album.close()
 			get_viewport().set_input_as_handled()
 		return  # `read_aloud` lit l'étiquette visée de l'album (ReadAloud)
 	if phase == Phase.WELCOME:
-		_watch_lesson_buttons(event)
+		_watch_controls_buttons(event)
 		return  # `read_aloud` relit la phrase dite (ReadAloud)
 	if phase == Phase.PARTY:
 		_handle_party_input(event)
 		return
 	if event.is_action_pressed(&"interact") and phase == Phase.FREE and near_map_board():
 		toggle_map()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed(&"interact") and near_poster():
+		open_lesson()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"interact") and near_board():
@@ -442,6 +463,82 @@ func _on_album_closed() -> void:
 	_postman.controlled = true
 
 
+## La leçon de la règle de la semaine.
+func lesson() -> LessonCard:
+	return _lesson
+
+
+## Ouvre la leçon complète de la règle de la semaine, en marchant ou en temps libre (l'affiche du bureau de
+## poste, et le bouton d'une erreur la rouvrent). Rend vrai si elle s'est ouverte : il y faut une règle.
+func open_lesson() -> bool:
+	if not (phase in [Phase.WALK, Phase.FREE]) or director == null or (director.call(&"lesson_rule") as Dictionary).is_empty():
+		return false
+	_show_lesson(RuleLesson.FULL, Callable())
+	return true
+
+
+## Vrai si le facteur est devant l'affiche de la leçon (en marchant ou en temps libre, et pas devant une porte).
+func near_poster() -> bool:
+	return _poster.visible and phase in [Phase.WALK, Phase.FREE] and door_near_postman() == "" and _poster.is_near(_postman.global_position)
+
+
+func poster_line() -> String:
+	return _line_naming_button("lesson_poster", &"interact")
+
+
+## L'habitant qui donne la leçon : celui de la première livraison de la tournée, sinon le premier du village.
+func _teacher() -> Dictionary:
+	for step: Dictionary in director.get(&"steps"):
+		if str(step.get("kind", "")) == RoundBuilder.KIND_DELIVERY:
+			return characters.get(ContextPicker.character_of(str(step["place"]), characters), {})
+	var ids: Array = characters.keys()
+	ids.sort()
+	return characters[ids[0]] if not ids.is_empty() else {}
+
+
+func _show_lesson(mode: String, then: Callable) -> void:
+	_lesson_from = phase
+	_lesson_then = then
+	_set_phase(Phase.LESSON)
+	_postman.controlled = false
+	_postman.walk_direction = Vector3.ZERO
+	_instruction.visible = false
+	_bubble.visible = false
+	_inhabitant.show_inhabitant(_teacher())
+	_backdrop.visible = true
+	ExerciseFrame.anchor_to(_host, ExerciseFrame.LETTER_PAGE)
+	_lesson.open(RuleLesson.steps(director.call(&"lesson_rule"), mode), _line_naming_button("lesson_next", &"interact"))
+
+
+## La leçon est finie : la page se rend au village, le facteur reprend la main là où il était, puis ce qui devait suivre.
+func _on_lesson_closed() -> void:
+	_backdrop.visible = false
+	ExerciseFrame.anchor_to(_host, Rect2(0, 0, 1, 1))
+	_inhabitant.hide_card()
+	_set_phase(_lesson_from)
+	_postman.controlled = _lesson_from in [Phase.WALK, Phase.FREE]
+	_instruction.visible = _instruction.text != ""
+	var reader: Node = get_node_or_null(^"/root/ReadAloud")
+	if reader != null and _instruction.visible:
+		reader.call(&"set_instruction", _instruction.text)
+	var then: Callable = _lesson_then
+	_lesson_then = Callable()
+	if then.is_valid():
+		then.call()
+
+
+## Devant l'affiche, une phrase dit ce qu'elle est et comment la lire ; en s'éloignant, elle se range.
+func _check_poster() -> void:
+	var near: bool = near_poster()
+	if near == _poster_was_near:
+		return
+	_poster_was_near = near
+	if near:
+		_say(poster_line())
+	elif _bubble.text == poster_line():
+		_bubble.visible = false
+
+
 ## Vrai si le facteur est devant le tableau des cartes (jeu libre, et pas devant une porte).
 func near_board() -> bool:
 	return phase == Phase.FREE and door_near_postman() == "" and _board.is_near(_postman.global_position)
@@ -466,16 +563,18 @@ func _physics_process(delta: float) -> void:
 	_signs.update_near(_postman.global_position, phase != Phase.EXERCISE and phase != Phase.RETURN)
 	_move_pompon(delta)
 	if phase == Phase.WALK:
+		_check_poster()
 		_track_standing_still(delta)
 		_check_arrival()
 	elif phase == Phase.FREE:
+		_check_poster()
 		_check_postcard()  # sans attendre : la lecture de la phrase se fait dans la coroutine
 		_check_villagers()
 	elif phase == Phase.PARTY:
 		_party_age += delta
 		_check_party_guests()
 	elif phase == Phase.WELCOME and _awaited_control == &"move":
-		_lesson.observe_position(_postman.global_position)
+		_controls.observe_position(_postman.global_position)
 
 
 # --- Pompon ---
@@ -685,13 +784,13 @@ func _welcome() -> void:
 ## Chaque contrôle à son tour : la phrase qui le nomme (avec le bouton de l'appareil), l'attente que l'enfant
 ## l'essaie, puis un bravo.
 func _teach_controls() -> void:
-	_lesson = ControlsLesson.new()
+	_controls = ControlsLesson.new()
 	_postman.controlled = true
-	while not _lesson.is_done():
-		var action: StringName = _lesson.current()
+	while not _controls.is_done():
+		var action: StringName = _controls.current()
 		await _tell(action, "welcome_%s" % action, action)
 		_awaited_control = action
-		while _lesson.current() == action:
+		while _controls.current() == action:
 			await get_tree().process_frame
 		_awaited_control = &""
 		await _tell(StringName("%s_ok" % action), "welcome_%s_ok" % action)
@@ -718,22 +817,25 @@ func _pace_by_speech(_stage: StringName) -> void:
 	await get_tree().create_timer(WELCOME_LINGER_SECONDS).timeout
 
 
-func _watch_lesson_buttons(event: InputEvent) -> void:
+func _watch_controls_buttons(event: InputEvent) -> void:
 	for action: StringName in ControlsLesson.BUTTONS:
 		if action == _awaited_control and event.is_action_pressed(action):
-			_lesson.press(action)
+			_controls.press(action)
 
 
 ## Les contrôles de l'accueil, null avant qu'ils ne commencent.
-func lesson() -> ControlsLesson:
-	return _lesson
+func controls() -> ControlsLesson:
+	return _controls
 
 
 ## Le premier jour : ce que dit l'écran, et pourquoi, jusqu'à la première tournée finie.
 func _with_why(text: String, kind: String) -> String:
 	if not _guided:
 		return text
-	return (text + " " + str((lines.get("first_walk", {}) as Dictionary).get(kind, ""))).strip_edges()
+	var why: Variant = (lines.get("first_walk", {}) as Dictionary).get(kind, "")
+	if why is Dictionary:
+		why = (why as Dictionary).get(target, "")
+	return (text + " " + str(why)).strip_edges()
 
 
 ## Avant son exercice, le premier jour : l'habitant dit à quoi il sert.
@@ -750,9 +852,18 @@ func _explain_exercise(kind: String) -> void:
 # --- Étapes ---
 
 
+## Avant la première étape, la leçon de la règle de la semaine (complète la première fois, en rappel ensuite).
 func _on_step_started(step: Dictionary) -> void:
 	if step.is_empty():
 		return
+	var lesson_mode: String = director.call(&"lesson_due")
+	if lesson_mode == "":
+		_begin_step(step)
+	else:
+		_show_lesson(lesson_mode, _begin_step.bind(step))
+
+
+func _begin_step(step: Dictionary) -> void:
 	target = str(step["place"])
 	_set_phase(Phase.WALK)
 	_postman.controlled = true
@@ -1346,6 +1457,16 @@ func _make_board() -> PostcardBoard:
 	board.position = BOARD_POSITION
 	_world.get_node("PostOffice").add_child(board)
 	return board
+
+
+## L'affiche de la leçon (#340) : cachée tant que la semaine n'a pas de règle.
+func _make_poster() -> LessonPoster:
+	var poster := LessonPoster.new()
+	poster.name = "LessonPoster"
+	poster.position = POSTER_POSITION
+	poster.visible = false
+	_world.get_node("PostOffice").add_child(poster)
+	return poster
 
 
 ## La carte postale cachée : un petit rectangle de papier posé au sol, sans texte ni flèche.

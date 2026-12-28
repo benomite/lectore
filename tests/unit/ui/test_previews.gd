@@ -29,3 +29,17 @@ func test_decor_preview_places_both_decorations_at_the_post_office() -> void:
 	var decor: PostOfficeDecor = preview.find_child("Decor", true, false) as PostOfficeDecor
 	assert_not_null(decor, "le décor est posé sur le bureau")
 	assert_eq(decor.shown, ["plante_guichet", "drapeau_poste"] as Array[String])
+
+
+func test_lesson_previews_show_a_person_with_its_example_and_the_reminder() -> void:
+	var lesson: Node = (load("res://scenes/ui/lesson_preview.tscn") as PackedScene).instantiate()
+	add_child_autofree(lesson)
+	var reminder: Node = (load("res://scenes/ui/lesson_reminder_preview.tscn") as PackedScene).instantiate()
+	add_child_autofree(reminder)
+	await wait_process_frames(2)
+	var full_card: LessonCard = lesson.find_children("*", "LessonCard", true, false)[0] as LessonCard
+	assert_eq(full_card.heading_text(), "Le verbe être")
+	assert_eq(full_card.line_labels().size(), 4, "quatre personnes déjà montrées, la quatrième est « nous sommes »")
+	assert_eq(full_card.example_text(), "Zoé et moi, nous sommes à la poste.")
+	var reminder_card: LessonCard = reminder.find_children("*", "LessonCard", true, false)[0] as LessonCard
+	assert_between(reminder_card.line_labels().size(), 2, 3)

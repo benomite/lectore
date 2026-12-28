@@ -1,7 +1,7 @@
 extends Control
 ## Aperçu déterministe du début d'une tournée (l'outil de capture rend les scènes `welcome_*_preview.tscn`) : le
 ## vrai village et la vraie tournée, un profil neuf et une semaine fixe. `moment` dit où s'arrêter : l'accueil
-## (`greeting`, `move`, `interact`, `read_aloud`), le tri du premier jour (`why_sort`), le trajet vers la
+## (`greeting`, `move`, `interact`, `read_aloud`), le trajet vers la
 ## première livraison (`first_walk`), ou l'accueil court de la deuxième tournée (`short`).
 
 const DIRECTOR := preload("res://scripts/core/session_director.gd")
@@ -57,7 +57,7 @@ func _pace(stage: StringName) -> void:
 
 
 func _process(_delta: float) -> void:
-	var lesson: ControlsLesson = _round.lesson() if _round != null else null
+	var lesson: ControlsLesson = _round.controls() if _round != null else null
 	if lesson != null:
 		while not lesson.is_done() and lesson.current() != moment:
 			if lesson.current() == &"move":

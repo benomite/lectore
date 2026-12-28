@@ -8,7 +8,6 @@ const MOMENTS: Dictionary = {
 	"move": RoundScene.Phase.WELCOME,
 	"interact": RoundScene.Phase.WELCOME,
 	"read_aloud": RoundScene.Phase.WELCOME,
-	"why_sort": RoundScene.Phase.EXERCISE,
 	"first_walk": RoundScene.Phase.WALK,
 	"short": RoundScene.Phase.WELCOME,
 }
