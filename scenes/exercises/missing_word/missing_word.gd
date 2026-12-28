@@ -11,7 +11,7 @@ extends "res://scenes/exercises/wet_letter/wet_letter.gd"
 
 func _present(seed: int) -> void:
 	question = MissingWord.build(_item, request.help_level, seed)
-	_hint.visible = false
+	_hint.conceal()
 	_drops.hide()
 
 
@@ -22,7 +22,7 @@ func _show_explanation() -> void:
 func _reread(_item_id: String) -> void:
 	_say_later(str(context_lines.get("hint", "")))
 	_say_later(question["prompt"])
-	if _hint.visible:
+	if not _hint.is_concealed():
 		_say_later(_hint.text)
 
 

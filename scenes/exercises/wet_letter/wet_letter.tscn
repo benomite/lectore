@@ -48,6 +48,7 @@ alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
+reserved_lines = 2
 
 [node name="Sentence" parent="UI/Screen/Column" instance=ExtResource("2")]
 unique_name_in_owner = true
@@ -69,6 +70,7 @@ alignment = 1
 
 [node name="Hint" parent="UI/Screen/Column" instance=ExtResource("2")]
 unique_name_in_owner = true
-visible = false
+modulate = Color(1, 1, 1, 0)
 layout_mode = 2
 size_flags_horizontal = 4
+reserved_lines = 2

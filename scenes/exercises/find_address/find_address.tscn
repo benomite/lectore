@@ -36,6 +36,7 @@ theme_override_constants/h_separation = 40
 theme_override_constants/v_separation = 24
 
 [node name="Bubble" parent="Layout" instance=ExtResource("2_label")]
-visible = false
+modulate = Color(1, 1, 1, 0)
 layout_mode = 2
 size_flags_horizontal = 4
+reserved_lines = 1
