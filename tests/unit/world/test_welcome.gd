@@ -17,6 +17,7 @@ var save_dir: String = ""
 var stages: Array[StringName] = []
 var spoken: Array[String] = []
 var lines: Dictionary = {}
+var voice_reading: bool = false
 
 
 func before_each() -> void:
@@ -107,7 +108,37 @@ func test_each_control_is_shown_named_and_tried_once_before_going_on() -> void:
 	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "les trois essayés : la tournée commence")
 
 
-func test_the_first_round_screens_say_why() -> void:
+func _hold_voice_on_controls() -> void:
+	voice_reading = true
+	round_scene.opening_pace = func(stage: StringName) -> void:
+		stages.append(stage)
+		while voice_reading and stage in ControlsLesson.STEPS:
+			await get_tree().process_frame
+
+
+func test_a_control_pressed_while_its_line_is_still_read_counts_and_bravo_follows_the_voice() -> void:
+	await _round()
+	_hold_voice_on_controls()
+	round_scene.begin(5)
+	await wait_physics_frames(2)
+	assert_eq(stages.back(), &"move")
+	round_scene.postman().global_position += Vector3(ControlsLesson.WALK_DISTANCE + 0.5, 0.0, 0.0)
+	await wait_physics_frames(3)
+	assert_eq(round_scene.controls().current(), &"interact", "marcher pendant la lecture compte")
+	assert_eq(stages.back(), &"move", "le bravo attend la fin de la voix")
+	voice_reading = false
+	await wait_physics_frames(3)
+	assert_eq(stages.slice(-2), [&"move_ok", &"interact"], str(stages))
+	voice_reading = true
+	_press(&"interact")
+	await wait_physics_frames(1)
+	_press(&"read_aloud")
+	voice_reading = false
+	await wait_physics_frames(6)
+	assert_true(state.welcome_done, "un seul appui sur R pendant sa phrase suffit")
+
+
+func test_the_first_round_screens_say_why()-> void:
 	await _round()
 	round_scene.begin(5)
 	await wait_physics_frames(2)
