@@ -69,6 +69,7 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 		spoken.append(r)
 
 	for w: Dictionary in words:
+		spoken.append(SpellingPuzzle.tricky_hint(w))
 		spoken.append_array(_fix_label_pieces(w))
 	for w: Dictionary in words:
 		spoken.append_array(_syllable_typewriter_pieces(w))
@@ -123,6 +124,7 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 			var form: String = ConjugationChoice.phrase(item)
 			phrases.append(form)
 			spoken.append(form)
+			spoken.append(ConjugationChoice.lesson_line(item))
 			for decoy: Variant in item.get("distractors", []):
 				spoken.append("%s %s" % [pronoun, decoy])
 
