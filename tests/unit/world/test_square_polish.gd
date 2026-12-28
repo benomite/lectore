@@ -11,7 +11,8 @@ const MIN_WARM_SATURATION: float = 0.18
 ## Pas d'échantillonnage des peintures, en pixels.
 const SAMPLE_STEP: int = 16
 const SETTLE_FRAMES: int = 300
-const VIEW_SPOTS: Array[Vector2] = [Vector2(0.0, -3.0), Vector2(-17.0, 1.0), Vector2(0.0, 12.0), Vector2(36.0, 0.0)]
+const VIEW_SPOTS: Array[Vector2] = [Vector2(0.0, -3.0), Vector2(-17.0, 1.0), Vector2(0.0, 12.0), Vector2(36.0, 0.0),
+		Vector2(8.6, -6.0), Vector2(-8.6, -6.0), Vector2(6.5, 14.0), Vector2(-6.5, 14.0), Vector2(21.0, 14.0), Vector2(-21.0, 14.0)]
 
 var root: Control
 var world: Node3D

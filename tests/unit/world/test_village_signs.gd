@@ -155,11 +155,12 @@ func _board_rect(board: MeshInstance3D) -> Rect2:
 
 func _visible_labels() -> Array[WordLabel]:
 	var found: Array[WordLabel] = []
+	var screen: Rect2 = Rect2(Vector2.ZERO, (get_tree().get_first_node_in_group(&"world_text_layer") as Control).size)
 	for sign_text: WorldText in round_scene.signs().signs():
 		if sign_text.visible:
 			for node: Node in get_tree().get_nodes_in_group(WordLabel.TARGET_GROUP):
 				var label: WordLabel = node as WordLabel
-				if label.world_anchored and label.visible and label.text == sign_text.text and label.global_position.distance_to(Vector2.ZERO) >= 0.0:
+				if label.world_anchored and label.visible and label.text == sign_text.text and screen.intersects(_screen_rect(label)):
 					found.append(label)
 	return found
 
