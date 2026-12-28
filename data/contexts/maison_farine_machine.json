@@ -6,7 +6,7 @@
   "templates": ["syllable_typewriter"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Ma lettre de commande est inachevée, aide-moi à la finir !",
+    "greeting": "Ma lettre est inachevée, aide-moi à la finir !",
     "intro": "Complète la lettre.",
     "hint": "Écoute bien : {word}.",
     "error": [
