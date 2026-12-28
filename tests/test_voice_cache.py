@@ -119,7 +119,7 @@ class RoundVoicesTest(unittest.TestCase):
         for line in vc._lines_of(lines):
             action = vc._button_action_of(line)
             for button in vc.action_buttons(ROOT, action) if action else []:
-                self.assertSpoken(line.replace("{%s}" % action, button))
+                self.assertSpoken(vc.fill_postman(line.replace("{%s}" % action, button)))
             for n in range(2, vc.MAX_STAMPS + 1) if "{notable}" not in line and not action else []:
                 for reward in rewards:
                     self.assertSpoken(line.replace("{n}", str(n)).replace("{reward}", reward))
@@ -169,7 +169,7 @@ class RoundVoicesTest(unittest.TestCase):
                 self.assertSpoken("%s %s" % (item["pronoun"], form))  # étiquette et bonne réponse
             self.assertSpoken("Écoute bien : %s %s." % (item["pronoun"], item["form"]))  # indice après une erreur
             self.assertSpoken(vc.lesson_line(item))  # la règle de la personne, dite après une erreur
-        self.assertSpoken("La pluie a mouillé le verbe. Choisis la bonne forme.")
+        self.assertSpoken("La pluie a mouillé la lettre. Choisis le bon mot.")
 
     def test_etre_avoir_rule_explanation_and_every_form_are_covered(self):
         rule = json.loads((ROOT / "data/rules/etre_avoir_present.json").read_text())

@@ -57,8 +57,9 @@ func _instruction() -> String:
 
 
 func _react_to_error(item_id: String) -> void:
-	_write_the_sentence()
-	_become_what_is_written()
+	_write_the_sentence(_chosen)
+	if figure != null:
+		figure.become(LivingSentence.verb_of(_item, _chosen))
 	super(item_id)
 	_flush_speech()
 	await _let_the_child_admire()
@@ -74,15 +75,15 @@ func _reread(_item_id: String) -> void:
 
 
 func _show_answer(item_id: String) -> void:
-	_chosen = question["answer"]
 	super(item_id)
-	_become_what_is_written()
+	if figure != null:
+		figure.become(_item["infinitive"])
 
 
 func _on_item_done(_item_id: String) -> void:
-	_write_the_sentence()
+	_write_the_sentence(question["answer"])
 	if figure != null:
-		figure.become_with_joy(LivingSentence.verb_of(_item, _chosen))
+		figure.become_with_joy(_item["infinitive"])
 	_choices.modulate.a = 0.0
 	_bubble.text = _pick_line("success")
 	_say_later(_bubble.text)
@@ -117,15 +118,10 @@ func _template_id() -> String:
 	return LivingSentence.TEMPLATE
 
 
-func _write_the_sentence() -> void:
-	_sentence.text = MissingWord.filled(question["sentence_blank"], _chosen)
+func _write_the_sentence(words: String) -> void:
+	_sentence.text = MissingWord.filled(question["sentence_blank"], words)
 	_sentence.spoken_text = ""
 	_say_later(_sentence.text)
-
-
-func _become_what_is_written() -> void:
-	if figure != null:
-		figure.become(LivingSentence.verb_of(_item, _chosen))
 
 
 func _stand_alone() -> void:

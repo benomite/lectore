@@ -30,13 +30,13 @@ func _ready() -> void:
 	state.save_dir = save_dir
 	state.progress = PROGRESS.new()
 	var bank: Node = WORD_BANK.new()
-	bank.load_file(WEEK_PATH)
 	var director: Node = DIRECTOR.new()
 	director.word_bank = bank
 	director.progress = state.progress
 	director.game_state = state
 	for node: Node in [state, state.progress, bank, director]:
 		add_child(node)
+	bank.load_file(WEEK_PATH)
 	if moment in [&"short", &"first_walk"]:
 		state.welcome_done = true
 	if moment == &"short":

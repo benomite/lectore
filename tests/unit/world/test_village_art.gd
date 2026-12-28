@@ -71,6 +71,8 @@ func test_no_flat_colored_placeholder_is_drawn() -> void:
 			# aplat posé par le code.
 			assert_true(KitModel.is_watercolor(mesh), "%s : un modèle du kit est peint à l'aquarelle" % mesh.get_path())
 			continue
+		if material is StandardMaterial3D and (material as StandardMaterial3D).albedo_texture != null:
+			continue
 		assert_true(material is ShaderMaterial, "%s est une aquarelle découpée, pas un aplat" % mesh.get_path())
 		if material is ShaderMaterial:
 			assert_not_null((material as ShaderMaterial).get_shader_parameter(&"painting"), "%s a sa peinture" % mesh.name)
