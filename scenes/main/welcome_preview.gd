@@ -65,6 +65,9 @@ func _process(_delta: float) -> void:
 				lesson.observe_position(FAR_AWAY)
 			else:
 				lesson.press(lesson.current())
-	if moment == &"first_walk" and not _finished_the_sort and _round.exercise != null and _round.exercise.is_inside_tree():
+	if moment != &"first_walk" or _round == null:
+		return
+	_round.word_presentation().close()
+	if not _finished_the_sort and _round.exercise != null and _round.exercise.is_inside_tree():
 		_finished_the_sort = true
 		_round.exercise.finished.emit([] as Array[ExerciseResult])
