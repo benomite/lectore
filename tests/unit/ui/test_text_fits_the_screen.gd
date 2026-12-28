@@ -2,7 +2,7 @@ extends GutTest
 ## #261 : aucun texte n'est coupé par le bord de l'écran, en 1280×720 comme en 1920×1080. Une
 ## phrase longue passe à la ligne dans son étiquette blanche ; le clavier de la machine à écrire
 ## reste entier à l'écran. Si un test rougit : la scène pose un WordLabel trop large pour son
-## emplacement, donne-lui un `max_width` (voir `Typewriter._leave_room_for_the_keys`).
+## emplacement, donne-lui un `max_width` (voir `ExerciseFrame.fit_page`).
 
 const ROUND_RETURN: PackedScene = preload("res://scenes/ui/round_return.tscn")
 const TYPEWRITER: PackedScene = preload("res://scenes/exercises/typewriter/typewriter.tscn")

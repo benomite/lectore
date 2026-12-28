@@ -33,6 +33,14 @@ func test_opened_alone_as_the_root_scene_it_previews_an_inhabitant() -> void:
 	alone.queue_free()
 
 
+func test_a_long_name_wraps_so_the_card_never_grows_wider_than_its_portrait() -> void:
+	var long_name: Dictionary = CHARACTER.duplicate()
+	long_name["name"] = "Madame Marguerite de la Boulangerie du Village"
+	card.show_inhabitant(long_name)
+	await wait_process_frames(2)
+	assert_lte((card.get_node("Frame") as Control).size.x, InhabitantCard.PORTRAIT_SIZE.x)
+
+
 func test_shows_the_name_on_a_read_aloud_label_and_a_placeholder_without_art() -> void:
 	card.show_inhabitant(CHARACTER)
 	assert_true(card.visible)

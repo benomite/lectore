@@ -241,7 +241,7 @@ func test_keyboard_arrows_move_the_highlight_one_key() -> void:
 	assert_eq(exercise.selected_symbol(), "z", "le clavier boucle")
 	key.physical_keycode = KEY_DOWN
 	exercise._unhandled_input(key)
-	assert_eq(exercise.selected_symbol(), "e", "bas depuis z : la colonne de z, en haut du clavier")
+	assert_eq(exercise.selected_symbol(), TypewriterLogic.LETTERS[Typewriter.KEY_COLUMNS - 1], "bas depuis z : la colonne de z, en haut du clavier")
 
 
 func test_letters_are_ignored_once_the_word_is_full_and_between_words() -> void:
@@ -325,15 +325,49 @@ func test_only_the_sentence_being_typed_is_highlighted_the_others_are_quiet() ->
 	assert_eq(labels[1].modulate, Color.WHITE, "la phrase suivante passe en avant")
 
 
-func test_the_letter_and_the_keys_are_written_in_the_normal_label_size() -> void:
-	await _start_letter([CHAPEAU, GATEAU])
-	await wait_process_frames(2)
-	for label: WordLabel in exercise.sentence_labels():
-		assert_gte(label.font_size(), Typewriter.READABLE_FONT_SIZE, "phrase : %s" % label.text)
-	for key: WordLabel in exercise.key_labels():
-		assert_gte(key.font_size(), Typewriter.READABLE_FONT_SIZE, "touche %s" % key.text)
-		assert_gte(key.size.x, Typewriter.KEY_SIZE.x, "touche %s assez large" % key.text)
-		assert_gte(key.size.y, Typewriter.KEY_SIZE.y, "touche %s assez haute" % key.text)
+func test_in_a_round_the_letter_and_the_keys_keep_the_normal_label_size_on_a_page_that_fits() -> void:
+	var screen := Control.new()
+	screen.size = get_viewport().get_visible_rect().size
+	add_child_autofree(screen)
+	var host := Control.new()
+	screen.add_child(host)
+	ExerciseFrame.anchor_to(host, ExerciseFrame.LETTER_PAGE)
+	var reference: WordLabel = (load("res://scenes/ui/word_label.tscn") as PackedScene).instantiate() as WordLabel
+	add_child_autofree(reference)
+	var opened: Typewriter = SCENE.instantiate() as Typewriter
+	opened.speaker = func(_text: String) -> void: pass
+	host.add_child(opened)
+	var week: Array = [CHAPEAU, GATEAU, IL_FAUT]
+	opened.start(_letter_request(week))
+	await wait_process_frames(3)
+	var page := Rect2(host.global_position, host.size)
+	var normal: float = reference.font_size()
+	for label: WordLabel in opened.sentence_labels():
+		assert_almost_eq(label.font_size() * label.get_global_transform().get_scale().x, normal, 0.01, "phrase : %s" % label.text)
+		assert_true(page.encloses(label.get_global_rect()), "phrase dans la page : %s" % label.text)
+	for accents: bool in [false, true]:
+		if opened.accents_mode != accents:
+			opened.toggle_accents()
+			await wait_process_frames(2)
+		for key: WordLabel in opened.key_labels():
+			assert_almost_eq(key.font_size() * key.get_global_transform().get_scale().x, normal, 0.01, "touche %s" % key.text)
+			assert_gte(key.size.x, Typewriter.KEY_SIZE.x, "touche %s assez large" % key.text)
+			assert_gte(key.size.y, Typewriter.KEY_SIZE.y, "touche %s assez haute" % key.text)
+			assert_true(page.encloses(key.get_global_rect()), "touche dans la page : %s" % key.text)
+	for side: String in ["Instruction", "Replay", "AccentsButton", "Erase"]:
+		var shown: WordLabel = opened.get_node("%" + side) as WordLabel
+		assert_almost_eq(shown.font_size() * shown.get_global_transform().get_scale().x, normal, 0.01, side)
+		assert_true(page.encloses(shown.get_global_rect()), "%s dans la page" % side)
+
+
+func test_answering_every_word_through_the_exercise_writes_the_whole_letter() -> void:
+	var week: Array = [CHAPEAU, GATEAU, IL_FAUT]
+	await _start_letter(week)
+	for word: Dictionary in week:
+		await exercise.answer(str(word["id"]), true)
+	assert_signal_emitted(exercise, "finished")
+	for word: Dictionary in week:
+		assert_string_contains(exercise.letter_text(), str(word["text"]))
 
 
 func test_no_two_keys_overlap_on_either_keyboard() -> void:

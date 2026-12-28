@@ -20,12 +20,9 @@ const REPLAY_LABEL: String = "Réécouter"
 const ACCENTS_LABEL: String = "Accents"
 const LETTERS_LABEL: String = "Lettres"
 const ERASE_LABEL: String = "Effacer"
-## Taille des phrases de la lettre et des touches : celle des grandes étiquettes du jeu (la carte du village).
-const READABLE_FONT_SIZE: int = 40
-## Taille des consignes, indices et boutons, à droite du clavier.
-const SIDE_FONT_SIZE: int = 32
-## Touches par ligne du clavier ; chaque touche est un carré d'au moins `KEY_SIZE`.
-const KEY_COLUMNS: int = 7
+## Touches par ligne du clavier ; chaque touche est un carré d'au moins `KEY_SIZE`. Tout le texte garde la
+## taille d'une étiquette normale : la page tient en largeur (lettre au-dessus, clavier dessous), jamais réduite.
+const KEY_COLUMNS: int = 13
 const KEY_SIZE: Vector2 = Vector2(64.0, 64.0)
 const KEY_MARGIN: Vector2 = Vector2(8.0, 4.0)
 ## La phrase qu'on écrit garde son étiquette pleine ; les autres restent lisibles mais s'effacent.
@@ -69,7 +66,6 @@ var _words: Dictionary = {}  # item_id -> { "text": String, "syllables": PackedS
 var _order: PackedStringArray = []
 var _symbols: Array[WordLabel] = []
 var _sentences: Array[WordLabel] = []
-var _text_column_width: float = 0.0
 var _stick_direction: Vector2i = Vector2i.ZERO
 var _stick_wait: float = 0.0
 var _line_index: int = 0
@@ -77,6 +73,7 @@ var _revealed: int = 0
 ## Vrai pendant qu'une réponse se joue (réaction, relecture, indice) : les touches attendent.
 var _busy: bool = false
 
+@onready var _page: Control = self as Node as Control
 @onready var _instruction: WordLabel = %Instruction
 @onready var _letter: VBoxContainer = %LetterSentences
 @onready var _paper: WordLabel = %Paper
@@ -94,24 +91,19 @@ func _ready() -> void:
 	_make_button(_replay, REPLAY_LABEL, replay)
 	_make_button(_accents, ACCENTS_LABEL, toggle_accents)
 	_make_button(_erase, ERASE_LABEL, erase)
-	_leave_room_for_the_keys()
+	_page.resized.connect(_wrap_texts_to_the_page)
+	_wrap_texts_to_the_page()
 	if get_parent() == get_tree().root:
 		_backdrop.visible = true
 		_start_demo.call_deferred()
 
 
-## Le clavier garde sa largeur ; la lettre prend le reste de l'écran et passe à la ligne dedans,
-## les consignes et les indices passent à la ligne dans la largeur du clavier.
-func _leave_room_for_the_keys() -> void:
+## Les textes passent à la ligne à la largeur de la page, jamais plus étroite que le clavier.
+func _wrap_texts_to_the_page() -> void:
 	var keys_width: float = KEY_COLUMNS * KEY_SIZE.x + (KEY_COLUMNS - 1) * _keys.get_theme_constant(&"h_separation")
-	var layout: HBoxContainer = $Layout
-	_text_column_width = get_viewport().get_visible_rect().size.x - 2.0 * WordLabel.SCREEN_MARGIN \
-		- keys_width - layout.get_theme_constant(&"separation")
-	_paper.max_width = _text_column_width
-	_paper.set_font_size(READABLE_FONT_SIZE)
-	for label: WordLabel in [_instruction, _hint, _model, _bubble, _replay, _accents, _erase]:
-		label.max_width = keys_width
-		label.set_font_size(SIDE_FONT_SIZE)
+	var width: float = maxf(_page.size.x, keys_width)
+	for label: WordLabel in [_instruction, _paper, _hint, _model, _bubble, _replay, _accents, _erase] + _sentences:
+		label.max_width = width
 
 
 func _on_start() -> void:
@@ -382,9 +374,8 @@ func _rebuild_sentences() -> void:
 	for sentence: Dictionary in letter:
 		var label: WordLabel = LABEL_SCENE.instantiate() as WordLabel
 		_letter.add_child(label)
-		label.max_width = _text_column_width
-		label.set_font_size(READABLE_FONT_SIZE)
 		_sentences.append(label)
+	_wrap_texts_to_the_page()
 
 
 ## Tous les mots sont écrits : la lettre finie est montrée en entier puis lue, phrase après phrase,
@@ -423,7 +414,7 @@ func _reveal(count: int) -> void:
 
 
 ## Le clavier : une étiquette blanche par caractère, rangée par lignes de `KEY_COLUMNS` touches.
-## Une touche est un carré d'au moins `KEY_SIZE`, en grande écriture : deux touches ne se chevauchent jamais.
+## Une touche est un carré d'au moins `KEY_SIZE`, à la taille d'une étiquette normale : deux touches ne se chevauchent jamais.
 func _rebuild_keys() -> void:
 	for label: WordLabel in _symbols:
 		_keys.remove_child(label)
@@ -444,7 +435,6 @@ func _rebuild_keys() -> void:
 		frame.content_margin_bottom = KEY_MARGIN.y
 		label.add_theme_stylebox_override(&"panel", frame)
 		label.text = chars[i]
-		label.set_font_size(READABLE_FONT_SIZE)
 		_symbols.append(label)
 	_accents.text = LETTERS_LABEL if accents_mode else ACCENTS_LABEL
 	select(0)

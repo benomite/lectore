@@ -4,6 +4,15 @@ extends RefCounted
 ## comme dans les aperçus : le lieu et son habitant restent visibles à côté des étiquettes, qui restent
 ## blanches et nettes au-dessus du filtre aquarelle (invariant n°3).
 
+## La page de la lettre dictée : l'écran moins la carte de l'habitant, à gauche. Sa lettre et sa machine à
+## écrire, en étiquettes de taille normale, ne tiendraient pas dans le cadre d'un lieu.
+const LETTER_PAGE: Rect2 = Rect2(0.2, 0.04, 0.78, 0.92)
+
+
+## Le cadre de l'exercice d'une livraison : la page de la lettre pour la grande livraison, celui du lieu sinon.
+static func frame_of(place: PlaceSet, kind: String) -> Rect2:
+	return LETTER_PAGE if kind == RoundBuilder.KIND_BIG else place.exercise_frame
+
 
 ## Pose `control` sur `frame` (fractions de l'écran).
 static func anchor_to(control: Control, frame: Rect2) -> void:

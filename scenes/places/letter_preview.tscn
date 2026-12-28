@@ -14,3 +14,4 @@ mouse_filter = 2
 script = ExtResource("1_prev")
 building = "HouseA"
 exercise_scene = ExtResource("2_exercise")
+letter_page = true

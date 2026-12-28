@@ -694,11 +694,15 @@ func _open_exercise(step: Dictionary) -> void:
 	_enter_place(str(step["place"]))
 	await _greet(step.get("context", {}), str(step["place"]))
 	_bubble.visible = false
-	# Le fond papier ne sert qu'à un exercice sans décor (tri, grande livraison au bureau de poste).
-	_backdrop.visible = _place == null
+	# Le fond papier sert à un exercice sans décor (tri au bureau de poste) et à la lettre dictée, dont la
+	# page prend l'écran moins la carte de l'habitant : le décor la rendrait illisible, le cadre du lieu la réduirait.
+	var letter_page: bool = step["kind"] == RoundBuilder.KIND_BIG
+	_backdrop.visible = _place == null or letter_page
+	if letter_page:
+		ExerciseFrame.anchor_to(_host, ExerciseFrame.LETTER_PAGE)
 	_host.add_child(exercise)
 	if _place != null:
-		ExerciseFrame.fit_layers(exercise, _place.exercise_frame)
+		ExerciseFrame.fit_layers(exercise, ExerciseFrame.frame_of(_place, str(step["kind"])))
 	exercise.item_missed.connect(func(_item_id: String) -> void:
 		_inhabitant.wobble()
 		_pompon.tilt_head())
@@ -706,7 +710,7 @@ func _open_exercise(step: Dictionary) -> void:
 	exercise.finished.connect(_on_exercise_finished, CONNECT_ONE_SHOT)
 	exercise_opened.emit(exercise)
 	exercise.start(step["request"])
-	if _place != null:
+	if _place != null and not letter_page:
 		ExerciseFrame.fit_page(exercise, _host)
 
 
