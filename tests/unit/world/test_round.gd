@@ -448,6 +448,8 @@ func _hide_place(card: Dictionary) -> Vector3:
 func test_free_play_riddle_then_collecting_the_postcard_moves_to_the_next() -> void:
 	await _reach_free()
 	assert_eq(round_scene.phase, RoundScene.Phase.FREE)
+	var spoken: Array[String] = []
+	round_scene.speaker = func(text: String) -> void: spoken.append(text)
 	var cards: Array = state.postcards()
 	var first: Dictionary = cards[0]
 	assert_eq(round_scene.riddle_text(), str(first["riddle"]), "la devinette de la première carte")
@@ -455,7 +457,8 @@ func test_free_play_riddle_then_collecting_the_postcard_moves_to_the_next() -> v
 	round_scene.postman().global_position = _hide_place(first)
 	await wait_physics_frames(3)
 	assert_true(state.postcards_found.has(str(first["id"])), "la trouvaille est notée")
-	assert_eq(round_scene.bubble_text(), str(first["text"]), "la phrase de la carte est dite")
+	assert_true(spoken.has(str(first["text"])), "la phrase de la carte est dite")
+	assert_eq(round_scene.bubble_text(), "", "la bulle se tait quand la devinette suivante paraît")
 	assert_eq(round_scene.postcard_reveal().found_id, str(first["id"]), "la carte se retourne en grand")
 	assert_eq(round_scene.riddle_text(), str((cards[1] as Dictionary)["riddle"]), "la devinette suivante")
 	assert_eq(round_scene.hidden_postcard_id(), str((cards[1] as Dictionary)["id"]))
