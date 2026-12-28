@@ -40,6 +40,13 @@ const STEP_INTRO_S: int = 15
 const WALK_S: int = 25
 ## Le retour : tampon, récompense.
 const RETURN_S: int = 60
+## L'ouverture de la tournée est du vrai temps de jeu : la leçon de la règle (complète, ou son rappel), et une fiche par mot présenté.
+const LESSON_SECONDS: Dictionary = {RuleLesson.FULL: 60, RuleLesson.REMINDER: 20}
+const WORD_CARD_S: int = 15
+## Une tournée dure 10 à 15 minutes (docs/01) : sous le minimum, elle prend une livraison de plus, jusqu'à ce maximum.
+const MIN_ROUND_S: int = 600
+const MAX_ROUND_S: int = 900
+const MAX_DELIVERIES: int = 4
 
 
 ## Les étapes de la tournée, dans l'ordre de jeu.
@@ -202,9 +209,27 @@ static func _items_of_rule(rule: Dictionary, template: String) -> Array[Dictiona
 	return PluralChoice.items_from_rule(rule)
 
 
-## Durée estimée de la tournée, en secondes : exercices, trajets et retour.
-static func estimate_seconds(round_steps: Array[Dictionary]) -> int:
-	var total: int = 0
+## Le plan rempli (SessionPlanner.fill_round), avec une livraison de plus tant que la tournée dure moins que
+## MIN_ROUND_S, sans dépasser MAX_DELIVERIES ni MAX_ROUND_S. `round_seconds` donne la durée estimée d'un plan.
+static func fill_to_duration(plan: SessionPlan, words: Array, progress: Dictionary, registry: ExerciseRegistry, round_seconds: Callable) -> SessionPlan:
+	var deliveries: int = SessionPlanner.DELIVERIES
+	var filled: SessionPlan = SessionPlanner.fill_round(plan, words, progress, registry, ITEMS_PER_DELIVERY, deliveries)
+	var seconds: int = int(round_seconds.call(filled))
+	while seconds < MIN_ROUND_S and deliveries < MAX_DELIVERIES:
+		deliveries += 1
+		var longer: SessionPlan = SessionPlanner.fill_round(plan, words, progress, registry, ITEMS_PER_DELIVERY, deliveries)
+		var longer_seconds: int = int(round_seconds.call(longer))
+		if longer_seconds <= seconds or longer_seconds > MAX_ROUND_S:
+			break
+		filled = longer
+		seconds = longer_seconds
+	return filled
+
+
+## Durée estimée de la tournée, en secondes : l'ouverture (leçon `lesson_mode`, fiches des mots de `week_words`
+## pas encore dans `shown`), les exercices, les trajets et le retour.
+static func estimate_seconds(round_steps: Array[Dictionary], lesson_mode: String = "", week_words: Array = [], shown: Array = []) -> int:
+	var total: int = opening_seconds(round_steps, lesson_mode, week_words, shown)
 	for step: Dictionary in round_steps:
 		if step["kind"] == KIND_RETURN:
 			total += WALK_S + RETURN_S
@@ -214,6 +239,15 @@ static func estimate_seconds(round_steps: Array[Dictionary]) -> int:
 		var request: ExerciseRequest = step["request"]
 		total += STEP_INTRO_S + request.items.size() * int(SECONDS_PER_ITEM.get(step["template"], DEFAULT_SECONDS_PER_ITEM))
 	return total
+
+
+## Le temps de l'ouverture : la leçon de la règle, puis une fiche par mot que la tournée présente pour la première fois.
+static func opening_seconds(round_steps: Array[Dictionary], lesson_mode: String, week_words: Array, shown: Array) -> int:
+	var items: Array = []
+	for step: Dictionary in round_steps:
+		if step["request"] != null:
+			items.append_array((step["request"] as ExerciseRequest).items)
+	return int(LESSON_SECONDS.get(lesson_mode, 0)) + WordPresentation.due(items, week_words, shown).size() * WORD_CARD_S
 
 
 ## La récompense du retour : la première pas encore gagnée, sinon une déjà vue, à tour de rôle.

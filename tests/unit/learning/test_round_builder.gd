@@ -130,8 +130,42 @@ func test_round_with_a_ten_word_week_lasts_10_to_15_minutes() -> void:
 		for role: String in SessionPlanner.ROLES:
 			for seed in 20:
 				var progress: Dictionary = {} if stage == "hear" else _progress_at(stage)
-				var minutes: float = RoundBuilder.estimate_seconds(_steps(_round(seed, role, progress))) / 60.0
+				var plan: SessionPlan = SessionPlanner.make_plan(seed, role, week["words"], progress, registry, DAY, week["rule_id"])
+				var round_seconds := func(candidate: SessionPlan) -> int: return RoundBuilder.estimate_seconds(_steps(candidate))
+				var minutes: float = int(round_seconds.call(RoundBuilder.fill_to_duration(plan, week["words"], progress, registry, round_seconds))) / 60.0
 				assert_between(minutes, 10.0, 15.0, "%s, %s, graine %d : %.1f min" % [stage, role, seed, minutes])
+
+
+func test_the_opening_counts_in_the_estimate_lesson_reminder_and_one_card_per_new_word() -> void:
+	var steps: Array[Dictionary] = _steps(_round(3, "discover", {}))
+	var bare: int = RoundBuilder.estimate_seconds(steps)
+	assert_eq(RoundBuilder.estimate_seconds(steps, RuleLesson.FULL), bare + 60)
+	assert_eq(RoundBuilder.estimate_seconds(steps, RuleLesson.REMINDER), bare + 20)
+	var presented: Array = []
+	var ids: Array = []
+	for word: Dictionary in week["words"]:
+		var with_meaning: Dictionary = word.duplicate()
+		with_meaning["meaning"] = "Une phrase qui dit le mot."
+		presented.append(with_meaning)
+		ids.append(word["id"])
+	var card_seconds: int = RoundBuilder.opening_seconds(steps, "", presented, [])
+	assert_gt(card_seconds, 0)
+	assert_eq(card_seconds % RoundBuilder.WORD_CARD_S, 0, "quinze secondes par fiche")
+	assert_eq(RoundBuilder.estimate_seconds(steps, "", presented), bare + card_seconds)
+	assert_eq(RoundBuilder.estimate_seconds(steps, "", presented, ids), bare, "un mot déjà présenté n'a plus sa fiche")
+
+
+func test_a_round_under_ten_minutes_takes_one_more_delivery_of_one_to_three_items() -> void:
+	var plan: SessionPlan = SessionPlanner.make_plan(1, "practice", week["words"], {}, registry, DAY, week["rule_id"])
+	var longer: SessionPlan = RoundBuilder.fill_to_duration(plan, week["words"], {}, registry, func(candidate: SessionPlan) -> int: return RoundBuilder.MIN_ROUND_S - 1 + candidate.deliveries.size())
+	assert_eq(longer.deliveries.size(), SessionPlanner.DELIVERIES + 1)
+	for delivery: Dictionary in longer.deliveries:
+		if delivery["template"] != "parcel_count":
+			assert_between(delivery["items"].size(), 1, RoundBuilder.ITEMS_PER_DELIVERY)
+	var long_enough: SessionPlan = RoundBuilder.fill_to_duration(plan, week["words"], {}, registry, func(_candidate: SessionPlan) -> int: return RoundBuilder.MIN_ROUND_S)
+	assert_eq(long_enough.deliveries.size(), SessionPlanner.DELIVERIES, "dix minutes : pas de livraison de plus")
+	var over_the_ceiling: SessionPlan = RoundBuilder.fill_to_duration(plan, week["words"], {}, registry, func(candidate: SessionPlan) -> int: return RoundBuilder.MAX_ROUND_S + 1 if candidate.deliveries.size() > SessionPlanner.DELIVERIES else 1)
+	assert_eq(over_the_ceiling.deliveries.size(), SessionPlanner.DELIVERIES, "le plafond de quinze minutes refuse la livraison de plus")
 
 
 func test_every_reward_has_an_id_a_text_and_a_known_kind() -> void:

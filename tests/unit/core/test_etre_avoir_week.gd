@@ -57,6 +57,7 @@ func _play_week(week_seed: int) -> Array[Dictionary]:
 	for round_index: int in ROUNDS:
 		director.start_round(week_seed * 100 + round_index, WordProgress.add_days(DAY, round_index * 2))
 		var round_steps: Array[Dictionary] = director.steps.duplicate()
+		var estimated_seconds: int = director.estimated_seconds()
 		var ids: Array[String] = []
 		while director.current_step()["kind"] != RoundBuilder.KIND_RETURN:
 			var results: Array[ExerciseResult] = []
@@ -69,7 +70,7 @@ func _play_week(week_seed: int) -> Array[Dictionary]:
 				ids.append(id)
 			director.complete_step(results)
 		director.finish_round()
-		out.append({"steps": round_steps, "minutes": RoundBuilder.estimate_seconds(round_steps) / 60.0, "item_ids": ids})
+		out.append({"steps": round_steps, "minutes": estimated_seconds / 60.0, "item_ids": ids})
 	return out
 
 
