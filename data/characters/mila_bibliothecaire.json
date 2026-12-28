@@ -11,5 +11,5 @@
     "puzzled": "res://assets/art/perso/mila_bibliothecaire_puzzled_v1.png"
   },
   "color": "#9C8BC4",
-  "party": "Chut... le mot {word} est dans mon livre !"
+  "party": "Chut, le mot {word} est dans mon livre !"
 }
