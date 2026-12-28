@@ -125,3 +125,24 @@ func test_a_sign_and_an_inhabitant_name_wear_their_own_paper_shape() -> void:
 	var card: InhabitantCard = (load("res://scenes/ui/inhabitant_card.tscn") as PackedScene).instantiate() as InhabitantCard
 	add_child_autofree(card)
 	assert_eq((card.get_node("Name") as WordLabel).shape, PaperLabel.Shape.BUBBLE)
+
+
+func test_the_parcel_tag_and_the_typewriter_letter_wear_their_paper_after_ready() -> void:
+	var fix_label: Node = (load("res://scenes/exercises/fix_label/fix_label.tscn") as PackedScene).instantiate()
+	add_child_autofree(fix_label)
+	var typewriter: Node = (load("res://scenes/exercises/syllable_typewriter/syllable_typewriter.tscn") as PackedScene).instantiate()
+	add_child_autofree(typewriter)
+	await wait_process_frames(2)
+	_assert_paper(fix_label.get_node("%Parcel") as Control, PaperLabel.Shape.TAG)
+	_assert_paper(typewriter.get_node("%Letter") as Control, PaperLabel.Shape.LETTER)
+
+
+func _assert_paper(panel: Control, shape: PaperLabel.Shape) -> void:
+	var box: StyleBoxFlat = panel.get_theme_stylebox(&"panel") as StyleBoxFlat
+	var expected: StyleBoxFlat = PaperLabel.style(shape)
+	assert_eq(box.bg_color, Palette.LABEL_BG, "papier chaud")
+	assert_eq(box.corner_radius_top_left, expected.corner_radius_top_left)
+	assert_eq(box.corner_radius_top_right, expected.corner_radius_top_right)
+	assert_eq(box.corner_radius_bottom_left, expected.corner_radius_bottom_left)
+	assert_eq(box.corner_radius_bottom_right, expected.corner_radius_bottom_right)
+	assert_eq(box.shadow_size, expected.shadow_size)

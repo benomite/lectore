@@ -8,6 +8,17 @@ const EDGE_WASH: Color = Color(0.62, 0.45, 0.28, 0.45)
 const SHADOW: Color = Color(0.29, 0.23, 0.2, 0.28)
 const MARGIN_X: float = 24.0
 const MARGIN_Y: float = 10.0
+const ROOMY_MARGIN_X: float = 48.0
+const ROOMY_MARGIN_Y: float = 40.0
+
+
+static func roomy_style(shape: Shape) -> StyleBoxFlat:
+	var box: StyleBoxFlat = style(shape)
+	box.content_margin_left = ROOMY_MARGIN_X
+	box.content_margin_right = ROOMY_MARGIN_X
+	box.content_margin_top = ROOMY_MARGIN_Y
+	box.content_margin_bottom = ROOMY_MARGIN_Y
+	return box
 
 
 static func style(shape: Shape) -> StyleBoxFlat:
