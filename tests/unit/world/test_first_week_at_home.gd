@@ -175,6 +175,7 @@ func _child_plays_a_round(machine: Dictionary) -> void:
 	round_scene.director = machine["director"]
 	round_scene.speaker = _record
 	round_scene.wait_for_speech = false
+	round_scene.fade_seconds = 0.0
 	round_scene.exercise_opened.connect(func(exercise: Exercise) -> void: exercise.set(&"speaker", _record))
 	await wait_physics_frames(2)
 	round_scene.start(11)
