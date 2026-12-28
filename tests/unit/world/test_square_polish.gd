@@ -1,6 +1,6 @@
 extends GutTest
-## #199 : ce qui faisait encore carton sur la place. Vues de quatre points du village, les maisons du fond et
-## des rues sont peintes dans la palette chaude de la rangée de façades (porte, fenêtres, cheminée) ;
+## #199 : ce qui faisait encore carton sur la place. Les maisons des rangées du fond sont peintes dans la
+## palette chaude de la rangée de façades (porte, fenêtres, cheminée) ;
 ## les couronnes d'arbres sont éclairées sans bande dure et les troncs se lisent comme des troncs ;
 ## chaque objet est ce qu'il est (banc, carré de légumes) ou n'est plus là ; le sol est un peu lavé
 ## (ses pavés restent lisibles depuis #211).
@@ -10,14 +10,10 @@ const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const MIN_WARM_SATURATION: float = 0.18
 ## Pas d'échantillonnage des peintures, en pixels.
 const SAMPLE_STEP: int = 16
-const SETTLE_FRAMES: int = 300
-const VIEW_SPOTS: Array[Vector2] = [Vector2(0.0, -3.0), Vector2(-17.0, 1.0), Vector2(0.0, 12.0), Vector2(36.0, 0.0),
-		Vector2(8.6, -6.0), Vector2(-8.6, -6.0), Vector2(6.5, 14.0), Vector2(-6.5, 14.0), Vector2(21.0, 14.0), Vector2(-21.0, 14.0)]
 
 var root: Control
 var world: Node3D
 var postman: Postman
-var camera: GuidedCamera
 var scenery: SquareScenery
 var dressing: SquareDressing
 ## Les images des peintures, lues une fois.
@@ -29,7 +25,6 @@ func before_each() -> void:
 	add_child_autofree(root)
 	world = root.get_node("WorldView/World/PostOfficeSquare") as Node3D
 	postman = world.get_node("Postman") as Postman
-	camera = world.get_node("Camera") as GuidedCamera
 	scenery = world.get_node("Scenery") as SquareScenery
 	dressing = world as SquareDressing
 	await wait_physics_frames(3)
@@ -82,13 +77,6 @@ func _albedo_stats(mat: ShaderMaterial) -> Vector2:
 	return Vector2(mean, sqrt(variance / float(values.size())))
 
 
-func _stand_at(spot: Vector2) -> void:
-	postman.controlled = false
-	postman.walk_direction = Vector3.ZERO
-	postman.global_position = Vector3(spot.x, 0.0, spot.y)
-	await wait_physics_frames(SETTLE_FRAMES)
-
-
 # --- Les maisons du fond ------------------------------------------------------------------------
 
 func test_the_scenery_palette_is_warm_like_the_front_row_never_cardboard_grey() -> void:
@@ -100,39 +88,31 @@ func test_the_scenery_palette_is_warm_like_the_front_row_never_cardboard_grey() 
 		assert_gt(roof.r, roof.b + 0.25, "%s : un toit de terre cuite" % roof)
 
 
-func test_from_every_spot_of_the_village_every_visible_house_is_painted_in_the_warm_palette() -> void:
-	var seen_everywhere: int = 0
-	for spot: Vector2 in VIEW_SPOTS:
-		await _stand_at(spot)
-		var seen: int = 0
-		for house: Node3D in scenery.backdrop_houses:
-			if not camera.is_position_in_frustum(house.global_position + Vector3.UP * 2.0):
-				continue
-			seen += 1
-			var where: String = "%s, %s" % [spot, house.name]
-			var roofs: int = 0
-			var doors: int = 0
-			var shutters: int = 0
-			for piece: Node in house.get_node("Model").get_children():
-				var kind: String = String(piece.get_meta(&"kit", ""))
-				doors += 1 if kind.ends_with("door") else 0
-				shutters += 1 if kind.ends_with("window-shutters") else 0
-				for mesh_node: Node in _mesh_nodes(piece):
-					var mat: ShaderMaterial = (mesh_node as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
-					assert_not_null(mat, "%s/%s : peint à l'aquarelle" % [where, piece.name])
-					if mat == null:
-						continue
-					var tint: Color = mat.get_shader_parameter(&"tint")
-					if kind.begins_with("roof"):
-						roofs += 1
-						assert_true(SquareScenery.WARM_ROOFS.has(tint), "%s : toit de terre cuite (%s)" % [where, tint])
-					elif kind.begins_with("wall"):
-						assert_true(SquareScenery.WARM_WALLS.has(tint), "%s : murs dans la palette chaude (%s)" % [where, tint])
-			assert_gt(roofs, 0, "%s : un toit en modules du kit" % where)
-			assert_eq(doors, 1, "%s : une porte" % where)
-			assert_gt(shutters, 0, "%s : des fenêtres à volets" % where)
-		seen_everywhere += seen
-	assert_gte(seen_everywhere, 4, "des maisons du fond sont dans le cadre au fil de la promenade")
+func test_every_house_of_the_back_rows_is_painted_in_the_warm_palette() -> void:
+	assert_gte(scenery.backdrop_houses.size(), 20, "les deux rangées du fond")
+	for house: Node3D in scenery.backdrop_houses:
+		var where: String = String(house.name)
+		var roofs: int = 0
+		var doors: int = 0
+		var shutters: int = 0
+		for piece: Node in house.get_node("Model").get_children():
+			var kind: String = String(piece.get_meta(&"kit", ""))
+			doors += 1 if kind.ends_with("door") else 0
+			shutters += 1 if kind.ends_with("window-shutters") else 0
+			for mesh_node: Node in _mesh_nodes(piece):
+				var mat: ShaderMaterial = (mesh_node as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+				assert_not_null(mat, "%s/%s : peint à l'aquarelle" % [where, piece.name])
+				if mat == null:
+					continue
+				var tint: Color = mat.get_shader_parameter(&"tint")
+				if kind.begins_with("roof"):
+					roofs += 1
+					assert_true(SquareScenery.WARM_ROOFS.has(tint), "%s : toit de terre cuite (%s)" % [where, tint])
+				elif kind.begins_with("wall"):
+					assert_true(SquareScenery.WARM_WALLS.has(tint), "%s : murs dans la palette chaude (%s)" % [where, tint])
+		assert_gt(roofs, 0, "%s : un toit en modules du kit" % where)
+		assert_eq(doors, 1, "%s : une porte" % where)
+		assert_gt(shutters, 0, "%s : des fenêtres à volets" % where)
 
 
 func _mesh_nodes(root: Node) -> Array[Node]:

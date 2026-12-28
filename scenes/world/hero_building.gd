@@ -7,6 +7,8 @@ extends Building
 @export var model_facade_z: float = 0.5
 @export var model_door_x: float = 0.0
 
+const FACADE_PROBE_REACH: float = 4.0
+
 var _model: Node3D
 
 
@@ -34,7 +36,7 @@ func _build() -> void:
 	var model_scale: float = height / bounds.size.y
 	var center_x: float = bounds.get_center().x
 	_model.transform = Transform3D(turn.basis.scaled(Vector3.ONE * model_scale), Vector3(-center_x, -bounds.position.y, -model_facade_z) * model_scale)
-	_paint_with_its_own_painting(_model)
+	HeroBuilding.paint_with_its_own_painting(_model)
 	add_child(_model)
 	var front_props_depth: float = (bounds.end.z - model_facade_z) * model_scale
 	door().position = Vector3((model_door_x - center_x) * model_scale, 0.0, maxf(DOOR_STANDOFF, front_props_depth))
@@ -44,6 +46,18 @@ func _build() -> void:
 	var shape_node: CollisionShape3D = get_node("Shape") as CollisionShape3D
 	shape_node.shape = box
 	shape_node.position = Vector3(0.0, height * 0.5, -depth * 0.5)
+
+
+func facade_z_at(local_x: float, height: float) -> float:
+	var front: float = -INF
+	for mesh: MeshInstance3D in KitModel.meshes(_model):
+		var to_building: Transform3D = HeroBuilding._transform_under(self, mesh)
+		var to_mesh: Transform3D = to_building.affine_inverse()
+		var hit: Dictionary = mesh.mesh.generate_triangle_mesh().intersect_segment(
+			to_mesh * Vector3(local_x, height, FACADE_PROBE_REACH), to_mesh * Vector3(local_x, height, -FACADE_PROBE_REACH))
+		if not hit.is_empty():
+			front = maxf(front, (to_building * (hit["position"] as Vector3)).z)
+	return 0.0 if is_inf(front) else front
 
 
 static func mesh_bounds(root: Node3D) -> AABB:
@@ -64,7 +78,7 @@ static func _transform_under(root: Node3D, node: Node3D) -> Transform3D:
 	return placement
 
 
-static func _paint_with_its_own_painting(root: Node3D) -> void:
+static func paint_with_its_own_painting(root: Node3D) -> void:
 	for mesh_node: MeshInstance3D in KitModel.meshes(root):
 		for surface: int in mesh_node.mesh.get_surface_count():
 			var original: BaseMaterial3D = mesh_node.mesh.surface_get_material(surface) as BaseMaterial3D

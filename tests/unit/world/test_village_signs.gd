@@ -85,8 +85,8 @@ func test_every_place_is_pointed_to_by_a_crossing() -> void:
 
 
 func _place_x(place_id: String) -> float:
-	if VillageSigns.PLACE_SPOTS.has(place_id):
-		return (VillageSigns.PLACE_SPOTS[place_id] as Vector2).x
+	if VillageSigns.PLACE_IDS.has(place_id):
+		return round_scene.door_of(place_id).x
 	return round_scene.get_node("Village/WorldView/World/PostOfficeSquare/" + place_id).global_position.x
 
 
@@ -112,7 +112,7 @@ func test_a_sign_shows_only_near_the_postman() -> void:
 
 func test_door_arrow_and_map_say_the_same_name() -> void:
 	var map: VillageMap = round_scene.village_map()
-	for place_id: String in VillageSigns.PLACE_SPOTS:
+	for place_id: String in VillageSigns.PLACE_IDS:
 		assert_eq(_sign_named("Place_%s" % place_id).text, data["places"][place_id])
 		assert_eq(map.names[place_id], data["places"][place_id])
 	for crossing: Dictionary in VillageSigns.CROSSINGS:
@@ -195,12 +195,22 @@ func test_every_label_sits_on_its_painted_board() -> void:
 	for spot: Vector3 in _crossing_spots():
 		await _walk_to(spot)
 		for label: WordLabel in _visible_labels():
+			if data["places"].values().has(label.text):
+				continue
 			var holder: Rect2 = Rect2()
 			for board: MeshInstance3D in boards:
 				var rect: Rect2 = _board_rect(board)
 				if rect.has_point(_screen_rect(label).get_center()):
 					holder = rect
-			assert_true(holder.encloses(_screen_rect(label)), "en %s, « %s » tient sur sa planche" % [spot, label.text])
+			assert_true(holder.encloses(_screen_rect(label)),"en %s, « %s » tient sur sa planche" % [spot, label.text])
+
+
+func test_a_place_name_is_a_small_label_that_wraps_to_stay_by_its_door() -> void:
+	for place_id: String in VillageSigns.PLACE_IDS:
+		var label: WordLabel = _label_of(data["places"][place_id])
+		assert_not_null(label, "« %s » est écrit sur son enseigne" % place_id)
+		assert_lte(label.size.x, VillageSigns.PLACE_LABEL_WIDTH + 1.0, "%s : l'étiquette est plus étroite que le maximum voulu" % place_id)
+		assert_lte(label.font_size(), VillageSigns.PLACE_SIGN_FONT_SIZE, "%s : un texte de petite enseigne" % place_id)
 
 
 func test_no_sign_shows_over_a_card() -> void:

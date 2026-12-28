@@ -12,10 +12,7 @@ const POST_THICKNESS: float = 0.14
 const BOARD: Vector3 = Vector3(3.1, 1.3, 0.08)
 const BOARD_HEIGHTS: Array[float] = [0.95, 2.45, 3.95]
 const STREET_BOARD: int = 2
-const PLACE_BOARD_HEIGHT: float = 3.95
 const POST_TOP_MARGIN: float = 0.5
-const SIGN_FRONT: float = 0.9
-const SIGN_ASIDE: float = 2.2
 
 const CROSSINGS: Array[Dictionary] = [
 	{"at": Vector2(-12.5, -2.2), "street": "bakery", "arrows": [["PostOffice", RIGHT], ["HouseA", LEFT]]},
@@ -26,16 +23,14 @@ const CROSSINGS: Array[Dictionary] = [
 	{"at": Vector2(8.5, 15.9), "street": "farm", "arrows": [["HouseE", RIGHT]]},
 	{"at": Vector2(3.0, 21.3), "street": "pond", "arrows": [["HouseE", RIGHT], ["Pond", LEFT]]},
 ]
-## Où se plante le panneau de chaque lieu : au sol, juste devant la façade du bâtiment (x, z).
-const PLACE_SPOTS: Dictionary = {
-	"PostOffice": Vector2(0.0, -10.0 + SIGN_FRONT),
-	"HouseA": Vector2(-17.0, -5.0 + SIGN_FRONT),
-	"HouseB": Vector2(15.0, -5.0 + SIGN_FRONT),
-	"HouseC": Vector2(-13.0, 11.0 + SIGN_FRONT),
-	"HouseD": Vector2(31.0 - SIGN_ASIDE, 6.0 - SIGN_FRONT),
-	"HouseE": Vector2(13.0, 11.0 + SIGN_FRONT),
-	"HouseF": Vector2(-27.0 - SIGN_ASIDE, 5.5 - SIGN_FRONT),
-}
+const PLACE_IDS: Array[String] = ["PostOffice", "HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
+const DOOR_WIDTH: float = 0.8
+const PLACE_SIGN: Vector3 = Vector3(0.76, 0.6, 0.05)
+const PLACE_SIGN_HEIGHT: float = 2.6
+const PLACE_SIGN_FONT_SIZE: int = 20
+const PLACE_LABEL_WIDTH: float = 92.0
+const PLACE_RAIL: Vector3 = Vector3(0.84, 0.05, 0.09)
+const PLACE_TEXT_FORWARD: float = 0.06
 
 var _signs: Array[WorldText] = []
 var _boards: Array[MeshInstance3D] = []
@@ -44,10 +39,8 @@ var _boards: Array[MeshInstance3D] = []
 func build(streets: Dictionary, places: Dictionary) -> void:
 	for crossing: Dictionary in CROSSINGS:
 		_build_crossing(crossing, streets, places)
-	for place_id: String in PLACE_SPOTS:
-		var spot: Vector2 = PLACE_SPOTS[place_id]
-		var root: Node3D = _add_post("PlacePost_%s" % place_id, Vector3(spot.x, 0.0, spot.y), PLACE_BOARD_HEIGHT)
-		_add_board(root, "Place_%s" % place_id, PLACE_BOARD_HEIGHT, NoticeBoard.WOOD, str(places.get(place_id, "")), "")
+	for place_id: String in PLACE_IDS:
+		_hang_place_sign(place_id, str(places.get(place_id, "")))
 
 
 func signs() -> Array[WorldText]:
@@ -74,6 +67,27 @@ func _build_crossing(crossing: Dictionary, streets: Dictionary, places: Dictiona
 		var place_name: String = str(places.get(str(arrows[i][0]), ""))
 		var arrow_text: String = "%s %s" % [LEFT_ARROW, place_name] if arrows[i][1] == LEFT else "%s %s" % [place_name, RIGHT_ARROW]
 		_add_board(root, "Arrow_%s_%d" % [street_id, i], BOARD_HEIGHTS[i], NoticeBoard.ROOF, arrow_text, place_name)
+
+
+func _hang_place_sign(place_id: String, text: String) -> void:
+	var building: HeroBuilding = get_parent().find_child(place_id, true, false) as HeroBuilding
+	var door_x: float = building.door().position.x
+	var wall_z: float = building.facade_z_at(door_x, PLACE_SIGN_HEIGHT)
+	var board: MeshInstance3D = NoticeBoard.part("Board_Place_%s" % place_id, PLACE_SIGN, NoticeBoard.WOOD)
+	board.position = Vector3(door_x, PLACE_SIGN_HEIGHT, wall_z + PLACE_SIGN.z * 0.5)
+	building.add_child(board)
+	_boards.append(board)
+	var rail: MeshInstance3D = NoticeBoard.part("Rail_Place_%s" % place_id, PLACE_RAIL, NoticeBoard.DARK_WOOD)
+	rail.position = Vector3(door_x, PLACE_SIGN_HEIGHT + (PLACE_SIGN.y + PLACE_RAIL.y) * 0.5, wall_z + PLACE_RAIL.z * 0.5)
+	building.add_child(rail)
+	var sign_text: WorldText = WORLD_TEXT.instantiate() as WorldText
+	sign_text.name = "Place_%s" % place_id
+	sign_text.font_size = PLACE_SIGN_FONT_SIZE
+	sign_text.max_width = PLACE_LABEL_WIDTH
+	sign_text.position = board.position + Vector3(0.0, 0.0, PLACE_TEXT_FORWARD)
+	sign_text.text = text
+	building.add_child(sign_text)
+	_signs.append(sign_text)
 
 
 func _add_post(post_name: String, at: Vector3, top_board_height: float) -> Node3D:
