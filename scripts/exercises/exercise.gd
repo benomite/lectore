@@ -20,6 +20,7 @@ var _flows: Dictionary = {}  # item_id -> RetryFlow
 var _results: Dictionary = {}  # item_id -> ExerciseResult
 var _item_started_ms: Dictionary = {}  # item_id -> int
 var _finished: bool = false
+var _answer_gate: AnswerGate = AnswerGate.new()
 
 
 ## Appelé par SessionDirector après instanciation de la scène du gabarit.
@@ -29,6 +30,9 @@ func start(p_request: ExerciseRequest) -> void:
 	_results.clear()
 	_item_started_ms.clear()
 	_finished = false
+	if _answer_gate.get_parent() == null:
+		add_child(_answer_gate)
+	_answer_gate.close_until_pointed()
 	var now := Time.get_ticks_msec()
 	for id: String in request.item_ids():
 		_flows[id] = RetryFlow.new(request.max_attempts)
@@ -123,6 +127,7 @@ func _on_item_done(_item_id: String) -> void:
 func _play(item_id: String, steps: Array[RetryFlow.Step]) -> void:
 	var flow: RetryFlow = _flows[item_id]
 	var result: ExerciseResult = _results[item_id]
+	_answer_gate.close_until_pointed()
 	for step: RetryFlow.Step in steps:
 		match step:
 			RetryFlow.Step.REACT:
