@@ -3,22 +3,6 @@
 [ext_resource type="Script" path="res://scenes/exercises/syllable_typewriter/syllable_typewriter.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/word_label.tscn" id="2_label"]
 
-[sub_resource type="StyleBoxFlat" id="Letter_bg"]
-bg_color = Color(0.968627, 0.941176, 0.882353, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.290196, 0.231373, 0.196078, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-content_margin_left = 48.0
-content_margin_top = 40.0
-content_margin_right = 48.0
-content_margin_bottom = 40.0
-
 [node name="SyllableTypewriter" type="Node"]
 script = ExtResource("1_script")
 
@@ -63,7 +47,6 @@ size_flags_horizontal = 4
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_styles/panel = SubResource("Letter_bg")
 
 [node name="Line" type="HBoxContainer" parent="Layer/Center/Box/Letter"]
 layout_mode = 2
