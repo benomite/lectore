@@ -844,15 +844,15 @@ func _welcome() -> void:
 	opening_stage = &""
 
 
-## Chaque contrôle à son tour : la phrase qui le nomme (avec le bouton de l'appareil), l'attente que l'enfant
-## l'essaie, puis un bravo.
+## Chaque contrôle à son tour : la phrase qui le nomme (avec le bouton de l'appareil), puis un bravo. Le
+## contrôle compte dès que la phrase paraît, même pendant qu'elle est lue ; ensuite on attend la fin de la lecture.
 func _teach_controls() -> void:
 	_controls = ControlsLesson.new()
 	_postman.controlled = true
 	while not _controls.is_done():
 		var action: StringName = _controls.current()
-		await _tell(action, "welcome_%s" % action, action)
 		_awaited_control = action
+		await _tell(action, "welcome_%s" % action, action)
 		while _controls.current() == action:
 			await get_tree().process_frame
 		_awaited_control = &""
