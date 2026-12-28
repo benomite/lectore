@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_zoe_intrus",
+  "place": "maison",
+  "character": "zoe_peintre",
+  "templates": ["odd_one_out"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Mes pots de peinture sont mélangés, donne-moi le bon !",
+    "intro": "Écoute le mot, puis livre le bon colis.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Ce pot a changé de couleur !",
+      "Un pinceau a barbouillé ce mot !"
+    ],
+    "success": [
+      "C'est le bon, quelle belle couleur !",
+      "Mes tableaux sont fiers de toi !"
+    ]
+  }
+}

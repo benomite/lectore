@@ -6,7 +6,7 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "J'ai gardé une place pour toi, tout bas !",
+    "greeting": "Mon colis cherche ma table, lis le bon mot !",
     "intro": "Trouve le mot {word} sur ma table de lecture.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [

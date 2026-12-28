@@ -6,7 +6,7 @@
   "templates": ["find_address"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "La vache a fait un grand meuh !",
+    "greeting": "Mon colis cherche l'enclos, lis le bon portail !",
     "intro": "Trouve le mot {word} sur le portail de l'enclos.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
