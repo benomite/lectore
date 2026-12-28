@@ -6,7 +6,7 @@
   "templates": ["tricky_part"],
   "parcel": "carton",
   "lines": {
-    "greeting": "Une poule a picoré un bout du mot, complète-le !",
+    "greeting": "Il manque un bout du mot, complète-le !",
     "intro": "Complète le mot avec le bon morceau.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
