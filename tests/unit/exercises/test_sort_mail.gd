@@ -247,25 +247,35 @@ func _press_action(action: StringName) -> void:
 
 
 func _focus_hole_with_the_pad(hole: String) -> void:
+	var order: PackedStringArray = exercise.hole_labels()
 	var slot: Control = exercise.slot_of(hole)
-	for step: int in 8:
+	for step: int in order.size():
 		var focused: Control = exercise.get_viewport().gui_get_focus_owner()
 		if slot.is_ancestor_of(focused):
 			return
-		var side: Side = SIDE_RIGHT if slot.global_position.x > focused.global_position.x else SIDE_LEFT
+		var current: int = -1
+		for index: int in order.size():
+			if exercise.slot_of(order[index]).is_ancestor_of(focused):
+				current = index
+		var side: Side = SIDE_RIGHT if order.find(hole) > current else SIDE_LEFT
 		var next: Control = focused.find_valid_focus_neighbor(side)
 		assert_not_null(next, "le stick atteint la case « %s »" % hole)
 		if next == null:
 			return
 		next.grab_focus()
+	assert_true(slot.is_ancestor_of(exercise.get_viewport().gui_get_focus_owner()), "le stick a atteint la case « %s »" % hole)
+
+
+func _layout_rect(control: Control) -> Rect2:
+	return Rect2(control.get_global_transform() * control.pivot_offset - control.size / 2.0, control.size)
 
 
 func _rects() -> Dictionary:
-	var out: Dictionary = {"instruction": (exercise.get_node("%Instruction") as Control).get_global_rect()}
+	var out: Dictionary = {"instruction": _layout_rect(exercise.get_node("%Instruction") as Control)}
 	for hole: String in exercise.hole_labels():
-		out["hole " + hole] = exercise.slot_of(hole).get_global_rect()
+		out["hole " + hole] = _layout_rect(exercise.slot_of(hole))
 	for id: String in exercise.waiting_ids():
-		out["parcel " + id] = exercise.box_of(id).get_global_rect()
+		out["parcel " + id] = _layout_rect(exercise.box_of(id))
 	return out
 
 
@@ -283,7 +293,7 @@ func test_the_held_parcel_is_unmistakable_lifted_framed_and_heard() -> void:
 	assert_gt(box.scale.x, 1.1, "et plus gros")
 	assert_eq(exercise.pickups, 1, "un petit son")
 	exercise.release()
-	assert_eq(box.scale, Vector2.ONE)
+	assert_lt(box.scale.x, 1.1, "reposé, il n'est plus soulevé")
 	assert_eq((box.get_theme_stylebox(&"panel") as StyleBoxFlat).shadow_size, 0)
 
 

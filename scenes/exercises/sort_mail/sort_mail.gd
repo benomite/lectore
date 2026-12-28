@@ -57,6 +57,7 @@ var _dropped_in: String = ""
 var _line_index: int = 0
 var _pointed: Control = null
 var _sound: AudioStreamPlayer
+var _grab_sound: AudioStreamPlayer
 
 @onready var _instruction: WordLabel = %Instruction
 @onready var _hole_row: HBoxContainer = %Holes
@@ -65,10 +66,8 @@ var _sound: AudioStreamPlayer
 
 
 func _ready() -> void:
-	_sound = AudioStreamPlayer.new()
-	_sound.stream = make_boing()
-	_sound.volume_db = -8.0
-	add_child(_sound)
+	_sound = _make_player(make_boing(), -8.0)
+	_grab_sound = _make_player(SoundSynth.sfx(&"pickup"), -6.0)
 	_bubble.custom_minimum_size.y = BUBBLE_HEIGHT
 	_show_bubble(false)
 
@@ -383,6 +382,7 @@ func _build_parcels() -> void:
 		_parcel_row.add_child(box)
 		_parcels[id] = {"box": box, "label": label, "hole": str(entry["hole"]), "placed": false, "place": null}
 	_refresh_frames()
+	_link_focus()
 
 
 func _place(item_id: String) -> void:
@@ -406,6 +406,7 @@ func _place(item_id: String) -> void:
 	_confirming = false
 	_unlight()
 	_refresh_frames()
+	_link_focus()
 	parcel_placed.emit(item_id, hole)
 
 
@@ -465,11 +466,18 @@ func _play_boing() -> void:
 		_sound.play()
 
 
+func _make_player(stream: AudioStream, volume_db: float) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.volume_db = volume_db
+	add_child(player)
+	return player
+
+
 func _play_pickup() -> void:
 	pickups += 1
-	var sound: Node = get_node_or_null(^"/root/Sound")
-	if sound != null and is_inside_tree():
-		sound.call(&"play_sfx", &"pickup")
+	if _grab_sound != null and is_inside_tree():
+		_grab_sound.play()
 
 
 func _point_at(target: Control) -> void:
@@ -553,6 +561,27 @@ static func _is_activation(event: InputEvent) -> bool:
 	if event is InputEventMouseButton:
 		return event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	return event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept")
+
+
+## Le stick et les flèches vont de case en case et de colis en colis, dans l'ordre affiché : jamais ailleurs.
+func _link_focus() -> void:
+	if not is_inside_tree():
+		return
+	var holes: Array[Control] = []
+	for node: Node in _hole_row.get_children():
+		holes.append(_holes[str(node.get_meta(&"hole", ""))]["label"])
+	var parcels: Array[Control] = []
+	for id: String in waiting_ids():
+		parcels.append(_parcels[id]["label"])
+	_chain_horizontally(holes)
+	_chain_horizontally(parcels)
+
+
+static func _chain_horizontally(controls: Array[Control]) -> void:
+	for index: int in controls.size():
+		var control: Control = controls[index]
+		control.focus_neighbor_left = control.get_path_to(controls[maxi(index - 1, 0)])
+		control.focus_neighbor_right = control.get_path_to(controls[mini(index + 1, controls.size() - 1)])
 
 
 func _focus_first_parcel() -> void:
