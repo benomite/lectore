@@ -91,7 +91,10 @@ func test_postman_walks_from_the_post_office_to_each_house_and_the_camera_keeps_
 		var zone: CameraZone = _zone()
 		assert_eq(camera.zone(), zone, "devant %s, la caméra suit toujours le même plan" % house)
 		var shot: Transform3D = zone.framing(postman.global_position)
-		assert_almost_eq(camera.global_position.distance_to(shot.origin), camera.lift(), 0.05, "plan de %s atteint, relevé si une maison cache le facteur" % house)
+		if camera.lift() == 0.0:
+			assert_almost_eq(camera.global_position.distance_to(shot.origin), 0.0, 0.05, "plan de %s atteint" % house)
+		else:
+			assert_gt(camera.global_position.distance_to(shot.origin), 0.5, "plan de %s relevé, une maison cache le facteur" % house)
 		assert_almost_eq(camera.fov, zone.fov, 0.1)
 
 

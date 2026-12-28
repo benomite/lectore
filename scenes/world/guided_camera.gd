@@ -25,7 +25,7 @@ extends Camera3D
 ## Hauteur maximale de la caméra levée pour voir par-dessus un bâtiment (m), et sa vitesse (m/s).
 @export var max_lift: float = 12.0
 ## Site maximal (rad) de la caméra levée : au-delà, le facteur n'est plus qu'une tache vue de dessus.
-@export_range(0.0, 1.5) var max_elevation: float = 1.15
+@export_range(0.0, 1.5) var max_elevation: float = 1.1
 @export var lift_speed: float = 5.0
 
 ## Vitesse de glissement vers (ou depuis) le décor d'une livraison : une seconde environ, sans écran noir.

@@ -193,7 +193,7 @@ func test_a_building_between_camera_and_postman_lifts_the_camera_until_he_is_vis
 	var wall: StaticBody3D = StaticBody3D.new()
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(3.0, 2.0, 0.5)
+	box.size = Vector3(3.0, 1.5, 0.5)
 	shape.shape = box
 	wall.add_child(shape)
 	world.add_child(wall)
