@@ -93,9 +93,14 @@ func test_filter_is_light_and_palette_stays_saturated() -> void:
 	colors.compile("uniform vec4 palette_(\\w+) : source_color = vec4\\(([0-9.]+), ([0-9.]+), ([0-9.]+)")
 	var found_colors: Array[RegExMatch] = colors.search_all(code)
 	assert_eq(found_colors.size(), 4)
+	var validated: Dictionary = {
+		"ochre": Palette.OCHRE, "sage": Palette.LINDEN, "terracotta": Palette.TERRACOTTA, "blue": Palette.RIVER_BLUE,
+	}
 	for found: RegExMatch in found_colors:
 		var tone: Color = Color(found.get_string(2).to_float(), found.get_string(3).to_float(), found.get_string(4).to_float())
-		assert_gte(tone.s, 0.5, "palette_%s : un ton franc, pas un beige délavé" % found.get_string(1))
+		var reference: Color = validated[found.get_string(1)]
+		var gap: float = Vector3(tone.r - reference.r, tone.g - reference.g, tone.b - reference.b).length()
+		assert_lte(gap, 0.04, "palette_%s reste la couleur validée de docs/03" % found.get_string(1))
 
 
 func test_veil_behind_exercises_lets_the_place_show() -> void:

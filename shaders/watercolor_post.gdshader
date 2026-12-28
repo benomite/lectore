@@ -10,10 +10,10 @@ uniform vec4 paper_color : source_color = vec4(0.969, 0.941, 0.882, 1.0);
 uniform vec4 edge_color : source_color = vec4(0.290, 0.231, 0.196, 1.0); // sépia
 
 // Palette du carnet (docs/03) : ocre, sauge, terracotta, bleu doux.
-uniform vec4 palette_ochre : source_color = vec4(0.890, 0.660, 0.230, 1.0);
-uniform vec4 palette_sage : source_color = vec4(0.440, 0.660, 0.320, 1.0);
-uniform vec4 palette_terracotta : source_color = vec4(0.840, 0.340, 0.230, 1.0);
-uniform vec4 palette_blue : source_color = vec4(0.400, 0.680, 0.900, 1.0);
+uniform vec4 palette_ochre : source_color = vec4(0.914, 0.725, 0.431, 1.0);
+uniform vec4 palette_sage : source_color = vec4(0.655, 0.769, 0.478, 1.0);
+uniform vec4 palette_terracotta : source_color = vec4(0.851, 0.510, 0.420, 1.0);
+uniform vec4 palette_blue : source_color = vec4(0.498, 0.655, 0.788, 1.0);
 uniform float palette_mix = 0.3;     // 0 = couleurs d'origine, 1 = collées à la palette (le papier est épargné)
 
 uniform float bleed_px = 3.0;          // amplitude des bavures de forme (pixels)
