@@ -34,6 +34,9 @@
             "type": "array",
             "items": { "type": "string", "minLength": 1 }
           },
+          "meaning": { "type": "string", "minLength": 1 },
+          "tip": { "type": "string", "minLength": 1 },
+          "picture": { "type": "string", "minLength": 1 },
           "audio": { "type": "string" }
         }
       }

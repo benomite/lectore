@@ -2,8 +2,29 @@
   "version": 1,
   "week": "2026-W51",
   "words": [
-    { "id": "chapeau", "text": "chapeau", "display": "le chapeau", "syllables": ["cha", "peau"] },
-    { "id": "gateau", "text": "gâteau", "display": "le gâteau", "syllables": ["gâ", "teau"] },
-    { "id": "cheval", "text": "cheval", "display": "le cheval", "syllables": ["che", "val"] }
+    {
+      "id": "chapeau",
+      "text": "chapeau",
+      "display": "le chapeau",
+      "syllables": ["cha", "peau"],
+      "meaning": "Papi Gaston met son chapeau pour aller au jardin.",
+      "tip": "On entend o à la fin, mais on écrit eau, comme dans gâteau."
+    },
+    {
+      "id": "gateau",
+      "text": "gâteau",
+      "display": "le gâteau",
+      "syllables": ["gâ", "teau"],
+      "meaning": "Le boulanger sort un gâteau tout chaud du four.",
+      "tip": "Un chapeau sur le a, et eau à la fin."
+    },
+    {
+      "id": "cheval",
+      "text": "cheval",
+      "display": "le cheval",
+      "syllables": ["che", "val"],
+      "meaning": "Rose brosse son cheval devant la ferme.",
+      "tip": "Un cheval, des chevaux : au pluriel, al devient aux."
+    }
   ]
 }

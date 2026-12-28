@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_gaston_piege",
+  "place": "maison",
+  "character": "papi_gaston",
+  "templates": ["tricky_part"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Une poule a picoré un bout du mot, complète-le !",
+    "intro": "Complète le mot avec le bon morceau.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Une poule a changé les noms !",
+      "Ce colis cache un mot de travers !"
+    ],
+    "success": [
+      "C'est le bon, cot cot cot !",
+      "Mes poules sont fières de toi !"
+    ]
+  }
+}
