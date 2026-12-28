@@ -34,13 +34,14 @@ const FOUNTAIN_POSITION: Vector3 = Vector3(0.0, 0.0, 0.0)
 const FOUNTAIN_RADIUS: float = 1.0
 
 ## Les maisons du décor, le long des rues et sur le pourtour de la place : x, z de leur façade, cap
-## (radians : 0 regarde le sud, PI le nord, PI/2 l'est, -PI/2 l'ouest). Elles se rangent toutes hors des
-## bâtiments livrables et hors de la chaussée.
-const ROADSIDE_HOUSES: Array[Vector3] = [
-	Vector3(-8.6, -7.8, 0.0), Vector3(8.6, -7.8, 0.0),
-	Vector3(-31.0, -1.7, 0.0), Vector3(24.0, -1.7, 0.0), Vector3(28.5, -1.7, 0.0),
-	Vector3(-1.7, 18.0, PI * 0.5), Vector3(1.7, 18.0, -PI * 0.5),
-	Vector3(-21.0, 11.8, 0.0), Vector3(-6.5, 11.8, 0.0), Vector3(6.5, 11.8, 0.0), Vector3(21.0, 11.8, 0.0),
+## (radians : 0 regarde le sud, PI le nord, PI/2 l'est, -PI/2 l'ouest), rang du modèle dans `STREET_HOUSE_MODELS`.
+## Elles se rangent toutes hors des bâtiments livrables et hors de la chaussée ; les deux qui bordent le chemin de
+## la rue du sud sont les maisons étroites (à colombages), pour laisser passer le facteur.
+const ROADSIDE_HOUSES: Array[Vector4] = [
+	Vector4(-8.6, -7.8, 0.0, 0.0), Vector4(8.6, -7.8, 0.0, 2.0),
+	Vector4(-31.0, -1.7, 0.0, 1.0), Vector4(24.0, -1.7, 0.0, 0.0), Vector4(28.5, -1.7, 0.0, 2.0),
+	Vector4(-1.7, 18.0, PI * 0.5, 1.0), Vector4(1.7, 18.0, -PI * 0.5, 2.0),
+	Vector4(-21.0, 11.8, 0.0, 2.0), Vector4(-6.5, 11.8, 0.0, 1.0), Vector4(6.5, 11.8, 0.0, 1.0), Vector4(21.0, 11.8, 0.0, 0.0),
 ]
 ## Une maison du décor est pleine, comme un bâtiment livrable : on la contourne, et la caméra se lève quand
 ## elle cache le facteur. Hauteur de son corps (m).
@@ -128,6 +129,13 @@ const WARM_ROOFS: Array[Color] = [Color(1.0, 0.78, 0.72), Color(0.95, 0.72, 0.66
 ## Le kit Kenney : les rues et les maisons du décor en sont faites.
 const KIT_DIR: String = "res://assets/models/kenney_fantasy_town/"
 const HOUSE_SCENE: PackedScene = preload("res://scenes/world/kit_house.tscn")
+const STREET_HOUSE_MODELS: Array[PackedScene] = [
+	preload("res://assets/models/meshy/maison_pierre_rosier.glb"),
+	preload("res://assets/models/meshy/maison_colombages.glb"),
+	preload("res://assets/models/meshy/maison_tourelle.glb"),
+]
+const STREET_HOUSE_HEIGHTS: Array[float] = [4.4, 4.4, 3.7]
+const STREET_HOUSE_SCALES: Array[float] = [1.0, 0.94, 1.04, 0.97, 1.02]
 ## Les modules de rue : la chaussée (1 × 1) et le trottoir bordé (1 × 1, un cran plus haut).
 const ROAD_TILE: String = "road"
 const CURB_TILE: String = "road-curb"
@@ -148,8 +156,9 @@ var streets: Array[Node3D] = []
 var mouths: Array[Marker3D] = []
 var hills: Array[MeshInstance3D] = []
 var fields: Array[MeshInstance3D] = []
-## Toutes les maisons du décor : celles des rues et celles des rangées du fond.
+## Les maisons du kit des deux rangées du fond ; celles des rues sont des modèles peints, dans `street_houses`.
 var backdrop_houses: Array[Node3D] = []
+var street_houses: Array[Node3D] = []
 var fountain: StaticBody3D
 var _tile_meshes: Dictionary = {}
 var _kit_materials: Dictionary = {}
@@ -337,32 +346,45 @@ func _build_streets() -> void:
 	_build_roadside_houses(holder)
 
 
-## Les maisons du décor, façade tournée vers la rue ou vers la place.
+## Les maisons du décor, façade tournée vers la rue ou vers la place : des modèles peints (Meshy), jamais une boîte.
 func _build_roadside_houses(holder: Node3D) -> void:
 	var group: Node3D = _group(holder, "RoadsideHouses")
 	for i: int in ROADSIDE_HOUSES.size():
-		var spec: Vector3 = ROADSIDE_HOUSES[i]
-		var width: int = 3 + i % 2
-		var depth: int = 2 + i % 2
-		var house: Node3D = make_house(i, width, depth, 2)
+		var spec: Vector4 = ROADSIDE_HOUSES[i]
+		var house: Node3D = make_street_house(int(spec.w), STREET_HOUSE_SCALES[i % STREET_HOUSE_SCALES.size()])
 		house.name = "RoadsideHouse%d" % i
-		house.add_child(_house_body(width, depth))
 		house.position = Vector3(spec.x, 0.0, spec.y)
 		house.rotation.y = spec.z
 		group.add_child(house)
-		backdrop_houses.append(house)
+		street_houses.append(house)
 
 
-## Le corps plein d'une maison du décor : une boîte sur son emprise, derrière sa façade.
-func _house_body(width: int, depth: int) -> StaticBody3D:
+## Une maison de rue : le modèle peint de rang `model_index`, à l'échelle `scale_factor` de sa hauteur d'usage, son
+## pied au sol, le milieu de sa façade à l'origine et sa façade vers +z ; son corps plein suit l'emprise du modèle.
+func make_street_house(model_index: int, scale_factor: float) -> Node3D:
+	var model: Node3D = STREET_HOUSE_MODELS[model_index].instantiate() as Node3D
+	model.name = "Model"
+	var bounds: AABB = HeroBuilding.mesh_bounds(model)
+	var height: float = STREET_HOUSE_HEIGHTS[model_index] * scale_factor
+	var model_scale: float = height / bounds.size.y
+	model.transform = Transform3D(Basis.from_scale(Vector3.ONE * model_scale), Vector3(-bounds.get_center().x, -bounds.position.y, -bounds.end.z) * model_scale)
+	HeroBuilding.paint_with_its_own_painting(model)
+	var house: Node3D = Node3D.new()
+	house.add_child(model)
+	house.add_child(_house_body(Vector2(bounds.size.x, bounds.size.z) * model_scale))
+	return house
+
+
+## Le corps plein d'une maison du décor : une boîte sur son emprise (largeur, profondeur), derrière sa façade.
+func _house_body(footprint: Vector2) -> StaticBody3D:
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "Body"
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	shape.name = "Shape"
 	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(float(width), ROADSIDE_BODY_HEIGHT, float(depth))
+	box.size = Vector3(footprint.x, ROADSIDE_BODY_HEIGHT, footprint.y)
 	shape.shape = box
-	shape.position = Vector3(0.0, ROADSIDE_BODY_HEIGHT * 0.5, -float(depth) * 0.5)
+	shape.position = Vector3(0.0, ROADSIDE_BODY_HEIGHT * 0.5, -footprint.y * 0.5)
 	body.add_child(shape)
 	return body
 

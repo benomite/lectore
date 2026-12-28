@@ -19,6 +19,9 @@ const WORD_LABEL: PackedScene = preload("res://scenes/ui/word_label.tscn")
 ## Taille du texte de l'étiquette ; 0 garde celle de WordLabel.
 @export var font_size: int = 0
 
+## Largeur de l'étiquette au-delà de laquelle le texte passe à la ligne ; 0 garde celle de WordLabel.
+@export var max_width: float = 0.0
+
 var _label: WordLabel
 var _layer: Control
 
@@ -33,6 +36,7 @@ func _ready() -> void:
 	_label.text = text
 	_label.spoken_text = spoken_text
 	_label.world_anchored = true
+	_label.max_width = max_width
 	_layer.add_child(_label)
 	if font_size > 0:
 		_label.set_font_size(font_size)
