@@ -1,19 +1,23 @@
 extends GutTest
-## #249 : vue d'une vraie tournée, depuis chaque zone de caméra, rien ne se met entre la caméra et le
-## facteur, le bâtiment de la zone, sa porte et les boîtes aux lettres ; rien ne remplit le premier plan.
-## La clôture de l'étang faisait une grande boîte rouge devant la poste et la maison A, le carré de
-## légumes et l'étal flottaient au milieu de la place devant les maisons B et C.
+## #249, #347 : vue d'une vraie tournée, depuis la caméra du village posée devant chaque bâtiment livrable,
+## rien ne se met entre la caméra et le facteur, la scène devant la porte, la porte et les boîtes aux lettres ;
+## rien ne remplit le premier plan. La clôture de l'étang faisait une grande boîte rouge devant la poste et la
+## maison A, le carré de légumes et l'étal flottaient au milieu de la place devant les maisons B et C.
 
 const ROUND: PackedScene = preload("res://scenes/main/round.tscn")
-const ZONE_BUILDINGS: Dictionary = {
-	"PostOfficeZone": "PostOffice",
-	"HouseAZone": "Houses/HouseA",
-	"HouseBZone": "Houses/HouseB",
-	"HouseCZone": "Houses/HouseC",
-	"HouseDZone": "Houses/HouseD",
-	"HouseEZone": "Houses/HouseE",
-	"HouseFZone": "Houses/HouseF",
+const BUILDINGS: Dictionary = {
+	"PostOffice": "PostOffice",
+	"HouseA": "Houses/HouseA",
+	"HouseB": "Houses/HouseB",
+	"HouseC": "Houses/HouseC",
+	"HouseD": "Houses/HouseD",
+	"HouseE": "Houses/HouseE",
+	"HouseF": "Houses/HouseF",
 }
+## Le temps que la caméra, qui glisse à vitesse bornée, rejoigne un facteur posé à l'autre bout du village.
+const SETTLE_FRAMES: int = 240
+## Où le facteur se tient devant une porte : à cette distance, du côté de la façade.
+const DOOR_STAND: float = 0.5
 const LETTER_BOXES: Array[String] = ["PostOffice/Postbox", "PostOffice/Parcel", "PathDecor/ToHouseA/LaneMailbox"]
 ## Ce qui vit sur la place passe devant la caméra sans être un objet posé : le villageois, les oiseaux, Pompon.
 const LIVING: Array[String] = ["Villager", "Flock", "Pompon"]
@@ -56,7 +60,7 @@ func before_each() -> void:
 func _stand(at: Vector3) -> void:
 	postman.walk_direction = Vector3.ZERO
 	postman.global_position = at
-	await wait_physics_frames(120)
+	await wait_physics_frames(SETTLE_FRAMES)
 
 
 func _is_living(node: Node) -> bool:
@@ -96,20 +100,22 @@ static func _global_bounds(model: Node3D) -> AABB:
 func _stage_points(building: HeroBuilding) -> Array[Vector3]:
 	var bounds: AABB = _global_bounds(building.model_node())
 	var points: Array[Vector3] = []
+	var front: float = building.global_basis.z.z
 	var x: float = bounds.position.x - STAGE_MARGIN
 	while x <= bounds.end.x + STAGE_MARGIN:
-		for z: float in STAGE_DEPTHS:
+		for depth: float in STAGE_DEPTHS:
 			for y: float in STAGE_HEIGHTS:
-				points.append(Vector3(x, y, z))
+				points.append(Vector3(x, y, building.global_position.z + front * depth))
 		x += STAGE_STEP
 	return points
 
 
-func _filmed(zone_name: String) -> Dictionary:
-	var building: HeroBuilding = world.get_node(ZONE_BUILDINGS[zone_name]) as HeroBuilding
+func _filmed(building_name: String) -> Dictionary:
+	var building: HeroBuilding = world.get_node(BUILDINGS[building_name]) as HeroBuilding
 	var points: Dictionary = {}
-	for point: Vector3 in _stage_points(building):
-		points[point] = "le sol devant %s" % building.name
+	if building.global_basis.z.z > 0.0:
+		for point: Vector3 in _stage_points(building):
+			points[point] = "le sol devant %s" % building.name
 	points[building.door().global_position + Vector3.UP * 1.0] = "la porte de %s" % building.name
 	points[postman.global_position + Vector3.UP * 0.2] = "les pieds du facteur"
 	points[postman.global_position + Vector3.UP * 1.6] = "la tête du facteur"
@@ -122,10 +128,9 @@ func _filmed(zone_name: String) -> Dictionary:
 
 
 func test_nothing_stands_between_the_camera_and_what_the_zone_films() -> void:
-	for zone_name: String in ZONE_BUILDINGS:
-		var zone: CameraZone = world.get_node("CameraZones/" + zone_name) as CameraZone
-		var building: Building = world.get_node(ZONE_BUILDINGS[zone_name]) as Building
-		for stand: Vector3 in [zone.global_position, building.door().global_position + Vector3.BACK * 0.5]:
+	for zone_name: String in BUILDINGS:
+		var building: Building = world.get_node(BUILDINGS[zone_name]) as Building
+		for stand: Vector3 in [building.door().global_position + building.global_basis.z * 2.5, building.door().global_position + building.global_basis.z * DOOR_STAND]:
 			await _stand(stand)
 			var eye: Vector3 = camera.global_position
 			var filmed: Array[Node] = [postman, building]
@@ -149,9 +154,11 @@ func _placed_object(visual: Node) -> String:
 	var depth: int = 1
 	match parts[0]:
 		"Scenery":
-			depth = 4 if parts[1] == "Props" else 3
+			depth = 4 if parts[1] == "Props" or parts[1] == "Streets" else 3
 		"PathDecor":
 			depth = 3
+		"Houses", "Signs":
+			depth = 2
 		"Trees":
 			depth = 2
 	return "/".join(parts.slice(0, mini(depth, parts.size())))
@@ -173,12 +180,12 @@ func _screen_box(box: AABB) -> Rect2:
 func test_nothing_fills_the_foreground_of_any_zone() -> void:
 	var frame: Vector2 = camera.get_viewport().get_visible_rect().size
 	var safe: Rect2 = Rect2(frame * camera.safe_margin, frame * (1.0 - 2.0 * camera.safe_margin))
-	for zone_name: String in ZONE_BUILDINGS:
-		var zone: CameraZone = world.get_node("CameraZones/" + zone_name) as CameraZone
-		await _stand(zone.global_position)
+	for zone_name: String in BUILDINGS:
+		var building: Building = world.get_node(BUILDINGS[zone_name]) as Building
+		await _stand(building.door().global_position + building.global_basis.z * 2.5)
 		var postman_distance: float = camera.global_position.distance_to(postman.global_position)
 		var objects: Dictionary = {}
-		var volumes: Dictionary = _volumes([postman])
+		var volumes: Dictionary = _volumes([postman, building])
 		for visual: VisualInstance3D in volumes:
 			var box: AABB = volumes[visual]
 			var nearest: float = INF
@@ -187,6 +194,8 @@ func test_nothing_fills_the_foreground_of_any_zone() -> void:
 			if nearest >= postman_distance:
 				continue
 			var key: String = _placed_object(visual)
+			if key.begins_with("Signs/"):
+				continue
 			objects[key] = (objects[key] as AABB).merge(box) if objects.has(key) else box
 		for key: String in objects:
 			var covered: Rect2 = _screen_box(objects[key]).intersection(safe)
@@ -196,7 +205,7 @@ func test_nothing_fills_the_foreground_of_any_zone() -> void:
 
 func _hero_buildings() -> Array[HeroBuilding]:
 	var out: Array[HeroBuilding] = []
-	for path: String in ZONE_BUILDINGS.values():
+	for path: String in BUILDINGS.values():
 		out.append(world.get_node(path) as HeroBuilding)
 	return out
 

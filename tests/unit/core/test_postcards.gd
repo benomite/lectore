@@ -43,7 +43,8 @@ func test_data_has_complete_postcards() -> void:
 
 const SUBJECTS: Array[String] = ["pont", "riviere_soir", "moulin", "ferme", "bibliotheque", "boulangerie_matin", "jardin_gaston", "atelier_zoe", "place_marche", "poste_pluie", "fete_village", "bateau_leon"]
 const PLACES: Array[String] = ["post_office", "house_a", "house_b", "house_c", "house_d", "house_e", "house_f"]
-const PLACE_X: Dictionary = {"post_office": -13.0, "house_a": -4.0, "house_b": 4.0, "house_c": 13.0, "house_d": 23.0, "house_e": 32.0, "house_f": 41.0}
+const PLACE_AT: Dictionary = {"post_office": Vector2(0.0, -10.0), "house_a": Vector2(-17.0, -5.0), "house_b": Vector2(15.0, -5.0), "house_c": Vector2(-13.0, 11.0), "house_d": Vector2(31.0, 6.0), "house_e": Vector2(13.0, 11.0), "house_f": Vector2(-27.0, 5.5)}
+const MAX_DISTANCE_TO_PLACE: float = 25.0
 
 
 func test_there_are_twelve_postcards_spread_over_every_place() -> void:
@@ -66,7 +67,7 @@ func test_each_postcard_has_its_own_painted_picture_of_a_subject() -> void:
 func test_each_postcard_is_hidden_near_its_place() -> void:
 	for card: Dictionary in state.postcards():
 		var at: Array = card["position"]
-		assert_lt(absf(float(at[0]) - float(PLACE_X[card["place"]])), 9.0, "%s est loin de %s" % [card["id"], card["place"]])
+		assert_lt(Vector2(float(at[0]), float(at[1])).distance_to(PLACE_AT[card["place"]]), MAX_DISTANCE_TO_PLACE, "%s est loin de %s" % [card["id"], card["place"]])
 
 
 func test_find_is_saved_and_loaded() -> void:

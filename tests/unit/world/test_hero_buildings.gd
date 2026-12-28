@@ -12,15 +12,7 @@ const MODELS: Dictionary = {
 	"Houses/HouseE": "res://assets/models/meshy/ferme.glb",
 	"Houses/HouseF": "res://assets/models/meshy/bibliotheque.glb",
 }
-const ZONES: Dictionary = {
-	"PostOffice": "PostOfficeZone",
-	"Houses/HouseA": "HouseAZone",
-	"Houses/HouseB": "HouseBZone",
-	"Houses/HouseC": "HouseCZone",
-	"Houses/HouseD": "HouseDZone",
-	"Houses/HouseE": "HouseEZone",
-	"Houses/HouseF": "HouseFZone",
-}
+const START_DISTANCE: float = 4.0
 const MIN_HEIGHT_IN_POSTMEN: float = 2.0
 const MAX_HEIGHT_IN_POSTMEN: float = 3.5
 const GROUND_TOLERANCE: float = 0.01
@@ -88,9 +80,9 @@ func test_the_postman_walks_to_each_door_and_the_round_sees_him_there() -> void:
 	postman.controlled = false
 	for path: String in MODELS:
 		var hero: HeroBuilding = _hero(path)
-		postman.global_position = (world.get_node("CameraZones/" + ZONES[path]) as Node3D).global_position
-		await wait_physics_frames(2)
 		var goal: Vector3 = hero.door().global_position
+		postman.global_position = goal + hero.global_basis.z * START_DISTANCE
+		await wait_physics_frames(2)
 		for tick: int in MAX_WALK_TICKS:
 			var to_goal: Vector3 = goal - postman.global_position
 			to_goal.y = 0.0

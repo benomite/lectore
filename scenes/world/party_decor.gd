@@ -14,7 +14,7 @@ const LANTERN_SIZE: Vector2 = Vector2(0.55, 0.85)
 const LANTERN_LIGHT_COLOR: Color = Color(1.0, 0.82, 0.55)
 const LANTERN_LIGHT_ENERGY: float = 0.7
 const LANTERN_LIGHT_RANGE: float = 3.5
-const GUESTS_CENTER: Vector2 = Vector2(0.0, 3.6)
+const GUESTS_CENTER: Vector2 = Vector2(0.0, -4.4)
 const GUESTS_SPREAD: float = 4.2
 const GUESTS_ARC_DEPTH: float = 0.35
 

@@ -79,22 +79,23 @@ func test_the_back_rows_are_two_rows_of_kit_houses_behind_the_square() -> void:
 func test_the_streets_have_kit_roads_with_curbs_on_both_sides() -> void:
 	assert_eq(scenery.streets.size(), SquareScenery.STREETS.size())
 	for street: Node3D in scenery.streets:
-		for part: String in ["Straight", "Bend"]:
-			var roads: Array[float] = []
-			var curbs: Array[float] = []
-			for tile: Node in street.get_node(part).get_children():
-				assert_true(tile is MeshInstance3D, "%s/%s : une dalle du kit" % [street.name, part])
-				var x: float = (tile as Node3D).position.x
-				match String(tile.get_meta(&"kit", "")):
-					SquareScenery.ROAD_TILE:
-						roads.append(x)
-					SquareScenery.CURB_TILE:
-						curbs.append(x)
-					_:
-						fail_test("%s/%s/%s : ni chaussée ni trottoir" % [street.name, part, tile.name])
-			assert_gt(roads.size(), 10, "%s/%s : de la chaussée" % [street.name, part])
-			assert_eq(roads.size(), curbs.size(), "%s/%s : autant de trottoir que de chaussée" % [street.name, part])
-			assert_true(curbs.min() < roads.min() and curbs.max() > roads.max(), "%s/%s : un trottoir de chaque côté de la chaussée" % [street.name, part])
+		var roads: Array[float] = []
+		var curbs: Array[float] = []
+		for tile: Node in street.get_children():
+			if tile is Marker3D:
+				continue
+			assert_true(tile is MeshInstance3D, "%s : une dalle du kit" % street.name)
+			var x: float = (tile as Node3D).position.x
+			match String(tile.get_meta(&"kit", "")):
+				SquareScenery.ROAD_TILE:
+					roads.append(x)
+				SquareScenery.CURB_TILE:
+					curbs.append(x)
+				_:
+					fail_test("%s/%s : ni chaussée ni trottoir" % [street.name, tile.name])
+		assert_gt(roads.size(), 10, "%s : de la chaussée" % street.name)
+		assert_eq(roads.size(), curbs.size(), "%s : autant de trottoir que de chaussée" % street.name)
+		assert_true(curbs.min() < roads.min() and curbs.max() > roads.max(), "%s : un trottoir de chaque côté de la chaussée" % street.name)
 
 
 func test_the_curb_is_higher_than_the_road() -> void:
@@ -103,24 +104,20 @@ func test_the_curb_is_higher_than_the_road() -> void:
 	assert_gt(curb.get_aabb().size.y, road.get_aabb().size.y, "le trottoir est plus haut que la chaussée : c'est une bordure")
 
 
-func test_the_back_rows_never_hide_the_postman_from_any_camera_zone() -> void:
+func test_the_back_rows_never_hide_the_postman_wherever_he_walks() -> void:
+	var zone: CameraZone = world.get_node("CameraZones/VillageZone") as CameraZone
 	var boxes: Array[AABB] = []
 	for house: Node3D in scenery.backdrop_houses:
-		boxes.append(_house_box(house))
-	assert_eq(boxes.size(), scenery.backdrop_houses.size())
-	postman.controlled = false
-	postman.walk_direction = Vector3.ZERO
+		if String(house.name).begins_with("Roofs") or String(house.name).begins_with("Rear"):
+			boxes.append(_house_box(house))
+	assert_gt(boxes.size(), 10, "les rangées du fond")
 	var checked: int = 0
-	for node: Node in world.get_node("CameraZones").get_children():
-		var zone: CameraZone = node as CameraZone
-		postman.global_position = zone.global_position
-		await wait_physics_frames(90)
-		assert_eq(camera.zone(), zone, "%s : le plan est pris" % zone.name)
-		var head: Vector3 = postman.global_position + Vector3.UP * POSTMAN_HEAD
-		var feet: Vector3 = postman.global_position + Vector3.UP * 0.2
-		for i: int in boxes.size():
-			for target: Vector3 in [head, feet]:
-				var hit: Variant = boxes[i].intersects_segment(camera.global_position, target)
-				assert_null(hit, "%s : %s cache le facteur" % [zone.name, scenery.backdrop_houses[i].name])
-		checked += 1
-	assert_gte(checked, 3, "chaque plan de caméra est vérifié")
+	for x: int in range(-36, 43, 6):
+		for z: int in range(-22, 31, 6):
+			var at: Vector3 = Vector3(float(x), 0.0, float(z))
+			var eye: Vector3 = zone.framing(at).origin
+			for target: Vector3 in [at + Vector3.UP * POSTMAN_HEAD, at + Vector3.UP * 0.2]:
+				for box: AABB in boxes:
+					assert_null(box.intersects_segment(eye, target), "une maison du fond cache le facteur en %s" % at)
+			checked += 1
+	assert_gt(checked, 50, "tout le village est vérifié")

@@ -51,7 +51,7 @@ const PARTY_MIN_SECONDS: float = 1.5
 ## Pied de l'affiche de la leçon (repère du bâtiment), à droite du tableau de la carte.
 const POSTER_POSITION: Vector3 = Vector3(5.4, 0.0, 0.4)
 ## Où Pompon, le chat du bureau de poste, attend le facteur au début de la tournée.
-const POMPON_HOME: Vector3 = Vector3(-13.6, 0.0, 2.6)
+const POMPON_HOME: Vector3 = Vector3(-1.4, 0.0, -7.4)
 ## Combien de pas derrière le facteur il trotte, à quelle distance de la porte il s'arrête, et à quelle
 ## distance il vient se frotter.
 const POMPON_FOLLOW_DISTANCE: float = 1.8

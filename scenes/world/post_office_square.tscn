@@ -16,13 +16,15 @@
 [ext_resource type="Texture2D" path="res://assets/art/objets/boite_aux_lettres_colis_v1.png" id="11_props"]
 [ext_resource type="Script" path="res://scenes/world/square_dressing.gd" id="12_dressing"]
 [ext_resource type="Script" path="res://scenes/world/square_scenery.gd" id="13_scenery"]
-
 [ext_resource type="Script" path="res://scenes/world/ground_patch.gd" id="12_patch"]
 [ext_resource type="Script" path="res://scenes/world/village_place.gd" id="13_place"]
 [ext_resource type="Script" path="res://scenes/world/vegetable_bed.gd" id="14_bed"]
 
-[sub_resource type="BoxShape3D" id="Shape_river"]
-size = Vector3(2, 2, 3.2)
+[sub_resource type="BoxShape3D" id="Shape_river_north"]
+size = Vector3(3.2, 2, 21)
+
+[sub_resource type="BoxShape3D" id="Shape_river_south"]
+size = Vector3(3.2, 2, 29)
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -40,23 +42,20 @@ fog_sky_affect = 0.0
 albedo_texture = ExtResource("1_ground")
 roughness = 1.0
 metallic_specular = 0.0
-uv1_scale = Vector3(4, 2, 1)
+uv1_scale = Vector3(6, 4, 1)
 texture_filter = 5
 
 [sub_resource type="PlaneMesh" id="Mesh_ground"]
-size = Vector2(150, 100)
+size = Vector2(240, 180)
 
 [sub_resource type="BoxShape3D" id="Shape_long_edge"]
-size = Vector3(68, 2, 1)
+size = Vector3(84, 2, 1)
 
 [sub_resource type="BoxShape3D" id="Shape_short_edge"]
-size = Vector3(1, 2, 10)
+size = Vector3(1, 2, 54)
 
-[sub_resource type="BoxShape3D" id="Shape_zone_end"]
-size = Vector3(10, 4, 10)
-
-[sub_resource type="BoxShape3D" id="Shape_zone_mid"]
-size = Vector3(8, 4, 10)
+[sub_resource type="BoxShape3D" id="Shape_village_zone"]
+size = Vector3(140, 6, 100)
 
 [node name="PostOfficeSquare" type="Node3D"]
 script = ExtResource("12_dressing")
@@ -72,30 +71,30 @@ shadow_enabled = true
 shadow_blur = 2.5
 
 [node name="Ground" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0, -24)
+position = Vector3(0, 0, -5)
 mesh = SubResource("Mesh_ground")
 surface_material_override/0 = SubResource("Mat_ground")
 
 [node name="Edges" type="StaticBody3D" parent="."]
 
 [node name="North" type="CollisionShape3D" parent="Edges"]
-position = Vector3(15, 1, -0.5)
+position = Vector3(3, 1, -22.5)
 shape = SubResource("Shape_long_edge")
 
 [node name="South" type="CollisionShape3D" parent="Edges"]
-position = Vector3(15, 1, 7.5)
+position = Vector3(3, 1, 30.5)
 shape = SubResource("Shape_long_edge")
 
 [node name="West" type="CollisionShape3D" parent="Edges"]
-position = Vector3(-18.5, 1, 3)
+position = Vector3(-37.5, 1, 4)
 shape = SubResource("Shape_short_edge")
 
 [node name="East" type="CollisionShape3D" parent="Edges"]
-position = Vector3(48.5, 1, 3)
+position = Vector3(43.5, 1, 4)
 shape = SubResource("Shape_short_edge")
 
 [node name="PostOffice" parent="." instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -10)
 model = ExtResource("16_post_office")
 height = 5.0
 model_facade_z = 0.48
@@ -120,21 +119,21 @@ ground = 0.93
 [node name="Houses" type="Node3D" parent="."]
 
 [node name="HouseA" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, -5)
 model = ExtResource("17_bakery")
 height = 4.4
 model_facade_z = 0.44
 model_door_x = -0.37
 
 [node name="HouseB" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -5)
 model = ExtResource("18_workshop")
 height = 4.0
 model_facade_z = 0.43
 model_door_x = 0.12
 
 [node name="HouseC" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 11)
 model = ExtResource("19_gardener")
 height = 4.4
 yaw_degrees = -90.0
@@ -142,21 +141,21 @@ model_facade_z = 0.72
 model_door_x = 0.3
 
 [node name="HouseD" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0, 0)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 31, 0, 6)
 model = ExtResource("20_mill")
 height = 4.0
 model_facade_z = 0.75
 model_door_x = 0.0
 
 [node name="HouseE" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 11)
 model = ExtResource("21_farm")
 height = 4.0
 model_facade_z = 0.75
 model_door_x = 0.0
 
 [node name="HouseF" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 0, 0)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -27, 0, 5.5)
 model = ExtResource("22_library")
 height = 4.2
 model_facade_z = 0.75
@@ -170,7 +169,7 @@ script = ExtResource("13_scenery")
 [node name="ToHouseA" type="Node3D" parent="PathDecor"]
 
 [node name="LaneMailbox" type="MeshInstance3D" parent="PathDecor/ToHouseA"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, 3.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.4, 0, -2.4)
 script = ExtResource("6_sprite")
 painting = ExtResource("11_props")
 region = Rect2(0.11, 0.24, 0.38, 0.54)
@@ -179,37 +178,49 @@ ground = 0.926
 
 [node name="ToHouseB" type="Node3D" parent="PathDecor"]
 
+[node name="LaneMailbox" type="MeshInstance3D" parent="PathDecor/ToHouseB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.6, 0, -2.4)
+script = ExtResource("6_sprite")
+painting = ExtResource("11_props")
+region = Rect2(0.11, 0.24, 0.38, 0.54)
+size = Vector2(0.92, 1.3)
+ground = 0.926
+
 [node name="River" type="MeshInstance3D" parent="PathDecor/ToHouseB"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 3.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0.02, -2)
 script = ExtResource("12_patch")
 painting = ExtResource("1_ground")
-size = Vector2(2, 7)
+size = Vector2(3, 64)
 tint = Color(0.45, 0.65, 0.95, 1)
 
 [node name="Bridge" type="MeshInstance3D" parent="PathDecor/ToHouseB"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 1.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0.04, 0)
 script = ExtResource("12_patch")
 painting = ExtResource("1_ground")
-size = Vector2(3, 3.8)
+size = Vector2(5, 4)
 tint = Color(0.85, 0.7, 0.5, 1)
 
 [node name="RiverBanks" type="StaticBody3D" parent="PathDecor/ToHouseB"]
 
-[node name="Shape" type="CollisionShape3D" parent="PathDecor/ToHouseB/RiverBanks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 5.4)
-shape = SubResource("Shape_river")
+[node name="North" type="CollisionShape3D" parent="PathDecor/ToHouseB/RiverBanks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1, -12.5)
+shape = SubResource("Shape_river_north")
+
+[node name="South" type="CollisionShape3D" parent="PathDecor/ToHouseB/RiverBanks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1, 16.5)
+shape = SubResource("Shape_river_south")
 
 [node name="ToHouseC" type="Node3D" parent="PathDecor"]
 
 [node name="VegetableBed" type="MeshInstance3D" parent="PathDecor/ToHouseC"]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 11.25, 0, -1.8)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -14.8, 0, 9.6)
 script = ExtResource("14_bed")
 size = Vector2(2, 0.8)
 
 [node name="ToHouseD" type="Node3D" parent="PathDecor"]
 
 [node name="LaneMailbox" type="MeshInstance3D" parent="PathDecor/ToHouseD"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.2, 0, 3.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.5, 0, 2.4)
 script = ExtResource("6_sprite")
 painting = ExtResource("11_props")
 region = Rect2(0.11, 0.24, 0.38, 0.54)
@@ -219,7 +230,7 @@ ground = 0.926
 [node name="ToHouseE" type="Node3D" parent="PathDecor"]
 
 [node name="LaneParcel" type="MeshInstance3D" parent="PathDecor/ToHouseE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.6, 0, 3.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.4, 0, 12.4)
 script = ExtResource("6_sprite")
 painting = ExtResource("11_props")
 region = Rect2(0.48, 0.4, 0.44, 0.36)
@@ -229,7 +240,7 @@ ground = 0.93
 [node name="ToHouseF" type="Node3D" parent="PathDecor"]
 
 [node name="LaneMailbox" type="MeshInstance3D" parent="PathDecor/ToHouseF"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.6, 0, 3.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.5, 0, 2.4)
 script = ExtResource("6_sprite")
 painting = ExtResource("11_props")
 region = Rect2(0.11, 0.24, 0.38, 0.54)
@@ -237,116 +248,33 @@ size = Vector2(0.92, 1.3)
 ground = 0.926
 
 [node name="Pond" type="Node3D" parent="."]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 52, 0, 1.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 24)
 script = ExtResource("13_place")
 place_id = "Pond"
 
 [node name="Postman" parent="." instance=ExtResource("3_postman")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 1.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8.2)
 
 [node name="CameraZones" type="Node3D" parent="."]
 
-[node name="PostOfficeZone" type="Area3D" parent="CameraZones"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 3)
+[node name="VillageZone" type="Area3D" parent="CameraZones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 4)
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 script = ExtResource("4_zone")
-view_offset = Vector3(3.6, 2.8, 11)
-follow_min = Vector3(-2, 0, -1.5)
-follow_max = Vector3(2, 0, 1)
+view_offset = Vector3(0, 10, 8)
+fov = 45.0
+follow_min = Vector3(-100, 0, -100)
+follow_max = Vector3(100, 0, 100)
 
-[node name="Shape" type="CollisionShape3D" parent="CameraZones/PostOfficeZone"]
+[node name="Shape" type="CollisionShape3D" parent="CameraZones/VillageZone"]
 position = Vector3(0, 2, 0)
-shape = SubResource("Shape_zone_end")
-
-[node name="HouseAZone" type="Area3D" parent="CameraZones"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 3)
-collision_layer = 0
-collision_mask = 2
-monitorable = false
-script = ExtResource("4_zone")
-view_offset = Vector3(-1.5, 2.8, 11)
-follow_min = Vector3(-2, 0, -1.5)
-follow_max = Vector3(2, 0, 1)
-
-[node name="Shape" type="CollisionShape3D" parent="CameraZones/HouseAZone"]
-position = Vector3(0, 2, 0)
-shape = SubResource("Shape_zone_mid")
-
-[node name="HouseBZone" type="Area3D" parent="CameraZones"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 3)
-collision_layer = 0
-collision_mask = 2
-monitorable = false
-script = ExtResource("4_zone")
-view_offset = Vector3(1.5, 2.8, 11)
-follow_min = Vector3(-2, 0, -1.5)
-follow_max = Vector3(2, 0, 1)
-
-[node name="Shape" type="CollisionShape3D" parent="CameraZones/HouseBZone"]
-position = Vector3(0, 2, 0)
-shape = SubResource("Shape_zone_mid")
-
-[node name="HouseCZone" type="Area3D" parent="CameraZones"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 3)
-collision_layer = 0
-collision_mask = 2
-monitorable = false
-script = ExtResource("4_zone")
-view_offset = Vector3(-2.5, 2.8, 11)
-follow_min = Vector3(-2, 0, -1.5)
-follow_max = Vector3(2, 0, 1)
-
-[node name="Shape" type="CollisionShape3D" parent="CameraZones/HouseCZone"]
-position = Vector3(0, 2, 0)
-shape = SubResource("Shape_zone_end")
-
-[node name="HouseDZone" type="Area3D" parent="CameraZones"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0, 3)
-collision_layer = 0
-collision_mask = 2
-monitorable = false
-script = ExtResource("4_zone")
-view_offset = Vector3(-1, 2.8, 11)
-follow_min = Vector3(-2, 0, -1.5)
-follow_max = Vector3(2, 0, 1)
-
-[node name="Shape" type="CollisionShape3D" parent="CameraZones/HouseDZone"]
-position = Vector3(0, 2, 0)
-shape = SubResource("Shape_zone_end")
-
-[node name="HouseEZone" type="Area3D" parent="CameraZones"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 3)
-collision_layer = 0
-collision_mask = 2
-monitorable = false
-script = ExtResource("4_zone")
-view_offset = Vector3(0, 2.8, 11)
-follow_min = Vector3(-2, 0, -1.5)
-follow_max = Vector3(2, 0, 1)
-
-[node name="Shape" type="CollisionShape3D" parent="CameraZones/HouseEZone"]
-position = Vector3(0, 2, 0)
-shape = SubResource("Shape_zone_mid")
-
-[node name="HouseFZone" type="Area3D" parent="CameraZones"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 0, 3)
-collision_layer = 0
-collision_mask = 2
-monitorable = false
-script = ExtResource("4_zone")
-view_offset = Vector3(-2.5, 2.8, 11)
-follow_min = Vector3(-2, 0, -1.5)
-follow_max = Vector3(2, 0, 1)
-
-[node name="Shape" type="CollisionShape3D" parent="CameraZones/HouseFZone"]
-position = Vector3(0, 2, 0)
-shape = SubResource("Shape_zone_end")
+shape = SubResource("Shape_village_zone")
 
 [node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
-transform = Transform3D(1, 0, 0, 0, 0.9379, 0.3469, 0, -0.3469, 0.9379, -13, 6, 13)
+transform = Transform3D(1, 0, 0, 0, 0.6247, 0.7809, 0, -0.7809, 0.6247, 0, 11, -0.2)
 current = true
-fov = 40.0
+fov = 45.0
 script = ExtResource("5_camera")
 target = NodePath("../Postman")

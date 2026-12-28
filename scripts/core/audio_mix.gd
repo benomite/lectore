@@ -19,9 +19,9 @@ const MUTE_DB: float = -80.0
 ## la musique le suit dans la même proportion que ses valeurs par défaut.
 const LEVELS: int = 5
 
-## La rivière coule le long du bord ouest du village : x du bord, et distance à laquelle on ne
+## La rivière coule du nord au sud, à l'est de la place : x de son lit, et distance à laquelle on ne
 ## l'entend plus.
-const RIVER_X: float = -18.0
+const RIVER_X: float = 38.0
 const RIVER_REACH: float = 14.0
 
 
