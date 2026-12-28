@@ -119,7 +119,7 @@ func _ready() -> void:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(LINES_PATH))
 	lines = data.get("lines", {}) if data is Dictionary else {}
 	characters = ContextPicker.load_characters()
-	_backdrop.color = Color(Palette.PAPER, 0.92)
+	_backdrop.color = Color(Palette.PAPER, Palette.EXERCISE_VEIL_ALPHA)
 	_backdrop.visible = false
 	_bubble.visible = false
 	_return.visible = false

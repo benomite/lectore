@@ -74,7 +74,32 @@ func test_paper_grain_is_subtle_and_flat_areas_hold_no_grey_blotches() -> void:
 	for uniform_name: String in ["grain_strength", "pool_flat"]:
 		assert_true(defaults.has(uniform_name), "%s a une valeur par défaut" % uniform_name)
 		assert_gt(defaults.get(uniform_name, 0.0), 0.0, "%s reste une couche réglable" % uniform_name)
-		assert_lte(defaults.get(uniform_name, 1.0), 0.15 if uniform_name == "grain_strength" else 0.1, "%s : discret" % uniform_name)
+		assert_lte(defaults.get(uniform_name, 1.0), 0.06 if uniform_name == "grain_strength" else 0.04, "%s : discret" % uniform_name)
+
+
+## #346 : le filtre est léger (formes lisibles, lavis discret) et la palette garde des tons francs du carnet.
+func test_filter_is_light_and_palette_stays_saturated() -> void:
+	var view: SubViewportContainer = root.get_node("WorldView") as SubViewportContainer
+	var code: String = ((view.material as ShaderMaterial).shader).code
+	var floats: RegEx = RegEx.new()
+	floats.compile("uniform float (\\w+)\\s*=\\s*([0-9.]+)")
+	var defaults: Dictionary = {}
+	for found: RegExMatch in floats.search_all(code):
+		defaults[found.get_string(1)] = found.get_string(2).to_float()
+	assert_lte(defaults["wash"], 0.04, "le lavis ne délave pas la vue")
+	assert_lte(defaults["wet_bleed"], 0.35, "les formes restent nettes")
+	assert_lte(defaults["quantize_mix"], 0.2, "peu de paliers visibles")
+	var colors: RegEx = RegEx.new()
+	colors.compile("uniform vec4 palette_(\\w+) : source_color = vec4\\(([0-9.]+), ([0-9.]+), ([0-9.]+)")
+	var found_colors: Array[RegExMatch] = colors.search_all(code)
+	assert_eq(found_colors.size(), 4)
+	for found: RegExMatch in found_colors:
+		var tone: Color = Color(found.get_string(2).to_float(), found.get_string(3).to_float(), found.get_string(4).to_float())
+		assert_gte(tone.s, 0.5, "palette_%s : un ton franc, pas un beige délavé" % found.get_string(1))
+
+
+func test_veil_behind_exercises_lets_the_place_show() -> void:
+	assert_lte(Palette.EXERCISE_VEIL_ALPHA, 0.4, "le lieu reste visible derrière les étiquettes")
 
 
 func test_word_label_stays_outside_the_stronger_filter() -> void:

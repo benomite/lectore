@@ -14,3 +14,6 @@ const LINDEN: Color = Color("#A7C47A")
 const RIVER_BLUE: Color = Color("#7FA7C9")
 const TERRACOTTA: Color = Color("#D9826B")
 const SEPIA: Color = Color("#4A3B32")
+
+## Opacité du voile papier derrière un exercice sans cadre de lieu : le lieu reste visible et coloré.
+const EXERCISE_VEIL_ALPHA: float = 0.3
