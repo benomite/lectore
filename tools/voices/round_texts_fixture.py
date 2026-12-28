@@ -15,7 +15,8 @@ FIXTURE = ROOT / "tests/fixtures/round_texts.json"
 
 WEEK = {"version": 1, "week": "2026-W52", "words": [
     {"id": "chapeau", "text": "chapeau", "display": "le chapeau", "syllables": ["cha", "peau"], "distractors": ["chapo"]},
-    {"id": "gateau", "text": "gâteau", "display": "le gâteau", "syllables": ["gâ", "teau"]},
+    {"id": "gateau", "text": "gâteau", "display": "le gâteau", "syllables": ["gâ", "teau"],
+     "meaning": "Le boulanger sort un gâteau tout chaud du four.", "tip": "Un chapeau sur le a, et eau à la fin."},
     {"id": "cheval", "text": "cheval", "syllables": ["che", "val"]},
     {"id": "bateau", "text": "bateau", "syllables": ["ba", "teau"]},
     {"id": "oiseau", "text": "oiseau", "display": "l'oiseau", "syllables": ["oi", "seau"]},

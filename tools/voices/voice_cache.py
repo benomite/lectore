@@ -53,6 +53,25 @@ def week_texts(week):
     return out
 
 
+def presentation_text(word):
+    """Port de WordPresentation.spoken : le mot, sa phrase, son astuce, chacun fini par un point ; "" sans phrase ni astuce."""
+    meaning = word.get("meaning", "").strip()
+    tip = word.get("tip", "").strip()
+    if not meaning and not tip:
+        return ""
+    parts = []
+    for text in (word.get("display", word.get("text", "")), meaning, tip):
+        text = text.strip()
+        if text:
+            parts.append(text if text[-1] in ".!?\u2026:" else text + ".")
+    return " ".join(parts)
+
+
+def presentation_texts(week):
+    """Ce que les fiches de la semaine font dire à la présentation d'un mot (WordPresentation.spoken_texts)."""
+    return [t for t in (presentation_text(w) for w in week["words"]) if t]
+
+
 MAX_STAMPS = 20  # « {n} tampons » : une voix par nombre de tampons possible
 MAX_COUNT = 5  # PluralChoice.MAX_COUNT
 
@@ -307,6 +326,7 @@ def round_texts(root, week):
     root = Path(root)
     spoken = list(week_texts(week))
     words = list(spoken)
+    spoken += presentation_texts(week)
 
     round_lines = load_data(root / "data/round.json")["lines"]
     rewards_data = json.loads((root / "data/rewards.json").read_text())
