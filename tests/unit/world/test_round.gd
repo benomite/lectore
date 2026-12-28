@@ -438,6 +438,7 @@ func test_free_play_riddle_then_collecting_the_postcard_moves_to_the_next() -> v
 	await wait_physics_frames(3)
 	assert_true(state.postcards_found.has(str(first["id"])), "la trouvaille est notée")
 	assert_eq(round_scene.bubble_text(), str(first["text"]), "la phrase de la carte est dite")
+	assert_eq(round_scene.postcard_reveal().found_id, str(first["id"]), "la carte se retourne en grand")
 	assert_eq(round_scene.riddle_text(), str((cards[1] as Dictionary)["riddle"]), "la devinette suivante")
 	assert_eq(round_scene.hidden_postcard_id(), str((cards[1] as Dictionary)["id"]))
 

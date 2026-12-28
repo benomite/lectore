@@ -53,6 +53,27 @@ func test_empty_slots_carry_no_text_and_no_symbol() -> void:
 			assert_ne(text, card["text"])
 
 
+func test_found_cards_show_their_painting_and_missing_ones_stay_blank() -> void:
+	var cards: Array = _cards()
+	var party: Dictionary = cards.filter(func(card: Dictionary) -> bool: return card["id"] == "carte_fete_village")[0]
+	var album: PostcardAlbum = _album([party["id"]], cards)
+	var pictures: Array[Node] = album.find_children("Picture", "TextureRect", true, false)
+	assert_eq(pictures.size(), 1)
+	assert_eq((pictures[0] as TextureRect).texture, PostcardPicture.texture_of(party))
+	var slots: Array[Node] = album.find_children("Empty_*", "", true, false)
+	assert_eq(slots.size(), cards.size() - 1)
+	for slot: Node in slots:
+		assert_eq(slot.get_child_count(), 0)
+
+
+func test_the_album_keeps_twelve_cards_in_a_scroll() -> void:
+	var cards: Array = _cards()
+	var ids: Array = cards.map(func(card: Dictionary) -> String: return str(card["id"]))
+	var album: PostcardAlbum = _album(ids, cards)
+	assert_eq(album.listed.size(), 12)
+	assert_not_null(album.find_child("Scroll", true, false) as ScrollContainer)
+
+
 func test_nothing_found_leaves_every_slot_empty() -> void:
 	var cards: Array = _cards()
 	var album: PostcardAlbum = _album([], cards)

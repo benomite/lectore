@@ -86,6 +86,7 @@ var _signs: VillageSigns
 var _map: VillageMap
 var _map_board: Node3D
 var _album: PostcardAlbum
+var _reveal: PostcardReveal
 var _riddle: WordLabel
 var _postcard: Node3D
 var _postcard_id: String = ""
@@ -135,6 +136,9 @@ func _ready() -> void:
 	album_layer.name = "AlbumLayer"
 	album_layer.layer = ALBUM_LAYER
 	add_child(album_layer)
+	_reveal = PostcardReveal.new()
+	_reveal.name = "PostcardReveal"
+	album_layer.add_child(_reveal)
 	album_layer.add_child(_album)
 	_marker = _make_marker()
 	_marker.visible = false
@@ -376,6 +380,11 @@ func _handle_party_input(event: InputEvent) -> void:
 ## L'album des cartes postales (ouvert au tableau des cartes, en temps libre).
 func album() -> PostcardAlbum:
 	return _album
+
+
+## La carte trouvée, retournée en grand avant de partir à l'album.
+func postcard_reveal() -> PostcardReveal:
+	return _reveal
 
 
 ## Ouvre l'album : les cartes trouvées en gros, les autres en emplacements vides.
@@ -992,8 +1001,10 @@ func _check_postcard() -> void:
 	_clear_postcard()
 	_riddle.visible = false
 	_play_sfx(&"pickup")
+	_reveal.show_card(card)
 	_say(str(card.get("text", "")))
 	await _wait_speech()  # la phrase finit avant la devinette suivante
+	_reveal.send_to_album()
 	if phase == Phase.FREE:
 		_show_next_postcard()
 
