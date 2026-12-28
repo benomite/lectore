@@ -49,12 +49,31 @@ La lecture est la mécanique principale du jeu : **on ne lit pas pour ouvrir une
 
 ## Direction
 
-Mise à jour le 2026-12-27, décision du chef : **avancer au plus vite vers une première vraie semaine d'apprentissage**, jouée par l'enfant, sur la conjugaison des verbes **être et avoir**. Le village en 3D est assez beau pour jouer ; la priorité passe du monde au contenu d'apprentissage.
+Mise à jour le 2026-12-28, après le test du chef : le build « fini » ne tenait pas la promesse. L'enfant ne comprend pas quoi faire ni pourquoi, n'apprend pas la règle, les textes ne sont pas intégrés au style, et le village est une rue plate vue de côté. **On arrête d'empiler des fonctionnalités : on refonde, dans cet ordre.**
 
 ### Prochains jalons
 
-1. **Semaine « être et avoir »** : la règle « être et avoir au présent » est au catalogue, jouée par plusieurs exercices différents dans les tournées (pas seulement la lettre mouillée), avec sa voix ; le parent la choisit dans la conversation de la semaine ; trois tournées dans la semaine se jouent sans se répéter.
-2. **Première semaine jouée par l'enfant** : un build installé, une liste de 10 mots et la règle saisies par le parent, trois tournées jouées ; ses retours font la suite.
+1. **Comprendre et apprendre** :
+   - un vrai début de partie (le facteur, sa mission, les contrôles) ;
+   - une mini-leçon de la règle de la semaine, dite et montrée avant de jouer ;
+   - les mots de la semaine présentés avec leur sens ;
+   - des erreurs qui rappellent la règle ;
+   - chaque exercice a une raison dans l'histoire ;
+   - des contrôles évidents (on voit ce qu'on tient, rien ne bouge sous la main).
+2. **Le style** :
+   - les textes deviennent des étiquettes de papier peintes, intégrées à l'aquarelle, et restent parfaitement nettes ;
+   - un filtre aquarelle plus léger ;
+   - les couleurs des croquis validés.
+3. **Le monde, vu de haut** (décision du chef, 2026-12-28) : un village-maquette en 3D vu d'un peu de haut, avec une place, des rues en profondeur et des coins à découvrir. La caméra suit le facteur de haut, toujours guidée. L'esprit est celui de *Dordogne*.
+4. **Première semaine jouée par l'enfant** : un build installé, la liste et la règle saisies par le parent, trois tournées jouées. Ses retours font la suite.
+
+### Comment on juge
+
+Un ticket qui passe ses critères ne prouve pas que le jeu est bon. Avant chaque build donné au chef, le second joue le vrai jeu depuis l'écran titre avec une sauvegarde neuve, comme un enfant de 8 ans. Il répond par écrit à quatre questions :
+- est-ce que je comprends quoi faire et pourquoi ?
+- qu'ai-je appris sur la règle et les mots ?
+- est-ce beau et fidèle aux croquis ?
+- ai-je envie d'explorer ?
 
 ### Hors périmètre
 
