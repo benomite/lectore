@@ -356,7 +356,8 @@ func test_in_a_round_the_letter_and_the_keys_keep_the_normal_label_size_on_a_pag
 			opened.toggle_accents()
 			await wait_process_frames(2)
 		for key: WordLabel in opened.key_labels():
-			assert_almost_eq(key.font_size() * key.get_global_transform().get_scale().x, normal, 0.01, "touche %s" % key.text)
+			var pointed_lift: float = PointerFrame.POINTED_SCALE if PointerFrame.is_pointed(key) else 1.0
+			assert_almost_eq(key.font_size() * key.get_global_transform().get_scale().x, normal * pointed_lift, 0.01, "touche %s" % key.text)
 			assert_gte(key.size.x, Typewriter.KEY_SIZE.x, "touche %s assez large" % key.text)
 			assert_gte(key.size.y, Typewriter.KEY_SIZE.y, "touche %s assez haute" % key.text)
 			assert_true(page.encloses(key.get_global_rect()), "touche dans la page : %s" % key.text)

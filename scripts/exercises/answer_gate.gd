@@ -8,13 +8,17 @@ const POINT_ACTIONS: Array[StringName] = [
 	&"ui_left", &"ui_right", &"ui_up", &"ui_down",
 ]
 
-var _opens_at_ms: int = 0
+var _settling_s: float = 0.0
 var _pointed: bool = false
 
 
 func close_until_pointed() -> void:
 	_pointed = false
-	_opens_at_ms = Time.get_ticks_msec() + SETTLE_MS
+	_settling_s = SETTLE_MS / 1000.0
+
+
+func _process(delta: float) -> void:
+	_settling_s = maxf(_settling_s - delta, 0.0)
 
 
 func refuses(event: InputEvent) -> bool:
@@ -23,7 +27,7 @@ func refuses(event: InputEvent) -> bool:
 		return false
 	if not _is_confirmation(event):
 		return false
-	return not _pointed or Time.get_ticks_msec() < _opens_at_ms
+	return not _pointed or _settling_s > 0.0
 
 
 func _input(event: InputEvent) -> void:

@@ -64,9 +64,11 @@ static func _keep_scale_through_sorts(control: Control) -> void:
 	if container == null or control.has_meta(SORT_WIRED_META):
 		return
 	control.set_meta(SORT_WIRED_META, true)
+	var framed: WeakRef = weakref(control)
 	container.sort_children.connect(func() -> void:
-		if is_instance_valid(control) and control.get_parent() == container:
-			_show_scale(control))
+		var still_framed: Control = framed.get_ref() as Control
+		if still_framed != null and still_framed.get_parent() == container:
+			_show_scale(still_framed))
 
 
 static func _keep_pivot_centred(control: Control) -> void:

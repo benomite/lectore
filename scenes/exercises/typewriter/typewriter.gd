@@ -97,8 +97,7 @@ func _ready() -> void:
 	_make_button(_accents, ACCENTS_LABEL, toggle_accents)
 	_make_button(_erase, ERASE_LABEL, erase)
 	var one_line: float = _hint.height_at(_hint.font_size())
-	StableSlot.wrap([_hint, _model], one_line)
-	StableSlot.wrap([_bubble], one_line)
+	StableSlot.wrap([_hint, _model, _bubble], one_line)
 	_page.resized.connect(_wrap_texts_to_the_page)
 	_wrap_texts_to_the_page()
 	if get_parent() == get_tree().root:
@@ -333,7 +332,7 @@ func _show_answer(item_id: String) -> void:
 	_model.text = _text(item_id)
 	_model.syllables = _words[item_id]["syllables"]
 	_model.colored_syllables = true
-	_model.visible = true
+	_show_in_the_message_line(_model)
 	await _speak(_text(item_id))
 
 
@@ -476,7 +475,13 @@ func _reveal(count: int) -> void:
 	_revealed = maxi(_revealed, count)
 	_hint.text = TypewriterLogic.hint_pattern(_text(current_id), _revealed)
 	_hint.spoken_text = _text(current_id)
-	_hint.visible = true
+	_show_in_the_message_line(_hint)
+
+
+## L'indice, le modèle et la bulle partagent une seule ligne réservée : un seul s'y montre à la fois.
+func _show_in_the_message_line(shown: WordLabel) -> void:
+	for label: WordLabel in [_hint, _model, _bubble]:
+		label.visible = label == shown
 
 
 ## Le clavier : une étiquette blanche par caractère, rangée par lignes de `KEY_COLUMNS` touches.
@@ -584,7 +589,7 @@ func _say(text: String) -> void:
 	if text.strip_edges().is_empty():
 		return
 	_bubble.text = text
-	_bubble.visible = true
+	_show_in_the_message_line(_bubble)
 	await _speak(text)
 
 
