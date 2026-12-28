@@ -19,13 +19,14 @@ const BRICK: Dictionary = {"kind": PaintedFace.WALL, "painting": STONE, "tint": 
 const BRICK_DARK: Dictionary = {"kind": PaintedFace.WALL, "painting": STONE, "tint": Color("#C98570")}
 const MOUTH: Dictionary = {"kind": PaintedFace.WALL, "painting": STONE, "tint": Color("#4A3A33")}
 const EMBER: Dictionary = {"kind": PaintedFace.WALL, "painting": PLASTER, "tint": Color("#F2A03D")}
-const WOOD: Dictionary = {"kind": PaintedFace.WALL, "painting": PLANKS, "tint": Color("#E6B98C")}
-const WOOD_LIGHT: Dictionary = {"kind": PaintedFace.WALL, "painting": PLANKS, "tint": Color("#F5D2A6")}
-const WOOD_DARK: Dictionary = {"kind": PaintedFace.WALL, "painting": PLANKS, "tint": Color("#BC8F66")}
+const WOOD: Dictionary = {"kind": PaintedFace.WALL, "painting": PLANKS, "tint": Color("#E6B98C"), "desaturate": 1.0}
+const WOOD_LIGHT: Dictionary = {"kind": PaintedFace.WALL, "painting": PLANKS, "tint": Color("#F5D2A6"), "desaturate": 1.0}
+const WOOD_DARK: Dictionary = {"kind": PaintedFace.WALL, "painting": PLANKS, "tint": Color("#BC8F66"), "desaturate": 1.0}
 const COUNTER_TOP: Dictionary = {"kind": PaintedFace.WALL, "painting": PLASTER, "tint": Color("#FBF3E2")}
 const STRIPE_RED: Dictionary = {"kind": PaintedFace.ROOF, "painting": TILES, "tint": Color("#F2C0A8")}
 const STRIPE_CREAM: Dictionary = {"kind": PaintedFace.WALL, "painting": PLASTER, "tint": Color("#F4ECDC")}
 const SACK_BAND: Dictionary = {"kind": PaintedFace.FOLIAGE, "painting": TILES, "tint": Color("#F2C0A8")}
+const BRICK_DOME: Dictionary = {"kind": PaintedFace.FOLIAGE, "painting": STONE, "tint": Color("#F0B89E")}
 const FLOOR_BOARDS_TINT: Color = Color(1.0, 0.8, 0.58)
 const FLOOR_BOARDS_TILE_SIZE: float = 2.4
 const PLASTER_WASH: float = 0.65
@@ -90,10 +91,13 @@ func _build_oven() -> void:
 	oven.name = "Oven"
 	oven.position = Vector3(-5.1, 0, -2.6)
 	add_child(oven)
-	_box(oven, "Body", Vector3(1.8, 2.0, 1.4), Vector3(0, 1.0, 0), BRICK)
-	_box(oven, "Arch", Vector3(1.0, 0.9, 0.1), Vector3(0, 0.95, 0.72), MOUTH)
-	_box(oven, "Fire", Vector3(0.8, 0.7, 0.1), Vector3(0, 0.9, 0.74), EMBER)
-	_cylinder(oven, "Chimney", 0.25, 0.3, 1.6, Vector3(-0.4, 2.8, -0.2), BRICK_DARK)
+	_box(oven, "Body", Vector3(1.8, 1.6, 1.4), Vector3(0, 0.8, 0), BRICK)
+	var dome: MeshInstance3D = _sphere(oven, "Dome", 0.9, BRICK_DOME)
+	dome.scale = Vector3(1.0, 0.8, 0.78)
+	dome.position = Vector3(0, 1.6, 0)
+	_box(oven, "Arch", Vector3(1.0, 0.9, 0.1), Vector3(0, 0.75, 0.72), MOUTH)
+	_box(oven, "Fire", Vector3(0.8, 0.7, 0.1), Vector3(0, 0.7, 0.74), EMBER)
+	_cylinder(oven, "Chimney", 0.25, 0.3, 1.6, Vector3(-0.4, 2.6, -0.2), BRICK_DARK)
 	# Une pelle de boulanger appuyée contre le flanc du four.
 	_box(oven, "Peel", Vector3(0.08, 2.0, 0.04), Vector3(1.15, 1.0, 0.5), WOOD)
 	_box(oven, "PeelBlade", Vector3(0.45, 0.4, 0.04), Vector3(1.15, 2.1, 0.5), WOOD_LIGHT)
@@ -213,5 +217,7 @@ func _piece(parent: Node, piece_name: String, mesh: Mesh, at: Vector3, look: Dic
 	piece.position = at
 	parent.add_child(piece)
 	_paint(piece, look["kind"] as StringName, look["painting"] as Texture2D)
-	(piece.material_override as ShaderMaterial).set_shader_parameter(&"tint", look["tint"])
+	var material: ShaderMaterial = piece.material_override as ShaderMaterial
+	material.set_shader_parameter(&"tint", look["tint"])
+	material.set_shader_parameter(&"desaturate", look.get("desaturate", 0.0))
 	return piece

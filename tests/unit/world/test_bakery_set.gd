@@ -123,3 +123,31 @@ func test_bread_sacks_and_oven_are_on_screen_and_outside_the_exercise_frame() ->
 	assert_lte(frame.end.x, 1.0)
 	assert_lte(frame.end.y, 1.0)
 	assert_gte(frame.size.x * 1920.0, 1000.0, "l'exercice garde au moins 1000 px de large")
+
+
+func _rendered_wood(piece: MeshInstance3D) -> Color:
+	var material: ShaderMaterial = piece.material_override as ShaderMaterial
+	var image: Image = (material.get_shader_parameter(&"painting") as Texture2D).get_image()
+	var sum := Color(0, 0, 0)
+	var grid: int = 16
+	for row: int in grid:
+		for col: int in grid:
+			var painted: Color = image.get_pixel(col * image.get_width() / grid, row * image.get_height() / grid)
+			var grey: float = painted.get_luminance()
+			var desaturate: float = float(material.get_shader_parameter(&"desaturate"))
+			var mixed := Color(lerpf(painted.r, grey, desaturate), lerpf(painted.g, grey, desaturate), lerpf(painted.b, grey, desaturate))
+			sum += mixed * (material.get_shader_parameter(&"tint") as Color)
+	return sum / float(grid * grid)
+
+
+func test_wooden_furniture_reads_as_warm_wood_not_the_blue_green_painting() -> void:
+	for path: String in ["Shelf0", "Shelf1", "Counter/Front", "Counter/Basket", "Oven/Peel"]:
+		var wood: Color = _rendered_wood(place.get_node(path) as MeshInstance3D)
+		assert_gt(wood.r, wood.g, "%s tire vers le chaud, pas le vert" % path)
+		assert_gt(wood.g, wood.b + 0.05, "%s tire vers le brun, pas le bleu" % path)
+
+
+func test_oven_is_a_rounded_baker_oven_not_a_block() -> void:
+	var dome: MeshInstance3D = place.get_node_or_null("Oven/Dome") as MeshInstance3D
+	assert_not_null(dome, "le four a une voûte ronde")
+	assert_true(dome.mesh is SphereMesh)
