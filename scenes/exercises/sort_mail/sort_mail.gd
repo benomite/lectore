@@ -377,8 +377,13 @@ func _build_parcels() -> void:
 		label.focus_entered.connect(_point_at.bind(box))
 		label.focus_exited.connect(_unpoint.bind(box))
 		box.add_child(label)
-		_parcel_row.add_child(box)
-		_parcels[id] = {"box": box, "label": label, "hole": str(entry["hole"]), "placed": false, "place": null}
+		var place := Control.new()
+		place.custom_minimum_size = PARCEL_SIZE
+		place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		place.add_child(box)
+		box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_parcel_row.add_child(place)
+		_parcels[id] = {"box": box, "label": label, "hole": str(entry["hole"]), "placed": false, "place": place}
 	_refresh_frames()
 	_link_focus()
 
@@ -387,18 +392,11 @@ func _place(item_id: String) -> void:
 	var parcel: Dictionary = _parcels[item_id]
 	var hole: String = str(parcel["hole"])
 	var box: Control = parcel["box"]
-	var place := Control.new()
-	place.custom_minimum_size = PARCEL_SIZE
-	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var row: Node = box.get_parent()
-	row.add_child(place)
-	row.move_child(place, box.get_index())
-	row.remove_child(box)
+	(parcel["place"] as Control).remove_child(box)
 	(_holes[hole]["stack"] as Control).add_child(box)
 	(parcel["label"] as Control).focus_mode = Control.FOCUS_NONE
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(parcel["label"] as WordLabel).colored_syllables = false
-	parcel["place"] = place
 	parcel["placed"] = true
 	held_id = ""
 	_confirming = false
