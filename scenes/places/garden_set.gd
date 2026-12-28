@@ -15,9 +15,6 @@ const LEAF: Color = Color("#4F8A4A")
 const CABBAGE: Color = Color("#9CC48A")
 const CARROT: Color = Color("#E58A3C")
 const TOMATO: Color = Color("#C8472F")
-const HEN_WHITE: Color = Color("#F4ECDD")
-const HEN_BROWN: Color = Color("#B8693A")
-const COMB: Color = Color("#D3392F")
 
 ## Où les carrés de légumes et les poules sont posés (repères locaux du décor).
 const BEDS: Array[Vector3] = [Vector3(1.6, 0.0, -1.9), Vector3(4.6, 0.0, -1.9), Vector3(2.4, 0.0, 0.3), Vector3(5.2, 0.0, 0.3)]
@@ -42,14 +39,7 @@ func _build_garden() -> void:
 
 
 func _build_fence_and_hedge() -> void:
-	var fence := Node3D.new()
-	fence.name = "Fence"
-	add_child(fence)
-	for i: int in 15:
-		var x: float = -7.0 + i
-		_paint(_add_part(fence, "Post%d" % i, _box(Vector3(0.14, 1.1, 0.1)), Vector3(x, 0.55, -3.3), WOOD), PaintedFace.WALL, PLANKS)
-	_paint(_add_part(fence, "RailTop", _box(Vector3(14.2, 0.1, 0.06)), Vector3(0, 0.9, -3.22), WOOD_DARK), PaintedFace.WALL, PLANKS)
-	_paint(_add_part(fence, "RailLow", _box(Vector3(14.2, 0.1, 0.06)), Vector3(0, 0.4, -3.22), WOOD_DARK), PaintedFace.WALL, PLANKS)
+	_build_fence(-7.0, 15, -3.3)
 	var hedge := Node3D.new()
 	hedge.name = "Hedge"
 	add_child(hedge)
@@ -106,22 +96,6 @@ func _build_hen_house(at: Vector3) -> void:
 	_add_part(house, "Hatch", _box(Vector3(0.45, 0.55, 0.05)), Vector3(0.1, 0.75, 0.72), Palette.SEPIA)
 	_add_part(house, "Ramp", _box(Vector3(0.4, 0.05, 0.9)), Vector3(0.1, 0.3, 1.1), WOOD_DARK, Vector3(-18, 0, 0))
 	_add_part(house, "NestBox", _box(Vector3(0.5, 0.4, 0.4)), Vector3(-1.1, 0.8, 0.2), WOOD_DARK)
-
-
-func _build_hen(hen_name: String, at: Vector3, yaw_degrees: float, color: Color) -> void:
-	var hen := Node3D.new()
-	hen.name = hen_name
-	hen.position = at
-	hen.rotation_degrees = Vector3(0, yaw_degrees, 0)
-	add_child(hen)
-	var body: MeshInstance3D = _add_part(hen, "Body", _sphere(0.3), Vector3(0, 0.38, 0), color)
-	body.scale = Vector3(0.9, 0.9, 1.2)
-	_add_part(hen, "Tail", _box(Vector3(0.1, 0.3, 0.22)), Vector3(0, 0.55, -0.34), color, Vector3(30, 0, 0))
-	_add_part(hen, "Head", _sphere(0.14), Vector3(0, 0.72, 0.28), color)
-	_add_part(hen, "Comb", _box(Vector3(0.04, 0.1, 0.12)), Vector3(0, 0.88, 0.28), COMB)
-	_add_part(hen, "Beak", _cyl(0.0, 0.05, 0.12), Vector3(0, 0.7, 0.42), Palette.OCHRE, Vector3(90, 0, 0))
-	_add_part(hen, "LegLeft", _cyl(0.015, 0.015, 0.2), Vector3(-0.08, 0.1, 0.02), Palette.OCHRE)
-	_add_part(hen, "LegRight", _cyl(0.015, 0.015, 0.2), Vector3(0.08, 0.1, 0.02), Palette.OCHRE)
 
 
 func _build_tools() -> void:

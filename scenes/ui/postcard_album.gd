@@ -1,17 +1,18 @@
 class_name PostcardAlbum
 extends Control
-## L'album des cartes postales (docs/01 « Collectionner ») : chaque carte trouvée se regarde de
-## près, avec sa devinette et sa phrase sur des étiquettes nettes ; chaque carte pas encore
-## trouvée laisse un emplacement vide, sans texte, sans cadenas ni signe moins (invariant n°1).
+## L'album des cartes postales (docs/01 « Collectionner ») : chaque carte trouvée montre sa peinture
+## avec sa devinette et sa phrase sur des étiquettes nettes ; chaque carte pas encore
+## trouvée laisse une carte blanche, sans texte, sans cadenas ni signe moins (invariant n°1).
 ## Chaque étiquette est une cible du bouton de lecture : celle qui a le focus (ou sous le curseur)
 ## est lue (invariant n°2). Accepte n'importe quel nombre de cartes : tout vient de `cards`.
 
 signal closed
 
-const COLUMNS: int = 2
-const FONT_SIZE: int = 32
-const SLOT_HEIGHT: float = 150.0
-const LABEL_WIDTH: float = 300.0
+const COLUMNS: int = 3
+const FONT_SIZE: int = 28
+const PICTURE_SIZE: Vector2 = Vector2(330.0, 220.0)
+const SLOT_HEIGHT: float = PICTURE_SIZE.y
+const LABEL_WIDTH: float = PICTURE_SIZE.x
 
 ## Ids des cartes montrées, et des emplacements restés vides, dans l'ordre de `data/postcards.json`.
 var listed: Array[String] = []
@@ -46,13 +47,18 @@ func _ready() -> void:
 	_title = _label()
 	_title.name = "Heading"
 	column.add_child(_title)
+	var scroll := ScrollContainer.new()
+	scroll.name = "Scroll"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
 	_grid = GridContainer.new()
 	_grid.name = "Cards"
 	_grid.columns = COLUMNS
-	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.add_theme_constant_override("h_separation", 24)
 	_grid.add_theme_constant_override("v_separation", 18)
-	column.add_child(_grid)
+	scroll.add_child(_grid)
 	_back = _label()
 	_back.name = "Back"
 	_back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -165,6 +171,9 @@ func _card(id: String, data: Dictionary) -> Control:
 	box.name = "Card_%s" % id
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 8)
+	var picture: TextureRect = PostcardPicture.view(data, PICTURE_SIZE)
+	if picture != null:
+		box.add_child(picture)
 	var riddle: WordLabel = _label()
 	riddle.name = "Riddle"
 	riddle.text = str(data.get("riddle", ""))
@@ -187,7 +196,7 @@ func _slot(id: String) -> Control:
 	var slot := ColorRect.new()
 	slot.name = "Empty_%s" % id
 	slot.color = Color(Palette.SEPIA, 0.18)
-	slot.custom_minimum_size = Vector2(300, SLOT_HEIGHT)
+	slot.custom_minimum_size = Vector2(LABEL_WIDTH, SLOT_HEIGHT)
 	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return slot
