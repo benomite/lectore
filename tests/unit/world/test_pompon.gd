@@ -116,7 +116,7 @@ func test_he_trots_after_the_postman_a_few_steps_behind() -> void:
 		await round_scene.exercise.answer(id, true)
 	await wait_process_frames(3)
 	var postman: Postman = round_scene.postman()
-	postman.global_position += Vector3(0, 0, 6)
+	postman.global_position += Vector3(6, 0, 0)
 	await wait_physics_frames(2)
 	assert_true(pompon.trotting, "il trotte pour rattraper le facteur")
 	assert_eq((pompon.get_node("Painting") as PaintedSprite).painting, load(SHEET_PATH), "peint de la feuille quand il marche")

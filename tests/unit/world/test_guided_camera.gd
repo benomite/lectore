@@ -69,36 +69,34 @@ func _walk_to(goal: Vector3, on_step: Callable) -> int:
 	return -1
 
 
-func _zones_left_to_right() -> Array[CameraZone]:
-	var zones: Array[CameraZone] = []
-	for node: Node in get_tree().get_nodes_in_group(CameraZone.GROUP):
-		zones.append(node as CameraZone)
-	zones.sort_custom(func(a: CameraZone, b: CameraZone) -> bool: return a.global_position.x < b.global_position.x)
-	return zones
+func _village_zone() -> CameraZone:
+	return world.get_node("CameraZones/VillageZone") as CameraZone
 
 
-func test_the_postman_stays_in_the_safe_frame_through_every_zone_and_back() -> void:
-	var zones: Array[CameraZone] = _zones_left_to_right()
-	assert_gte(zones.size(), 4, "le village de test a au moins quatre zones")
+## Une grande tournée du village, de la poste à l'étang puis à la rive, en passant par les rues : le plan unique
+## suit le facteur de bout en bout.
+const TOUR: Array[Vector3] = [
+	Vector3(0.0, 0.0, -5.0), Vector3(-9.0, 0.0, -1.5), Vector3(-26.0, 0.0, 1.0), Vector3(-9.0, 0.0, 1.0),
+	Vector3(0.0, 0.0, 5.0), Vector3(0.0, 0.0, 13.0), Vector3(10.0, 0.0, 13.0), Vector3(0.0, 0.0, 13.0),
+	Vector3(0.0, 0.0, 19.0), Vector3(0.0, 0.0, 5.0), Vector3(10.0, 0.0, 1.0), Vector3(38.0, 0.0, 0.0),
+]
+
+
+func test_the_postman_stays_in_the_safe_frame_all_around_the_village() -> void:
 	var outside: Array[String] = []
 	var check: Callable = func() -> void:
 		if not _postman_in_safe_frame():
 			outside.append("%s @ %s" % [camera.zone().name if camera.zone() != null else "?", postman.global_position])
 	assert_true(_postman_in_safe_frame(), "au départ")
-	var route: Array[CameraZone] = zones.duplicate()
-	var back: Array[CameraZone] = zones.duplicate()
-	back.reverse()
-	route.append_array(back)
-	for zone: CameraZone in route:
-		var goal: Vector3 = Vector3(zone.global_position.x, 0.0, zone.global_position.z)
-		assert_eq(await _walk_to(goal, check), 0, "le facteur atteint la zone %s" % zone.name)
-		assert_eq(camera.zone(), zone, "il y est : la caméra a son plan (%s)" % zone.name)
+	for goal: Vector3 in TOUR:
+		assert_eq(await _walk_to(goal, check), 0, "le facteur atteint %s" % goal)
+		assert_eq(camera.zone(), _village_zone(), "la caméra a son plan en %s" % goal)
 	assert_eq(outside, [] as Array[String], "le facteur n'a jamais quitté le cadre sûr à un pas de physique")
 
 
 func test_the_safe_frame_corrects_a_shot_that_would_let_the_postman_leave() -> void:
 	# Plan serré et figé (fov 25, la zone ne suit pas) : le facteur sort du cadre sûr du plan, la caméra se décale.
-	var zone: CameraZone = world.get_node("CameraZones/HouseAZone") as CameraZone
+	var zone: CameraZone = _village_zone()
 	zone.follow_strength = 0.0
 	zone.fov = 25.0
 	var outside: Array[int] = []
@@ -120,12 +118,9 @@ func _step_size(before: Transform3D, after: Transform3D) -> Dictionary:
 	return {"move": before.origin.distance_to(after.origin), "turn": angle}
 
 
-func test_crossing_a_zone_border_back_and_forth_never_makes_the_camera_jump() -> void:
-	var left: CameraZone = world.get_node("CameraZones/PostOfficeZone") as CameraZone
-	var right: CameraZone = world.get_node("CameraZones/HouseAZone") as CameraZone
-	# La frontière est entre les deux zones qui se touchent (la poste finit où la maison A commence).
-	var border: float = (left.global_position.x + right.global_position.x) * 0.5
-	var z: float = left.global_position.z
+func test_walking_back_and_forth_never_makes_the_camera_jump() -> void:
+	var border: float = 0.0
+	var z: float = 4.0
 	await _walk_to(Vector3(border - 1.2, 0.0, z), func() -> void: pass)
 	await wait_physics_frames(60)
 	# L'état passe par un dictionnaire : une lambda GDScript copie les nombres qu'elle capture.
@@ -140,7 +135,7 @@ func test_crossing_a_zone_border_back_and_forth_never_makes_the_camera_jump() ->
 	for pass_index: int in 4:
 		await _walk_to(Vector3(border + 1.2, 0.0, z), record)
 		await _walk_to(Vector3(border - 1.2, 0.0, z), record)
-	assert_eq(state["zones"].size(), 2, "le va-et-vient a bien fait changer de zone des deux côtés")
+	assert_eq(state["zones"].size(), 1, "un seul plan suit le facteur dans les deux sens")
 	var step_time: float = Engine.time_scale / float(Engine.physics_ticks_per_second)
 	assert_lt(state["move"], MAX_CAMERA_SPEED * step_time, "la caméra ne saute pas (déplacement par pas)")
 	assert_lt(state["turn"], MAX_CAMERA_TURN * step_time, "la caméra ne saute pas (rotation par pas)")
@@ -249,7 +244,7 @@ func test_leaving_a_far_set_cuts_to_the_village_so_the_first_frame_shows_the_pos
 
 
 func test_following_inside_a_shot_can_be_gentle() -> void:
-	var zone: CameraZone = world.get_node("CameraZones/HouseAZone") as CameraZone
+	var zone: CameraZone = _village_zone()
 	var center: Vector3 = zone.global_position
 	var full: float = zone.framing(center + Vector3(1.0, 0.0, 0.0)).origin.x - zone.framing(center).origin.x
 	zone.follow_strength = 0.4

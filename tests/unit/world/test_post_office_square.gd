@@ -1,15 +1,22 @@
 extends GutTest
-## #169 : la place du bureau de poste en volume. Rues qui sortent de la place, horizon, maisons avec
-## leur profondeur, et de 3 à 5 plans cadrés (`CameraZone`) qui les montrent tous. Les contrats de
-## l'ancien village tiennent : bâtiments livrables avec leur `Door`, facteur arrêté par les maisons et
-## par les bords, aucun texte dans la scène 3D.
+## #169, #347 : le village est une maquette vue d'en haut, en profondeur : une place au centre avec le bureau de
+## poste, des rues dans plusieurs directions, la rivière, l'étang et les champs sur les bords, un seul plan de
+## caméra qui regarde de 45 à 55° au-dessus du facteur et le suit. Les contrats du village tiennent : bâtiments
+## livrables avec leur `Door`, facteur arrêté par les maisons et par les bords, aucun texte dans la scène 3D.
 
 const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const SQUARE: String = "res://scenes/world/post_office_square.tscn"
-## Une rue compte comme vue quand son embouchure est dans le cadre de la caméra.
-const MIN_STREETS_PER_SHOT: int = 2
-## Marge entre l'axe d'une rue (largeur 3) et le mur d'une façade.
-const STREET_MARGIN: float = 1.4
+const MIN_STREETS: int = 4
+const MIN_DIRECTIONS: int = 4
+const MIN_PITCH_DEGREES: float = 45.0
+const MAX_PITCH_DEGREES: float = 55.0
+const FRAMING_SPOTS: Array[Vector3] = [
+	Vector3(0.0, 0.0, -6.0), Vector3(-17.0, 0.0, 1.0), Vector3(12.0, 0.0, 1.0), Vector3(38.0, 0.0, 0.0),
+	Vector3(31.0, 0.0, 1.0), Vector3(0.0, 0.0, 14.0), Vector3(0.0, 0.0, 20.0), Vector3(-22.5, 0.0, -12.0),
+]
+const STREET_SAMPLE_STEP: float = 1.0
+## Le temps que la caméra, qui glisse à vitesse bornée, rejoigne un facteur posé à l'autre bout du village.
+const SETTLE_FRAMES: int = 300
 
 var root: Control
 var world: Node3D
@@ -33,19 +40,30 @@ func after_each() -> void:
 		Input.action_release(action)
 
 
-func _zones() -> Array[CameraZone]:
-	var out: Array[CameraZone] = []
-	for child: Node in world.get_node("CameraZones").get_children():
-		out.append(child as CameraZone)
-	return out
-
-
-## Pose le facteur au centre de la zone et laisse le plan se poser.
-func _stand_in(zone: CameraZone) -> void:
+func _stand_at(spot: Vector3) -> void:
 	postman.controlled = false
 	postman.walk_direction = Vector3.ZERO
-	postman.global_position = zone.global_position
-	await wait_physics_frames(90)
+	postman.global_position = spot
+	await wait_physics_frames(SETTLE_FRAMES)
+
+
+func _footprint(building: Building) -> Rect2:
+	var shape: CollisionShape3D = building.get_node("Shape") as CollisionShape3D
+	var size: Vector3 = (shape.shape as BoxShape3D).size
+	var box: AABB = shape.global_transform * AABB(-size * 0.5, size)
+	return Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+
+
+func _street_points(street: Node3D) -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	var mouth: Vector3 = (street.get_node("Mouth") as Node3D).global_position
+	var far: Vector3 = street.global_position * 2.0 - mouth
+	var length: float = mouth.distance_to(far)
+	var step: int = 0
+	while float(step) * STREET_SAMPLE_STEP <= length:
+		points.append(mouth.lerp(far, float(step) * STREET_SAMPLE_STEP / length))
+		step += 1
+	return points
 
 
 func test_the_old_village_scene_is_gone() -> void:
@@ -65,28 +83,56 @@ func test_scenery_volumes_are_not_deliverable_buildings() -> void:
 	assert_eq(scenery.find_children("*", "Building", true, false).size(), 0, "le décor n'est pas sur la carte")
 
 
-func test_streets_leave_the_square_and_turn_out_of_sight() -> void:
-	assert_gte(scenery.streets.size(), MIN_STREETS_PER_SHOT, "au moins deux rues")
-	assert_eq(scenery.mouths.size(), scenery.streets.size(), "une embouchure par rue")
-	var turns: Dictionary = {}
-	for street: Node3D in scenery.streets:
-		var straight: Node3D = street.get_node("Straight") as Node3D
-		var bend: Node3D = street.get_node("Bend") as Node3D
-		assert_gt(straight.get_child_count(), 8 * 4, "%s s'enfonce derrière les maisons (plus de 8 rangées de dalles)" % street.name)
-		assert_gt(absf(bend.rotation.y), 0.3, "%s tourne" % street.name)
-		turns[signf(bend.rotation.y)] = true
-		assert_lt(straight.global_position.z, 0.0, "%s est derrière la rangée de façades" % street.name)
-	assert_eq(turns.size(), 2, "les rues ne tournent pas toutes du même côté")
-
-
-func test_every_street_mouth_is_between_two_facades() -> void:
-	var fronts: Array[Building] = []
+func test_the_village_is_laid_out_in_depth_around_a_central_square() -> void:
+	var xs: Array[float] = []
+	var zs: Array[float] = []
 	for node: Node in world.find_children("*", "Building", true, false):
-		fronts.append(node as Building)
-	for mouth: Marker3D in scenery.mouths:
-		for building: Building in fronts:
-			var half: float = building.facade_half_width() + STREET_MARGIN
-			assert_gt(absf(mouth.global_position.x - building.global_position.x), half, "%s ne passe pas à travers %s" % [mouth.get_parent().name, building.name])
+		var at: Vector3 = (node as Building).global_position
+		xs.append(at.x)
+		zs.append(at.z)
+	assert_gt(zs.max() - zs.min(), 12.0, "les maisons s'étalent en profondeur, pas sur une seule ligne")
+	assert_gt(xs.max() - xs.min(), 30.0, "le village s'étend aussi en largeur")
+	var post_office: Vector3 = (world.get_node("PostOffice") as Node3D).global_position
+	var around: int = 0
+	for node: Node in world.get_node("Houses").get_children():
+		var offset: Vector3 = (node as Node3D).global_position - post_office
+		if absf(offset.z) > 2.0:
+			around += 1
+	assert_gte(around, 4, "des maisons devant ou derrière le bureau de poste, pas seulement à côté")
+	assert_lt(scenery.fountain.global_position.distance_to(Vector3.ZERO), 1.0, "la fontaine est au centre de la place")
+
+
+func test_streets_leave_the_square_in_several_directions() -> void:
+	assert_gte(scenery.streets.size(), MIN_STREETS, "des rues et des sentiers")
+	assert_eq(scenery.mouths.size(), scenery.streets.size(), "une embouchure par rue")
+	var directions: Dictionary = {}
+	for street: Node3D in scenery.streets:
+		assert_gt(street.get_child_count(), 8 * 4, "%s est une vraie rue (plus de 8 rangées de dalles)" % street.name)
+		var way: Vector3 = (street.global_position - (street.get_node("Mouth") as Node3D).global_position).normalized()
+		directions[Vector2i(roundi(way.x), roundi(way.z))] = true
+	assert_gte(directions.size(), MIN_DIRECTIONS, "les rues partent dans au moins %d directions" % MIN_DIRECTIONS)
+
+
+func test_no_street_runs_through_a_deliverable_building() -> void:
+	for street: Node3D in scenery.streets:
+		for point: Vector3 in _street_points(street):
+			for node: Node in world.find_children("*", "Building", true, false):
+				var footprint: Rect2 = _footprint(node as Building).grow(SquareScenery.STREET_WIDTH * 0.5)
+				assert_false(footprint.has_point(Vector2(point.x, point.z)), "%s ne traverse pas %s en %s" % [street.name, node.name, point])
+
+
+func test_the_houses_along_the_streets_are_solid_and_leave_the_streets_free() -> void:
+	var houses: Array[Node] = scenery.get_node("Streets/RoadsideHouses").get_children()
+	assert_gte(houses.size(), 8, "des maisons au bord des rues et de la place")
+	for house: Node in houses:
+		var shape: CollisionShape3D = house.get_node_or_null("Body/Shape") as CollisionShape3D
+		assert_not_null(shape, "%s : le facteur la contourne" % house.name)
+		var size: Vector3 = (shape.shape as BoxShape3D).size
+		var box: AABB = shape.global_transform * AABB(-size * 0.5, size)
+		var footprint: Rect2 = Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(SquareScenery.STREET_WIDTH * 0.5)
+		for street: Node3D in scenery.streets:
+			for point: Vector3 in _street_points(street):
+				assert_false(footprint.has_point(Vector2(point.x, point.z)), "%s ne barre pas %s en %s" % [house.name, street.name, point])
 
 
 func test_there_is_a_horizon_of_hills_and_rooftops() -> void:
@@ -97,69 +143,65 @@ func test_there_is_a_horizon_of_hills_and_rooftops() -> void:
 		assert_lt(hill.global_position.z, sea, "les collines sont loin derrière la place")
 
 
-func test_between_three_and_seven_framed_shots() -> void:
-	var count: int = _zones().size()
-	assert_gte(count, 3)
-	assert_lte(count, 7)
-	assert_eq(camera.zone(), world.get_node("CameraZones/PostOfficeZone"), "l'arrivée est le plan de la poste")
+func test_one_zone_covers_the_whole_village_and_looks_from_above_at_about_fifty_degrees() -> void:
+	var zones: Array[Node] = world.get_node("CameraZones").get_children()
+	assert_eq(zones.size(), 1, "un seul plan, qui suit le facteur partout")
+	var zone: CameraZone = zones[0] as CameraZone
+	var pitch: float = rad_to_deg(atan2(zone.view_offset.y - zone.look_height, zone.view_offset.z))
+	assert_between(pitch, MIN_PITCH_DEGREES, MAX_PITCH_DEGREES, "la caméra regarde d'un peu au-dessus")
+	var shape: BoxShape3D = (zone.get_node("Shape") as CollisionShape3D).shape as BoxShape3D
+	for building: Node in world.find_children("*", "Building", true, false):
+		var offset: Vector3 = (building as Building).global_position - zone.global_position
+		assert_lt(absf(offset.x), shape.size.x * 0.5, "%s est dans la zone" % building.name)
+		assert_lt(absf(offset.z), shape.size.z * 0.5, "%s est dans la zone" % building.name)
+	assert_eq(zone.follow_strength, 1.0, "le plan suit le facteur pas à pas")
 
 
-func test_every_shot_shows_depth_streets_and_horizon() -> void:
-	for zone: CameraZone in _zones():
-		await _stand_in(zone)
-		assert_eq(camera.zone(), zone, "%s : le plan est pris" % zone.name)
-		var streets: int = 0
-		for mouth: Marker3D in scenery.mouths:
-			if camera.is_position_in_frustum(mouth.global_position):
-				streets += 1
-		assert_gte(streets, MIN_STREETS_PER_SHOT, "%s : au moins deux rues qui sortent de la place" % zone.name)
-		var hills: int = 0
-		for hill: MeshInstance3D in scenery.hills:
-			var summit: Vector3 = hill.global_position + Vector3.UP * hill.scale.y
-			if camera.is_position_in_frustum(summit):
-				hills += 1
-		assert_gte(hills, 1, "%s : un horizon de collines" % zone.name)
-		var with_depth: int = 0
-		for node: Node in world.find_children("*", "Building", true, false):
-			var building: Building = node as Building
-			var side: float = absf(camera.global_position.x - building.global_position.x)
-			if camera.is_position_in_frustum(building.global_position + Vector3.UP * 2.0) and side > building.facade_half_width() + 0.3:
-				with_depth += 1
-		assert_gte(with_depth, 1, "%s : un bâtiment vu de biais, avec son mur de côté" % zone.name)
-		assert_gt(camera.global_position.y, 2.0, "%s : la caméra voit les toits d'en haut" % zone.name)
+func test_the_camera_follows_the_postman_around_the_village_and_sees_all_around_him() -> void:
+	for spot: Vector3 in FRAMING_SPOTS:
+		await _stand_at(spot)
+		assert_eq(camera.zone(), world.get_node("CameraZones/VillageZone"), "%s : le plan est pris" % spot)
+		var pitch: float = rad_to_deg(-camera.global_basis.get_euler().x)
+		assert_between(pitch, MIN_PITCH_DEGREES, MAX_PITCH_DEGREES, "%s : la caméra regarde de haut" % spot)
+		for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+			assert_true(camera.is_position_in_frustum(spot + way * 3.0), "%s : le sol à 3 m (%s) est dans l'image" % [spot, way])
+		assert_lt(camera.global_position.distance_to(spot + Vector3.UP), 16.0, "%s : la caméra reste près du facteur" % spot)
 
 
 func test_the_postman_is_stopped_by_houses_and_edges() -> void:
 	postman.controlled = false
-	postman.global_position = Vector3(-4.0, 0.0, 2.0)
+	var house_a: Building = world.get_node("Houses/HouseA") as Building
+	var front: Rect2 = _footprint(house_a)
+	postman.global_position = Vector3(house_a.global_position.x, 0.0, front.end.y + 2.0)
 	postman.walk_direction = Vector3(0.0, 0.0, -1.0)
 	await wait_physics_frames(90)
-	assert_gt(postman.global_position.z, -0.6, "la façade d'une maison l'arrête")
-	postman.global_position = Vector3(-5.0, 0.0, 6.0)
+	assert_gt(postman.global_position.z, front.end.y - 0.2, "la façade d'une maison l'arrête")
+	postman.global_position = Vector3(-5.0, 0.0, 26.0)
 	postman.walk_direction = Vector3(0.0, 0.0, 1.0)
-	await wait_physics_frames(90)
-	assert_lt(postman.global_position.z, 7.1, "le bord sud de la place l'arrête")
-	postman.global_position = Vector3(-16.0, 0.0, 2.0)
+	await wait_physics_frames(120)
+	assert_lt(postman.global_position.z, 30.1, "le bord sud du village l'arrête")
+	postman.global_position = Vector3(-33.0, 0.0, 1.0)
 	postman.walk_direction = Vector3(-1.0, 0.0, 0.0)
 	await wait_physics_frames(90)
-	assert_gt(postman.global_position.x, -18.1, "le bord ouest l'arrête")
+	assert_gt(postman.global_position.x, -37.2, "le bord ouest l'arrête")
 
 
-func test_the_fountain_stops_the_postman_but_leaves_the_door_line_free() -> void:
-	var door_line: float = (world.get_node("Houses/HouseA") as Building).door().global_position.z
-	assert_gt(scenery.fountain.global_position.z - SquareScenery.FOUNTAIN_RADIUS, door_line + 1.0, "la fontaine ne barre pas la ligne des portes")
+func test_the_fountain_stops_the_postman_but_leaves_the_post_office_door_free() -> void:
+	var door: Vector3 = (world.get_node("PostOffice") as Building).door().global_position
+	assert_lt(door.z, scenery.fountain.global_position.z - 4.0, "la porte du bureau de poste est au nord de la place")
 	postman.controlled = false
-	postman.global_position = Vector3(0.0, 0.0, 6.5)
-	postman.walk_direction = Vector3(0.0, 0.0, -1.0)
+	postman.global_position = Vector3(0.0, 0.0, -4.0)
+	postman.walk_direction = Vector3(0.0, 0.0, 1.0)
 	await wait_physics_frames(120)
-	assert_gt(postman.global_position.z, scenery.fountain.global_position.z + 0.7, "il contourne la fontaine, il ne la traverse pas")
+	assert_lt(postman.global_position.z, scenery.fountain.global_position.z - SquareScenery.FOUNTAIN_RADIUS + 0.3, "la fontaine l'arrête, il ne la traverse pas")
 
 
 func test_post_office_spots_still_sit_around_the_post_office() -> void:
+	var office: Vector3 = (world.get_node("PostOffice") as Node3D).global_position
 	for id: String in PostOfficeDecor.SPOTS:
 		var spot: Vector3 = PostOfficeDecor.SPOTS[id]
 		var world_spot: Vector3 = (world.get_node("PostOffice") as Node3D).to_global(spot)
-		assert_lt(Vector2(world_spot.x, world_spot.z).distance_to(Vector2(-13.0, 0.0)), 6.0, "%s reste autour de la poste" % id)
+		assert_lt(Vector2(world_spot.x, world_spot.z).distance_to(Vector2(office.x, office.z)), 6.0, "%s reste autour de la poste" % id)
 		for hill: MeshInstance3D in scenery.hills:
 			assert_gt(hill.global_position.distance_to(world_spot), 20.0)
 

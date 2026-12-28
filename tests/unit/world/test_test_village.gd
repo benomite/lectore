@@ -1,6 +1,6 @@
 extends GutTest
 ## P1-04 : le village de test. Le facteur marche du bureau de poste aux trois maisons, la caméra
-## le suit en plans cadrés (une `CameraZone` par lieu) et l'enfant ne la pilote jamais.
+## le suit d'un plan en plongée qui glisse sur tout le village et l'enfant ne la pilote jamais.
 
 const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
 ## Le temps de jeu passe plus vite pendant les trajets : les tests restent courts.
@@ -36,8 +36,8 @@ func _door(building: String) -> Vector3:
 	return node.door().global_position
 
 
-func _zone(building: String) -> CameraZone:
-	return world.get_node("CameraZones/%sZone" % building) as CameraZone
+func _zone() -> CameraZone:
+	return world.get_node("CameraZones/VillageZone") as CameraZone
 
 
 func _flat(v: Vector3) -> Vector3:
@@ -77,7 +77,7 @@ func test_village_has_a_post_office_and_six_houses() -> void:
 
 func test_postman_starts_at_the_post_office() -> void:
 	assert_lt(_flat(postman.global_position - _door("PostOffice")).length(), 1.5)
-	assert_eq(camera.zone(), _zone("PostOffice"), "la caméra cadre la poste au départ")
+	assert_eq(camera.zone(), _zone(), "la caméra cadre le village au départ")
 
 
 func test_postman_walks_from_the_post_office_to_each_house_and_the_camera_keeps_him_framed() -> void:
@@ -87,20 +87,19 @@ func test_postman_walks_from_the_post_office_to_each_house_and_the_camera_keeps_
 		var out_there: int = await _walk_to(_door(house))
 		assert_ne(out_there, -1, "le facteur atteint la porte de %s depuis la poste" % house)
 		assert_eq(out_there, 0, "vers %s : le facteur reste dans le cadre à chaque image" % house)
-		# Le plan se pose : c'est celui de la maison, qui suit le facteur.
-		await wait_physics_frames(60)
-		var zone: CameraZone = _zone(house)
-		assert_eq(camera.zone(), zone, "devant %s, la caméra prend le plan de sa zone" % house)
+		await wait_physics_frames(120)
+		var zone: CameraZone = _zone()
+		assert_eq(camera.zone(), zone, "devant %s, la caméra suit toujours le même plan" % house)
 		var shot: Transform3D = zone.framing(postman.global_position)
-		assert_almost_eq(camera.global_position.distance_to(shot.origin), 0.0, 0.05, "plan de %s atteint" % house)
+		assert_almost_eq(camera.global_position.distance_to(shot.origin), camera.lift(), 0.05, "plan de %s atteint, relevé si une maison cache le facteur" % house)
 		assert_almost_eq(camera.fov, zone.fov, 0.1)
 
 
 func test_framing_follows_the_postman_only_within_the_zone_bounds() -> void:
-	var zone: CameraZone = _zone("HouseA")
+	var zone: CameraZone = _zone()
 	var center: Vector3 = zone.global_position
 	var near: Transform3D = zone.framing(center + Vector3(1.0, 0.0, 0.0))
-	var far: Transform3D = zone.framing(center + Vector3(30.0, 0.0, 0.0))
+	var far: Transform3D = zone.framing(center + Vector3(zone.follow_max.x + 30.0, 0.0, 0.0))
 	var edge: Transform3D = zone.framing(center + Vector3(zone.follow_max.x, 0.0, 0.0))
 	assert_almost_eq(near.origin.x - zone.framing(center).origin.x, 1.0, 0.001, "le plan suit le facteur")
 	assert_almost_eq(far.origin.distance_to(edge.origin), 0.0, 0.001, "mais pas au-delà des bornes")

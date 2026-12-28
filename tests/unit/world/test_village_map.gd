@@ -168,7 +168,7 @@ func test_read_aloud_reads_the_nearest_label_to_the_postman() -> void:
 	var map: VillageMap = round_scene.village_map()
 	var spoken: Array[String] = []
 	map.speaker = func(text: String) -> void: spoken.append(text)
-	map.open(["PostOffice", "HouseA", "HouseB", "HouseC"] as Array[String], Vector2(13, 1.8))
+	map.open(["PostOffice", "HouseA", "HouseB", "HouseC"] as Array[String], Vector2(-13, 10.0))
 	assert_eq(map.read_aloud(), "Le Jardin", "le facteur est près de la maison C")
 	assert_eq(spoken, ["Le Jardin"] as Array[String])
 	assert_false(map.aim("Inconnu"), "pas d'étiquette, pas de visée")
