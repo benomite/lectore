@@ -4,8 +4,8 @@
 
 [sub_resource type="FontVariation" id="FontVariation_andika"]
 base_font = ExtResource("1_andika")
-spacing_top = -3
-spacing_bottom = -3
+spacing_top = -5
+spacing_bottom = -5
 
 [resource]
 default_font = SubResource("FontVariation_andika")
