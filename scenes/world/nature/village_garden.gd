@@ -21,7 +21,7 @@ const TREES: Dictionary = {
 		Vector3(44.6, 0.0, -5.0), Vector3(18.5, 0.0, -19.0), Vector3(21.0, 0.0, -21.0), Vector3(-32.0, 0.0, -21.0),
 	]},
 	"Willows": {"painting": WILLOW, "height": 6.0, "wind": 0.20, "spots": [
-		Vector3(34.6, 0.0, -10.5), Vector3(42.2, 0.0, 5.5), Vector3(-9.6, 0.0, 31.5), Vector3(9.8, 0.0, 32.0), Vector3(34.4, 0.0, 12.0),
+		Vector3(34.6, 0.0, -10.5), Vector3(-9.6, 0.0, 31.5), Vector3(9.8, 0.0, 32.0), Vector3(34.4, 0.0, 12.0),
 	]},
 	"AppleTrees": {"painting": APPLE_TREE, "height": 4.0, "wind": 0.06, "spots": [
 		Vector3(-18.6, 0.0, 9.4), Vector3(-22.0, 0.0, 8.4), Vector3(17.8, 0.0, 9.2), Vector3(21.4, 0.0, 8.2),
@@ -46,7 +46,7 @@ const CLEAR_OF_PAVING: float = 0.55
 const CLEAR_OF_WATER: float = 0.4
 const FLOWERING_SEED: int = 8
 
-var growths: Array[PaintedGrowth] = []
+var growths: Array[PaintedGroup] = []
 
 
 func grow(ground: VillageGround, houses: Array[Rect2]) -> void:
@@ -58,11 +58,11 @@ func grow(ground: VillageGround, houses: Array[Rect2]) -> void:
 		spots.assign(planting["spots"])
 		_plant(kind, planting["painting"], planting["height"], spots, planting["wind"], sizes)
 	_plant("Lavender", LAVENDER, 0.85, _lavender_rows(), 0.05, sizes)
-	_plant("Wildflowers", POPPIES, 0.8, _wildflower_spots(ground, houses, sizes), 0.07, sizes)
+	_plant("Wildflowers", POPPIES, 0.62, _wildflower_spots(ground, houses, sizes), 0.07, sizes)
 
 
 func _plant(kind: String, painting: Texture2D, height: float, spots: Array[Vector3], wind: float, sizes: RandomNumberGenerator) -> void:
-	var growth: PaintedGrowth = PaintedGrowth.plant(painting, height, spots, wind, sizes)
+	var growth: PaintedGroup = PaintedGroup.grown(painting, height, spots, wind, sizes)
 	growth.name = kind
 	add_child(growth)
 	growths.append(growth)

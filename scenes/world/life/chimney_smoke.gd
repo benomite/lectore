@@ -21,7 +21,7 @@ func _ready() -> void:
 		var puff: MeshInstance3D = MeshInstance3D.new()
 		puff.name = "Puff%d" % i
 		puff.mesh = SphereMesh.new()
-		puff.material_override = Bird.paint(COLOR)
+		puff.material_override = FlatPaint.of(COLOR)
 		puff.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(puff)

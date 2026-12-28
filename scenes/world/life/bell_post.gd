@@ -23,7 +23,7 @@ func _ready() -> void:
 	stick.top_radius = 0.06
 	stick.bottom_radius = 0.08
 	stick.height = POST_HEIGHT
-	stick.material = Bird.paint(POST_COLOR)
+	stick.material = FlatPaint.of(POST_COLOR)
 	post.mesh = stick
 	post.position.y = POST_HEIGHT * 0.5
 	add_child(post)
@@ -35,7 +35,7 @@ func _ready() -> void:
 	var shell: SphereMesh = SphereMesh.new()
 	shell.radius = 0.2
 	shell.height = 0.34
-	shell.material = Bird.paint(BELL_COLOR)
+	shell.material = FlatPaint.of(BELL_COLOR)
 	dome.mesh = shell
 	dome.position.y = -0.15
 	bell.add_child(dome)

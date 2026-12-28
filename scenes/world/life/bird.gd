@@ -1,22 +1,20 @@
 class_name Bird
 extends Node3D
-## Un oiseau (#173) : une petite forme simple (corps et deux ailes qui battent), jamais de texte.
-## Il vole d'un point à un autre en arc, se pose, ou attend en l'air. C'est `BirdFlock` qui décide
-## où il va ; lui ne sait que voler.
 
 enum State { FLYING, LANDED, HOVERING }
+
+const SPARROW: Texture2D = preload("res://assets/art/nature/moineau_v1.png")
+const HEIGHT: float = 0.38
+const FLUTTER: float = 0.22
 
 signal landed
 signal took_off
 
 @export var fly_speed: float = 4.0
-## Hauteur de l'arc, en mètres, au milieu du vol.
 @export var arc_height: float = 1.6
 
 var state: State = State.LANDED
-## L'index du perchoir où il va ou se trouve (-1 : en l'air, sans perchoir).
 var perch: int = -1
-## Secondes passées posé.
 var rested: float = 0.0
 
 var _from: Vector3 = Vector3.ZERO
@@ -24,40 +22,17 @@ var _to: Vector3 = Vector3.ZERO
 var _flown: float = 0.0
 var _lands: bool = true
 var _clock: float = 0.0
-var _wings: Array[MeshInstance3D] = []
+var _painting: MeshInstance3D
 
 
 func _ready() -> void:
-	var body: MeshInstance3D = MeshInstance3D.new()
-	body.name = "Body"
-	var sphere: SphereMesh = SphereMesh.new()
-	sphere.radius = 0.11
-	sphere.height = 0.2
-	sphere.material = paint(Color("#6b5b6e"))
-	body.mesh = sphere
-	body.position.y = 0.1
-	add_child(body)
-	for side: float in [-1.0, 1.0]:
-		var wing: MeshInstance3D = MeshInstance3D.new()
-		wing.name = "Wing%s" % ("L" if side < 0.0 else "R")
-		var plate: BoxMesh = BoxMesh.new()
-		plate.size = Vector3(0.22, 0.02, 0.12)
-		plate.material = paint(Color("#4d4254"))
-		wing.mesh = plate
-		wing.position = Vector3(side * 0.14, 0.14, 0.0)
-		add_child(wing)
-		_wings.append(wing)
+	_painting = MeshInstance3D.new()
+	_painting.name = "Painting"
+	_painting.mesh = PaintedGroup.card(SPARROW, HEIGHT)
+	add_child(_painting)
 	_set_wings(0.0)
 
 
-static func paint(color: Color) -> StandardMaterial3D:
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = color
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	return material
-
-
-## Pose l'oiseau sur un perchoir, sans vol.
 func land_on(spot: Vector3, perch_index: int) -> void:
 	global_position = spot
 	perch = perch_index
@@ -67,7 +42,6 @@ func land_on(spot: Vector3, perch_index: int) -> void:
 	_set_wings(0.0)
 
 
-## Part vers `spot`. `lands` : s'y pose (sinon, il y reste en l'air).
 func fly_to(spot: Vector3, lands: bool, perch_index: int = -1) -> void:
 	var was_landed: bool = state == State.LANDED
 	_from = global_position
@@ -111,13 +85,9 @@ func _fly(delta: float) -> void:
 			_set_wings(0.0)
 			landed.emit()
 		else:
-			# Parti au loin, hors de l'image (#211) : il ne reste pas suspendu dans le ciel comme une
-			# tache sombre ; il réapparaît en volant quand un perchoir se libère (`fly_to`).
 			state = State.HOVERING
 			visible = false
 
 
 func _set_wings(phase: float) -> void:
-	var lift: float = sin(phase) * 0.12
-	for wing: MeshInstance3D in _wings:
-		wing.position.y = 0.14 + lift
+	_painting.scale.y = 1.0 + sin(phase) * FLUTTER

@@ -22,14 +22,14 @@ func _ready() -> void:
 		stick.top_radius = 0.03
 		stick.bottom_radius = 0.04
 		stick.height = HEIGHT
-		stick.material = Bird.paint(LINE_COLOR)
+		stick.material = FlatPaint.of(LINE_COLOR)
 		post.mesh = stick
 		post.position = Vector3(side * LENGTH, HEIGHT * 0.5, 0.0)
 		add_child(post)
 	var rope: MeshInstance3D = MeshInstance3D.new()
 	var thread: BoxMesh = BoxMesh.new()
 	thread.size = Vector3(LENGTH, 0.02, 0.02)
-	thread.material = Bird.paint(LINE_COLOR)
+	thread.material = FlatPaint.of(LINE_COLOR)
 	rope.mesh = thread
 	rope.position.y = HEIGHT
 	add_child(rope)
@@ -41,7 +41,7 @@ func _ready() -> void:
 		var sheet: MeshInstance3D = MeshInstance3D.new()
 		var plate: BoxMesh = BoxMesh.new()
 		plate.size = Vector3(CLOTH_SIZE.x, CLOTH_SIZE.y, 0.02)
-		plate.material = Bird.paint(COLORS[i])
+		plate.material = FlatPaint.of(COLORS[i])
 		sheet.mesh = plate
 		sheet.position.y = -CLOTH_SIZE.y * 0.5
 		hanger.add_child(sheet)

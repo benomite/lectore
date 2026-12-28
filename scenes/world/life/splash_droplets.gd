@@ -23,7 +23,7 @@ func _ready() -> void:
 		var bead: SphereMesh = SphereMesh.new()
 		bead.radius = DROPLET_RADIUS
 		bead.height = DROPLET_RADIUS * 2.0
-		bead.material = Bird.paint(COLOR)
+		bead.material = FlatPaint.of(COLOR)
 		drop.mesh = bead
 		add_child(drop)
 		droplets.append(drop)

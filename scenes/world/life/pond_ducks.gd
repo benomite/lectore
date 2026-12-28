@@ -66,7 +66,7 @@ func _place() -> void:
 
 func _add_part(duck: Node3D, mesh: Mesh, color: Color, at: Vector3, size: Vector3) -> void:
 	var part: MeshInstance3D = MeshInstance3D.new()
-	mesh.material = Bird.paint(color)
+	mesh.material = FlatPaint.of(color)
 	part.mesh = mesh
 	part.position = at
 	part.scale = size

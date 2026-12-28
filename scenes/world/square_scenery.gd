@@ -55,15 +55,16 @@ const FARAWAY_HOUSES: Array[Vector4] = [
 const FARAWAY_SCALE: float = 1.2
 
 const HILLS_PAINTING: Texture2D = preload("res://assets/art/decors/collines_v1.png")
-const HILLS_WIDTH: float = 120.0
-const HILLS: Array[Vector3] = [Vector3(-118.0, -3.0, -78.0), Vector3(0.0, -3.0, -78.0), Vector3(118.0, -3.0, -78.0)]
-
-const BENCHES: Array[Vector4] = [
-	Vector4(6.4, -4.8, PI * 0.5, 2.0),
-	Vector4(-6.4, -4.8, PI * 0.5, 2.0),
-	Vector4(31.4, -13.0, 0.0, 2.0),
-	Vector4(-22.5, -16.0, PI * 0.5, 2.0),
+const HILLS_WIDTH: float = 76.0
+const HILLS: Array[Vector3] = [
+	Vector3(-152.0, -2.0, -78.0), Vector3(-76.0, -2.0, -78.0), Vector3(0.0, -2.0, -78.0), Vector3(76.0, -2.0, -78.0), Vector3(152.0, -2.0, -78.0),
 ]
+
+const BENCH_PAINTING: Texture2D = preload("res://assets/art/nature/banc_v1.png")
+const BENCH_HEIGHT: float = 1.15
+const BENCH_SPOTS: Array[Vector3] = [Vector3(6.6, 0.0, -5.4), Vector3(-6.6, 0.0, -5.4), Vector3(31.4, 0.0, -13.0), Vector3(-22.5, 0.0, -17.4), Vector3(-3.4, 0.0, 28.6)]
+const LANTERN_PAINTING: Texture2D = preload("res://assets/art/nature/lampadaire_v1.png")
+const LANTERN_HEIGHT: float = 3.4
 const LANTERN_SPOTS: Array[Vector3] = [
 	Vector3(-8.5, 0.0, 6.6), Vector3(-5.1, 0.0, 6.6), Vector3(-1.9, 0.0, 6.6),
 	Vector3(1.9, 0.0, 6.6), Vector3(5.1, 0.0, 6.6), Vector3(8.5, 0.0, 6.6),
@@ -72,11 +73,10 @@ const ROAD_LANTERN_SPOTS: Array[Vector3] = [
 	Vector3(-14.0, 0.0, -1.9), Vector3(-25.0, 0.0, -1.9), Vector3(18.8, 0.0, -1.9), Vector3(32.2, 0.0, -1.9),
 	Vector3(43.8, 0.0, -1.9), Vector3(-2.1, 0.0, 16.0), Vector3(2.1, 0.0, 20.4),
 ]
-const STALL_SPOT: Vector3 = Vector3(7.0, 0.0, 5.4)
-const STALL_SCALE: float = 1.5
-const CART_SPOT: Vector3 = Vector3(-7.0, 0.0, 5.4)
-const CART_SCALE: float = 1.2
-const STOOL_SPOTS: Array[Vector3] = [Vector3(5.2, 0.0, 5.0), Vector3(8.9, 0.0, 4.6)]
+const STALL_PAINTING: Texture2D = preload("res://assets/art/nature/etal_v1.png")
+const STALL_SPOT: Vector3 = Vector3(7.6, 0.0, 3.2)
+const STALL_HEIGHT: float = 2.7
+const STALL_BODY: Vector3 = Vector3(2.2, 1.5, 0.8)
 
 var streets: Array[Node3D] = []
 var mouths: Array[Marker3D] = []
@@ -88,9 +88,8 @@ var church: Node3D
 var bridge: Node3D
 var fountain: StaticBody3D
 var stall: StaticBody3D
-var cart: StaticBody3D
-var benches: Array[Node3D] = []
-var lanterns: Array[Node3D] = []
+var benches: PaintedGroup
+var lanterns: PaintedGroup
 
 
 func _ready() -> void:
@@ -100,9 +99,7 @@ func _ready() -> void:
 	_build_landmarks()
 	_build_garden_walls()
 	_build_hills()
-	_build_benches()
-	_build_lanterns()
-	_build_market()
+	_build_street_furniture()
 
 
 func footprints() -> Array[Rect2]:
@@ -241,57 +238,29 @@ func _build_hills() -> void:
 	painted.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	painted.cull_mode = BaseMaterial3D.CULL_DISABLED
 	painted.disable_fog = true
+	painted.roughness = 0.0
 	card.material = painted
 	for i: int in HILLS.size():
 		var hill: MeshInstance3D = MeshInstance3D.new()
 		hill.name = "Hill%d" % i
 		hill.mesh = card
 		hill.position = HILLS[i]
-		hill.scale.x = 1.0 if i % 2 == 0 else -1.0
 		hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		group.add_child(hill)
 		hills.append(hill)
 
 
-func _build_benches() -> void:
-	var group: Node3D = _group("Benches")
-	for i: int in BENCHES.size():
-		var spec: Vector4 = BENCHES[i]
-		var bench: Node3D = KitModel.place("stall-bench", Vector3(spec.x, 0.0, spec.y), spec.z, spec.w)
-		bench.name = "Bench%d" % i
-		group.add_child(bench)
-		benches.append(bench)
-
-
-func _build_lanterns() -> void:
-	var group: Node3D = _group("Lanterns")
-	for spot: Vector3 in LANTERN_SPOTS + ROAD_LANTERN_SPOTS:
-		var lantern: Node3D = KitModel.place("lantern", spot, 0.0, 1.3)
-		lantern.name = "Lantern%d" % lanterns.size()
-		group.add_child(lantern)
-		lanterns.append(lantern)
-
-
-func _build_market() -> void:
-	var group: Node3D = _group("Market")
-	stall = _solid(KitModel.place("stall-red", STALL_SPOT, PI, STALL_SCALE), Vector3(1.2, 1.0, 1.2) * STALL_SCALE * 0.9)
+func _build_street_furniture() -> void:
+	var group: Node3D = _group("StreetFurniture")
+	benches = PaintedGroup.built(BENCH_PAINTING, BENCH_HEIGHT, BENCH_SPOTS)
+	benches.name = "Benches"
+	group.add_child(benches)
+	lanterns = PaintedGroup.built(LANTERN_PAINTING, LANTERN_HEIGHT, LANTERN_SPOTS + ROAD_LANTERN_SPOTS)
+	lanterns.name = "Lanterns"
+	group.add_child(lanterns)
+	stall = StaticBody3D.new()
 	stall.name = "Stall"
+	stall.position = STALL_SPOT
+	stall.add_child(PaintedGroup.built(STALL_PAINTING, STALL_HEIGHT, [Vector3.ZERO]))
+	stall.add_child(_box_shape(STALL_BODY, Vector3.UP * STALL_BODY.y * 0.5))
 	group.add_child(stall)
-	cart = _solid(KitModel.place("cart-high", CART_SPOT, -0.5, CART_SCALE), Vector3(1.0, 1.0, 1.5) * CART_SCALE * 0.9)
-	cart.name = "Cart"
-	group.add_child(cart)
-	for i: int in STOOL_SPOTS.size():
-		var stool: Node3D = KitModel.place("stall-stool", STOOL_SPOTS[i], 0.7 * float(i), 1.8)
-		stool.name = "Stool%d" % i
-		group.add_child(stool)
-
-
-func _solid(model: Node3D, size: Vector3) -> StaticBody3D:
-	var body: StaticBody3D = StaticBody3D.new()
-	body.position = model.position
-	body.rotation.y = model.rotation.y
-	model.position = Vector3.ZERO
-	model.rotation = Vector3.ZERO
-	body.add_child(model)
-	body.add_child(_box_shape(size, Vector3.UP * size.y * 0.5))
-	return body

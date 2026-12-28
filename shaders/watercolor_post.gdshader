@@ -32,6 +32,8 @@ uniform float pool_flat = 0.03;       // pigment qui se dépose en flaques dans 
 uniform float pool_scale = 0.012;      // taille des flaques
 uniform float grain_strength = 0.05;  // grain du papier
 uniform float grain_scale = 0.9;
+uniform float pigment_strength = 1.22;
+uniform vec4 pigment_pivot : source_color = vec4(0.95, 0.94, 0.90, 1.0);
 uniform float grain_pigment = 0.6;     // le pigment se loge dans le creux du grain (0 = grain uniforme)
 
 float hash(vec2 p) {
@@ -139,5 +141,6 @@ void fragment() {
 	c *= 1.0 + (g - 0.5) * 2.0 * grain_strength * (0.55 + depth);
 	c = mix(c, c * paper_color.rgb / vec3(0.9), 0.2);
 
+	c = pigment_pivot.rgb + (c - pigment_pivot.rgb) * pigment_strength;
 	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
 }

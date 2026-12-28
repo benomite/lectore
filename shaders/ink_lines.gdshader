@@ -32,6 +32,10 @@ float distance_at(vec2 uv, mat4 inverse_projection) {
 	return min(-view.z / view.w, 400.0);
 }
 
+bool is_already_drawn_in_ink(vec2 uv, float seen_from) {
+	return seen_from < 399.0 && abs(texture(normal_texture, uv).w - 0.5) > 0.3;
+}
+
 vec3 normal_at(vec2 uv) {
 	return normalize(texture(normal_texture, uv).xyz * 2.0 - 1.0);
 }
@@ -55,6 +59,8 @@ void fragment() {
 	float crease = smoothstep(0.35, 1.1, fold) * 0.6;
 	float pen_pressure = 0.45 + 0.75 * vnoise(at * 0.03 + 77.0);
 	float far = 1.0 - smoothstep(faded_from, faded_at, nearest) * 0.8;
+	bool drawn = is_already_drawn_in_ink(uv, here) || is_already_drawn_in_ink(uv - dx, left) || is_already_drawn_in_ink(uv + dx, right)
+			|| is_already_drawn_in_ink(uv - dy, up) || is_already_drawn_in_ink(uv + dy, down);
 	ALBEDO = ink_color.rgb;
-	ALPHA = clamp(max(silhouette, crease) * pen_pressure, 0.0, 1.0) * ink_opacity * far;
+	ALPHA = clamp(max(silhouette, crease) * pen_pressure, 0.0, 1.0) * ink_opacity * far * (drawn ? 0.0 : 1.0);
 }

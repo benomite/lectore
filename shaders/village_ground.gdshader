@@ -75,7 +75,7 @@ void fragment() {
 	meadow = mix(meadow, paper.rgb, 0.28 + 0.24 * smoothstep(0.5, 0.95, blooms));
 
 	float paving_edge = to_paving(p) + wobble;
-	vec3 stones = mix(texture(cobbles, p / 2.6).rgb, paper.rgb, 0.50 + 0.24 * smoothstep(0.35, 0.85, blooms));
+	vec3 stones = mix(texture(cobbles, p / 2.6).rgb, paper.rgb, 0.26 + 0.24 * smoothstep(0.35, 0.85, blooms));
 	stones *= mix(vec3(1.0), vec3(0.95, 0.93, 1.0), smoothstep(0.55, 0.9, vnoise(p * 0.23 + 5.0)));
 	float reserved_white = smoothstep(0.34, 0.10, abs(paving_edge - 0.05));
 	vec3 painted = mix(stones, meadow, smoothstep(-0.04, 0.10, paving_edge));

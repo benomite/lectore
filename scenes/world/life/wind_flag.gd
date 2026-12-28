@@ -21,7 +21,7 @@ func _ready() -> void:
 	stick.top_radius = 0.03
 	stick.bottom_radius = 0.04
 	stick.height = POLE_HEIGHT
-	stick.material = Bird.paint(POLE_COLOR)
+	stick.material = FlatPaint.of(POLE_COLOR)
 	pole.mesh = stick
 	pole.position.y = POLE_HEIGHT * 0.5
 	add_child(pole)
@@ -32,7 +32,7 @@ func _ready() -> void:
 	var sheet: MeshInstance3D = MeshInstance3D.new()
 	var plate: BoxMesh = BoxMesh.new()
 	plate.size = Vector3(CLOTH_SIZE.x, CLOTH_SIZE.y, 0.02)
-	plate.material = Bird.paint(cloth_color)
+	plate.material = FlatPaint.of(cloth_color)
 	sheet.mesh = plate
 	sheet.position.x = CLOTH_SIZE.x * 0.5
 	cloth.add_child(sheet)

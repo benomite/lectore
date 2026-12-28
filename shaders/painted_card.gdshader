@@ -5,7 +5,7 @@ uniform sampler2D painting : source_color, filter_linear_mipmap_anisotropic, rep
 uniform float wind_reach = 0.06;
 uniform float washed_out_from = 7.0;
 uniform float washed_out_at = 4.5;
-uniform float sunlight : hint_range(0.0, 2.0) = 1.05;
+uniform float sunlight : hint_range(0.0, 2.0) = 1.15;
 
 varying float seen_from;
 varying float tint_shift;
@@ -29,7 +29,7 @@ void fragment() {
 		discard;
 	}
 	ALBEDO = paint.rgb * mix(vec3(0.94, 0.98, 0.94), vec3(1.05, 1.02, 0.96), tint_shift);
-	ROUGHNESS = 1.0;
+	ROUGHNESS = 0.0;
 	SPECULAR = 0.0;
 }
 
