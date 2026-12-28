@@ -14,6 +14,40 @@
       "items": { "type": "string", "pattern": "^[a-z0-9_]+$" }
     },
     "explanation": { "type": "string", "minLength": 1 },
+    "lesson": {
+      "description": "La leçon que l'enfant voit avant la première livraison de la semaine : des pages (un titre, des lignes montrées une à une, chacune avec une phrase d'exemple du village), puis un rappel de 1 à 3 lignes pour les tournées suivantes. Sans `lesson`, la leçon est l'explication de la règle.",
+      "type": "object",
+      "required": ["pages", "reminder"],
+      "additionalProperties": false,
+      "properties": {
+        "pages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["title", "lines"],
+            "additionalProperties": false,
+            "properties": {
+              "title": { "type": "string", "minLength": 1 },
+              "lines": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["text"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "text": { "type": "string", "minLength": 1 },
+                    "example": { "type": "string", "minLength": 1 }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "reminder": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "type": "string", "minLength": 1 } }
+      }
+    },
     "origin": {
       "description": "D'où vient la règle : « catalogue » (data/rules) ou « llm » (rédigée par le LLM, enregistrée dans user://rules et signalée au parent).",
       "enum": ["catalogue", "llm"]

@@ -140,6 +140,10 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 			for word: Variant in [sentence["answer"]] + (sentence.get("decoys", []) as Array):
 				spoken.append(MissingWord.filled(text, str(word)))
 
+	# La leçon de chaque règle (RuleLesson) : titres, lignes, exemples, et ce que dit chaque étape.
+	for rule: Dictionary in _rules(rule_dirs):
+		spoken.append_array(RuleLesson.texts(rule))
+
 	var with_phrases: PackedStringArray = week_words.duplicate()
 	with_phrases.append_array(phrases)
 	for ctx: Dictionary in _json_files(data_root.path_join("contexts")):
