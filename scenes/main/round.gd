@@ -22,6 +22,8 @@ const STOP_AT_DOOR_S: float = 0.3
 const ALBUM_LAYER: int = 14
 ## Calque de la présentation d'un mot : celui du retour (12), sous la carte du village (13).
 const PRESENTATION_LAYER: int = 12
+## Calque du rideau de la tournée : au-dessus de tout, il cache les coupes de caméra (#385).
+const CURTAIN_LAYER: int = 15
 ## Hauteur de la flèche au-dessus de la porte, et son rebond.
 const MARKER_HEIGHT: float = 3.9
 const MARKER_BOB: float = 0.25
@@ -78,6 +80,9 @@ const WELCOME_LINGER_SECONDS: float = 1.5
 ## Lance la tournée à l'ouverture de la scène (`begin` : l'accueil, puis la tournée). Les tests la lancent eux-mêmes.
 @export var autostart: bool = true
 
+## Durée (s) de chaque moitié du fondu qui mène du village au décor d'une livraison, et du décor au village.
+@export var fade_seconds: float = 0.35
+
 ## Le directeur de tournée ; par défaut l'autoload SessionDirector (injectable pour les tests).
 var director: Node = null
 ## Lit un texte à voix haute. Par défaut `Speech.speak` ; les tests le remplacent.
@@ -102,6 +107,7 @@ var target: String = ""
 var _place: PlaceSet = null
 var _controls: ControlsLesson = null
 ## Le contrôle que l'habitant attend en ce moment : un bouton pressé avant qu'on le demande ne compte pas.
+var _curtain: ColorRect
 var _awaited_control: StringName = &""
 ## Vrai tant que l'enfant n'a fini aucune tournée : chaque écran dit aussi pourquoi.
 var _guided: bool = false
@@ -184,6 +190,17 @@ func _ready() -> void:
 	album_layer.name = "AlbumLayer"
 	album_layer.layer = ALBUM_LAYER
 	add_child(album_layer)
+	var curtain_layer := CanvasLayer.new()
+	curtain_layer.name = "CurtainLayer"
+	curtain_layer.layer = CURTAIN_LAYER
+	add_child(curtain_layer)
+	_curtain = ColorRect.new()
+	_curtain.name = "Curtain"
+	_curtain.color = Palette.PAPER
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_curtain.modulate.a = 0.0
+	curtain_layer.add_child(_curtain)
 	var presentation_layer := CanvasLayer.new()
 	presentation_layer.name = "PresentationLayer"
 	presentation_layer.layer = PRESENTATION_LAYER
@@ -1021,7 +1038,7 @@ func _open_exercise(step: Dictionary) -> void:
 		director.call(&"complete_step", [])
 		return
 	_instruction.visible = false
-	_enter_place(str(step["place"]))
+	await _enter_place(str(step["place"]))
 	await _greet(step.get("context", {}), str(step["place"]))
 	await _explain_exercise(str(step["kind"]))
 	_bubble.visible = false
@@ -1069,12 +1086,14 @@ func place_set() -> PlaceSet:
 	return _place
 
 
-## La caméra glisse dans le décor du bâtiment (table `PlaceSets`) ; l'exercice s'y pose dans son cadre.
+## Le rideau se ferme sur le village, la caméra se pose dans le décor du bâtiment (table `PlaceSets`), le rideau
+## s'ouvre : l'enfant ne voit jamais la route de la caméra. L'exercice s'y pose dans son cadre.
 ## Sans décor pour ce bâtiment, l'exercice se joue sur le village, sans fond.
 func _enter_place(building_id: String) -> void:
 	var scene: PackedScene = PlaceSets.scene_for(building_id)
 	if scene == null:
 		return
+	await _fade_curtain(1.0)
 	_place = scene.instantiate() as PlaceSet
 	_world.add_child(_place)
 	_place.place_at(PlaceSets.ORIGIN)
@@ -1082,9 +1101,20 @@ func _enter_place(building_id: String) -> void:
 	var camera: GuidedCamera = _world.get_node_or_null("Camera") as GuidedCamera
 	if camera != null:
 		camera.enter_set(_place.shot(), _place.fov)
+	await _fade_curtain(0.0)
 
 
-## L'exercice fini : le décor s'en va et la caméra revient au village, à la porte.
+## Le rideau de papier passe à l'opacité `opacity` en `fade_seconds` ; sans durée, il y est d'un coup.
+func _fade_curtain(opacity: float) -> void:
+	if fade_seconds <= 0.0:
+		_curtain.modulate.a = opacity
+		return
+	var fade: Tween = create_tween()
+	fade.tween_property(_curtain, "modulate:a", opacity, fade_seconds)
+	await fade.finished
+
+
+## Le rideau est déjà fermé : le décor s'en va et la caméra revient au village, à la porte.
 func _leave_place() -> void:
 	_backdrop.visible = false
 	ExerciseFrame.anchor_to(_host, Rect2(0, 0, 1, 1))
@@ -1122,11 +1152,16 @@ func _greet(context: Dictionary, building: String) -> void:
 
 func _close_exercise(results: Array[ExerciseResult]) -> void:
 	await _wait_speech()
+	var in_place: bool = _place != null
+	if in_place:
+		await _fade_curtain(1.0)
 	_inhabitant.hide_card()
 	if exercise != null:
 		exercise.queue_free()
 		exercise = null
 	_leave_place()
+	if in_place:
+		await _fade_curtain(0.0)
 	_instruction.visible = _instruction.text != ""
 	if results.any(func(result: ExerciseResult) -> bool: return result.success):
 		_pompon.purr()

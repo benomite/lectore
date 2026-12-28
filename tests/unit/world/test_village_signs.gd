@@ -15,6 +15,7 @@ func before_each() -> void:
 	data = {"streets": lines["signs"]["streets"], "places": lines["places"]}
 	round_scene = SCENE.instantiate() as RoundScene
 	round_scene.autostart = false
+	round_scene.fade_seconds = 0.0
 	round_scene.speaker = func(_text: String) -> void: pass
 	round_scene.wait_for_speech = false
 	add_child_autofree(round_scene)

@@ -33,6 +33,7 @@ func _round_with(rounds: int) -> RoundScene:
 		state.finish_round(plan, "2026-W52", [], 600.0, 0.0)
 	var scene := ROUND.instantiate() as RoundScene
 	scene.autostart = false
+	scene.fade_seconds = 0.0
 	scene.game_state = state
 	add_child_autofree(scene)
 	await wait_physics_frames(2)

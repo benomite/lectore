@@ -54,6 +54,7 @@ func _started_round_after(rounds: int) -> RoundScene:
 	_play_rounds(rounds)
 	round_scene = SCENE.instantiate() as RoundScene
 	round_scene.autostart = false
+	round_scene.fade_seconds = 0.0
 	round_scene.director = director
 	round_scene.speaker = func(text: String) -> void: spoken.append(text)
 	round_scene.wait_for_speech = false

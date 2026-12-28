@@ -26,8 +26,6 @@ extends Camera3D
 @export var max_lift: float = 6.0
 @export var lift_speed: float = 5.0
 
-## Vitesse de glissement vers (ou depuis) le décor d'une livraison : une seconde environ, sans écran noir.
-@export var set_smoothing: float = 4.0
 ## Délai maximal (s) et écart toléré (m) pour rejoindre le plan après un décor, le facteur continuant de marcher.
 const REJOIN_TIME: float = 5.0
 const REJOIN_TOLERANCE: float = 0.05
@@ -53,15 +51,14 @@ var _rejoining: bool = false
 var _rejoin_left: float = 0.0
 ## Vrai quand la caméra revient d'un décor lointain : elle garde sa vitesse proportionnelle jusqu'à son plan.
 var _rejoining_far: bool = false
-var _set_shot: Transform3D = Transform3D.IDENTITY
-var _set_fov: float = 40.0
 
 
-## La caméra glisse vers le plan d'un décor de livraison (#157) et y reste jusqu'à `leave_set`.
+## La caméra se pose d'un coup sur le plan d'un décor de livraison (#157) et y reste jusqu'à `leave_set` : le décor
+## est derrière l'horizon, un glissement ferait traverser haies et pavés (#385). Le rideau de la tournée cache la coupe.
 func enter_set(shot: Transform3D, shot_fov: float) -> void:
 	_in_set = true
-	_set_shot = shot
-	_set_fov = shot_fov
+	global_transform = shot
+	fov = shot_fov
 
 
 ## La caméra revient au plan de la zone où se tient le facteur : elle y glisse depuis le décor.
@@ -138,9 +135,6 @@ func _on_target_exited(exited: CameraZone, body: Node3D) -> void:
 
 func _physics_process(delta: float) -> void:
 	if _in_set:
-		var pull: float = 1.0 - exp(-set_smoothing * delta)
-		global_transform = global_transform.interpolate_with(_set_shot, pull)
-		fov = lerpf(fov, _set_fov, pull)
 		return
 	var current: CameraZone = zone()
 	if current == null or target == null:
