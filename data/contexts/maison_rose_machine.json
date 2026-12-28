@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_rose_machine",
+  "place": "maison",
+  "character": "rose_fermiere",
+  "templates": ["syllable_typewriter"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Ma lettre de ferme n'est pas finie, aide-moi !",
+    "intro": "Complète la lettre.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Ce bidon a changé de nom !",
+      "Ma vache a mâchouillé ce mot !"
+    ],
+    "success": [
+      "C'est le bon, mes vaches sont contentes !",
+      "Ma ferme est fière de toi !"
+    ]
+  }
+}

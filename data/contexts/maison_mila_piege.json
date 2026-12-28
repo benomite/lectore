@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_mila_piege",
+  "place": "maison",
+  "character": "mila_bibliothecaire",
+  "templates": ["tricky_part"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Une page a perdu un bout du mot, complète-le !",
+    "intro": "Complète le mot avec le bon morceau.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Ce livre a changé de titre !",
+      "Ce mot s'est caché entre deux pages !"
+    ],
+    "success": [
+      "C'est le bon, quelle belle trouvaille !",
+      "Mes livres sont fiers de toi !"
+    ]
+  }
+}

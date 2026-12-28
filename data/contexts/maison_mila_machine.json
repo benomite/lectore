@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_mila_machine",
+  "place": "maison",
+  "character": "mila_bibliothecaire",
+  "templates": ["syllable_typewriter"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Ma lettre de bibliothécaire n'est pas finie, aide-moi !",
+    "intro": "Complète la lettre.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Ce livre a changé de titre !",
+      "Ce mot s'est caché entre deux pages !"
+    ],
+    "success": [
+      "C'est le bon, quelle belle trouvaille !",
+      "Mes livres sont fiers de toi !"
+    ]
+  }
+}

@@ -169,6 +169,7 @@ class RoundVoicesTest(unittest.TestCase):
             for form in [item["form"]] + item["distractors"]:
                 self.assertSpoken("%s %s" % (item["pronoun"], form))  # étiquette et bonne réponse
             self.assertSpoken("Écoute bien : %s %s." % (item["pronoun"], item["form"]))  # indice après une erreur
+            self.assertSpoken(vc.lesson_line(item))  # la règle de la personne, dite après une erreur
         self.assertSpoken("La pluie a mouillé le verbe. Choisis la bonne forme.")
 
     def test_etre_avoir_rule_explanation_and_every_form_are_covered(self):

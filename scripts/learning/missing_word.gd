@@ -61,4 +61,5 @@ static func build(item: Dictionary, help_level: int, seed: int) -> Dictionary:
 		"prompt": spoken_blank(text),
 		"sentence_full": filled(text, answer),
 		"hint": str(item.get("hint", "")),
+		"lesson": str(item.get("hint", "")),
 	}

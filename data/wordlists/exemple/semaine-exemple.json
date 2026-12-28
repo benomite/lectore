@@ -10,17 +10,23 @@
       "display": "le chapeau",
       "syllables": ["cha", "peau"],
       "tricky": [3, 7],
-      "distractors": ["chapo", "chapau"]
+      "distractors": ["chapo", "chapau"],
+      "meaning": "Papi Gaston met son chapeau pour aller au jardin.",
+      "tip": "On entend o à la fin, mais on écrit eau, comme dans gâteau."
     },
     {
       "id": "gateau",
       "text": "gâteau",
-      "syllables": ["gâ", "teau"]
+      "syllables": ["gâ", "teau"],
+      "meaning": "Le boulanger sort un gâteau tout chaud du four.",
+      "tip": "Un chapeau sur le a, et eau à la fin."
     },
     {
       "id": "il_faut",
       "text": "il faut",
-      "syllables": ["il", "faut"]
+      "syllables": ["il", "faut"],
+      "meaning": "Il faut un timbre pour envoyer la lettre.",
+      "tip": "Faut finit par un t, comme dans il vaut."
     }
   ]
 }

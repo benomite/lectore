@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_mila_intrus",
+  "place": "maison",
+  "character": "mila_bibliothecaire",
+  "templates": ["odd_one_out"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Mes livres se sont mélangés, donne-moi le bon !",
+    "intro": "Écoute le mot, puis livre le bon colis.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Ce livre a changé de titre !",
+      "Ce mot s'est caché entre deux pages !"
+    ],
+    "success": [
+      "C'est le bon, quelle belle trouvaille !",
+      "Mes livres sont fiers de toi !"
+    ]
+  }
+}
