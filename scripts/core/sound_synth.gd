@@ -15,7 +15,7 @@ const NOTES: Dictionary = {
 	"C5": 523.25, "D5": 587.33, "E5": 659.25, "G5": 783.99, "A5": 880.00,
 }
 ## Les effets, leur nom est celui de `Sound.play_sfx`.
-const SFX: Array[StringName] = [&"step", &"pickup", &"delivered", &"right", &"wrong", &"bell", &"purr"]
+const SFX: Array[StringName] = [&"step", &"pickup", &"delivered", &"right", &"wrong", &"bell", &"purr", &"splash", &"quack", &"bell_post"]
 ## Les ambiances en boucle.
 const AMBIENCES: Array[StringName] = [&"river", &"birds"]
 ## Le ronron dure `PURR_SECONDS` et vibre à `PURR_RUMBLE_HZ`.
@@ -49,6 +49,12 @@ static func sfx(sound: StringName) -> AudioStreamWAV:
 			return _stream(_bell(), false)
 		&"purr":
 			return _stream(_purr(), false)
+		&"splash":
+			return _stream(_splash(), false)
+		&"quack":
+			return _stream(_quack(), false)
+		&"bell_post":
+			return _stream(_bell_post(), false)
 	return null
 
 
@@ -352,3 +358,38 @@ static func _purr() -> PackedFloat32Array:
 		var rumble: float = 0.55 + 0.45 * sin(TAU * PURR_RUMBLE_HZ * t)
 		out[i] = sin(PI * t / PURR_SECONDS) * rumble * hum
 	return _normalize(_fade_edges(out), 0.35)
+
+
+## La fontaine qui éclabousse : un souffle d'eau clair qui s'éteint, avec trois gouttes qui tombent.
+static func _splash() -> PackedFloat32Array:
+	var out: PackedFloat32Array = _noise(0.8, 11)
+	for i: int in out.size():
+		var t: float = float(i) / RATE
+		out[i] *= exp(-t * 5.0) * minf(1.0, t * 60.0)
+	out = _lowpass(out, 0.5)
+	for drop: int in 3:
+		_mix(out, 0.2 + 0.12 * drop, _pluck(NOTES["E5"] * (1.0 + 0.25 * drop), 0.15, 25.0), 0.5)
+	return _normalize(_fade_edges(out), 0.5)
+
+
+## Le « coin-coin » d'un canard : deux notes nasales qui glissent vers le bas.
+static func _quack() -> PackedFloat32Array:
+	var out: PackedFloat32Array = _silence(0.6)
+	for quack: int in 2:
+		var start: int = int(0.28 * quack * RATE)
+		var phase: float = 0.0
+		for i: int in int(0.2 * RATE):
+			var t: float = float(i) / (0.2 * RATE)
+			phase += TAU * (520.0 - 160.0 * t) / RATE
+			out[start + i] += sin(phase) * 0.6 * (sin(3.0 * phase) * 0.3 + 0.7) * sin(PI * t)
+	return _normalize(_fade_edges(out), 0.45)
+
+
+## La cloche du village : un « ding dong » grave, deux notes rondes qui résonnent.
+static func _bell_post() -> PackedFloat32Array:
+	var out: PackedFloat32Array = _silence(1.3)
+	_mix(out, 0.0, _pluck(NOTES["G3"], 0.9, 3.5), 0.7)
+	_mix(out, 0.0, _pluck(NOTES["G3"] * 2.4, 0.6, 6.0), 0.3)
+	_mix(out, 0.45, _pluck(NOTES["C3"], 0.85, 3.5), 0.7)
+	_mix(out, 0.45, _pluck(NOTES["C3"] * 2.4, 0.55, 6.0), 0.3)
+	return _normalize(_fade_edges(out), 0.6)
