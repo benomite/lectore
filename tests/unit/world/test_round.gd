@@ -83,7 +83,7 @@ func test_all_wrong_round_reaches_the_return_with_stamp_and_reward() -> void:
 		match round_scene.phase:
 			RoundScene.Phase.WALK:
 				assert_ne(round_scene.instruction_text(), "", "une consigne écrite pour chaque trajet")
-				assert_ne(round_scene.marker_position(), Vector3.INF, "une flèche montre la porte")
+				_assert_the_walk_shows_the_way_to_the_door()
 				await _go_to(round_scene.target)
 			RoundScene.Phase.EXERCISE:
 				await _fail_everything(round_scene.exercise)
@@ -110,6 +110,48 @@ func test_the_round_starts_with_the_walk_to_the_first_house() -> void:
 	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "plus de tri du courrier : le facteur part")
 	assert_true(SessionDirector.HOUSES.has(round_scene.target), "vers la première maison")
 	assert_eq(kinds, ["delivery"] as Array[String])
+
+
+func _direction_to_target() -> Vector3:
+	var to_door: Vector3 = round_scene.door_of(round_scene.target) - round_scene.postman().global_position
+	to_door.y = 0.0
+	return to_door.normalized()
+
+
+func _assert_the_walk_shows_the_way_to_the_door() -> void:
+	var guide: Vector3 = round_scene.guide_direction()
+	if guide == Vector3.ZERO:
+		assert_ne(round_scene.marker_position(), Vector3.INF, "près de la porte, le signe de la porte remplace la flèche")
+	else:
+		assert_gt(guide.dot(_direction_to_target()), 0.99, "la flèche au sol montre la porte de %s" % round_scene.target)
+
+
+func test_every_walk_shows_the_arrow_toward_its_target_and_it_turns_as_the_postman_walks() -> void:
+	round_scene.start(5)
+	for action in MAX_ACTIONS:
+		if round_scene.phase == RoundScene.Phase.RETURN:
+			break
+		if round_scene.phase == RoundScene.Phase.EXERCISE:
+			assert_eq(round_scene.guide_direction(), Vector3.ZERO, "pas de flèche pendant un exercice")
+			assert_eq(round_scene.marker_position(), Vector3.INF, "pas de signe de porte pendant un exercice")
+			await _fail_everything(round_scene.exercise)
+		elif round_scene.phase == RoundScene.Phase.WALK:
+			_assert_the_walk_shows_the_way_to_the_door()
+			var sideways: Vector3 = round_scene.postman().global_position + Vector3(3.0, 0.0, 9.0)
+			round_scene.postman().global_position = sideways
+			await wait_physics_frames(2)
+			if round_scene.guide_direction() != Vector3.ZERO:
+				assert_gt(round_scene.guide_direction().dot(_direction_to_target()), 0.99, "elle tourne avec le facteur")
+			await _go_to(round_scene.target)
+	assert_eq(round_scene.guide_direction(), Vector3.ZERO, "pas de flèche au retour")
+
+
+func test_the_arrow_gives_way_to_the_door_sign_near_the_door_and_is_gone_in_free_time() -> void:
+	round_scene.start(5)
+	round_scene.postman().global_position = round_scene.door_of(round_scene.target) + Vector3(0, 0, RoundScene.GUIDE_HANDOVER_DISTANCE - 1.0)
+	await wait_physics_frames(2)
+	assert_eq(round_scene.guide_direction(), Vector3.ZERO, "près de la porte, plus de flèche au sol")
+	assert_ne(round_scene.marker_position(), Vector3.INF, "la porte se signale")
 
 
 func _walk_along(route: Array[Vector3]) -> void:

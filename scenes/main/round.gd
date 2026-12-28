@@ -25,6 +25,15 @@ const PRESENTATION_LAYER: int = 12
 ## Hauteur de la flèche au-dessus de la porte, et son rebond.
 const MARKER_HEIGHT: float = 3.9
 const MARKER_BOB: float = 0.25
+## La flèche jaune peinte au sol : à quelle distance du facteur elle se pose, sa taille (largeur, longueur
+## de la pointe, longueur de la hampe), et à quelle distance (au sol) de la porte elle laisse la place
+## à la flèche de la porte.
+const GUIDE_AHEAD: float = 2.4
+const GUIDE_WIDTH: float = 1.3
+const GUIDE_HEAD_LENGTH: float = 0.9
+const GUIDE_SHAFT_LENGTH: float = 1.1
+const GUIDE_GROUND_LIFT: float = 0.06
+const GUIDE_HANDOVER_DISTANCE: float = 7.0
 ## Pied du tableau des cartes postales (repère du bâtiment) : un panneau sur poteaux, planté au sol à
 ## gauche de la façade du bureau de poste, juste derrière la boîte aux lettres (#211 : il flottait en l'air).
 const BOARD_POSITION: Vector3 = Vector3(-2.8, 0.0, 0.4)
@@ -100,6 +109,7 @@ var _growth_go: String = ""
 ## La phrase du bouton de la carte telle qu'elle est écrite, "" quand elle n'a pas été donnée.
 var _map_intro_shown: String = ""
 var _marker: Node3D
+var _guide: MeshInstance3D
 var _signs: VillageSigns
 var _map: VillageMap
 var _map_board: Node3D
@@ -181,6 +191,9 @@ func _ready() -> void:
 	_marker = _make_marker()
 	_marker.visible = false
 	_world.add_child(_marker)
+	_guide = _make_guide()
+	_guide.visible = false
+	_world.add_child(_guide)
 	refresh_growth()
 	_riddle = _bubble.duplicate() as WordLabel
 	_riddle.unique_name_in_owner = false
@@ -340,6 +353,13 @@ func hidden_postcard_id() -> String:
 
 func marker_position() -> Vector3:
 	return _marker.global_position if _marker.visible else Vector3.INF
+
+
+## Le sens (au sol, normé) où pointe la flèche peinte au sol, `Vector3.ZERO` quand elle n'est pas là.
+func guide_direction() -> Vector3:
+	if not _guide.visible:
+		return Vector3.ZERO
+	return Vector3(-sin(_guide.rotation.y), 0.0, -cos(_guide.rotation.y))
 
 
 func inhabitant() -> InhabitantCard:
@@ -550,6 +570,7 @@ func _physics_process(delta: float) -> void:
 			_map.set_postman(_postman_ground())
 		else:
 			_map.close()  # s'éloigner du tableau referme la carte
+	_update_guide()
 	if _marker.visible:
 		var door: Vector3 = door_of(target)
 		_marker.global_position = door + Vector3.UP * (MARKER_HEIGHT + sin(_time * 3.0) * MARKER_BOB)
@@ -867,7 +888,7 @@ func _begin_step(step: Dictionary) -> void:
 	_set_phase(Phase.WALK)
 	_postman.controlled = true
 	_refresh_bike()
-	_marker.visible = true
+	_update_guide()
 	_doors_already_here = doors_near_postman()
 	_last_postman_position = _postman.global_position
 	_standing_still_s = 0.0
@@ -881,6 +902,23 @@ func _begin_step(step: Dictionary) -> void:
 		_:
 			_show_instruction(_with_why(str(lines.get("go_return", "")), "return"))
 	_check_arrival()
+
+
+## En marche, une flèche jaune au sol devant le facteur montre la porte ; près de la porte, c'est la
+## pointe terre cuite qui rebondit au-dessus d'elle qui dit « c'est ici ». Ni l'une ni l'autre ailleurs.
+func _update_guide() -> void:
+	var walking: bool = phase == Phase.WALK and target != ""
+	var to_door: Vector3 = door_of(target) - _postman.global_position if walking else Vector3.ZERO
+	to_door.y = 0.0
+	var near_door: bool = walking and to_door.length() <= GUIDE_HANDOVER_DISTANCE
+	_marker.visible = near_door
+	_guide.visible = walking and not near_door
+	if not _guide.visible:
+		return
+	var heading: Vector3 = to_door.normalized()
+	_guide.global_position = _postman.global_position + heading * GUIDE_AHEAD
+	_guide.global_position.y = _postman.global_position.y + GUIDE_GROUND_LIFT
+	_guide.rotation = Vector3(0.0, atan2(-heading.x, -heading.z), 0.0)
 
 
 func _track_standing_still(delta: float) -> void:
@@ -914,6 +952,7 @@ func _arrive() -> void:
 	_postman.controlled = false
 	_postman.walk_direction = Vector3.ZERO
 	_marker.visible = false
+	_guide.visible = false
 	_bubble.visible = false
 	var step: Dictionary = director.call(&"current_step")
 	if step["kind"] == RoundBuilder.KIND_RETURN:
@@ -1492,6 +1531,31 @@ func _make_marker() -> Node3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Palette.TERRACOTTA
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	arrow.material_override = material
+	arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return arrow
+
+
+## La flèche jaune posée au sol : une hampe et une pointe à plat, la pointe vers -Z, sans texte.
+func _make_guide() -> MeshInstance3D:
+	var half: float = GUIDE_WIDTH / 2.0
+	var tail: float = GUIDE_SHAFT_LENGTH + GUIDE_HEAD_LENGTH
+	var outline: Array[Vector2] = [
+		Vector2(-half / 2.0, 0.0), Vector2(-half / 2.0, -GUIDE_SHAFT_LENGTH), Vector2(-half, -GUIDE_SHAFT_LENGTH),
+		Vector2(0.0, -tail), Vector2(half, -GUIDE_SHAFT_LENGTH), Vector2(half / 2.0, -GUIDE_SHAFT_LENGTH), Vector2(half / 2.0, 0.0),
+	]
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_normal(Vector3.UP)
+	for corner: int in [0, 1, 5, 0, 5, 6, 2, 3, 4]:
+		surface.add_vertex(Vector3(outline[corner].x, 0.0, outline[corner].y))
+	var arrow := MeshInstance3D.new()
+	arrow.name = "Guide"
+	arrow.mesh = surface.commit()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Palette.ARROW_YELLOW
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	arrow.material_override = material
 	arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return arrow
