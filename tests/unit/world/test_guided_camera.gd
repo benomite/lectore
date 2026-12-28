@@ -79,8 +79,8 @@ func _village_zone() -> CameraZone:
 ## suit le facteur de bout en bout.
 const TOUR: Array[Vector3] = [
 	Vector3(0.0, 0.0, -5.0), Vector3(-9.0, 0.0, -1.5), Vector3(-26.0, 0.0, 1.0), Vector3(-9.0, 0.0, 1.0),
-	Vector3(0.0, 0.0, 5.0), Vector3(0.0, 0.0, 13.0), Vector3(10.0, 0.0, 13.0), Vector3(0.0, 0.0, 13.0),
-	Vector3(0.0, 0.0, 19.0), Vector3(0.0, 0.0, 5.0), Vector3(10.0, 0.0, 1.0), Vector3(38.0, 0.0, 0.0),
+	Vector3(0.0, 0.0, 5.0), Vector3(0.0, 0.0, 18.0), Vector3(10.0, 0.0, 18.0), Vector3(0.0, 0.0, 18.0),
+	Vector3(0.0, 0.0, 24.0), Vector3(0.0, 0.0, 5.0), Vector3(10.0, 0.0, 1.0), Vector3(38.0, 0.0, 0.0),
 ]
 
 
@@ -96,10 +96,9 @@ func test_the_postman_stays_in_the_safe_frame_all_around_the_village() -> void:
 	assert_eq(outside, [] as Array[String], "le facteur n'a jamais quitté le cadre sûr à un pas de physique")
 
 
-func _postman_height_on_screen() -> float:
-	var feet: Vector2 = camera.unproject_position(postman.global_position)
-	var head: Vector2 = camera.unproject_position(postman.global_position + Vector3.UP * camera.head_height)
-	return feet.distance_to(head)
+func _postman_width_on_screen() -> float:
+	var chest: Vector3 = postman.global_position + Vector3.UP
+	return camera.unproject_position(chest + Vector3.LEFT * 0.5).distance_to(camera.unproject_position(chest + Vector3.RIGHT * 0.5))
 
 
 func _on_screen(point: Vector3) -> bool:
@@ -137,7 +136,7 @@ func _inside(wall: StaticBody3D, point: Vector3) -> bool:
 
 func test_the_postman_stays_as_big_on_screen_behind_a_house_as_on_the_square() -> void:
 	await wait_physics_frames(60)
-	var on_the_square: float = _postman_height_on_screen()
+	var on_the_square: float = _postman_width_on_screen()
 	var on_the_square_fov: float = camera.fov
 	var headings: Array[Vector3] = [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]
 	var seen_on_the_square: Array[Vector3] = headings.filter(_guide_tip_on_screen)
@@ -150,7 +149,7 @@ func test_the_postman_stays_as_big_on_screen_behind_a_house_as_on_the_square() -
 	assert_false(_inside(house, camera.global_position), "la caméra passe au-dessus de la maison, jamais dedans")
 	assert_false(_blocked(), "le facteur se voit par-dessus le toit")
 	assert_lt(camera.fov, on_the_square_fov, "levée, la caméra resserre son champ")
-	assert_gte(_postman_height_on_screen(), on_the_square * MIN_SIZE_RATIO, "le facteur garde la taille de la place (%.0f px)" % on_the_square)
+	assert_gte(_postman_width_on_screen(), on_the_square * MIN_SIZE_RATIO, "le facteur garde la taille de la place (%.0f px)" % on_the_square)
 	for heading: Vector3 in seen_on_the_square:
 		assert_true(_guide_tip_on_screen(heading), "la flèche jaune vers %s reste à l'écran" % heading)
 

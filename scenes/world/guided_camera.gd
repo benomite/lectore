@@ -24,8 +24,8 @@ extends Camera3D
 ## Couches physiques des bâtiments qui peuvent cacher le facteur.
 @export_flags_3d_physics var occluder_mask: int = 1
 ## Hauteur maximale de la caméra levée pour voir par-dessus un bâtiment (m), et sa vitesse (m/s).
-@export var max_lift: float = 6.0
-@export var lift_speed: float = 5.0
+@export var max_lift: float = 16.0
+@export var lift_speed: float = 9.0
 
 ## Délai maximal (s) et écart toléré (m) pour rejoindre le plan après un décor, le facteur continuant de marcher.
 const REJOIN_TIME: float = 5.0
@@ -193,24 +193,10 @@ func _lifted(base: Transform3D, focus: Vector3, height: float) -> Transform3D:
 	return Transform3D(Basis.looking_at(focus - eye, Vector3.UP), eye)
 
 
-## Champ de la caméra levée : levée, elle voit le facteur de plus loin et de plus haut, son champ se resserre
-## pour qu'il garde à l'écran la taille qu'il a dans le plan `base` (#386).
 func _lifted_fov(base: Transform3D, lifted: Transform3D, base_fov: float) -> float:
-	var seen_from_base: float = _postman_span(base)
-	if seen_from_base <= 0.0:
-		return base_fov
-	var kept: float = minf(_postman_span(lifted) / seen_from_base, 1.0)
-	return rad_to_deg(2.0 * atan(tan(deg_to_rad(base_fov) * 0.5) * kept))
-
-
-## Hauteur du facteur vu depuis `view`, des pieds à la tête, en tangente d'angle : sa taille à l'écran pour un champ donné.
-func _postman_span(view: Transform3D) -> float:
-	var inverse: Transform3D = view.affine_inverse()
-	var feet: Vector3 = inverse * (target.global_position + Vector3.UP * feet_height)
-	var head: Vector3 = inverse * (target.global_position + Vector3.UP * head_height)
-	if -feet.z < 0.1 or -head.z < 0.1:
-		return 0.0
-	return absf(head.y / -head.z - feet.y / -feet.z)
+	var postman_chest: Vector3 = target.global_position + Vector3.UP * (feet_height + head_height) * 0.5
+	var closeness: float = base.origin.distance_to(postman_chest) / lifted.origin.distance_to(postman_chest)
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(base_fov) * 0.5) * minf(closeness, 1.0)))
 
 
 ## Vrai si un bâtiment se trouve entre `eye` et la tête du facteur.

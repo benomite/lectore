@@ -67,6 +67,26 @@ func _walk_to(goal: Vector3) -> int:
 	return -1
 
 
+func _street_route_to(house: String) -> Array[Vector3]:
+	var door: Vector3 = _flat(_door(house))
+	var route: Array[Vector3] = [Vector3(0.0, 0.0, 1.0)]
+	if door.z > VillageGround.SQUARE.end.y:
+		route.append(Vector3(0.0, 0.0, 18.0))
+	route.append(Vector3(door.x, 0.0, route[-1].z))
+	route.append(door)
+	return route
+
+
+func _walk_along(route: Array[Vector3]) -> int:
+	var out_of_frame: int = 0
+	for goal: Vector3 in route:
+		var out_on_this_leg: int = await _walk_to(goal)
+		if out_on_this_leg == -1:
+			return -1
+		out_of_frame += out_on_this_leg
+	return out_of_frame
+
+
 func test_village_has_a_post_office_and_six_houses() -> void:
 	assert_true(world.get_node("PostOffice") is Building, "un bureau de poste")
 	for house: String in HOUSES:
@@ -82,9 +102,8 @@ func test_postman_starts_at_the_post_office() -> void:
 
 func test_postman_walks_from_the_post_office_to_each_house_and_the_camera_keeps_him_framed() -> void:
 	for house: String in HOUSES:
-		var out_back: int = await _walk_to(_door("PostOffice"))
-		assert_eq(out_back, 0, "retour à la poste : le facteur reste dans le cadre")
-		var out_there: int = await _walk_to(_door(house))
+		var route: Array[Vector3] = _street_route_to(house)
+		var out_there: int = await _walk_along(route)
 		assert_ne(out_there, -1, "le facteur atteint la porte de %s depuis la poste" % house)
 		assert_eq(out_there, 0, "vers %s : le facteur reste dans le cadre à chaque image" % house)
 		await wait_physics_frames(120)
@@ -96,6 +115,9 @@ func test_postman_walks_from_the_post_office_to_each_house_and_the_camera_keeps_
 			assert_almost_eq(camera.fov, zone.fov, 0.1, "plan de %s au champ de la zone" % house)
 		else:
 			assert_lt(camera.fov, zone.fov, "plan de %s relevé, champ resserré sur le facteur" % house)
+		route.reverse()
+		route.append(_door("PostOffice"))
+		assert_eq(await _walk_along(route), 0, "retour à la poste : le facteur reste dans le cadre")
 
 
 func test_framing_follows_the_postman_only_within_the_zone_bounds() -> void:

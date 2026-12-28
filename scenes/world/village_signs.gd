@@ -16,12 +16,12 @@ const POST_TOP_MARGIN: float = 0.5
 
 const CROSSINGS: Array[Dictionary] = [
 	{"at": Vector2(-12.5, -2.2), "street": "bakery", "arrows": [["PostOffice", RIGHT], ["HouseA", LEFT]]},
-	{"at": Vector2(-20.4, -2.2), "street": "library", "arrows": [["HouseA", RIGHT], ["HouseF", LEFT]]},
+	{"at": Vector2(-22.7, -2.2), "street": "library", "arrows": [["HouseA", RIGHT], ["HouseF", LEFT]]},
 	{"at": Vector2(36.0, -2.4), "street": "river", "arrows": [["HouseB", LEFT], ["HouseD", LEFT]]},
 	{"at": Vector2(24.6, -2.2), "street": "mill", "arrows": [["HouseD", RIGHT]]},
 	{"at": Vector2(-3.4, 16.0), "street": "garden", "arrows": [["HouseC", LEFT], ["HouseE", RIGHT]]},
 	{"at": Vector2(9.6, 16.0), "street": "farm", "arrows": [["HouseE", RIGHT]]},
-	{"at": Vector2(-2.6, 24.0), "street": "pond", "arrows": [["HouseE", RIGHT], ["Pond", RIGHT]]},
+	{"at": Vector2(-2.6, 25.2), "street": "pond", "arrows": [["HouseE", RIGHT], ["Pond", RIGHT]]},
 ]
 const PLACE_IDS: Array[String] = ["PostOffice", "HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
 const DOOR_WIDTH: float = 0.8

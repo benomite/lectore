@@ -37,7 +37,7 @@ func _stand_at(spot: StringName) -> void:
 	var at: Vector3 = Vector3(-4.0, 0.0, 12.0)
 	match spot:
 		&"fountain":
-			at = Vector3(0.0, 0.0, 2.0)
+			at = SquareScenery.FOUNTAIN_POSITION + Vector3(0.0, 0.0, 2.0)
 		&"bell_post":
 			at = VillageLife.BELL_POSITION + Vector3(0.0, 0.0, 1.2)
 		&"ducks":
