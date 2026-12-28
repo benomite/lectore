@@ -6,7 +6,7 @@
   "templates": ["parcel_count"],
   "parcel": "carton",
   "lines": {
-    "greeting": "Mes pinceaux sont arrivés, compte-les avec moi !",
+    "greeting": "Mes colis colorés sont arrivés, compte-les avec moi !",
     "intro": "Compte les colis. Choisis la bonne étiquette.",
     "hint": "Écoute bien : {word}.",
     "error": [

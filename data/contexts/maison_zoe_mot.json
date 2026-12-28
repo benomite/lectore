@@ -6,7 +6,7 @@
   "templates": ["missing_word"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "J'ai peint par-dessus un mot de ma lettre, retrouve-le !",
+    "greeting": "Un mot de ma lettre est barbouillé, retrouve-le !",
     "intro": "Un petit mot s'est envolé. Lequel va dans le trou ?",
     "hint": "Relisons la phrase ensemble.",
     "error": [

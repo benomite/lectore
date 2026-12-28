@@ -2,6 +2,7 @@ extends GutTest
 ## #62 : les gabarits `odd_one_out`, `tricky_part` et `letter_stamps` lisent leur consigne, font
 ## choisir (ou tamponner), jouent la séquence non punitive de l'erreur et finissent sur une réussite.
 
+const Probe := preload("res://tests/unit/exercises/choice_probe.gd")
 const CHAPEAU: Dictionary = {
 	"id": "chapeau", "text": "chapeau", "display": "le chapeau",
 	"syllables": ["cha", "peau"], "distractors": ["chapo", "chapaux"],
@@ -17,12 +18,16 @@ var spoken: Array[String] = []
 
 
 func _open(template: String, help_level: int = 0) -> Exercise:
+	return _open_request(ExerciseRequest.new(template, [CHAPEAU], help_level, null, 4))
+
+
+func _open_request(request: ExerciseRequest) -> Exercise:
 	spoken.clear()
-	exercise = ExerciseRegistry.create_default().instantiate(template)
+	exercise = ExerciseRegistry.create_default().instantiate(request.template_id)
 	exercise.set(&"speaker", func(text: String) -> void: spoken.append(text))
 	add_child_autofree(exercise)
 	watch_signals(exercise)
-	exercise.start(ExerciseRequest.new(template, [CHAPEAU], help_level, null, 4))
+	exercise.start(request)
 	return exercise
 
 
@@ -101,6 +106,39 @@ func test_odd_one_out_reads_the_instruction_and_the_word_and_every_parcel_reads_
 			if (node as WordLabel).text in ["chapo", "chapaux", "chapeau"]:
 				assert_eq((node as WordLabel).read_text(), "le chapeau", "une mauvaise graphie sonne comme le mot")
 	assert_eq(labels, 4, "la bulle et les trois colis se lisent")
+
+
+func _choices_row() -> Control:
+	return exercise.get_node(^"%Choices")
+
+
+func _right_parcel() -> WordLabel:
+	return exercise.call(&"choice_label", exercise.get(&"question")["answer"])
+
+
+func _wrong_parcel() -> void:
+	await exercise.call(&"choose", _wrong_choice())
+
+
+func test_the_parcel_pointed_by_the_mouse_or_the_pad_is_unmistakable_and_the_only_one() -> void:
+	_open("odd_one_out")
+	Probe.assert_the_pointed_choice_is_unmistakable(self, exercise, _choices_row())
+
+
+func test_answering_wrong_hinting_and_answering_right_move_no_parcel() -> void:
+	_open("odd_one_out")
+	var steps: Array[Callable] = [_wrong_parcel, _wrong_parcel, _wrong_parcel, func() -> void: await exercise.call(&"choose", exercise.get(&"question")["answer"])]
+	await Probe.assert_nothing_moves(self, _choices_row(), steps)
+
+
+func test_a_fresh_save_finishes_the_odd_one_out_with_the_mouse_alone() -> void:
+	_open_request(SampleWeek.request_for("odd_one_out", 3))
+	await Probe.assert_mouse_alone_finishes(self, exercise, 3, _right_parcel)
+
+
+func test_a_fresh_save_finishes_the_odd_one_out_with_the_keyboard_or_pad_alone() -> void:
+	_open_request(SampleWeek.request_for("odd_one_out", 3))
+	await Probe.assert_pad_alone_finishes(self, exercise, _choices_row(), 3, _right_parcel)
 
 
 func test_odd_one_out_error_sequence_reacts_rereads_hints_then_succeeds() -> void:
@@ -243,7 +281,7 @@ func test_a_spelling_mistake_shows_the_tricky_letters_of_the_word_not_only_the_w
 	assert_eq(SpellingPuzzle.tricky_hint(gateau), hint)
 	assert_string_contains(spoken[0], hint, "dit à voix haute")
 	assert_eq((exercise.get_node(^"%Hint") as WordLabel).text, hint, "et montré")
-	assert_true((exercise.get_node(^"%Hint") as WordLabel).visible)
+	assert_false((exercise.get_node(^"%Hint") as WordLabel).is_concealed())
 
 
 func test_the_tricky_letters_default_to_the_ambiguous_sound_of_the_word() -> void:

@@ -61,11 +61,11 @@ func choose(text: String) -> void:
 
 ## Les formes proposées, dans l'ordre affiché.
 func choice_texts() -> PackedStringArray:
-	var out: PackedStringArray = []
-	for label: Node in _choices.get_children():
-		if not label.is_queued_for_deletion():
-			out.append((label as WordLabel).text)
-	return out
+	return PackedStringArray(_choice_labels.keys())
+
+
+func choice_label(text: String) -> WordLabel:
+	return _choice_labels.get(text)
 
 
 # --- Crochets d'Exercise ---
@@ -95,7 +95,7 @@ func _reread(_item_id: String) -> void:
 
 func _give_hint(_item_id: String, _attempt: int) -> String:
 	var lesson: String = str(question.get("lesson", ""))
-	if not _hint.visible or _hint.text != lesson:
+	if _hint.is_concealed() or _hint.text != lesson:
 		_show_hint(lesson)
 		return "rule_explanation"
 	for decoy: String in question["decoys"]:
@@ -128,7 +128,7 @@ func _ask_confirmation(_item_id: String) -> void:
 func _on_item_done(_item_id: String) -> void:
 	_sentence.text = question["sentence_full"]
 	_sentence.spoken_text = ""
-	_drops.hide()
+	_drops.modulate.a = 0.0
 	var line: String = _pick_line("success")
 	_bubble.text = line
 	_say_later(line)
@@ -170,7 +170,7 @@ func _present_next() -> void:
 ## La question de l'item en cours (`question`, avec `prompt` : ce que dit le trou) et le décor de la lettre.
 func _present(seed: int) -> void:
 	question = ConjugationChoice.build(_item, request.help_level, seed)
-	_hint.visible = false
+	_hint.conceal()
 	if request.help_level >= 1:
 		_show_explanation()
 	_fill_drops()
@@ -183,8 +183,7 @@ func _show_explanation() -> void:
 func _show_hint(text: String) -> void:
 	if text.is_empty():
 		return
-	_hint.text = text
-	_hint.visible = true
+	_hint.reveal(text)
 	_hint.spoken_text = text
 	_say_later(text)
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")
@@ -196,7 +195,7 @@ func _show_hint(text: String) -> void:
 func _fill_drops() -> void:
 	for child: Node in _drops.get_children():
 		child.free()
-	_drops.show()
+	_drops.modulate.a = 1.0
 	for i: int in 4:
 		var drop := Panel.new()
 		drop.custom_minimum_size = Vector2(26 + (i % 2) * 10, 34 + (i % 2) * 10)
@@ -219,12 +218,10 @@ func _fill_choices(texts: PackedStringArray) -> void:
 		label.syllables = _choice_syllables(text)
 		label.colored_syllables = true
 		label.spoken_text = _choice_reading(text)
-		label.focus_mode = Control.FOCUS_ALL
-		label.gui_input.connect(_on_choice_input.bind(label))
-		label.focus_entered.connect(_on_choice_focus.bind(label, true))
-		label.focus_exited.connect(_on_choice_focus.bind(label, false))
+		PointedChoices.attach(label, _on_choice_chosen)
 		_choices.add_child(label)
 		_choice_labels[text] = label
+	_link_focus()
 
 
 func _choice_syllables(text: String) -> PackedStringArray:
@@ -240,30 +237,32 @@ func _remove_choice(text: String) -> void:
 	var label: WordLabel = _choice_labels.get(text)
 	_choice_labels.erase(text)
 	if label != null:
-		label.hide()
-		label.queue_free()
+		PointedChoices.vacate(label)
+		_link_focus()
 
 
 func _focus_first_choice() -> void:
 	if not is_inside_tree():
 		return
-	for label: Node in _choices.get_children():
-		if not label.is_queued_for_deletion():
-			(label as Control).grab_focus()
-			return
+	for label: WordLabel in _standing_choices():
+		label.grab_focus()
+		return
 
 
-func _on_choice_input(event: InputEvent, label: WordLabel) -> void:
-	var clicked: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
-	if clicked or event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
-		label.accept_event()
-		choose(label.text)
+func _standing_choices() -> Array[WordLabel]:
+	var standing: Array[WordLabel] = []
+	for label: WordLabel in _choice_labels.values():
+		standing.append(label)
+	return standing
 
 
-func _on_choice_focus(label: WordLabel, focused: bool) -> void:
-	# Étiquette visée : léger agrandissement (docs/03 « Les mots »).
-	label.pivot_offset = label.size / 2.0
-	label.scale = Vector2.ONE * (1.12 if focused else 1.0)
+func _link_focus() -> void:
+	if is_inside_tree():
+		PointedChoices.chain(_standing_choices())
+
+
+func _on_choice_chosen(label: WordLabel) -> void:
+	choose(label.text)
 
 
 func _pick_line(kind: String) -> String:

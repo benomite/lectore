@@ -6,7 +6,7 @@
   "templates": ["syllable_typewriter"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Ma lettre pour ma sœur n'est pas finie, aide-moi !",
+    "greeting": "Ma lettre n'est pas terminée, aide-moi à l'écrire !",
     "intro": "Complète la lettre.",
     "hint": "Écoute bien : {word}.",
     "error": [
