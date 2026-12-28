@@ -20,6 +20,15 @@ const WORD_LABEL: PackedScene = preload("res://scenes/ui/word_label.tscn")
 const COLORED_FROM_HELP: int = 2
 const HINT_COLORED: String = "colored_syllables"
 const HINT_HOLE: String = "hole_highlight"
+## Chaque colis, posé comme rangé, occupe la même place : rien ne bouge quand un colis part.
+const PARCEL_SIZE: Vector2 = Vector2(260, 90)
+const PARCEL_MARGIN: float = 20.0
+const HOLE_HEADER_HEIGHT: float = 90.0
+const HOLE_PADDING: float = 28.0
+const HOLE_SEPARATION: float = 8.0
+const BUBBLE_HEIGHT: float = 140.0
+const LIFT_SCALE: float = 1.18
+const POINTED_SCALE: float = 1.05
 const BOUNCE_S: float = 0.45
 const BOING_S: float = 0.35
 const BOING_RATE: int = 22050
@@ -36,14 +45,17 @@ var plan: Dictionary = {}
 var held_id: String = ""
 ## Combien de « boing » ont été joués.
 var boings: int = 0
+## Combien de fois un colis a été saisi avec son petit son.
+var pickups: int = 0
 
-var _parcels: Dictionary = {}  # id -> { "box": PanelContainer, "label": WordLabel, "hole": String, "placed": bool }
+var _parcels: Dictionary = {}  # id -> { "box": PanelContainer, "label": WordLabel, "hole": String, "placed": bool, "place": Control }
 var _holes: Dictionary = {}  # étiquette -> { "slot": PanelContainer, "label": WordLabel, "stack": VBoxContainer }
 var _busy: bool = false
 var _confirming: bool = false
 ## La case du dernier dépôt (d'où le colis rebondit).
 var _dropped_in: String = ""
 var _line_index: int = 0
+var _pointed: Control = null
 var _sound: AudioStreamPlayer
 
 @onready var _instruction: WordLabel = %Instruction
@@ -57,6 +69,8 @@ func _ready() -> void:
 	_sound.stream = make_boing()
 	_sound.volume_db = -8.0
 	add_child(_sound)
+	_bubble.custom_minimum_size.y = BUBBLE_HEIGHT
+	_show_bubble(false)
 
 
 # --- Les gestes de l'enfant ---
@@ -138,6 +152,21 @@ func right_hole_of(item_id: String) -> String:
 	return str((_parcels.get(item_id, {}) as Dictionary).get("hole", ""))
 
 
+## Le cadre d'un colis (sa boîte), à l'écran.
+func box_of(item_id: String) -> Control:
+	return _parcels[item_id]["box"]
+
+
+## Le cadre d'une case, à l'écran.
+func slot_of(hole: String) -> Control:
+	return _holes[hole]["slot"]
+
+
+## Ce que l'enfant vise (souris, clavier ou manette) : un colis ou une case, null sinon.
+func pointed() -> Control:
+	return _pointed
+
+
 ## Les colis rangés dans une case.
 func parcels_in(hole: String) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -152,7 +181,7 @@ func instruction_text() -> String:
 
 
 func bubble_text() -> String:
-	return _bubble.text if _bubble.visible else ""
+	return _bubble.text if _bubble.modulate.a > 0.0 else ""
 
 
 ## La case éclairée pour aider, "" s'il n'y en a pas.
@@ -285,82 +314,112 @@ func _clear() -> void:
 		child.queue_free()
 	_holes.clear()
 	_parcels.clear()
-	_bubble.visible = false
+	_pointed = null
+	_show_bubble(false)
 
 
 func _build_holes() -> void:
+	var counts: Dictionary = {}
+	for entry: Dictionary in plan["parcels"]:
+		counts[str(entry["hole"])] = int(counts.get(str(entry["hole"]), 0)) + 1
+	var most: int = 1
+	for hole: String in plan["holes"]:
+		most = maxi(most, int(counts.get(hole, 0)))
+	var stack_height: float = most * PARCEL_SIZE.y + (most - 1) * HOLE_SEPARATION
 	for hole: String in plan["holes"]:
 		var slot := PanelContainer.new()
 		slot.set_meta(&"hole", hole)
-		slot.add_theme_stylebox_override(&"panel", _slot_style(false))
-		slot.custom_minimum_size = Vector2(240, 160)
+		slot.custom_minimum_size = Vector2(PARCEL_SIZE.x + 2.0 * HOLE_PADDING, HOLE_HEADER_HEIGHT + stack_height + 2.0 * HOLE_PADDING)
+		slot.mouse_filter = Control.MOUSE_FILTER_STOP
+		slot.gui_input.connect(_on_hole_input.bind(hole))
+		slot.mouse_entered.connect(_point_at.bind(slot))
+		slot.mouse_exited.connect(_unpoint.bind(slot))
+		slot.resized.connect(_center_pivot.bind(slot))
 		var column := VBoxContainer.new()
 		column.add_theme_constant_override(&"separation", 12)
+		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.add_child(column)
 		var label: WordLabel = WORD_LABEL.instantiate() as WordLabel
 		label.text = hole
 		label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		label.focus_mode = Control.FOCUS_ALL
-		label.mouse_filter = Control.MOUSE_FILTER_STOP
-		label.gui_input.connect(_on_hole_input.bind(hole, label))
-		label.focus_entered.connect(_on_focus.bind(label, true))
-		label.focus_exited.connect(_on_focus.bind(label, false))
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.gui_input.connect(_on_hole_input.bind(hole))
+		label.focus_entered.connect(_point_at.bind(slot))
+		label.focus_exited.connect(_unpoint.bind(slot))
 		column.add_child(label)
 		var stack := VBoxContainer.new()
-		stack.add_theme_constant_override(&"separation", 8)
-		stack.alignment = BoxContainer.ALIGNMENT_CENTER
+		stack.add_theme_constant_override(&"separation", int(HOLE_SEPARATION))
+		stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		column.add_child(stack)
 		_hole_row.add_child(slot)
 		_holes[hole] = {"slot": slot, "label": label, "stack": stack}
+	_refresh_frames()
 
 
 func _build_parcels() -> void:
 	for entry: Dictionary in plan["parcels"]:
 		var id: String = str(entry["id"])
 		var box := PanelContainer.new()
-		box.add_theme_stylebox_override(&"panel", _box_style(false))
+		box.custom_minimum_size = PARCEL_SIZE
+		box.mouse_filter = Control.MOUSE_FILTER_STOP
+		box.gui_input.connect(_on_parcel_input.bind(id))
+		box.mouse_entered.connect(_point_at.bind(box))
+		box.mouse_exited.connect(_unpoint.bind(box))
+		box.resized.connect(_center_pivot.bind(box))
 		var label: WordLabel = WORD_LABEL.instantiate() as WordLabel
+		label.max_width = PARCEL_SIZE.x - 2.0 * PARCEL_MARGIN
 		label.text = str(entry["text"])
 		label.syllables = entry["syllables"]
 		label.colored_syllables = request.help_level >= COLORED_FROM_HELP
+		label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		label.focus_mode = Control.FOCUS_ALL
-		label.mouse_filter = Control.MOUSE_FILTER_STOP
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.gui_input.connect(_on_parcel_input.bind(id))
-		label.focus_entered.connect(_on_focus.bind(label, true))
-		label.focus_exited.connect(_on_focus.bind(label, false))
+		label.focus_entered.connect(_point_at.bind(box))
+		label.focus_exited.connect(_unpoint.bind(box))
 		box.add_child(label)
 		_parcel_row.add_child(box)
-		_parcels[id] = {"box": box, "label": label, "hole": str(entry["hole"]), "placed": false}
+		_parcels[id] = {"box": box, "label": label, "hole": str(entry["hole"]), "placed": false, "place": null}
+	_refresh_frames()
 
 
 func _place(item_id: String) -> void:
 	var parcel: Dictionary = _parcels[item_id]
 	var hole: String = str(parcel["hole"])
 	var box: Control = parcel["box"]
-	box.get_parent().remove_child(box)
+	var place := Control.new()
+	place.custom_minimum_size = PARCEL_SIZE
+	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row: Node = box.get_parent()
+	row.add_child(place)
+	row.move_child(place, box.get_index())
+	row.remove_child(box)
 	(_holes[hole]["stack"] as Control).add_child(box)
-	box.add_theme_stylebox_override(&"panel", _box_style(false))
+	(parcel["label"] as Control).focus_mode = Control.FOCUS_NONE
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(parcel["label"] as WordLabel).colored_syllables = false
+	parcel["place"] = place
 	parcel["placed"] = true
 	held_id = ""
 	_confirming = false
 	_unlight()
+	_refresh_frames()
 	parcel_placed.emit(item_id, hole)
 
 
 func _hold(item_id: String) -> void:
-	if held_id != "" and _parcels.has(held_id):
-		(_parcels[held_id]["box"] as Control).add_theme_stylebox_override(&"panel", _box_style(false))
 	held_id = item_id
 	if item_id != "":
-		(_parcels[item_id]["box"] as Control).add_theme_stylebox_override(&"panel", _box_style(true))
+		_play_pickup()
+	_refresh_frames()
 
 
 func _light_hole(hole: String) -> void:
 	_unlight()
-	var slot: Control = _holes[hole]["slot"]
-	slot.set_meta(&"lit", true)
-	slot.add_theme_stylebox_override(&"panel", _slot_style(true))
+	(_holes[hole]["slot"] as Control).set_meta(&"lit", true)
+	_refresh_frames()
 
 
 func _unlight() -> void:
@@ -368,7 +427,7 @@ func _unlight() -> void:
 		var slot: Control = _holes[hole]["slot"]
 		slot.remove_meta(&"lit")
 		slot.modulate.a = 1.0
-		slot.add_theme_stylebox_override(&"panel", _slot_style(false))
+	_refresh_frames()
 
 
 func _text_of(item_id: String) -> String:
@@ -382,7 +441,7 @@ func _bounce_back(item_id: String, hole: String) -> void:
 	var box: Control = _parcels[item_id]["box"]
 	var slot: Control = _holes[hole]["slot"]
 	var ghost := Panel.new()
-	ghost.add_theme_stylebox_override(&"panel", _box_style(false))
+	ghost.add_theme_stylebox_override(&"panel", _box_style(false, false))
 	ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ghost.top_level = true
 	ghost.size = Vector2(120, 80)
@@ -406,23 +465,66 @@ func _play_boing() -> void:
 		_sound.play()
 
 
-func _slot_style(lit: bool) -> StyleBoxFlat:
+func _play_pickup() -> void:
+	pickups += 1
+	var sound: Node = get_node_or_null(^"/root/Sound")
+	if sound != null and is_inside_tree():
+		sound.call(&"play_sfx", &"pickup")
+
+
+func _point_at(target: Control) -> void:
+	_pointed = target
+	_refresh_frames()
+
+
+func _unpoint(target: Control) -> void:
+	if _pointed == target:
+		_pointed = null
+		_refresh_frames()
+
+
+func _center_pivot(control: Control) -> void:
+	control.pivot_offset = control.size / 2.0
+
+
+## Les cadres : le colis en main est soulevé dans un gros cadre terracotta avec une ombre ; la case
+## ou le colis visé (souris, clavier ou manette) a un cadre sépia épais ; la case éclairée garde le sien.
+## Tout se joue en cadre, échelle et ombre : jamais la place d'un élément.
+func _refresh_frames() -> void:
+	for hole: String in _holes:
+		var slot: Control = _holes[hole]["slot"]
+		var lit: bool = slot.has_meta(&"lit")
+		slot.add_theme_stylebox_override(&"panel", _slot_style(lit, slot == _pointed))
+		slot.scale = Vector2.ONE * (POINTED_SCALE if slot == _pointed and not lit else 1.0)
+	for id: String in _parcels:
+		var box: Control = _parcels[id]["box"]
+		var held: bool = id == held_id
+		box.add_theme_stylebox_override(&"panel", _box_style(held, box == _pointed))
+		box.scale = Vector2.ONE * (LIFT_SCALE if held else POINTED_SCALE if box == _pointed else 1.0)
+		box.z_index = 1 if held or box == _pointed else 0
+
+
+func _slot_style(lit: bool, pointed: bool) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(Palette.OCHRE, 0.55 if lit else 0.3)
 	style.border_color = Palette.TERRACOTTA if lit else Palette.SEPIA
-	style.set_border_width_all(8 if lit else 4)
+	style.set_border_width_all(10 if lit else 8 if pointed else 4)
 	style.set_corner_radius_all(10)
-	style.set_content_margin_all(14)
+	style.set_content_margin_all(HOLE_PADDING / 2.0)
 	return style
 
 
-func _box_style(held: bool) -> StyleBoxFlat:
+func _box_style(held: bool, pointed: bool) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Palette.OCHRE
 	style.border_color = Palette.TERRACOTTA if held else Palette.SEPIA
-	style.set_border_width_all(8 if held else 3)
+	style.set_border_width_all(10 if held else 7 if pointed else 3)
 	style.set_corner_radius_all(6)
-	style.set_content_margin_all(10)
+	style.set_content_margin_all(PARCEL_MARGIN / 2.0)
+	if held:
+		style.shadow_color = Color(0.0, 0.0, 0.0, 0.4)
+		style.shadow_size = 18
+		style.shadow_offset = Vector2(0, 14)
 	return style
 
 
@@ -441,7 +543,7 @@ func _on_parcel_input(event: InputEvent, item_id: String) -> void:
 		take(item_id)
 
 
-func _on_hole_input(event: InputEvent, hole: String, _label: WordLabel) -> void:
+func _on_hole_input(event: InputEvent, hole: String) -> void:
 	if _is_activation(event):
 		get_viewport().set_input_as_handled()
 		drop_in(hole)
@@ -451,12 +553,6 @@ static func _is_activation(event: InputEvent) -> bool:
 	if event is InputEventMouseButton:
 		return event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	return event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept")
-
-
-func _on_focus(label: WordLabel, focused: bool) -> void:
-	# Étiquette visée : léger agrandissement (docs/03 « Les mots »).
-	label.pivot_offset = label.size / 2.0
-	label.scale = Vector2.ONE * (1.12 if focused else 1.0)
 
 
 func _focus_first_parcel() -> void:
@@ -488,8 +584,13 @@ func _say(text: String) -> void:
 	if text.strip_edges().is_empty():
 		return
 	_bubble.text = text
-	_bubble.visible = true
+	_show_bubble(true)
 	await _speak(text)
+
+
+## La bulle garde sa place : elle s'efface au lieu de disparaître, la page ne bouge pas.
+func _show_bubble(shown: bool) -> void:
+	_bubble.modulate.a = 1.0 if shown else 0.0
 
 
 ## Lit `text` et attend la fin de la lecture : les répliques ne se coupent pas.

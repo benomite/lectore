@@ -46,6 +46,5 @@ alignment = 1
 
 [node name="Bubble" parent="Layout" instance=ExtResource("2_label")]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
 size_flags_horizontal = 4
