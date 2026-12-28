@@ -6,7 +6,7 @@
   "templates": ["odd_one_out"],
   "parcel": "carton",
   "lines": {
-    "greeting": "Mes sacs se sont mélangés, donne-moi le bon !",
+    "greeting": "Mes colis sont tout mélangés, donne-moi le bon !",
     "intro": "Écoute le mot, puis livre le bon colis.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [

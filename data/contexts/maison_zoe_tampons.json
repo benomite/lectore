@@ -6,7 +6,7 @@
   "templates": ["letter_stamps"],
   "parcel": "carton",
   "lines": {
-    "greeting": "Mon tableau attend son tampon, écris le mot !",
+    "greeting": "Mon mot attend son tampon, écris-le sans faute !",
     "intro": "Tamponne le mot lettre après lettre.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
