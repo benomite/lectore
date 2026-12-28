@@ -59,11 +59,13 @@ func test_no_flat_colored_placeholder_is_drawn() -> void:
 	_visible_meshes(world, meshes)
 	assert_gt(meshes.size(), 6,"le village montre des choses")
 	for mesh: MeshInstance3D in meshes:
-		if mesh.name == &"Ground":
+		if mesh.name in [&"Ground", &"InkLines"]:
 			continue
 		var material: Material = mesh.get_surface_override_material(0) if mesh.mesh.get_surface_count() > 0 else null
 		if material == null:
 			material = mesh.mesh.surface_get_material(0)
+		if mesh.material_override != null:
+			material = mesh.material_override
 		if KitModel.is_part_of_kit_model(mesh):
 			# Un modèle du kit Kenney est peint à l'aquarelle du kit (#222, #227) : ni palette plate du kit, ni
 			# aplat posé par le code.

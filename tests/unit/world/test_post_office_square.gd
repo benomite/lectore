@@ -127,7 +127,7 @@ func test_no_street_runs_through_a_deliverable_building() -> void:
 
 
 func test_the_houses_along_the_streets_are_solid_and_leave_the_streets_free() -> void:
-	var houses: Array[Node] = scenery.street_houses
+	var houses: Array[Node3D] = scenery.street_houses
 	assert_gte(houses.size(), 8, "des maisons au bord des rues et de la place")
 	for house: Node in houses:
 		var shape: CollisionShape3D = house.get_node_or_null("Body/Shape") as CollisionShape3D
