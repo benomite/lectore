@@ -4,6 +4,7 @@ extends Camera3D
 ## est entré et glisse vers lui en douceur. Trois garanties, dans cet ordre :
 ## 1. le plan change sans à-coup (glissement amorti, borné en vitesse et en rotation) ;
 ## 2. un bâtiment qui cacherait le facteur fait monter la caméra, qui redescend quand la voie est libre ;
+##    levée, elle resserre son champ et le facteur garde sa taille à l'écran ;
 ## 3. le facteur reste dans le cadre sûr de l'écran : si le plan glissant l'en laisse sortir, la caméra
 ##    se décale du strict nécessaire.
 ## Aucune entrée joueur n'est lue ici : l'enfant ne gère que son personnage.
@@ -23,9 +24,7 @@ extends Camera3D
 ## Couches physiques des bâtiments qui peuvent cacher le facteur.
 @export_flags_3d_physics var occluder_mask: int = 1
 ## Hauteur maximale de la caméra levée pour voir par-dessus un bâtiment (m), et sa vitesse (m/s).
-@export var max_lift: float = 12.0
-## Site maximal (rad) de la caméra levée : au-delà, le facteur n'est plus qu'une tache vue de dessus.
-@export_range(0.0, 1.5) var max_elevation: float = 1.1
+@export var max_lift: float = 6.0
 @export var lift_speed: float = 5.0
 
 ## Vitesse de glissement vers (ou depuis) le décor d'une livraison : une seconde environ, sans écran noir.
@@ -160,7 +159,7 @@ func _physics_process(delta: float) -> void:
 		_eased_fov = lerpf(_eased_fov, current.fov, weight)
 	_update_lift(focus, delta)
 	var lifted: Transform3D = _lifted(_eased, focus, _lift)
-	fov = _eased_fov
+	fov = _lifted_fov(_eased, lifted, _eased_fov)
 	var wanted: Vector3 = lifted.origin + _safe_shift(lifted)
 	if _rejoining:
 		# Le cadre sûr ne s'applique pas d'un coup : depuis le décor, il téléporterait la caméra.
@@ -192,19 +191,32 @@ func _glide(from: Transform3D, to: Transform3D, weight: float, delta: float, spe
 	return Transform3D(turn, from.origin + step)
 
 
-## Le plan `base` avec la caméra montée de `height` en tournant autour de `focus` (#386). Vu de plus haut, le facteur
-## s'écrase : la caméra se rapproche de `cos(site)` pour qu'il garde sa taille à l'écran, et son site est borné.
+## Le plan `base` avec la caméra levée de `height`, toujours braquée sur `focus`.
 func _lifted(base: Transform3D, focus: Vector3, height: float) -> Transform3D:
 	if height <= 0.0:
 		return base
-	var offset: Vector3 = base.origin - focus
-	var raised: Vector3 = offset + Vector3.UP * height
-	var base_elevation: float = atan2(offset.y, Vector2(offset.x, offset.z).length())
-	var elevation: float = maxf(base_elevation, minf(atan2(raised.y, Vector2(raised.x, raised.z).length()), max_elevation))
-	var distance: float = offset.length() * cos(elevation) / cos(base_elevation)
-	var ground: Vector3 = Vector3(raised.x, 0.0, raised.z).normalized()
-	var eye: Vector3 = focus + (ground * cos(elevation) + Vector3.UP * sin(elevation)) * distance
+	var eye: Vector3 = base.origin + Vector3.UP * height
 	return Transform3D(Basis.looking_at(focus - eye, Vector3.UP), eye)
+
+
+## Champ de la caméra levée : levée, elle voit le facteur de plus loin et de plus haut, son champ se resserre
+## pour qu'il garde à l'écran la taille qu'il a dans le plan `base` (#386).
+func _lifted_fov(base: Transform3D, lifted: Transform3D, base_fov: float) -> float:
+	var seen_from_base: float = _postman_span(base)
+	if seen_from_base <= 0.0:
+		return base_fov
+	var kept: float = minf(_postman_span(lifted) / seen_from_base, 1.0)
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(base_fov) * 0.5) * kept))
+
+
+## Hauteur du facteur vu depuis `view`, des pieds à la tête, en tangente d'angle : sa taille à l'écran pour un champ donné.
+func _postman_span(view: Transform3D) -> float:
+	var inverse: Transform3D = view.affine_inverse()
+	var feet: Vector3 = inverse * (target.global_position + Vector3.UP * feet_height)
+	var head: Vector3 = inverse * (target.global_position + Vector3.UP * head_height)
+	if -feet.z < 0.1 or -head.z < 0.1:
+		return 0.0
+	return absf(head.y / -head.z - feet.y / -feet.z)
 
 
 ## Vrai si un bâtiment se trouve entre `eye` et la tête du facteur.

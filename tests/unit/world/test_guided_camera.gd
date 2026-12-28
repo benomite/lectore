@@ -112,32 +112,47 @@ func _guide_tip_on_screen(heading: Vector3) -> bool:
 	return _on_screen(postman.global_position + heading * (RoundScene.GUIDE_AHEAD + RoundScene.GUIDE_HEAD_LENGTH))
 
 
-func test_the_postman_stays_as_big_on_screen_behind_a_building_as_on_the_square() -> void:
-	await wait_physics_frames(60)
-	var on_the_square: float = _postman_height_on_screen()
-	var headings: Array[Vector3] = [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]
-	var seen_on_the_square: Array[Vector3] = headings.filter(_guide_tip_on_screen)
-	assert_gt(seen_on_the_square.size(), 1, "sur la place, la flèche jaune se voit dans la plupart des sens")
-	var head: Vector3 = postman.global_position + Vector3.UP * camera.head_height
+## Un bâtiment plein posé dans le village (couche des bâtiments qui cachent le facteur), connu du serveur de physique.
+func _building(size: Vector3, center: Vector3) -> StaticBody3D:
 	var wall: StaticBody3D = StaticBody3D.new()
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(30.0, 12.0, 1.0)
+	box.size = size
 	shape.shape = box
 	wall.add_child(shape)
 	world.add_child(wall)
 	autofree(wall)
-	wall.global_position = Vector3(postman.global_position.x, 6.0, camera.global_position.z).lerp(Vector3(head.x, 6.0, head.z), 0.5)
+	wall.global_position = center
+	# Le serveur de physique ne connaît le mur qu'au pas suivant : on se place juste après, sans laisser la caméra monter.
 	Engine.time_scale = 1.0
 	await wait_physics_frames(2)
 	Engine.time_scale = TIME_SCALE
+	return wall
+
+
+func _inside(wall: StaticBody3D, point: Vector3) -> bool:
+	var size: Vector3 = ((wall.get_child(0) as CollisionShape3D).shape as BoxShape3D).size
+	return AABB(wall.global_position - size * 0.5, size).has_point(point)
+
+
+func test_the_postman_stays_as_big_on_screen_behind_a_house_as_on_the_square() -> void:
+	await wait_physics_frames(60)
+	var on_the_square: float = _postman_height_on_screen()
+	var on_the_square_fov: float = camera.fov
+	var headings: Array[Vector3] = [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]
+	var seen_on_the_square: Array[Vector3] = headings.filter(_guide_tip_on_screen)
+	assert_gt(seen_on_the_square.size(), 1, "sur la place, la flèche jaune se voit dans la plupart des sens")
+	# Une maison de rue (4,4 m de haut, comme celles du village) dont la façade est à 1,5 m du facteur, côté caméra.
+	var house: StaticBody3D = await _building(Vector3(8.0, 4.4, 3.0), postman.global_position + Vector3(0.0, 2.2, 3.0))
+	assert_true(_blocked(), "la maison cache le facteur")
 	await wait_physics_frames(240)
-	assert_gt(camera.lift(), 0.0, "le mur cache le facteur : la caméra s'est levée")
-	var too_small: Array[String] = []
+	assert_gt(camera.lift(), 0.0, "la caméra s'est levée")
+	assert_false(_inside(house, camera.global_position), "la caméra passe au-dessus de la maison, jamais dedans")
+	assert_false(_blocked(), "le facteur se voit par-dessus le toit")
+	assert_lt(camera.fov, on_the_square_fov, "levée, la caméra resserre son champ")
 	assert_gte(_postman_height_on_screen(), on_the_square * MIN_SIZE_RATIO, "le facteur garde la taille de la place (%.0f px)" % on_the_square)
 	for heading: Vector3 in seen_on_the_square:
 		assert_true(_guide_tip_on_screen(heading), "la flèche jaune vers %s reste à l'écran" % heading)
-
 
 
 func test_the_safe_frame_corrects_a_shot_that_would_let_the_postman_leave() -> void:
@@ -190,20 +205,8 @@ func test_walking_back_and_forth_never_makes_the_camera_jump() -> void:
 func test_a_building_between_camera_and_postman_lifts_the_camera_until_he_is_visible() -> void:
 	await wait_physics_frames(60)
 	var head: Vector3 = postman.global_position + Vector3.UP * camera.head_height
-	var wall: StaticBody3D = StaticBody3D.new()
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(3.0, 1.5, 0.5)
-	shape.shape = box
-	wall.add_child(shape)
-	world.add_child(wall)
-	autofree(wall)
-	wall.global_position = camera.global_position.lerp(head, 0.5)
-	# Le serveur de physique ne connaît le mur qu'au pas suivant : on se place juste après, sans laisser la caméra monter.
-	Engine.time_scale = 1.0
-	await wait_physics_frames(2)
+	var wall: StaticBody3D = await _building(Vector3(3.0, 3.0, 0.5), camera.global_position.lerp(head, 0.5))
 	assert_true(_blocked(), "le mur cache le facteur")
-	Engine.time_scale = TIME_SCALE
 	await wait_physics_frames(120)
 	assert_gt(camera.lift(), 0.0, "la caméra s'est levée")
 	assert_false(_blocked(), "le facteur est de nouveau visible")
