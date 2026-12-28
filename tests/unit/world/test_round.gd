@@ -292,6 +292,22 @@ func test_the_inhabitant_beside_the_exercise_reacts_with_painted_faces() -> void
 	assert_eq(card.face_texture(), InhabitantLook.face(character, InhabitantLook.HAPPY))
 
 
+<<<<<<< HEAD
+=======
+## Le tri au bureau de poste n'a pas de décor : il garde son fond papier, retiré à la sortie.
+func test_sort_keeps_its_paper_backdrop_and_sets_no_place() -> void:
+	round_scene.start(5)
+	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
+	assert_null(round_scene.place_set(), "aucun décor pour le tri")
+	var backdrop: ColorRect = round_scene.find_child("ExerciseBackdrop", true, false) as ColorRect
+	assert_true(backdrop.visible, "le fond papier reste pour le tri")
+	assert_eq(backdrop.color, Color(Palette.PAPER, Palette.EXERCISE_VEIL_ALPHA))
+	await _fail_everything(round_scene.exercise)
+	await wait_physics_frames(30)
+	assert_false(backdrop.visible, "le fond s'efface quand le tri est fini")
+
+
+>>>>>>> origin/main
 func test_leaving_the_delivery_brings_the_camera_back_to_the_door() -> void:
 	var house: String = await _arrive_at_first_house()
 	var place: PlaceSet = round_scene.place_set()
