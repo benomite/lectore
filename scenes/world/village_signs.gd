@@ -9,8 +9,11 @@ const RIGHT_ARROW: String = "→"
 const SHOW_RADIUS: float = 6.5
 const SIGN_FONT_SIZE: int = 30
 const POST_THICKNESS: float = 0.14
-const BOARD: Vector3 = Vector3(3.1, 1.3, 0.08)
-const BOARD_HEIGHTS: Array[float] = [0.95, 2.45, 3.95]
+const BOARD: Vector3 = Vector3(1.9, 0.62, 0.08)
+const BOARD_HEIGHTS: Array[float] = [0.95, 1.65, 2.35]
+const PLANKS: Texture2D = preload("res://assets/art/faces/wall_wood_v1.png")
+const STREET_BLUE: Color = Color(0.62, 0.76, 0.95)
+const HONEY_WOOD: Color = Color(1.0, 0.86, 0.66)
 const STREET_BOARD: int = 2
 const POST_TOP_MARGIN: float = 0.5
 
@@ -61,12 +64,12 @@ func _build_crossing(crossing: Dictionary, streets: Dictionary, places: Dictiona
 	var street_id: String = str(crossing["street"])
 	var spot: Vector2 = crossing["at"]
 	var root: Node3D = _add_post("Crossing_%s" % street_id, Vector3(spot.x, 0.0, spot.y), BOARD_HEIGHTS[STREET_BOARD])
-	_add_board(root, "Street_%s" % street_id, BOARD_HEIGHTS[STREET_BOARD], NoticeBoard.WOOD, str(streets.get(street_id, "")), "")
+	_add_board(root, "Street_%s" % street_id, BOARD_HEIGHTS[STREET_BOARD], STREET_BLUE, str(streets.get(street_id, "")), "")
 	var arrows: Array = crossing["arrows"]
 	for i: int in arrows.size():
 		var place_name: String = str(places.get(str(arrows[i][0]), ""))
 		var arrow_text: String = "%s %s" % [LEFT_ARROW, place_name] if arrows[i][1] == LEFT else "%s %s" % [place_name, RIGHT_ARROW]
-		_add_board(root, "Arrow_%s_%d" % [street_id, i], BOARD_HEIGHTS[i], NoticeBoard.ROOF, arrow_text, place_name)
+		_add_board(root, "Arrow_%s_%d" % [street_id, i], BOARD_HEIGHTS[i], HONEY_WOOD, arrow_text, place_name)
 
 
 func _hang_place_sign(place_id: String, text: String) -> void:
@@ -104,6 +107,9 @@ func _add_post(post_name: String, at: Vector3, top_board_height: float) -> Node3
 
 func _add_board(root: Node3D, board_name: String, height: float, tint: Color, text: String, spoken_text: String) -> void:
 	var board: MeshInstance3D = NoticeBoard.part("Board_%s" % board_name, BOARD, tint)
+	var planks: ShaderMaterial = PaintedFace.material(PaintedFace.WALL, PLANKS)
+	planks.set_shader_parameter(&"tint", tint)
+	board.set_surface_override_material(0, planks)
 	board.position = Vector3(0.0, height, 0.0)
 	root.add_child(board)
 	_boards.append(board)

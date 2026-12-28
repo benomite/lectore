@@ -70,7 +70,6 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	var week_rounds: Array[Dictionary] = _rounds_of_this_week()
 	var role: String = SessionPlanner.role_for(week_rounds.size())
 	story_letter = StoryLetter.letter_for(week, week_rounds.size(), words)
-	opening_lesson = RuleLesson.mode_for(week_rounds.size()) if not lesson_rule().is_empty() else ""
 	words = words + _revision_words(bank, role, words_progress, date)
 	if rule_id != "":
 		words_progress = words_progress.duplicate()
@@ -92,6 +91,7 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	var picked: Array[Dictionary] = ContextPicker.pick(templates, ContextPicker.load_contexts(), _recent_contexts(), seed, owners)
 	plan.contexts = ContextPicker.ids_of(picked)
 	steps = RoundBuilder.steps(plan, words, rule, HOUSES, picked, letter, played)
+	opening_lesson = _lesson_mode(week_rounds.size())
 	results.clear()
 	_presented.clear()
 	summary = {}
@@ -136,7 +136,21 @@ func lesson_rule() -> Dictionary:
 
 ## La leçon due à l'ouverture de la tournée : seulement avant sa première étape.
 func lesson_due() -> String:
-	return opening_lesson if current == 0 else ""
+	return opening_lesson if current == _lesson_step() else ""
+
+
+func _lesson_mode(rounds_played_this_week: int) -> String:
+	if lesson_rule().is_empty():
+		return ""
+	return RuleLesson.REMINDER if _the_child_plays_before_the_lesson() else RuleLesson.mode_for(rounds_played_this_week)
+
+
+func _lesson_step() -> int:
+	return 1 if _the_child_plays_before_the_lesson() else 0
+
+
+func _the_child_plays_before_the_lesson() -> bool:
+	return not steps.is_empty() and str(steps[0]["template"]) == LivingSentence.TEMPLATE
 
 
 ## L'étape en cours ; vide hors tournée ou une fois la tournée finie.

@@ -85,6 +85,7 @@ func _on_item_done(_item_id: String) -> void:
 	if figure != null:
 		figure.become_with_joy(_item["infinitive"])
 	_choices.modulate.a = 0.0
+	_hint.conceal()
 	_bubble.text = _pick_line("success")
 	_say_later(_bubble.text)
 	_flush_speech()
