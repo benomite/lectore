@@ -140,12 +140,7 @@ func test_the_gift_is_made_once_and_the_bike_is_kept() -> void:
 func test_a_new_round_starts_on_the_bike_and_he_gets_off_at_the_door() -> void:
 	state.give_bike()
 	var scene: RoundScene = await _started_round_after(GIFT_ROUND)
-	assert_eq(scene.phase, RoundScene.Phase.EXERCISE, "parti devant la porte du bureau de poste, il descend pour le tri")
-	assert_false(scene.postman().on_bike)
-	scene.exercise.queue_free()
-	scene.postman().global_position = scene.door_of("HouseB") + Vector3(0, 0, 8)
-	scene._on_step_started(director.call(&"current_step"))
-	assert_eq(scene.phase, RoundScene.Phase.WALK)
+	assert_eq(scene.phase, RoundScene.Phase.WALK, "la tournée commence par le trajet vers la première maison")
 	assert_true(scene.postman().on_bike, "il roule jusqu'à la porte")
 	scene.postman().global_position = scene.door_of(scene.target) + Vector3(0, 0, 0.6)
 	await wait_physics_frames(3)

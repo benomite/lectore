@@ -6,14 +6,20 @@ extends Node3D
 ##
 ## Rien ici ne bloque le facteur : les arbres, le villageois et les oiseaux n'ont ni corps ni zone.
 
-## Où poussent les arbres (derrière les maisons, et au fond du bout ouest de la place, jamais au premier
-## plan d'une caméra ni sur le chemin du facteur).
-const TREE_SPOTS: Array[Vector3] = [Vector3(-17.4, 0.0, 2.2), Vector3(-12.6, 0.0, -4.8), Vector3(-6.0, 0.0, -4.8), Vector3(6.0, 0.0, -4.8), Vector3(13.0, 0.0, -4.8)]
-## Le chemin du villageois : le long de la place, devant les maisons, côté caméra, en contournant l'étal et la
-## fontaine (#169, #249).
-const VILLAGER_PATH: Array[Vector3] = [Vector3(-15.6, 0.0, 4.8), Vector3(-8.0, 0.0, 5.6), Vector3(-3.2, 0.0, 6.6), Vector3(3.2, 0.0, 6.6), Vector3(8.0, 0.0, 4.8), Vector3(15.6, 0.0, 4.6)]
+## Où poussent les arbres : derrière le bureau de poste, autour des coins cachés (derrière les maisons de
+## l'ouest, le long de la rivière), au bord du village et autour de l'étang. Jamais sur une rue, devant une
+## porte ni sur le chemin du facteur.
+const TREE_SPOTS: Array[Vector3] = [
+	Vector3(-6.0, 0.0, -15.0), Vector3(5.0, 0.0, -15.5), Vector3(0.0, 0.0, -18.0), Vector3(-26.0, 0.0, -13.0),
+	Vector3(-19.0, 0.0, -13.5), Vector3(-30.0, 0.0, -17.0), Vector3(29.0, 0.0, -14.5), Vector3(24.0, 0.0, -12.0),
+	Vector3(41.5, 0.0, -12.0), Vector3(41.5, 0.0, 7.0), Vector3(34.0, 0.0, 16.0), Vector3(30.0, 0.0, 23.0),
+	Vector3(-6.0, 0.0, 22.0), Vector3(6.5, 0.0, 22.5), Vector3(-4.0, 0.0, 27.0), Vector3(-26.0, 0.0, 9.0),
+	Vector3(-31.0, 0.0, 14.0), Vector3(-22.0, 0.0, 24.0), Vector3(-34.0, 0.0, 5.0), Vector3(-34.5, 0.0, -9.5),
+]
+## Le chemin du villageois : sur la place, côté sud, en contournant l'étal, la charrette et la fontaine (#169, #249).
+const VILLAGER_PATH: Array[Vector3] = [Vector3(-6.5, 0.0, 5.0), Vector3(-3.0, 0.0, 5.0), Vector3(3.0, 0.0, 5.0), Vector3(6.0, 0.0, 5.4)]
 ## Les perchoirs des oiseaux, au sol, près de chaque lieu.
-const PERCHES: Array[Vector3] = [Vector3(-11.0, 0.0, 4.0), Vector3(-9.5, 0.0, 5.0), Vector3(-2.0, 0.0, 5.5), Vector3(2.5, 0.0, 5.0), Vector3(9.0, 0.0, 4.5), Vector3(11.5, 0.0, 5.5)]
+const PERCHES: Array[Vector3] = [Vector3(-3.2, 0.0, -6.8), Vector3(3.4, 0.0, -6.6), Vector3(-5.5, 0.0, 2.0), Vector3(5.0, 0.0, -1.5), Vector3(-15.0, 0.0, -2.5), Vector3(14.0, 0.0, -2.5)]
 
 ## Tous les arbres sont le feuillu rond du kit Kenney (#252) : les autres arbres du kit sont des sapins
 ## pointus, qui ne sont pas dans la palette de la place. Il fait un mètre de large et presque trois de haut :
@@ -139,7 +145,7 @@ func _add_light() -> void:
 	light = MovingLight.new()
 	light.name = "Light"
 	light.sun = get_node_or_null(^"Sun") as DirectionalLight3D
-	light.cloud_area = Vector2(46.0, 22.0)
+	light.cloud_area = Vector2(90.0, 70.0)
 	light.cloud_strength = CLOUD_STRENGTH
-	light.position = Vector3(0.0, 0.0, 1.0)
+	light.position = Vector3(3.0, 0.0, 4.0)
 	add_child(light)

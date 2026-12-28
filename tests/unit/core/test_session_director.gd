@@ -69,14 +69,14 @@ func _play(seed: int, answers: Callable) -> Dictionary:
 	while director.current_step()["kind"] != "return":
 		kinds.append(director.current_step()["kind"])
 		director.complete_step(answers.call(director.current_step()))
-	assert_eq(kinds, ["sort", "delivery", "delivery", "delivery"] as Array[String])
+	assert_eq(kinds, ["delivery", "delivery", "delivery"] as Array[String])
 	return director.finish_round()
 
 
-func test_round_runs_sort_three_deliveries_then_return() -> void:
+func test_round_runs_three_deliveries_then_return() -> void:
 	watch_signals(director)
 	var summary: Dictionary = _play(5, _all_right)
-	assert_signal_emit_count(director, "step_started", 5, "tri, 3 livraisons, retour")
+	assert_signal_emit_count(director, "step_started", 4, "3 livraisons, retour")
 	assert_signal_emitted(director, "round_finished")
 	assert_false(director.is_running())
 	assert_eq(summary["errors"], 0)

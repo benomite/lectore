@@ -4,6 +4,7 @@ extends GutTest
 
 const SCENE: PackedScene = preload("res://scenes/main/round.tscn")
 const MAX_SYLLABLES_PER_WORD: int = 2
+const SETTLE_FRAMES: int = 300
 
 var round_scene: RoundScene
 var data: Dictionary = {}
@@ -54,7 +55,8 @@ func test_the_place_signs_stand_over_their_door() -> void:
 	for building: String in ["PostOffice", "HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]:
 		var door: Vector3 = round_scene.door_of(building)
 		var sign_text: WorldText = _sign_named("Place_%s" % building)
-		assert_almost_eq(sign_text.global_position.x, door.x, 1.2, "le panneau de %s est au-dessus de sa porte" % building)
+		var gap: Vector2 = Vector2(sign_text.global_position.x - door.x, sign_text.global_position.z - door.z)
+		assert_lt(gap.length(), 2.4, "le panneau de %s est au-dessus de sa porte" % building)
 
 
 func test_every_crossing_points_to_places_with_word_and_arrow() -> void:
@@ -69,7 +71,7 @@ func test_every_crossing_points_to_places_with_word_and_arrow() -> void:
 func test_every_arrow_points_toward_its_place() -> void:
 	for crossing: Dictionary in VillageSigns.CROSSINGS:
 		for arrow: Array in crossing["arrows"]:
-			var direction: float = signf(_place_x(str(arrow[0])) - float(crossing["x"]))
+			var direction: float = signf(_place_x(str(arrow[0])) - (crossing["at"] as Vector2).x)
 			assert_eq(direction, float(arrow[1]), "à %s, la flèche vers %s montre le bon côté" % [crossing["street"], arrow[0]])
 
 
@@ -83,8 +85,8 @@ func test_every_place_is_pointed_to_by_a_crossing() -> void:
 
 
 func _place_x(place_id: String) -> float:
-	if VillageSigns.PLACE_X.has(place_id):
-		return float(VillageSigns.PLACE_X[place_id])
+	if VillageSigns.PLACE_SPOTS.has(place_id):
+		return (VillageSigns.PLACE_SPOTS[place_id] as Vector2).x
 	return round_scene.get_node("Village/WorldView/World/PostOfficeSquare/" + place_id).global_position.x
 
 
@@ -94,7 +96,7 @@ func test_the_read_button_says_the_name_without_the_arrow() -> void:
 	for sign_text: WorldText in round_scene.signs().signs():
 		sign_text.visible = true
 	await wait_process_frames(2)
-	var arrow: WordLabel = _label_of("%s %s" % [VillageSigns.LEFT_ARROW, data["places"]["PostOffice"]])
+	var arrow: WordLabel = _label_of("%s %s" % [data["places"]["PostOffice"], VillageSigns.RIGHT_ARROW])
 	assert_not_null(arrow)
 	assert_eq(arrow.read_text(), data["places"]["PostOffice"])
 	var street: WordLabel = _label_of(data["streets"]["bakery"])
@@ -103,14 +105,14 @@ func test_the_read_button_says_the_name_without_the_arrow() -> void:
 
 func test_a_sign_shows_only_near_the_postman() -> void:
 	var signs: VillageSigns = round_scene.signs()
-	signs.update_near(Vector3(-8.5, 0.0, 2.0), true)
+	signs.update_near(Vector3(-12.5, 0.0, -1.0), true)
 	assert_true(_sign_named("Street_bakery").visible)
 	assert_false(_sign_named("Street_pond").visible)
 
 
 func test_door_arrow_and_map_say_the_same_name() -> void:
 	var map: VillageMap = round_scene.village_map()
-	for place_id: String in VillageSigns.PLACE_X:
+	for place_id: String in VillageSigns.PLACE_SPOTS:
 		assert_eq(_sign_named("Place_%s" % place_id).text, data["places"][place_id])
 		assert_eq(map.names[place_id], data["places"][place_id])
 	for crossing: Dictionary in VillageSigns.CROSSINGS:
@@ -153,51 +155,61 @@ func _board_rect(board: MeshInstance3D) -> Rect2:
 
 func _visible_labels() -> Array[WordLabel]:
 	var found: Array[WordLabel] = []
+	var screen: Rect2 = Rect2(Vector2.ZERO, (get_tree().get_first_node_in_group(&"world_text_layer") as Control).size)
 	for sign_text: WorldText in round_scene.signs().signs():
 		if sign_text.visible:
 			for node: Node in get_tree().get_nodes_in_group(WordLabel.TARGET_GROUP):
 				var label: WordLabel = node as WordLabel
-				if label.world_anchored and label.visible and label.text == sign_text.text and label.global_position.distance_to(Vector2.ZERO) >= 0.0:
+				if label.world_anchored and label.visible and label.text == sign_text.text and screen.intersects(_screen_rect(label)):
 					found.append(label)
 	return found
 
 
-func _walk_to(postman_x: float) -> void:
+func _crossing_spots() -> Array[Vector3]:
+	var spots: Array[Vector3] = []
+	for crossing: Dictionary in VillageSigns.CROSSINGS:
+		var at: Vector2 = crossing["at"]
+		spots.append(Vector3(at.x, 0.0, at.y - 1.8))
+	return spots
+
+
+func _walk_to(spot: Vector3) -> void:
 	var postman: Node3D = round_scene.get_node("Village/WorldView/World/PostOfficeSquare/Postman")
-	postman.global_position = Vector3(postman_x, 0.0, 1.8)
-	await wait_physics_frames(180)
+	postman.global_position = spot
+	await wait_physics_frames(SETTLE_FRAMES)
 	await wait_process_frames(3)
 
 
-func test_no_two_signs_overlap_along_the_street() -> void:
-	for postman_x: float in [-13.0, -8.5, -4.0, 0.0, 4.0, 8.5, 13.0, 19.8]:
-		await _walk_to(postman_x)
+func test_no_two_signs_overlap_at_a_crossing() -> void:
+	for spot: Vector3 in _crossing_spots():
+		await _walk_to(spot)
 		var labels: Array[WordLabel] = _visible_labels()
-		assert_gt(labels.size(), 0, "des panneaux se lisent en x = %s" % postman_x)
+		assert_gt(labels.size(), 0, "des panneaux se lisent en %s" % spot)
 		for i: int in labels.size():
 			for j: int in range(i + 1, labels.size()):
-				assert_false(_screen_rect(labels[i]).intersects(_screen_rect(labels[j])), "en x = %s, « %s » et « %s » se chevauchent" % [postman_x, labels[i].text, labels[j].text])
+				assert_false(_screen_rect(labels[i]).intersects(_screen_rect(labels[j])), "en %s, « %s » et « %s » se chevauchent" % [spot, labels[i].text, labels[j].text])
 
 
 func test_every_label_sits_on_its_painted_board() -> void:
 	var boards: Array[MeshInstance3D] = round_scene.signs().boards()
-	for postman_x: float in [-13.0, -4.0, 0.0, 8.5, 19.8]:
-		await _walk_to(postman_x)
+	for spot: Vector3 in _crossing_spots():
+		await _walk_to(spot)
 		for label: WordLabel in _visible_labels():
 			var holder: Rect2 = Rect2()
 			for board: MeshInstance3D in boards:
 				var rect: Rect2 = _board_rect(board)
 				if rect.has_point(_screen_rect(label).get_center()):
 					holder = rect
-			assert_true(holder.encloses(_screen_rect(label)), "en x = %s, « %s » tient sur sa planche" % [postman_x, label.text])
+			assert_true(holder.encloses(_screen_rect(label)), "en %s, « %s » tient sur sa planche" % [spot, label.text])
 
 
 func test_no_sign_shows_over_a_card() -> void:
+	var bakery: Vector3 = _crossing_spots()[0]
 	for card_phase: RoundScene.Phase in [RoundScene.Phase.EXERCISE, RoundScene.Phase.RETURN]:
 		round_scene.phase = card_phase
-		await _walk_to(-8.5)
+		await _walk_to(bakery)
 		for sign_text: WorldText in round_scene.signs().signs():
 			assert_false(sign_text.visible, "« %s » est caché pendant une carte" % sign_text.text)
 	round_scene.phase = RoundScene.Phase.IDLE
-	await _walk_to(-8.5)
+	await _walk_to(bakery)
 	assert_true(_sign_named("Street_bakery").visible)

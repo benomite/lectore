@@ -354,10 +354,41 @@ def sort_mail_labels(root, week):
     return [t for t in out if t]
 
 
+BUTTON_ACTIONS = ("interact", "bell", "read_aloud", "move")
+
+
+def _button_action_of(line):
+    """L'action dont le nom du bouton est à remplir dans `line` (`{interact}`…), ou None."""
+    return next((a for a in BUTTON_ACTIONS if "{%s}" % a in line), None)
+
+
 def action_buttons(root, action):
     """Le nom du bouton de `action` de chaque manette et du clavier (GLYPHS de InputHints), dans l'ordre de la table."""
     source = (Path(root) / "scripts/core/input_hints.gd").read_text()
     return re.findall(r'&"%s": "([^"]+)"' % action, source)
+
+
+def lesson_texts(rule):
+    """Les textes de la leçon d'une règle : miroir de `RuleLesson.texts` (leçon complète, puis rappel)."""
+    lesson = rule.get("lesson")
+    if not lesson:
+        return []
+    pages, reminder = lesson["pages"], lesson["reminder"]
+    out = []
+    for page in pages:
+        shown = []
+        for raw in page["lines"]:
+            example = raw.get("example", "")
+            shown.append((raw["text"], example, raw["text"] if example == "" else "%s. %s" % (raw["text"], example)))
+            out.append(page["title"])
+            for text, shown_example, _ in shown:
+                out += [text, shown_example]
+            out.append(shown[-1][2])
+    out.append(rule.get("title", ""))
+    for text in reminder:
+        out += [text, ""]
+    out.append(" ".join(reminder))
+    return [text for text in out if text != ""]
 
 
 def round_texts(root, week):
@@ -382,10 +413,9 @@ def round_texts(root, week):
             spoken += [line.replace("{reward}", r) for r in rewards]
         elif "{notable}" in line:
             spoken += [line.replace("{notable}", r) for r in notables]
-        elif "{interact}" in line:
-            spoken += [line.replace("{interact}", b) for b in action_buttons(root, "interact")]
-        elif "{bell}" in line:
-            spoken += [line.replace("{bell}", b) for b in action_buttons(root, "bell")]
+        elif _button_action_of(line):
+            action = _button_action_of(line)
+            spoken += [line.replace("{%s}" % action, b) for b in action_buttons(root, action)]
         else:
             spoken.append(line)
 
@@ -451,6 +481,10 @@ def round_texts(root, week):
             text = sentence["text"]
             spoken.append(text.replace("___", "\u2026"))
             spoken += [text.replace("___", word) for word in [sentence["answer"]] + sentence["decoys"]]
+
+    # La leçon de chaque règle (RuleLesson) : titres, lignes, exemples, et ce que dit chaque étape.
+    for rule_path in sorted((root / "data/rules").glob("*.json")):
+        spoken += lesson_texts(load_data(rule_path))
 
     for ctx_path in sorted((root / "data/contexts").glob("*.json")):
         for line in _lines_of(load_data(ctx_path).get("lines", {})):

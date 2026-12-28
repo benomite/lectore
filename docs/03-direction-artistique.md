@@ -6,7 +6,7 @@ Décisions au 15/12/2026. Moodboard et charte : https://claude.ai/artifact/RfGVX
 
 - **Carnet aquarelle** (piste C). Référence n°1 : *Dordogne*. Aussi : *Season: A Letter to the Future*, *Child of Light*.
 - Monde peint à l'aquarelle (papier visible, bords mouillés, pinceau visible).
-- **Les mots restent nets**, sur étiquettes blanches, jamais affectés par le filtre peinture.
+- **Les mots restent nets**, sur étiquettes de papier peint (`#FFFBF0`, encre `#241C17`), jamais affectés par le filtre peinture.
 - Caméra plutôt guidée (plans cadrés), adaptée au rendu peint et à un enfant qui découvre la manette.
 
 ## Palette
@@ -26,8 +26,8 @@ Décisions au 15/12/2026. Moodboard et charte : https://claude.ai/artifact/RfGVX
 
 | Usage | Hex |
 |---|---|
-| Étiquettes (fond des mots) | `#FFFFFF` |
-| Texte | `#2E2520` |
+| Étiquettes (papier des mots) | `#FFFBF0` |
+| Texte | `#241C17` |
 | Syllabe A (alternance) | `#2E6B3A` (vert) |
 | Syllabe B (alternance) | `#A4492F` (rouille) |
 
@@ -43,9 +43,9 @@ Ces couleurs sont réservées pour que les mots ressortent toujours du décor. E
 
 ## Les mots
 
-- Police : lisible pour un lecteur débutant, lettres bien distinctes (b/d/p/q, I/l). Candidate : **Andika** (SIL, licence OFL, conçue pour l'apprentissage de la lecture). Choix final et question de la cursive : voir [09](09-questions-ouvertes.md).
+- Police : **Andika** (SIL, licence OFL, conçue pour l'apprentissage de la lecture ; lettres bien distinctes b/d/p/q, I/l). Fichiers et licence dans `assets/fonts/`, police par défaut du thème du projet (`assets/theme/lectore_theme.tres`) : toutes les étiquettes l'utilisent, avec les mêmes tailles qu'avant. La question de la cursive reste dans [09](09-questions-ouvertes.md).
 - Taille minimale à l'écran : équivalent 32 px en 1080p pour un mot à lire, 28 px pour une phrase.
-- Étiquette blanche aux coins légèrement arrondis, ombre portée douce, jamais transparente.
+- **Étiquettes de papier peint** : papier chaud `#FFFBF0`, toujours opaque, bord lavé semi-transparent (lavis sépia de 3 px), petite ombre portée douce. Une forme par usage : étiquette (coins arrondis), étiquette de colis (côté gauche très arrondi), lettre (coins presque droits), enseigne (haut arrondi), bulle d'habitant (très arrondie, coin bas-gauche pointu). Le papier appartient au monde ; les lettres restent nettes : encre `#241C17`, contraste au moins égal à l'ancien noir sur blanc, jamais de shader, de filtre ni de grain sur le texte.
 - **Syllabes colorées** (aide activable par mot) : alternance vert `#2E6B3A` / rouille `#A4492F`, lettres muettes éventuellement grisées (à tester).
 - Un mot visé par `read_aloud` est mis en évidence (soulignement ou léger agrandissement) pendant la lecture, syllabe par syllabe si l'audio le permet.
 

@@ -64,6 +64,10 @@ var _speech: PackedStringArray = []
 @onready var _chips: HBoxContainer = %Chips
 
 
+func _ready() -> void:
+	_letter.add_theme_stylebox_override(&"panel", PaperLabel.roomy_style(PaperLabel.Shape.LETTER))
+
+
 func puzzle() -> SyllableTypewriterPuzzle:
 	return puzzles[current] if current < puzzles.size() else null
 

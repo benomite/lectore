@@ -242,5 +242,5 @@ func test_he_is_a_valid_character_file_standing_on_the_ground_of_the_village() -
 	assert_eq(data["place"], "Village")
 	assert_eq(ContextPicker.character_of("HouseA", ContextPicker.load_characters()), "mme_farine", "il ne prend la maison de personne")
 	var spot: Array = data["spot"]
-	assert_lt(absf(float(spot[0])), 16.0)
-	assert_between(float(spot[1]), 0.0, 7.0)
+	assert_between(float(spot[0]), 33.0, 37.0, "sur la rive ouest de la rivière")
+	assert_between(float(spot[1]), -10.0, 12.0)

@@ -1,31 +1,28 @@
 class_name RoundBuilder
 extends RefCounted
-## Les étapes d'une tournée (docs/01 « Boucle de jeu ») tirées d'un SessionPlan : le tri au
-## bureau de poste, trois livraisons (une maison chacune), le retour au bureau.
+## Les étapes d'une tournée (docs/01 « Boucle de jeu ») tirées d'un SessionPlan : trois livraisons (une maison chacune), le retour au bureau.
 ## Logique pure : construit les ExerciseRequest, estime la durée, choisit la récompense.
 ##
-## Une étape : { "kind": "sort" | "delivery" | "big" | "return", "index": int, "place": String,
+## Une étape : { "kind": "delivery" | "big" | "return", "index": int, "place": String,
 ## "template": String, "request": ExerciseRequest (null au retour) }. Une livraison porte aussi
 ## son "context" (le contexte de mission, {} sans habitant).
 ## Au rôle `succeed`, la tournée est la grande livraison : la livraison de la règle de la semaine,
 ## puis l'étape `big` (la lettre dictée, mot après mot sur le gabarit `typewriter`) dans une autre
 ## maison, puis le retour.
 
-const KIND_SORT: String = "sort"
 const KIND_DELIVERY: String = "delivery"
 const KIND_BIG: String = "big"
 const BIG_TEMPLATE: String = "typewriter"
 const KIND_RETURN: String = "return"
-## Le lieu du tri et du retour.
+## Le lieu du retour.
 const POST_OFFICE: String = "PostOffice"
 ## Les maisons qui ne sont plus sur la place du bureau de poste : le moulin, la ferme, la bibliothèque.
 const BEYOND_THE_SQUARE: PackedStringArray = ["HouseD", "HouseE", "HouseF"]
 
 ## Mots par livraison de mot, items de règle par livraison de règle.
 const ITEMS_PER_DELIVERY: int = 3
-## Une lettre mouillée fait passer une forme, en échauffement : la lettre à trou fait lire chaque
-## personne des deux verbes en phrase, et la tournée garde ses 10 à 15 minutes avec les deux gabarits.
-const WET_LETTER_ITEMS: int = 1
+## Une lettre mouillée fait passer autant de formes qu'une livraison de mot : les trois livraisons à trois items tiennent les 10 minutes de la tournée.
+const WET_LETTER_ITEMS: int = ITEMS_PER_DELIVERY
 ## Une lettre à trou fait passer cinq phrases : trois lettres dans la semaine couvrent les douze formes d'« être et avoir » et les deux mots qu'on en confond (à, et).
 const MISSING_WORD_ITEMS: int = 5
 ## Maisons en plus de la bonne, pour `find_address` en livraison.
@@ -34,14 +31,22 @@ const DELIVERY_DECOYS: int = 2
 ## Durées estimées (secondes) d'un enfant de 8 ans qui lit lentement, réessais compris en moyenne.
 ## Elles dimensionnent la tournée pour 10 à 15 minutes (docs/01) ; le vrai chrono est dans
 ## l'historique (`duration_s`) et se vérifie au playtest.
-const SECONDS_PER_ITEM: Dictionary = {"find_address": 30, "fix_label": 50, "parcel_count": 40, "wet_letter": 40, "missing_word": 40, "sort_mail": 30, "odd_one_out": 30, "tricky_part": 35, "letter_stamps": 60, "syllable_typewriter": 40}
+const SECONDS_PER_ITEM: Dictionary = {"find_address": 40, "fix_label": 50, "parcel_count": 40, "wet_letter": 40, "missing_word": 40, "sort_mail": 30, "odd_one_out": 30, "tricky_part": 35, "letter_stamps": 60, "syllable_typewriter": 40}
 const DEFAULT_SECONDS_PER_ITEM: int = 45
-## Consigne lue au début de chaque exercice.
-const STEP_INTRO_S: int = 15
+## Le début de chaque exercice : l'habitant salue et dit pourquoi, puis la consigne est lue.
+const STEP_INTRO_S: int = 25
 ## Un trajet à pied entre deux lieux du village.
 const WALK_S: int = 25
+## L'habitant accueille le facteur et le remercie : deux répliques lues à voix haute à chaque livraison.
+const DELIVERY_DIALOGUE_S: int = 10
+## Un gabarit dont l'item se joue en 35 secondes au plus (trouver une adresse, l'intrus) prend un mot de plus
+## par livraison : trois livraisons tiennent alors les 10 minutes de la tournée sans quatrième arrêt.
+const QUICK_ITEM_S: int = 35
 ## Le retour : tampon, récompense.
 const RETURN_S: int = 60
+## L'ouverture de la tournée est du vrai temps de jeu : la leçon de la règle (complète, ou son rappel), et une fiche par mot présenté.
+const LESSON_SECONDS: Dictionary = {RuleLesson.FULL: 60, RuleLesson.REMINDER: 20}
+const WORD_CARD_S: int = 15
 
 
 ## Les étapes de la tournée, dans l'ordre de jeu.
@@ -75,13 +80,6 @@ static func steps(
 		out.append({"kind": KIND_BIG, "index": 0, "place": _free_house(houses, taken), "template": BIG_TEMPLATE, "request": request})
 		out.append({"kind": KIND_RETURN, "index": 0, "place": POST_OFFICE, "template": "", "request": null})
 		return out
-	if not plan.sort.is_empty():
-		var sort_items: Array = _word_items(plan.sort["items"], by_id)
-		if plan.sort["template"] == SessionPlanner.SORT_TEMPLATE:
-			# Le tri range par syllabe ou par son : les colis sont choisis pour entrer dans 2 ou 3 cases.
-			sort_items = SortMailPlan.select(words, plan.sort["items"], plan.seed, plan.sort.get("avoid", []))
-		var sort_request := ExerciseRequest.new(plan.sort["template"], sort_items, 0, null, plan.seed * 10)
-		out.append({"kind": KIND_SORT, "index": 0, "place": POST_OFFICE, "template": plan.sort["template"], "request": sort_request})
 	# `house_order` a son propre tirage : on avance celui d'ici du même pas pour que la suite (décors) ne bouge pas.
 	_shuffle(rng, Array(houses))
 	for i: int in plan.deliveries.size():
@@ -184,6 +182,12 @@ static func _form_of(item: Dictionary) -> String:
 	return str(item.get("form", item.get("answer", "")))
 
 
+## Combien de mots une livraison de mot du gabarit `template` peut porter : `base`, un de plus pour un gabarit rapide.
+static func word_delivery_capacity(template: String, base: int) -> int:
+	var item_s: int = int(SECONDS_PER_ITEM.get(template, DEFAULT_SECONDS_PER_ITEM))
+	return base + 1 if base > 1 and item_s <= QUICK_ITEM_S else base
+
+
 static func _items_per_rule_delivery(template: String) -> int:
 	if template == ConjugationChoice.TEMPLATE:
 		return WET_LETTER_ITEMS
@@ -211,18 +215,28 @@ static func _items_of_rule(rule: Dictionary, template: String) -> Array[Dictiona
 	return PluralChoice.items_from_rule(rule)
 
 
-## Durée estimée de la tournée, en secondes : exercices, trajets (aller au tri compris) et retour.
-static func estimate_seconds(round_steps: Array[Dictionary]) -> int:
-	var total: int = 0
+## Durée estimée de la tournée, en secondes : l'ouverture (leçon `lesson_mode`, fiches des mots de `week_words`
+## pas encore dans `shown`), les exercices, les trajets et le retour.
+static func estimate_seconds(round_steps: Array[Dictionary], lesson_mode: String = "", week_words: Array = [], shown: Array = []) -> int:
+	var total: int = opening_seconds(round_steps, lesson_mode, week_words, shown)
 	for step: Dictionary in round_steps:
 		if step["kind"] == KIND_RETURN:
 			total += WALK_S + RETURN_S
 			continue
 		if step["kind"] == KIND_DELIVERY or step["kind"] == KIND_BIG:
-			total += WALK_S
+			total += WALK_S + DELIVERY_DIALOGUE_S
 		var request: ExerciseRequest = step["request"]
 		total += STEP_INTRO_S + request.items.size() * int(SECONDS_PER_ITEM.get(step["template"], DEFAULT_SECONDS_PER_ITEM))
 	return total
+
+
+## Le temps de l'ouverture : la leçon de la règle, puis une fiche par mot que la tournée présente pour la première fois.
+static func opening_seconds(round_steps: Array[Dictionary], lesson_mode: String, week_words: Array, shown: Array) -> int:
+	var items: Array = []
+	for step: Dictionary in round_steps:
+		if step["request"] != null:
+			items.append_array((step["request"] as ExerciseRequest).items)
+	return int(LESSON_SECONDS.get(lesson_mode, 0)) + WordPresentation.due(items, week_words, shown).size() * WORD_CARD_S
 
 
 ## La récompense du retour : la première pas encore gagnée, sinon une déjà vue, à tour de rôle.

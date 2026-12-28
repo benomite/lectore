@@ -40,6 +40,8 @@ var week_words: Array = []
 var big_delivery_success: bool = false
 ## La lettre d'histoire que ce tour apporte au retour (StoryLetter.letter_for) ; vide quand il n'en apporte pas.
 var story_letter: Dictionary = {}
+## La leçon que la tournée ouvre avant sa première étape (RuleLesson.FULL ou REMINDER) ; "" sans règle.
+var opening_lesson: String = ""
 
 ## Les ids des mots déjà présentés dans cette tournée.
 var _presented: Array = []
@@ -68,11 +70,15 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 	var week_rounds: Array[Dictionary] = _rounds_of_this_week()
 	var role: String = SessionPlanner.role_for(week_rounds.size())
 	story_letter = StoryLetter.letter_for(week, week_rounds.size(), words)
+	opening_lesson = RuleLesson.mode_for(week_rounds.size()) if not lesson_rule().is_empty() else ""
 	words = words + _revision_words(bank, role, words_progress, date)
 	if rule_id != "":
 		words_progress = words_progress.duplicate()
 		words_progress[rule_id] = _rule_record(week_rounds, rule_id)
 	plan = SessionPlanner.make_plan(seed, role, words, words_progress, reg, date, rule_id)
+	var rule: Dictionary = RuleCatalog.load_rule(rule_id) if rule_id != "" else {}
+	var letter: Dictionary = _read_json(LETTER_PATH) if plan.big_delivery else {}
+	var played: Array = _played_items(week_rounds)
 	plan = SessionPlanner.fill_round(plan, words, words_progress, reg, RoundBuilder.ITEMS_PER_DELIVERY)
 	var templates := PackedStringArray()
 	for delivery: Dictionary in plan.deliveries:
@@ -85,7 +91,7 @@ func start_round(seed: int = -1, date: String = "") -> SessionPlan:
 		owners.append(ContextPicker.character_of(str(order[i % order.size()]), characters))
 	var picked: Array[Dictionary] = ContextPicker.pick(templates, ContextPicker.load_contexts(), _recent_contexts(), seed, owners)
 	plan.contexts = ContextPicker.ids_of(picked)
-	steps = RoundBuilder.steps(plan, words, RuleCatalog.load_rule(rule_id) if rule_id != "" else {}, HOUSES, picked, _read_json(LETTER_PATH) if plan.big_delivery else {}, _played_items(week_rounds))
+	steps = RoundBuilder.steps(plan, words, rule, HOUSES, picked, letter, played)
 	results.clear()
 	_presented.clear()
 	summary = {}
@@ -120,6 +126,19 @@ func save_for_later() -> bool:
 	})
 
 
+## La règle de la semaine du parent, dont la leçon se rouvre à tout moment ; {} sans règle ou sans leçon.
+func lesson_rule() -> Dictionary:
+	var bank: Node = _dep(word_bank, ^"/root/WordBank")
+	var rule_id: String = str(bank.get(&"rule_id")) if bank != null else ""
+	var rule: Dictionary = RuleCatalog.load_rule(rule_id) if rule_id != "" else {}
+	return rule if RuleLesson.has_lesson(rule) else {}
+
+
+## La leçon due à l'ouverture de la tournée : seulement avant sa première étape.
+func lesson_due() -> String:
+	return opening_lesson if current == 0 else ""
+
+
 ## L'étape en cours ; vide hors tournée ou une fois la tournée finie.
 func current_step() -> Dictionary:
 	return steps[current] if current >= 0 and current < steps.size() else {}
@@ -142,6 +161,11 @@ func presentations_due(step: Dictionary) -> Array[Dictionary]:
 	for presentation: Dictionary in due:
 		_presented.append(presentation["id"])
 	return due
+
+
+## La durée estimée de la tournée à son ouverture, leçon et fiches des mots comprises.
+func estimated_seconds() -> int:
+	return RoundBuilder.estimate_seconds(steps, opening_lesson, week_words, _played_items(_rounds_of_this_week()))
 
 
 ## Crée l'exercice d'une étape ; null si le gabarit est inconnu.
