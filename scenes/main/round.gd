@@ -21,6 +21,8 @@ const STILL_SPEED: float = 0.3
 const STOP_AT_DOOR_S: float = 0.3
 ## Calque de l'album : au-dessus du HUD (11), du retour (12) et de la carte du village (13).
 const ALBUM_LAYER: int = 14
+## Calque de la présentation d'un mot : celui du retour (12), sous la carte du village (13).
+const PRESENTATION_LAYER: int = 12
 ## Hauteur de la flèche au-dessus de la porte, et son rebond.
 const MARKER_HEIGHT: float = 3.9
 const MARKER_BOB: float = 0.25
@@ -101,6 +103,7 @@ var _signs: VillageSigns
 var _map: VillageMap
 var _map_board: Node3D
 var _album: PostcardAlbum
+var _presentation: WordPresentationCard
 var _reveal: PostcardReveal
 var _riddle: WordLabel
 var _postcard: Node3D
@@ -151,6 +154,13 @@ func _ready() -> void:
 	album_layer.name = "AlbumLayer"
 	album_layer.layer = ALBUM_LAYER
 	add_child(album_layer)
+	var presentation_layer := CanvasLayer.new()
+	presentation_layer.name = "PresentationLayer"
+	presentation_layer.layer = PRESENTATION_LAYER
+	add_child(presentation_layer)
+	_presentation = WordPresentationCard.new()
+	_presentation.name = "WordPresentation"
+	presentation_layer.add_child(_presentation)
 	_reveal = PostcardReveal.new()
 	_reveal.name = "PostcardReveal"
 	album_layer.add_child(_reveal)
@@ -827,6 +837,7 @@ func _open_exercise(step: Dictionary) -> void:
 	await _greet(step.get("context", {}), str(step["place"]))
 	await _explain_exercise(str(step["kind"]))
 	_bubble.visible = false
+	await _present_words(step)
 	# Le fond papier sert à un exercice sans décor (tri au bureau de poste) et à la lettre dictée, dont la
 	# page prend l'écran moins la carte de l'habitant : le décor la rendrait illisible, le cadre du lieu la réduirait.
 	var letter_page: bool = step["kind"] == RoundBuilder.KIND_BIG
@@ -845,6 +856,24 @@ func _open_exercise(step: Dictionary) -> void:
 	exercise.start(step["request"])
 	if _place != null and not letter_page:
 		ExerciseFrame.fit_page(exercise, _host)
+
+
+## Chaque mot que l'étape fait paraître pour la première fois de la semaine est présenté (#344) : sa carte
+## est lue à voix haute, et l'enfant la ferme quand il a fini de la lire.
+func _present_words(step: Dictionary) -> void:
+	for presentation: Dictionary in director.call(&"presentations_due", step):
+		var spoken: String = WordPresentation.spoken(presentation)
+		var reader: Node = get_node_or_null(^"/root/ReadAloud")
+		if reader != null:
+			reader.call(&"set_instruction", spoken)
+		_presentation.show_word(presentation, str(lines.get("continue", "")))
+		speaker.call(spoken)
+		await _presentation.closed
+
+
+## La carte qui présente un mot de la semaine.
+func word_presentation() -> WordPresentationCard:
+	return _presentation
 
 
 ## Le décor de la livraison en cours, ou null (le tri au bureau de poste n'en a pas).

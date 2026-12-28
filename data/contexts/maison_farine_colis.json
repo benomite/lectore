@@ -6,7 +6,7 @@
   "templates": ["parcel_count"],
   "parcel": "carton",
   "lines": {
-    "greeting": "{prenom} ! Mes colis de farine sont arrivés ?",
+    "greeting": "J'ai commandé de la farine, compte les sacs avec moi !",
     "intro": "Compte les colis. Choisis la bonne étiquette.",
     "hint": "Écoute bien : {word}.",
     "error": [

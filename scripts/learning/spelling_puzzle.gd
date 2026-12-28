@@ -18,6 +18,7 @@ const VOWELS: String = "aeiouy"
 ## Noms des aides données en indice (ExerciseResult.help_used).
 const HINT_FEWER_DECOYS: String = "fewer_decoys"
 const HINT_NEXT_LETTER: String = "next_letter"
+const HINT_TRICKY_LETTERS: String = "tricky_letters"
 
 
 ## Le mot écrit (`text` de la liste hebdo).
@@ -102,6 +103,13 @@ static func tricky_span(word: Dictionary) -> Vector2i:
 		start += s.length()
 	var last: String = syl[syl.size() - 1] if not syl.is_empty() else text
 	return Vector2i(maxi(text.length() - last.length(), 0), text.length())
+
+
+## Le passage difficile du mot, dit à l'enfant qui s'est trompé : « Attention à « eau » dans gâteau. »
+static func tricky_hint(word: Dictionary) -> String:
+	var text: String = word_text(word)
+	var span: Vector2i = tricky_span(word)
+	return "Attention à « %s » dans %s." % [text.substr(span.x, span.y - span.x), text]
 
 
 ## Une question « le piège seul » : `chap _ _ _` et trois morceaux (eau, o, aux).

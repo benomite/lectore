@@ -6,7 +6,7 @@
   "templates": ["wet_letter"],
   "parcel": "lettre",
   "lines": {
-    "greeting": "Ma roue a éclaboussé ma lettre !",
+    "greeting": "Ma roue a éclaboussé ma lettre, retrouve le verbe !",
     "intro": "L'eau a mouillé le verbe. Choisis la bonne forme.",
     "hint": "Écoute bien : {word}.",
     "error": [

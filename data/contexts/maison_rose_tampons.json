@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_rose_tampons",
+  "place": "maison",
+  "character": "rose_fermiere",
+  "templates": ["letter_stamps"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Mon colis de ferme attend son tampon, écris le mot !",
+    "intro": "Tamponne le mot lettre après lettre.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Ce bidon a changé de nom !",
+      "Ma vache a mâchouillé ce mot !"
+    ],
+    "success": [
+      "C'est le bon, mes vaches sont contentes !",
+      "Ma ferme est fière de toi !"
+    ]
+  }
+}

@@ -128,11 +128,15 @@ func _reread(_item_id: String) -> void:
 
 
 func _give_hint(_item_id: String, _attempt: int) -> String:
+	var tricky_line: String = SpellingPuzzle.tricky_hint(_item)
+	_hint.text = tricky_line
+	_hint.visible = true
+	_say_later(tricky_line)
 	for decoy: String in question.get("decoys", PackedStringArray()):
 		if _choice_labels.has(decoy) and _choice_labels.size() > 2:
 			_remove_choice(decoy)
 			return SpellingPuzzle.HINT_FEWER_DECOYS
-	return ""
+	return SpellingPuzzle.HINT_TRICKY_LETTERS
 
 
 func _retry(_item_id: String) -> void:

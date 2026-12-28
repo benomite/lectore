@@ -114,7 +114,7 @@ func test_wrong_form_plays_the_never_punish_sequence_then_a_new_try() -> void:
 	assert_true(Array(context_lines["error"]).any(func(l: String) -> bool: return spoken[0].contains(l)),
 		"l'habitant réagit avec une réplique drôle")
 	assert_string_contains(spoken[0], q["phrase"], "la bonne forme est relue avec son pronom")
-	assert_string_contains(spoken[0], _item("nous_finissions")["explanation"], "l'indice : la règle, lue")
+	assert_string_contains(spoken[0], "Avec nous, finir fait finissions : nous finissions.", "l'indice : la règle de la personne, lue")
 	assert_has(Array(exercise.call(&"choice_texts")), q["answer"])
 
 	await exercise.call(&"choose", _wrong(q))
@@ -149,3 +149,25 @@ func test_wrong_choices_are_kept_for_the_word_progress() -> void:
 	await exercise.call(&"choose", q["answer"])
 	var result: ExerciseResult = exercise.results()[0]
 	assert_eq(result.wrong, [wrong_text] as Array[String])
+
+
+func test_a_wrong_form_says_the_right_form_with_its_person_and_the_rule_aloud_and_on_screen() -> void:
+	var rule: Dictionary = RuleCatalog.load_rule("etre_avoir_present")
+	var vous_etre: Dictionary = {}
+	for item: Dictionary in ConjugationChoice.items_from_rule(rule):
+		if item["pronoun"] == "vous" and item["infinitive"] == "être":
+			vous_etre = item
+	exercise.start(ExerciseRequest.new("wet_letter", [vous_etre], 0, null, 4))
+	spoken.clear()
+	await exercise.call(&"choose", "avez")
+	var lesson: String = "Avec vous, être fait êtes : vous êtes."
+	assert_string_contains(spoken[0], lesson, "dite à voix haute")
+	var shown: Array[WordLabel] = _labels().filter(func(l: WordLabel) -> bool: return l.text == lesson)
+	assert_eq(shown.size(), 1, "et montrée")
+	assert_eq(ReadAloud.last_instruction, lesson, "la ligne se rouvre avec le bouton de lecture")
+	assert_eq(exercise.results()[0].wrong, ["avez"] as Array[String])
+
+
+func test_the_lesson_line_of_every_person_names_the_person_the_verb_and_the_form() -> void:
+	assert_eq(ConjugationChoice.lesson_line({"pronoun": "j'", "infinitive": "avoir", "form": "ai"}), "Avec je, avoir fait ai : j'ai.")
+	assert_eq(ConjugationChoice.lesson_line({"pronoun": "tu", "infinitive": "être", "form": "es"}), "Avec tu, être fait es : tu es.")

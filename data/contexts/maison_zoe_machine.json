@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_zoe_machine",
+  "place": "maison",
+  "character": "zoe_peintre",
+  "templates": ["syllable_typewriter"],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Ma lettre d'artiste n'est pas finie, aide-moi !",
+    "intro": "Complète la lettre.",
+    "hint": "Écoute bien : {word}.",
+    "error": [
+      "Ce pot a changé de couleur !",
+      "Un pinceau a barbouillé ce mot !"
+    ],
+    "success": [
+      "C'est le bon, quelle belle couleur !",
+      "Mes tableaux sont fiers de toi !"
+    ]
+  }
+}

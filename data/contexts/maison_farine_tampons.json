@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_farine_tampons",
+  "place": "maison",
+  "character": "mme_farine",
+  "templates": ["letter_stamps"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Ma commande attend son tampon, écris le mot !",
+    "intro": "Tamponne le mot lettre après lettre.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Ce gâteau a changé de nom !",
+      "Ma pâte a collé ce mot !"
+    ],
+    "success": [
+      "C'est le bon, mon four chante !",
+      "Mes brioches sont fières de toi !"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "maison_gaston_intrus",
+  "place": "maison",
+  "character": "papi_gaston",
+  "templates": ["odd_one_out"],
+  "parcel": "carton",
+  "lines": {
+    "greeting": "Mes colis se sont mélangés, donne-moi le bon !",
+    "intro": "Écoute le mot, puis livre le bon colis.",
+    "hint": "Écoute bien le mot : {word}.",
+    "error": [
+      "Une poule a changé les noms !",
+      "Ce colis cache un mot de travers !"
+    ],
+    "success": [
+      "C'est le bon, cot cot cot !",
+      "Mes poules sont fières de toi !"
+    ]
+  }
+}
