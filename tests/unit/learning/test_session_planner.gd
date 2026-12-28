@@ -352,12 +352,13 @@ func test_planner_avoids_the_last_template_of_a_word_and_a_rule() -> void:
 			assert_ne(d["template"], "parcel_count")
 
 
-func test_planner_repeats_a_template_when_it_is_the_only_one_allowed() -> void:
+func test_a_word_whose_only_allowed_template_is_its_last_sits_the_round_out() -> void:
 	var only := ExerciseRegistry.new()
 	only.register("find_address", FAKE, PackedStringArray(["hear"]))
-	only.register("sort_mail", FAKE, PackedStringArray(["hear"]))
 	var progress := _all_at("hear")
 	for w: Dictionary in words:
 		progress[w["id"]]["history"] = [{"template": "find_address"}]
 	var plan: SessionPlan = SessionPlanner.make_plan(1, "discover", words, progress, only, DAY)
-	assert_eq(plan.deliveries.size(), 1, "pas d'autre gabarit permis : on garde celui-là plutôt que rien")
+	assert_eq(plan.deliveries.size(), 0, "pas d'autre gabarit permis : les mots passent leur tour plutôt que de rejouer le même")
+	var full: SessionPlan = SessionPlanner.fill_round(plan, words, progress, only, 3)
+	assert_eq(full.deliveries.size(), 0, "fill_round ne rend pas non plus son dernier gabarit à un mot")
