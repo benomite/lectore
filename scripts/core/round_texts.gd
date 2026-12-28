@@ -8,11 +8,20 @@ extends RefCounted
 
 const MAX_STAMPS: int = 20  # « {n} tampons » : une voix par nombre de tampons possible
 const MAX_COUNT: int = 5  # PluralChoice.MAX_COUNT
+const BUTTON_ACTIONS: Array[StringName] = [&"interact", &"bell", &"read_aloud", &"move"]
 const DATA_ROOT: String = "res://data"
 const FIX_LABEL: String = "res://scenes/exercises/fix_label/fix_label.gd"
 const TYPEWRITER: String = "res://scenes/exercises/typewriter/typewriter.gd"
 const TYPEWRITER_LOGIC: String = "res://scenes/exercises/typewriter/typewriter_logic.gd"
 const SYLLABLE_TYPEWRITER: String = "res://scenes/exercises/syllable_typewriter/syllable_typewriter.gd"
+
+
+## L'action dont le nom du bouton est à remplir dans `line` (`{interact}`…), `&""` si aucune.
+static func _button_action_of(line: String) -> StringName:
+	for action: StringName in BUTTON_ACTIONS:
+		if "{%s}" % action in line:
+			return action
+	return &""
 
 
 ## Mot seul et avec déterminant, pour chaque mot de la liste hebdo (`week.words`, docs/05).
@@ -53,12 +62,10 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 		elif "{notable}" in line:
 			for r: String in notables:
 				spoken.append(line.replace("{notable}", r))
-		elif "{interact}" in line:
+		elif _button_action_of(line) != &"":
+			var action: StringName = _button_action_of(line)
 			for profile: StringName in InputHints.GLYPHS:
-				spoken.append(line.replace("{interact}", InputHints.glyph_for(profile, &"interact")))
-		elif "{bell}" in line:
-			for profile: StringName in InputHints.GLYPHS:
-				spoken.append(line.replace("{bell}", InputHints.glyph_for(profile, &"bell")))
+				spoken.append(line.replace("{%s}" % action, InputHints.glyph_for(profile, action)))
 		else:
 			spoken.append(line)
 
