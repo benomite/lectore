@@ -27,6 +27,10 @@ def cache_key(text, cfg):
     return hashlib.sha1(payload.encode("utf-8")).hexdigest()
 
 
+def spoken_form(text, cfg):
+    return cfg.get("spoken_as", {}).get(normalize(text), text)
+
+
 def split_clips(text):
     """Découpe un texte lu en clips : une phrase (ou un « … : ») par clip, point final retiré.
 
@@ -587,7 +591,7 @@ def read_key():
 
 def fetch_elevenlabs(text, cfg, key):
     body = json.dumps({
-        "text": text,
+        "text": spoken_form(text, cfg),
         "model_id": cfg["model"],
         "language_code": cfg["language"],
         "voice_settings": {"stability": cfg["stability"], "similarity_boost": cfg["similarity"]},

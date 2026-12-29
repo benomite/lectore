@@ -106,3 +106,9 @@ func test_the_key_is_read_from_a_file_outside_the_repository() -> void:
 	assert_eq(VoiceGenerator.read_key(home), "sk_from_file")
 	DirAccess.remove_absolute(home.path_join(VoiceGenerator.KEY_FILE))
 	assert_eq(VoiceGenerator.read_key(home), "")
+
+
+func test_a_lone_letter_is_said_by_its_name_and_a_word_as_it_is_written() -> void:
+	var cfg: Dictionary = {"spoken_as": {"t": "té"}}
+	assert_eq(generator.spoken_form("T", cfg), "té")
+	assert_eq(generator.spoken_form("tarte", cfg), "tarte")

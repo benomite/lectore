@@ -89,6 +89,10 @@ func _write(text: String, bytes: PackedByteArray) -> bool:
 	return true
 
 
+func spoken_form(text: String, cfg: Dictionary) -> String:
+	return str((cfg.get("spoken_as", {}) as Dictionary).get(_speech().call(&"normalize", text), text))
+
+
 func _fetch(text: String, cfg: Dictionary, api_key: String) -> Dictionary:
 	if fetcher.is_valid():
 		return await fetcher.call(text, api_key)
@@ -96,7 +100,7 @@ func _fetch(text: String, cfg: Dictionary, api_key: String) -> Dictionary:
 	http.timeout = TIMEOUT_SECONDS
 	add_child(http)
 	var body: String = JSON.stringify({
-		"text": text,
+		"text": spoken_form(text, cfg),
 		"model_id": str(cfg.get("model", "")),
 		"language_code": str(cfg.get("language", "")),
 		"voice_settings": {"stability": float(cfg.get("stability", 0.0)), "similarity_boost": float(cfg.get("similarity", 0.0))},

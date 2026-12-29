@@ -349,6 +349,11 @@ class ChooseVoiceTest(unittest.TestCase):
         self.assertEqual({k: v for k, v in saved.items() if k != "voice_id"},
                          {k: v for k, v in json.loads((ROOT / "data/voice.json").read_text()).items() if k != "voice_id"})
 
+    def test_a_lone_letter_is_said_by_its_name_and_a_word_as_it_is_written(self):
+        cfg = {"spoken_as": {"t": "té"}}
+        self.assertEqual(vc.spoken_form("T", cfg), "té")
+        self.assertEqual(vc.spoken_form("tarte", cfg), "tarte")
+
 
 if __name__ == "__main__":
     unittest.main()

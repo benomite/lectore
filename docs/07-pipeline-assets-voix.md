@@ -135,6 +135,8 @@ Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie*
 
 La voix est celle d'une conteuse française (Mélanie), avec le modèle `eleven_v4` et `language: "fr"`, qui interdit au modèle de deviner la langue d'un mot seul. Une voix étrangère, même avec un modèle multilingue, garde son accent : ne choisir qu'une voix dont le français est la langue d'origine.
 
+Un son ou une lettre seule est souvent mal lu (« t » devient « top ») : `spoken_as`, dans `data/voice.json`, donne ce qu'il faut faire dire à la voix (« t » : « té »). La clé de cache garde le texte du jeu.
+
 ### Génération
 
 - **Voix fixes** : `python tools/voices/generate_fixed.py` parcourt `data/contexts/`, `data/characters/`, les textes UI, et génère uniquement ce qui manque dans le cache. Option `--dry-run` qui liste ce qui serait généré et le nombre de caractères (coût).
