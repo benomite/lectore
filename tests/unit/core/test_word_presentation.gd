@@ -162,7 +162,7 @@ func test_every_painted_word_of_the_example_weeks_has_its_picture_and_the_card_s
 			add_child_autofree(card)
 			card.show_word(presentation, "Continuer")
 			assert_true(card.picture_visible(), "%s : la carte montre l'image de %s" % [path, word["id"]])
-	assert_eq(painted, 5)
+	assert_eq(painted, 12)
 
 
 func test_the_card_always_sits_in_the_same_place_clear_of_the_inhabitant() -> void:
