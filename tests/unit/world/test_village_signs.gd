@@ -232,3 +232,41 @@ func test_no_sign_shows_over_a_card() -> void:
 	round_scene.phase = RoundScene.Phase.IDLE
 	await _walk_to(bakery)
 	assert_true(_sign_named("Street_bakery").visible)
+
+
+func _a_sign_seen_by_a_camera() -> WorldText:
+	var board_text: WorldText = WorldText.new()
+	board_text.text = "Le Lac"
+	board_text.board = Vector2(1.8, 0.4)
+	round_scene.signs().add_child(board_text)
+	board_text.global_position = Vector3(0.0, 41.0, 0.0)
+	var camera: Camera3D = Camera3D.new()
+	round_scene.signs().add_child(camera)
+	camera.global_position = Vector3(0.0, 41.0, 8.0)
+	camera.make_current()
+	await wait_physics_frames(3)
+	return board_text
+
+
+func test_a_tree_in_front_of_a_sign_hides_its_words() -> void:
+	var board_text: WorldText = await _a_sign_seen_by_a_camera()
+	assert_true(_label_of("Le Lac").visible, "rien devant : le panneau se lit")
+	Solids.foliage(board_text.get_parent() as Node3D, [Solids.crown(1.0, 0.0)]).global_position = Vector3(0.0, 41.0, 4.0)
+	await wait_physics_frames(3)
+	assert_false(_label_of("Le Lac").visible, "les lettres ne flottent pas sur les feuilles")
+
+
+func test_a_sign_seen_from_its_edge_hides_its_words() -> void:
+	var board_text: WorldText = await _a_sign_seen_by_a_camera()
+	board_text.rotation.y = PI * 0.5
+	await wait_physics_frames(3)
+	assert_false(_label_of("Le Lac").visible, "les lettres ne dépassent pas de la planche")
+
+
+func test_every_tree_crown_can_hide_a_sign_and_never_stops_the_postman() -> void:
+	for kind: String in ["Lindens", "Poplars", "Willows", "AppleTrees"]:
+		var plants: PaintedGroup = round_scene.signs().get_parent().find_child(kind, true, false) as PaintedGroup
+		var crowns: Array[Node] = plants.get_children().filter(func(body: Node) -> bool: return (body as StaticBody3D).collision_layer == Solids.FOLIAGE)
+		assert_eq(crowns.size(), 1, kind)
+		assert_eq(crowns[0].get_child_count(), plants.spots.size(), kind)
+	assert_eq(round_scene.postman().collision_mask & Solids.FOLIAGE, 0)

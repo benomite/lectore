@@ -122,6 +122,7 @@ func _physics_process(delta: float) -> void:
 		_eased = _glide(_eased, shot, weight, delta, max_speed)
 		_eased_fov = lerpf(_eased_fov, current.fov, weight)
 	_update_lift(focus, delta)
+	RenderingServer.global_shader_parameter_set(&"postman_chest", _postman_chest())
 	var lifted: Transform3D = _lifted(_eased, focus, _lift)
 	fov = _lifted_fov(_eased, lifted, _eased_fov)
 	var wanted: Vector3 = lifted.origin + _safe_shift(lifted)
@@ -156,8 +157,12 @@ func _lifted(base: Transform3D, focus: Vector3, height: float) -> Transform3D:
 	return Transform3D(Basis.looking_at(focus - eye, Vector3.UP), eye)
 
 
+func _postman_chest() -> Vector3:
+	return target.global_position + Vector3.UP * (feet_height + head_height) * 0.5
+
+
 func _lifted_fov(base: Transform3D, lifted: Transform3D, base_fov: float) -> float:
-	var postman_chest: Vector3 = target.global_position + Vector3.UP * (feet_height + head_height) * 0.5
+	var postman_chest: Vector3 = _postman_chest()
 	var closeness: float = base.origin.distance_to(postman_chest) / lifted.origin.distance_to(postman_chest)
 	return rad_to_deg(2.0 * atan(tan(deg_to_rad(base_fov) * 0.5) * minf(closeness, 1.0)))
 

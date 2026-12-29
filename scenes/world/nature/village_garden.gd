@@ -11,19 +11,19 @@ const LAVENDER: PackedScene = preload("res://assets/models/meshy/nature/lavande.
 const FLOWER_POTS: PackedScene = preload("res://assets/models/meshy/nature/pots_fleuris.glb")
 
 const TREES: Dictionary = {
-	"Lindens": {"model": LINDEN, "height": 6.4, "wind": 0.10, "trunk": 0.45, "spots": [
+	"Lindens": {"model": LINDEN, "height": 6.4, "wind": 0.10, "trunk": 0.45, "crown": 1.9, "spots": [
 		Vector2(-5.6, -14.2), Vector2(5.4, -13.2), Vector2(-12.4, -10.4), Vector2(12.3, -10.6), Vector2(-26.8, -20.6),
 		Vector2(24.4, -10.8), Vector2(-37.0, -10.4), Vector2(-10.6, 9.0), Vector2(10.4, 8.2), Vector2(-31.4, 7.6),
 		Vector2(27.0, 7.4), Vector2(-34.2, 10.6), Vector2(-8.4, -17.0), Vector2(8.2, -17.6), Vector2(30.4, 9.6), Vector2(-17.6, 24.8), Vector2(18.4, 26.0),
 	]},
-	"Poplars": {"model": POPLAR, "height": 9.0, "wind": 0.16, "trunk": 0.4, "spots": [
+	"Poplars": {"model": POPLAR, "height": 9.0, "wind": 0.16, "trunk": 0.4, "crown": 1.3, "spots": [
 		Vector2(39.8, -21.6), Vector2(40.6, -25.0), Vector2(45.2, -19.4), Vector2(45.0, -12.2), Vector2(45.6, -7.0),
 		Vector2(17.4, -19.6), Vector2(19.8, -22.4), Vector2(-33.4, -19.6), Vector2(-35.6, -22.0), Vector2(44.0, 14.6), Vector2(45.2, 19.4),
 	]},
-	"Willows": {"model": WILLOW, "height": 6.0, "wind": 0.20, "trunk": 0.45, "spots": [
+	"Willows": {"model": WILLOW, "height": 6.0, "wind": 0.20, "trunk": 0.45, "crown": 1.7, "spots": [
 		Vector2(39.6, -13.4), Vector2(-9.8, 31.0), Vector2(9.6, 33.6), Vector2(35.0, 12.6), Vector2(43.4, 8.0), Vector2(36.4, 23.0),
 	]},
-	"AppleTrees": {"model": APPLE_TREE, "height": 4.0, "wind": 0.06, "trunk": 0.35, "spots": [
+	"AppleTrees": {"model": APPLE_TREE, "height": 4.0, "wind": 0.06, "trunk": 0.35, "crown": 1.2, "spots": [
 		Vector2(-17.6, 9.2), Vector2(-22.6, 7.4), Vector2(17.2, 8.6), Vector2(21.8, 7.0), Vector2(-26.4, 10.8), Vector2(24.4, 10.4),
 		Vector2(8.6, 24.2), Vector2(12.4, 22.8), Vector2(11.4, 27.0), Vector2(-7.4, 24.0), Vector2(-11.6, 22.6),
 	]},
@@ -37,6 +37,7 @@ const TREES: Dictionary = {
 		Vector2(10.4, 3.6), Vector2(-27.0, -2.2), Vector2(-11.0, 15.4), Vector2(12.2, 15.6), Vector2(25.8, -4.4),
 	]},
 }
+const CROWN_MIDDLE: float = 0.62
 const LAVENDER_FIELD: Rect2 = Rect2(17.6, -18.4, 11.6, 6.6)
 const LAVENDER_ROW_GAP: float = 1.25
 const LAVENDER_PLANT_GAP: float = 1.5
@@ -59,7 +60,10 @@ func grow(ground: VillageGround, houses: Array[Rect2]) -> void:
 		for spot: Vector2 in planting["spots"]:
 			if _is_free(spot, ground, houses):
 				spots.append(Vector3(spot.x, 0.0, spot.y))
-		_plant(kind, planting["model"], planting["height"], spots, planting["wind"], sizes).stop_the_postman(Solids.post(planting["trunk"]))
+		var plants: PaintedGroup = _plant(kind, planting["model"], planting["height"], spots, planting["wind"], sizes)
+		plants.stop_the_postman(Solids.post(planting["trunk"]))
+		if planting.has("crown"):
+			plants.hide_what_is_behind(Solids.crown(planting["crown"], planting["height"] * CROWN_MIDDLE))
 	_plant("Lavender", LAVENDER, 0.85, _lavender_rows(), 0.05, sizes)
 	_show("Wildflowers", PaintedGroup.tufts(POPPIES, 0.62, _wildflower_spots(ground, houses, sizes), 0.07, sizes))
 

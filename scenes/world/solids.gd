@@ -5,6 +5,7 @@ const WALLS: int = 1
 const POSTMAN: int = 2
 const FURNITURE: int = 4
 const PASSERS_BY: int = 8
+const FOLIAGE: int = 16
 
 const FURNITURE_HEIGHT: float = 1.5
 
@@ -20,6 +21,16 @@ static func post(radius: float) -> CollisionShape3D:
 	shape.radius = radius
 	shape.height = FURNITURE_HEIGHT
 	return _standing(shape, FURNITURE_HEIGHT)
+
+
+static func crown(radius: float, middle: float) -> CollisionShape3D:
+	var shape: SphereShape3D = SphereShape3D.new()
+	shape.radius = radius
+	return _standing(shape, middle * 2.0)
+
+
+static func foliage(owner: Node3D, shapes: Array[CollisionShape3D]) -> StaticBody3D:
+	return _body(owner, shapes, FOLIAGE)
 
 
 static func furniture(owner: Node3D, shapes: Array[CollisionShape3D]) -> StaticBody3D:

@@ -49,13 +49,21 @@ static func wash_out_near_the_camera(material: ShaderMaterial) -> void:
 
 
 func stop_the_postman(shape: CollisionShape3D) -> StaticBody3D:
+	return Solids.furniture(self, _one_for_each(shape))
+
+
+func hide_what_is_behind(crown: CollisionShape3D) -> StaticBody3D:
+	return Solids.foliage(self, _one_for_each(crown))
+
+
+func _one_for_each(shape: CollisionShape3D) -> Array[CollisionShape3D]:
 	var shapes: Array[CollisionShape3D] = []
 	for stand: Transform3D in _stands:
 		var placed: CollisionShape3D = shape.duplicate() as CollisionShape3D
 		placed.transform = Transform3D(stand.basis.orthonormalized(), stand.origin) * shape.transform
 		shapes.append(placed)
 	shape.free()
-	return Solids.furniture(self, shapes)
+	return shapes
 
 
 func lean(index: int, angle: float) -> void:

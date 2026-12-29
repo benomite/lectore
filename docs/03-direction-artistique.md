@@ -54,6 +54,7 @@ Ces couleurs sont réservées pour que les mots ressortent toujours du décor. E
 Le rendu technique est détaillé dans [04](04-architecture-godot.md#rendu-aquarelle). En résumé :
 
 - Village en 3D : bâtiments, pont et fontaine modelés et peints (Meshy), arbres, plantes, mobilier, habitants et animaux en volume, habillés de leur aquarelle d'origine (`tools/models/`), collines et ciel peints au loin ; éclairage stylisé (pas de PBR réaliste).
+- Rien ne cache le facteur : le feuillage qui passe entre lui et la caméra s'ouvre en pointillés (`kit_watercolor.gdshader`). Un arbre devant un panneau cache aussi ses lettres.
 - Un plan sans angle droit (`VillagePlan`) : place aux bords arrondis, rues courbes, rivière qui serpente, maisons tournées chacune à sa façon.
 - Jamais d'image plate debout dans le village. Deux exceptions qui sont plates dans la vraie vie : les fanions de la fête et la peinture posée sur le chevalet des énigmes (`MagicEasel`). Les fleurs des prés sont des touffes de trois plans croisés.
 - Les exercices se jouent devant la vraie maison livrée (`Doorstep`), jamais dans un décor à part.

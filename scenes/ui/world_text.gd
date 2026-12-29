@@ -3,12 +3,13 @@ extends Node3D
 ## Texte « dans le monde » (enseigne, panneau). Pas de Label3D : le nœud projette sa position
 ## à l'écran et affiche un WordLabel dans la couche UI (groupe `world_text_layer`), donc au-dessus
 ## du post-traitement aquarelle (docs/04, invariant n°3). Avec `board`, la feuille tient sur la planche,
-## à la taille de la perspective, et s'efface dès que le facteur ou un mur passe devant.
+## à la taille de la perspective, et s'efface dès que le facteur, un mur ou un arbre passe devant.
 
 const LAYER_GROUP: StringName = &"world_text_layer"
 const WORD_LABEL: PackedScene = preload("res://scenes/ui/word_label.tscn")
 const LOOK_ACROSS: Array[float] = [-0.45, 0.0, 0.45]
 const LARGEST_SCALE: float = 1.0
+const SEEN_FROM_THE_SIDE: float = 0.4
 
 @export var text: String = "":
 	set(value):
@@ -76,19 +77,22 @@ func _process(_delta: float) -> void:
 func _scale_on_board(camera: Camera3D, ratio: Vector2) -> float:
 	if board == Vector2.ZERO:
 		return 1.0
-	var beside: Vector3 = global_position + camera.global_basis.x
-	var pixels_per_metre: float = camera.unproject_position(global_position).distance_to(camera.unproject_position(beside)) * ratio.x
-	var room: Vector2 = board * pixels_per_metre / _label.size
+	var here: Vector2 = camera.unproject_position(global_position)
+	var along_board: float = here.distance_to(camera.unproject_position(global_position + global_basis.x.normalized())) * ratio.x
+	var up_board: float = here.distance_to(camera.unproject_position(global_position + camera.global_basis.y)) * ratio.y
+	var room: Vector2 = board * Vector2(along_board, up_board) / _label.size
 	return minf(LARGEST_SCALE, minf(room.x, room.y))
 
 
 func _is_in_sight_of(camera: Camera3D) -> bool:
 	if board == Vector2.ZERO:
 		return true
+	if absf(camera.global_position.direction_to(global_position).dot(global_basis.z.normalized())) < SEEN_FROM_THE_SIDE:
+		return false
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	for across: float in LOOK_ACROSS:
 		var from: Vector3 = global_transform * Vector3(board.x * across, 0.0, 0.0)
-		var look: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, camera.global_position, Solids.WALLS | Solids.POSTMAN)
+		var look: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, camera.global_position, Solids.WALLS | Solids.POSTMAN | Solids.FOLIAGE)
 		if not space.intersect_ray(look).is_empty():
 			return false
 	return true
