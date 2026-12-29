@@ -82,5 +82,6 @@ static func paint_with_its_own_painting(root: Node3D) -> void:
 	for mesh_node: MeshInstance3D in KitModel.meshes(root):
 		for surface: int in mesh_node.mesh.get_surface_count():
 			var original: BaseMaterial3D = mesh_node.mesh.surface_get_material(surface) as BaseMaterial3D
-			mesh_node.set_surface_override_material(surface, KitPainter.painted_in_uv(original.albedo_texture))
+			if original != null:
+				mesh_node.mesh.surface_set_material(surface, KitPainter.painted_in_uv(original.albedo_texture))
 		mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

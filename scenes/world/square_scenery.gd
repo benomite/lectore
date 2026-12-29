@@ -60,10 +60,10 @@ const HILLS: Array[Vector3] = [
 	Vector3(-152.0, -2.0, -78.0), Vector3(-76.0, -2.0, -78.0), Vector3(0.0, -2.0, -78.0), Vector3(76.0, -2.0, -78.0), Vector3(152.0, -2.0, -78.0),
 ]
 
-const BENCH_PAINTING: Texture2D = preload("res://assets/art/nature/banc_v1.png")
+const BENCH_MODEL: PackedScene = preload("res://assets/models/meshy/mobilier/banc.glb")
 const BENCH_HEIGHT: float = 1.15
 const BENCH_SPOTS: Array[Vector3] = [Vector3(6.6, 0.0, -5.4), Vector3(-6.6, 0.0, -5.4), Vector3(31.4, 0.0, -13.0), Vector3(-22.5, 0.0, -17.4), Vector3(-3.4, 0.0, 28.6)]
-const LANTERN_PAINTING: Texture2D = preload("res://assets/art/nature/lampadaire_v1.png")
+const LANTERN_MODEL: PackedScene = preload("res://assets/models/meshy/mobilier/lampadaire.glb")
 const LANTERN_HEIGHT: float = 3.4
 const LANTERN_SPOTS: Array[Vector3] = [
 	Vector3(-8.5, 0.0, 6.6), Vector3(-5.1, 0.0, 6.6), Vector3(-1.9, 0.0, 6.6),
@@ -73,7 +73,7 @@ const ROAD_LANTERN_SPOTS: Array[Vector3] = [
 	Vector3(-14.0, 0.0, -1.9), Vector3(-25.0, 0.0, -1.9), Vector3(18.8, 0.0, -1.9), Vector3(32.2, 0.0, -1.9),
 	Vector3(43.8, 0.0, -1.9), Vector3(-2.1, 0.0, 16.0), Vector3(2.1, 0.0, 20.4),
 ]
-const STALL_PAINTING: Texture2D = preload("res://assets/art/nature/etal_v1.png")
+const STALL_MODEL: PackedScene = preload("res://assets/models/meshy/mobilier/etal.glb")
 const STALL_SPOT: Vector3 = Vector3(7.6, 0.0, 3.2)
 const STALL_HEIGHT: float = 2.7
 const STALL_BODY: Vector3 = Vector3(2.2, 1.5, 0.8)
@@ -154,24 +154,13 @@ func _build_houses(group_name: String, specs: Array[Vector4], enlarged: float) -
 
 func _make_street_house(model_index: int, enlarged: float) -> Node3D:
 	var house: StaticBody3D = StaticBody3D.new()
-	var model: Node3D = _painted_model(STREET_HOUSE_MODELS[model_index], STREET_HOUSE_HEIGHTS[model_index] * enlarged)
+	var model: Node3D = PaintedModel.standing(STREET_HOUSE_MODELS[model_index], STREET_HOUSE_HEIGHTS[model_index] * enlarged)
 	var footprint: AABB = model.transform * HeroBuilding.mesh_bounds(model)
 	model.position.z -= footprint.end.z
 	house.add_child(model)
 	var size: Vector3 = Vector3(footprint.size.x, STREET_HOUSE_BODY_HEIGHT, footprint.size.z)
 	house.add_child(_box_shape(size, Vector3(0.0, size.y * 0.5, -size.z * 0.5)))
 	return house
-
-
-func _painted_model(scene: PackedScene, height: float) -> Node3D:
-	var model: Node3D = scene.instantiate() as Node3D
-	model.name = "Model"
-	var bounds: AABB = HeroBuilding.mesh_bounds(model)
-	var enlarged: float = height / bounds.size.y
-	var foot: Vector3 = Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
-	model.transform = Transform3D(Basis.from_scale(Vector3.ONE * enlarged), -foot * enlarged)
-	HeroBuilding.paint_with_its_own_painting(model)
-	return model
 
 
 func _box_shape(size: Vector3, at: Vector3) -> CollisionShape3D:
@@ -190,12 +179,12 @@ func _build_landmarks() -> void:
 	church.name = "Church"
 	church.position = CHURCH_SPOT
 	church.rotation.y = CHURCH_YAW
-	church.add_child(_painted_model(CHURCH_MODEL, CHURCH_HEIGHT))
+	church.add_child(PaintedModel.standing(CHURCH_MODEL, CHURCH_HEIGHT))
 	group.add_child(church)
 	bridge = Node3D.new()
 	bridge.name = "Bridge"
 	bridge.position = Vector3(VillageGround.RIVER_X, -BRIDGE_DECK_SINK, 0.0)
-	bridge.add_child(_painted_model(BRIDGE_MODEL, BRIDGE_HEIGHT))
+	bridge.add_child(PaintedModel.standing(BRIDGE_MODEL, BRIDGE_HEIGHT))
 	group.add_child(bridge)
 	fountain = StaticBody3D.new()
 	fountain.name = "Fountain"
@@ -207,7 +196,7 @@ func _build_landmarks() -> void:
 	basin.shape = round_basin
 	basin.position.y = 0.35
 	fountain.add_child(basin)
-	fountain.add_child(_painted_model(FOUNTAIN_MODEL, FOUNTAIN_HEIGHT))
+	fountain.add_child(PaintedModel.standing(FOUNTAIN_MODEL, FOUNTAIN_HEIGHT))
 	group.add_child(fountain)
 
 
@@ -217,7 +206,7 @@ func _build_garden_walls() -> void:
 		var spec: Vector3 = GARDEN_WALLS[i]
 		var wall: StaticBody3D = StaticBody3D.new()
 		wall.name = "GardenWall%d" % i
-		var model: Node3D = _painted_model(WALL_MODEL, WALL_HEIGHT)
+		var model: Node3D = PaintedModel.standing(WALL_MODEL, WALL_HEIGHT)
 		var size: Vector3 = (model.transform * HeroBuilding.mesh_bounds(model)).size
 		wall.add_child(model)
 		wall.add_child(_box_shape(size, Vector3.UP * size.y * 0.5))
@@ -252,15 +241,15 @@ func _build_hills() -> void:
 
 func _build_street_furniture() -> void:
 	var group: Node3D = _group("StreetFurniture")
-	benches = PaintedGroup.built(BENCH_PAINTING, BENCH_HEIGHT, BENCH_SPOTS)
+	benches = PaintedGroup.built(BENCH_MODEL, BENCH_HEIGHT, BENCH_SPOTS)
 	benches.name = "Benches"
 	group.add_child(benches)
-	lanterns = PaintedGroup.built(LANTERN_PAINTING, LANTERN_HEIGHT, LANTERN_SPOTS + ROAD_LANTERN_SPOTS)
+	lanterns = PaintedGroup.built(LANTERN_MODEL, LANTERN_HEIGHT, LANTERN_SPOTS + ROAD_LANTERN_SPOTS)
 	lanterns.name = "Lanterns"
 	group.add_child(lanterns)
 	stall = StaticBody3D.new()
 	stall.name = "Stall"
 	stall.position = STALL_SPOT
-	stall.add_child(PaintedGroup.built(STALL_PAINTING, STALL_HEIGHT, [Vector3.ZERO]))
+	stall.add_child(PaintedModel.standing(STALL_MODEL, STALL_HEIGHT))
 	stall.add_child(_box_shape(STALL_BODY, Vector3.UP * STALL_BODY.y * 0.5))
 	group.add_child(stall)

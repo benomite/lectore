@@ -53,7 +53,9 @@ Ces couleurs sont réservées pour que les mots ressortent toujours du décor. E
 
 Le rendu technique est détaillé dans [04](04-architecture-godot.md#rendu-aquarelle). En résumé :
 
-- Village en 3D : bâtiments, pont et fontaine modelés et peints (Meshy), arbres, fleurs et personnages peints sur des plans découpés, collines et ciel peints au loin ; éclairage stylisé (pas de PBR réaliste).
+- Village en 3D : bâtiments, pont et fontaine modelés et peints (Meshy), arbres, plantes, mobilier, habitants et animaux en volume, habillés de leur aquarelle d'origine (`tools/models/`), collines et ciel peints au loin ; éclairage stylisé (pas de PBR réaliste).
+- Jamais d'image plate debout dans le village. Deux exceptions qui sont plates dans la vraie vie : les fanions de la fête et la peinture posée sur le chevalet des énigmes (`MagicEasel`). Les fleurs des prés sont des touffes de trois plans croisés.
+- Les exercices se jouent devant la vraie maison livrée (`Doorstep`), jamais dans un décor à part.
 - Effet aquarelle en post-traitement **du seul monde 3D** (grain papier, bords mouillés, quantification douce de la palette).
 - Tous les textes sont dessinés **après** et **par-dessus** ce post-traitement.
 

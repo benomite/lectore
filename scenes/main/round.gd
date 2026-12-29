@@ -52,10 +52,7 @@ const SPEECH_WAIT_MS: int = 6000
 const POSTCARD_RADIUS: float = 1.3
 ## Distance (au sol) à un habitant du village pour qu'il parle.
 const VILLAGER_RADIUS: float = 2.0
-## Taille (m) d'un habitant du village sur sa planche (une vue : un tiers de la planche, comme le facteur).
-const VILLAGER_SHEET_SIZE: Vector2 = Vector2(1.17, 1.98)
-## Où ses pieds touchent le sol sur la planche : la ligne de pieds commune des planches (y = 1085 sur 1152).
-const VILLAGER_SHEET_GROUND: float = 1085.0 / 1152.0
+const INHABITANT_HEIGHT: float = 1.7
 ## Temps (s) avant que `interact` puisse finir la fête : l'appui qui ferme le retour ne la ferme pas aussitôt.
 const PARTY_MIN_SECONDS: float = 1.5
 ## Pied de l'affiche de la leçon (repère du bâtiment), à droite du tableau de la carte.
@@ -104,7 +101,7 @@ var exercise: Exercise = null
 ## Le lieu à rejoindre (`PostOffice`, `HouseA`…), "" en temps libre.
 var target: String = ""
 
-var _place: PlaceSet = null
+var _doorstep: Doorstep = null
 var _controls: ControlsLesson = null
 ## Le contrôle que l'habitant attend en ce moment : un bouton pressé avant qu'on le demande ne compte pas.
 var _curtain: ColorRect
@@ -787,7 +784,7 @@ func _check_spot_bubble() -> void:
 ## s'en éloigner range sa bulle. Jeu libre seulement.
 func _check_villagers() -> void:
 	for id: Variant in _villagers:
-		_face_postman(_villagers[id] as Node3D)
+		_face_postman(_villagers[id] as PaintedCharacter)
 	var near: String = villager_near_postman()
 	if near == _talking_to:
 		return
@@ -800,30 +797,15 @@ func _check_villagers() -> void:
 		talk_to(near)
 
 
-## L'habitant du village : un personnage peint en pied, pieds au sol, comme le facteur (planche de trois
-## vues, `InhabitantLook.sheet`, #319). La vue montrée suit où il regarde : vers le facteur (`_face_postman`).
-func _make_villager(data: Dictionary, spot: Vector3) -> Node3D:
-	var root := Node3D.new()
-	root.name = "Villager_%s" % data["id"]
-	root.position = spot
-	var sprite := PaintedSprite.new()
-	sprite.name = "Painting"
-	root.add_child(sprite)
-	sprite.painting = InhabitantLook.sheet(data)
-	sprite.size = VILLAGER_SHEET_SIZE
-	sprite.ground = VILLAGER_SHEET_GROUND
-	sprite.region = Postman.SHEET_VIEWS[&"front"]
-	return root
+func _make_villager(data: Dictionary, spot: Vector3) -> PaintedCharacter:
+	var inhabitant: PaintedCharacter = PaintedCharacter.named(InhabitantLook.model(data), INHABITANT_HEIGHT)
+	inhabitant.name = "Villager_%s" % data["id"]
+	inhabitant.position = spot
+	return inhabitant
 
 
-## Tourne l'habitant vers le facteur : la vue de sa planche qui montre ce côté, vu par la caméra.
-func _face_postman(villager_node: Node3D) -> void:
-	var sprite: PaintedSprite = villager_node.get_node("Painting") as PaintedSprite
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	var view_basis: Basis = camera.global_basis if camera != null else Basis.IDENTITY
-	var shown: Dictionary = Postman.facing_view(_postman.global_position - villager_node.global_position, view_basis)
-	sprite.region = Postman.SHEET_VIEWS[shown["view"]]
-	sprite.flip_h = shown["mirrored"]
+func _face_postman(inhabitant: PaintedCharacter) -> void:
+	inhabitant.face(_postman.global_position - inhabitant.global_position)
 
 
 # --- Accueil : l'habitant, le métier, les contrôles ---
@@ -843,10 +825,10 @@ func _welcome() -> void:
 	_postman.controlled = false
 	var host: Dictionary = characters.get(WELCOMER, {})
 	_inhabitant.show_inhabitant(host)
-	var neighbour: Node3D = _make_villager(host, door_of("PostOffice") + WELCOMER_OFFSET) if not host.is_empty() else null
+	var neighbour: PaintedCharacter = _make_villager(host, door_of("PostOffice") + WELCOMER_OFFSET) if not host.is_empty() else null
 	if neighbour != null:
 		_world.add_child(neighbour)
-		_face_postman(neighbour)
+		neighbour.face_at_once(_postman.global_position - neighbour.global_position)
 	if bool(profile.get(&"welcome_done")):
 		await _tell(&"short", "short_greeting")
 	else:
@@ -1047,13 +1029,13 @@ func _open_exercise(step: Dictionary) -> void:
 	# Le fond papier sert à un exercice sans décor et à la lettre dictée, dont la
 	# page prend l'écran moins la carte de l'habitant : le décor la rendrait illisible, le cadre du lieu la réduirait.
 	var letter_page: bool = step["kind"] == RoundBuilder.KIND_BIG
-	_backdrop.visible = _place == null or letter_page
+	_backdrop.visible = _doorstep == null or letter_page
 	if letter_page:
 		ExerciseFrame.anchor_to(_host, ExerciseFrame.LETTER_PAGE)
 	_host.add_child(exercise)
-	if _place != null:
-		ExerciseFrame.fit_layers(exercise, ExerciseFrame.frame_of(_place, str(step["kind"]), exercise))
-		if exercise.performs_in(_place):
+	if _doorstep != null:
+		ExerciseFrame.fit_layers(exercise, ExerciseFrame.frame_of(str(step["kind"]), exercise))
+		if exercise.performs_on(_doorstep):
 			_inhabitant.hide_card()
 	exercise.item_missed.connect(func(_item_id: String) -> void:
 		_inhabitant.wobble()
@@ -1062,7 +1044,7 @@ func _open_exercise(step: Dictionary) -> void:
 	exercise.finished.connect(_on_exercise_finished, CONNECT_ONE_SHOT)
 	exercise_opened.emit(exercise)
 	exercise.start(step["request"])
-	if _place != null and not letter_page:
+	if _doorstep != null and not letter_page:
 		ExerciseFrame.fit_page(exercise, _host)
 
 
@@ -1084,26 +1066,21 @@ func word_presentation() -> WordPresentationCard:
 	return _presentation
 
 
-## Le décor de la livraison en cours, ou null (le tri au bureau de poste n'en a pas).
-func place_set() -> PlaceSet:
-	return _place
+## Le pas de porte où se joue la livraison en cours, ou null (le tri au bureau de poste n'en a pas).
+func doorstep() -> Doorstep:
+	return _doorstep
 
 
-## Le rideau se ferme sur le village, la caméra se pose dans le décor du bâtiment (table `PlaceSets`), le rideau
-## s'ouvre : l'enfant ne voit jamais la route de la caméra. L'exercice s'y pose dans son cadre.
-## Sans décor pour ce bâtiment, l'exercice se joue sur le village, sans fond.
 func _enter_place(building_id: String) -> void:
-	var scene: PackedScene = PlaceSets.scene_for(building_id)
-	if scene == null:
+	if building_id == "PostOffice":
 		return
 	await _fade_curtain(1.0)
-	_place = scene.instantiate() as PlaceSet
-	_world.add_child(_place)
-	_place.place_at(PlaceSets.ORIGIN)
-	ExerciseFrame.anchor_to(_host, _place.exercise_frame)
+	_doorstep = Doorstep.of(_world.find_child(building_id, true, false) as Building)
+	_world.add_child(_doorstep)
+	ExerciseFrame.anchor_to(_host, Doorstep.EXERCISE_FRAME)
 	var camera: GuidedCamera = _world.get_node_or_null("Camera") as GuidedCamera
 	if camera != null:
-		camera.enter_set(_place.shot(), _place.fov)
+		camera.enter_set(_doorstep.shot(), Doorstep.FOV)
 	await _fade_curtain(0.0)
 
 
@@ -1117,16 +1094,15 @@ func _fade_curtain(opacity: float) -> void:
 	await fade.finished
 
 
-## Le rideau est déjà fermé : le décor s'en va et la caméra revient au village, à la porte.
 func _leave_place() -> void:
 	_backdrop.visible = false
 	ExerciseFrame.anchor_to(_host, Rect2(0, 0, 1, 1))
 	var camera: GuidedCamera = _world.get_node_or_null("Camera") as GuidedCamera
 	if camera != null:
 		camera.leave_set()
-	if _place != null:
-		_place.queue_free()
-		_place = null
+	if _doorstep != null:
+		_doorstep.queue_free()
+		_doorstep = null
 
 
 func _on_exercise_finished(results: Array[ExerciseResult]) -> void:
@@ -1155,7 +1131,7 @@ func _greet(context: Dictionary, building: String) -> void:
 
 func _close_exercise(results: Array[ExerciseResult]) -> void:
 	await _wait_speech()
-	var in_place: bool = _place != null
+	var in_place: bool = _doorstep != null
 	if in_place:
 		await _fade_curtain(1.0)
 	_inhabitant.hide_card()

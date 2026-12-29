@@ -1,6 +1,6 @@
 class_name Villager
 extends Node3D
-## Un habitant qui traverse la place (#173) : une aquarelle (`PaintedSprite`, comme le facteur) qui
+## Un habitant qui traverse la place (#173) : un modèle peint (`PaintedCharacter`, comme le facteur) qui
 ## suit un `Path3D`, fait des pauses, puis boucle, repart en sens inverse ou quitte la scène par la
 ## rue. Indépendant de la place : on lui donne un chemin, c'est tout.
 ##
@@ -10,6 +10,9 @@ extends Node3D
 ## Ce qu'il fait au bout du chemin : `LOOP` reprend au début (chemin fermé : sans à-coup),
 ## `PING_PONG` revient sur ses pas, `LEAVE` disparaît (il sort par la rue) et émet `left`.
 enum EndMode { LOOP, PING_PONG, LEAVE }
+
+const HEIGHT: float = 1.58
+const WALK_CLIP_SPEED: float = 1.2
 
 signal left
 signal paused
@@ -24,8 +27,7 @@ signal resumed
 @export var pause_seconds: float = 1.5
 ## Faux : il ne bouge que par `step` (aperçu et tests déterministes).
 @export var auto_step: bool = true
-## La peinture montrée : une villageoise (feuille de trois vues, mêmes tiers que le facteur), #197.
-@export var painting: Texture2D = preload("res://assets/art/perso/villageoise_turnaround_v1.png")
+@export var model: PackedScene = preload("res://assets/models/meshy/personnages/villageoise.glb")
 
 ## Distance parcourue sur le chemin.
 var offset: float = 0.0
@@ -35,18 +37,13 @@ var has_left: bool = false
 var _direction: float = 1.0
 var _pause_left: float = 0.0
 var _next_pause: int = 0
-var _sprite: PaintedSprite
-var _facing: Vector3 = Vector3.RIGHT
+var _character: PaintedCharacter
 
 
 func _ready() -> void:
-	_sprite = PaintedSprite.new()
-	_sprite.name = "Sprite"
-	_sprite.painting = painting
-	_sprite.size = Vector2(1.07, 1.8)
-	_sprite.ground = 0.91
-	_sprite.region = Postman.SHEET_VIEWS[&"side"]
-	add_child(_sprite)
+	_character = PaintedCharacter.named(model, HEIGHT)
+	_character.name = "Character"
+	add_child(_character)
 	var sorted: Array = Array(pause_offsets)
 	sorted.sort()
 	pause_offsets = PackedFloat32Array(sorted)
@@ -157,13 +154,9 @@ func _place() -> void:
 		return
 	var here: Vector3 = position_at(offset)
 	var ahead: Vector3 = position_at(clampf(offset + _direction * 0.2, 0.0, length))
-	var heading: Vector3 = Vector3(ahead.x - here.x, 0.0, ahead.z - here.z)
-	if heading.length_squared() > 0.0001:
-		_facing = heading.normalized()
 	global_position = here
-	if _sprite != null:
-		var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
-		var view_basis: Basis = camera.global_basis if camera != null else Basis.IDENTITY
-		var shown: Dictionary = Postman.facing_view(_facing, view_basis)
-		_sprite.region = Postman.SHEET_VIEWS[shown["view"]]
-		_sprite.flip_h = shown["mirrored"]
+	_character.face(ahead - here)
+	if is_paused:
+		_character.take_pose(&"stand")
+	else:
+		_character.take_pose(&"walk", speed / WALK_CLIP_SPEED)

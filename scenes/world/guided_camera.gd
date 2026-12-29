@@ -34,10 +34,6 @@ const REJOIN_TOLERANCE: float = 0.05
 const REJOIN_SETTLED: float = 0.5
 ## Écart de visée (rad) toléré pour la même raison : une caméra revenue à sa place mais encore mal tournée cadre le vide.
 const REJOIN_TURNED: float = 0.05
-## Au-delà de cet écart (m) entre le décor et le plan, le décor est derrière l'horizon (#286) : la caméra le quitte
-## en une seconde environ (vitesse proportionnelle à l'écart) au lieu de traverser le vide à `max_speed`.
-const FAR_SET_DISTANCE: float = 40.0
-
 ## Zones qui contiennent le facteur, la plus récente en dernier.
 var _zones: Array[CameraZone] = []
 var _framed: bool = false
@@ -50,12 +46,8 @@ var _in_set: bool = false
 var _rejoining: bool = false
 ## Temps (s) qu'il reste à la caméra pour rejoindre son plan : passé ce délai, le cadre sûr reprend la main.
 var _rejoin_left: float = 0.0
-## Vrai quand la caméra revient d'un décor lointain : elle garde sa vitesse proportionnelle jusqu'à son plan.
-var _rejoining_far: bool = false
 
 
-## La caméra se pose d'un coup sur le plan d'un décor de livraison (#157) et y reste jusqu'à `leave_set` : le décor
-## est derrière l'horizon, un glissement ferait traverser haies et pavés (#385). Le rideau de la tournée cache la coupe.
 func enter_set(shot: Transform3D, shot_fov: float) -> void:
 	_in_set = true
 	global_transform = shot
@@ -64,36 +56,14 @@ func enter_set(shot: Transform3D, shot_fov: float) -> void:
 
 ## La caméra revient au plan de la zone où se tient le facteur : elle y glisse depuis le décor.
 func leave_set() -> void:
-	if _in_set and _is_far_from_zone_plan():
-		_cut_to_zone_plan()
-	elif _in_set:
+	if _in_set:
 		# L'état amorti repart de là où la caméra se trouve dans le décor, sinon elle sauterait vers l'ancien plan.
 		_eased = global_transform
 		_eased_fov = fov
 		_lift = 0.0
 		_rejoining = true
-		_rejoining_far = false
 		_rejoin_left = REJOIN_TIME
 	_in_set = false
-
-
-## Vrai quand le décor quitté est derrière l'horizon du plan de la zone : le glisser montrerait ciel et collines (#299).
-func _is_far_from_zone_plan() -> bool:
-	var current: CameraZone = zone()
-	if current == null or target == null:
-		return false
-	return global_position.distance_to(current.framing(target.global_position).origin) > FAR_SET_DISTANCE
-
-
-## Coupe directement au plan de la zone : la première image de la marche montre le village et le facteur.
-func _cut_to_zone_plan() -> void:
-	var current: CameraZone = zone()
-	global_transform = current.framing(target.global_position)
-	fov = current.fov
-	_framed = false
-	_lift = 0.0
-	_rejoining = false
-	_rejoining_far = false
 
 
 func in_set() -> bool:
@@ -149,7 +119,7 @@ func _physics_process(delta: float) -> void:
 		_framed = true
 	else:
 		var weight: float = 1.0 - exp(-smoothing * delta)
-		_eased = _glide(_eased, shot, weight, delta, _glide_speed(_eased.origin, shot.origin))
+		_eased = _glide(_eased, shot, weight, delta, max_speed)
 		_eased_fov = lerpf(_eased_fov, current.fov, weight)
 	_update_lift(focus, delta)
 	var lifted: Transform3D = _lifted(_eased, focus, _lift)
@@ -157,7 +127,7 @@ func _physics_process(delta: float) -> void:
 	var wanted: Vector3 = lifted.origin + _safe_shift(lifted)
 	if _rejoining:
 		# Le cadre sûr ne s'applique pas d'un coup : depuis le décor, il téléporterait la caméra.
-		var reached: Vector3 = global_position.move_toward(wanted, _glide_speed(global_position, wanted) * delta)
+		var reached: Vector3 = global_position.move_toward(wanted, max_speed * delta)
 		_rejoin_left -= delta
 		# Le plan amorti doit lui aussi avoir rejoint le plan de la zone : sinon la caméra, « arrivée » sur un plan
 		# encore au milieu du village, repartirait d'un coup vers le facteur dès la fin du délai (#225).
@@ -166,13 +136,6 @@ func _physics_process(delta: float) -> void:
 		_rejoining = (reached.distance_to(wanted) > REJOIN_TOLERANCE or not settled) and _rejoin_left > 0.0
 		wanted = reached
 	global_transform = Transform3D(lifted.basis, wanted)
-
-
-## Vitesse maximale pour aller de `from` à `to` : celle de la caméra, sauf au retour d'un décor lointain.
-func _glide_speed(from: Vector3, to: Vector3) -> float:
-	var gap: float = from.distance_to(to)
-	_rejoining_far = _rejoining and (_rejoining_far or gap > FAR_SET_DISTANCE)
-	return maxf(max_speed, gap * smoothing) if _rejoining_far else max_speed
 
 
 ## Un pas de `from` vers `to` : amorti, mais borné en déplacement et en rotation.

@@ -3,8 +3,8 @@ extends Node3D
 
 enum State { FLYING, LANDED, HOVERING }
 
-const SPARROW: Texture2D = preload("res://assets/art/nature/moineau_v1.png")
-const HEIGHT: float = 0.38
+const SPARROW: PackedScene = preload("res://assets/models/meshy/nature/moineau.glb")
+const HEIGHT: float = 0.3
 const FLUTTER: float = 0.22
 
 signal landed
@@ -22,14 +22,13 @@ var _to: Vector3 = Vector3.ZERO
 var _flown: float = 0.0
 var _lands: bool = true
 var _clock: float = 0.0
-var _painting: MeshInstance3D
+var _model: PaintedModel
 
 
 func _ready() -> void:
-	_painting = MeshInstance3D.new()
-	_painting.name = "Painting"
-	_painting.mesh = PaintedGroup.card(SPARROW, HEIGHT)
-	add_child(_painting)
+	_model = PaintedModel.of(SPARROW, HEIGHT)
+	_model.name = "Sparrow"
+	add_child(_model)
 	_set_wings(0.0)
 
 
@@ -74,8 +73,8 @@ func _fly(delta: float) -> void:
 	var arc: float = sin(progress * PI) * arc_height
 	global_position = _from.lerp(_to, progress) + Vector3.UP * arc
 	var heading: Vector3 = _to - _from
-	if absf(heading.x) > 0.01:
-		scale.x = -1.0 if heading.x < 0.0 else 1.0
+	if Vector2(heading.x, heading.z).length_squared() > 0.0001:
+		rotation.y = atan2(heading.x, heading.z)
 	_set_wings(_clock * 18.0)
 	if progress >= 1.0:
 		global_position = _to
@@ -90,4 +89,4 @@ func _fly(delta: float) -> void:
 
 
 func _set_wings(phase: float) -> void:
-	_painting.scale.y = 1.0 + sin(phase) * FLUTTER
+	_model.scale.y = 1.0 + sin(phase) * FLUTTER

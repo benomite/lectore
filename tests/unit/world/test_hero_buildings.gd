@@ -42,7 +42,7 @@ func _world_bounds(hero: HeroBuilding) -> AABB:
 
 
 func _postman_height() -> float:
-	return ((round_scene.postman().get_node("Model/Sprite") as PaintedSprite).size.y)
+	return round_scene.postman().character().height
 
 
 func test_the_post_office_and_the_six_houses_are_the_meshy_models() -> void:
@@ -100,12 +100,11 @@ func test_the_models_keep_their_own_painting_lit_like_the_kit_houses() -> void:
 		assert_gt(meshes.size(), 0, path)
 		for mesh: MeshInstance3D in meshes:
 			for surface: int in mesh.mesh.get_surface_count():
-				var painting: Texture2D = (mesh.mesh.surface_get_material(surface) as BaseMaterial3D).albedo_texture
-				var material: ShaderMaterial = mesh.get_surface_override_material(surface) as ShaderMaterial
+				var material: ShaderMaterial = mesh.get_active_material(surface) as ShaderMaterial
 				assert_not_null(material, "%s : plus de matériau brillant d'origine" % path)
 				assert_eq(material.shader, KitPainter.SHADER, "%s : la lumière aquarelle des maisons du kit" % path)
 				assert_true(material.get_shader_parameter(&"painted_in_uv"), "%s : sa peinture suit ses UV" % path)
-				assert_eq(material.get_shader_parameter(&"painting"), painting, "%s : sa propre peinture" % path)
+				assert_string_contains((material.get_shader_parameter(&"painting") as Texture2D).resource_path, str(MODELS[path]).get_file().get_basename(), "%s : sa propre peinture" % path)
 				assert_eq(float(material.get_shader_parameter(&"palette_mix")), 0.0, "%s : sans la palette du kit" % path)
 
 

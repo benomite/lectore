@@ -1,7 +1,7 @@
 extends "res://scenes/exercises/wet_letter/wet_letter.gd"
 
 const BESIDE_THE_ACTOR: Rect2 = Rect2(0.44, 0.08, 0.53, 0.84)
-const ACTOR_SPOT: Vector3 = Vector3(-2.3, 0.0, 2.0)
+const ACTOR_SPOT: Vector3 = Vector3(-0.65, 0.0, 2.0)
 const CHOICE_FONT_SIZE: int = 68
 const CLUE_FONT_SIZE: int = 54
 const LONGEST_SPEECH_MS: int = 12000
@@ -12,14 +12,14 @@ const LONGEST_SPEECH_MS: int = 12000
 var _chosen: String = ""
 
 
-func frame_in(_place: PlaceSet) -> Rect2:
+func frame() -> Rect2:
 	return BESIDE_THE_ACTOR
 
 
-func performs_in(place: PlaceSet) -> bool:
+func performs_on(doorstep: Doorstep) -> bool:
 	var actor: PaintedPuppet = _actor()
 	actor.position = ACTOR_SPOT
-	place.add_child(actor)
+	doorstep.add_child(actor)
 	return true
 
 

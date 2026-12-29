@@ -5,7 +5,7 @@
   "place": "HouseD",
   "personality": "Meunier costaud et doux, couvert de farine, qui parle fort pour couvrir le bruit de sa grande roue.",
   "portrait": "res://assets/art/perso/basile_meunier_portrait_v1.png",
-  "sheet": "res://assets/art/perso/basile_meunier_sheet_v1.png",
+  "model": "res://assets/models/meshy/personnages/basile_meunier.glb",
   "expressions": {
     "happy": "res://assets/art/perso/basile_meunier_happy_v1.png",
     "puzzled": "res://assets/art/perso/basile_meunier_puzzled_v1.png"

@@ -195,10 +195,8 @@ func test_a_street_shows_a_handful_of_addresses_with_the_target_among_them() -> 
 		await exercise.choose(item["text"])
 
 
-func test_in_every_place_the_addresses_are_shown_at_the_normal_word_size_and_stay_on_screen(building: String = use_parameters(PlaceSets.BY_BUILDING.keys())) -> void:
-	var place: PlaceSet = (load(PlaceSets.BY_BUILDING[building]) as PackedScene).instantiate() as PlaceSet
-	var frame: Rect2 = place.exercise_frame
-	place.free()
+func test_on_a_doorstep_the_addresses_are_shown_at_the_normal_word_size_and_stay_on_screen() -> void:
+	var frame: Rect2 = Doorstep.EXERCISE_FRAME
 	var screen := Control.new()
 	screen.size = Vector2(1280, 720)
 	add_child_autofree(screen)
@@ -221,16 +219,16 @@ func test_in_every_place_the_addresses_are_shown_at_the_normal_word_size_and_sta
 		opened.start(request)
 		ExerciseFrame.fit_page(opened, host)
 		await wait_process_frames(2)
-		assert_eq(opened.scale, Vector2.ONE, "%s, %s : la page garde sa taille normale" % [building, file])
+		assert_eq(opened.scale, Vector2.ONE, "%s : la page garde sa taille normale" % [file])
 		var frame_rect := Rect2(host.global_position, host.size)
 		for house: Node in opened.get_node("Layout/Street").get_children():
 			var label: WordLabel = house as WordLabel
-			assert_eq(label.font_size() * label.get_global_transform().get_scale().x / label.scale.x, float(reference.font_size()), "%s, %s : %s à la taille des autres mots" % [building, file, label.text])
-			assert_true(frame_rect.encloses(label.get_global_rect()), "%s, %s : %s reste dans le cadre" % [building, file, label.text])
+			assert_eq(label.font_size() * label.get_global_transform().get_scale().x / label.scale.x, float(reference.font_size()), "%s : %s à la taille des autres mots" % [file, label.text])
+			assert_true(frame_rect.encloses(label.get_global_rect()), "%s : %s reste dans le cadre" % [file, label.text])
 		for text_label: String in ["Instruction", "Bubble"]:
 			var shown: Control = opened.get_node("Layout/" + text_label)
 			if shown.visible:
-				assert_true(frame_rect.encloses(shown.get_global_rect()), "%s, %s : %s reste dans le cadre" % [building, file, text_label])
+				assert_true(frame_rect.encloses(shown.get_global_rect()), "%s : %s reste dans le cadre" % [file, text_label])
 		opened.queue_free()
 		await wait_process_frames(1)
 

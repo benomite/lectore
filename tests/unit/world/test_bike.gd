@@ -172,7 +172,7 @@ func test_the_bike_is_painted_like_the_village_and_follows_his_direction() -> vo
 	postman.controlled = false
 	postman.walk_direction = Vector3(1, 0, 0)
 	add_child_autofree(postman)
-	await wait_physics_frames(3)
+	await wait_process_frames(60)
 	var bike: Bike = postman.bike()
 	assert_true(bike.visible)
 	assert_eq(bike.wheel_count(), 2)

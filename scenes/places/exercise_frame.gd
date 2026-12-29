@@ -1,6 +1,6 @@
 class_name ExerciseFrame
 extends RefCounted
-## Pose l'interface d'un exercice dans le cadre d'un lieu (`PlaceSet.exercise_frame`, #259), en tournée
+## Pose l'interface d'un exercice dans le cadre d'un lieu (`Doorstep.EXERCISE_FRAME`, #259), en tournée
 ## comme dans les aperçus : le lieu et son habitant restent visibles à côté des étiquettes, qui restent
 ## blanches et nettes au-dessus du filtre aquarelle (invariant n°3).
 
@@ -10,8 +10,8 @@ const LETTER_PAGE: Rect2 = Rect2(0.2, 0.04, 0.78, 0.92)
 
 
 ## Le cadre de l'exercice d'une livraison : la page de la lettre pour la grande livraison, celui du lieu sinon.
-static func frame_of(place: PlaceSet, kind: String, exercise: Exercise) -> Rect2:
-	return LETTER_PAGE if kind == RoundBuilder.KIND_BIG else exercise.frame_in(place)
+static func frame_of(kind: String, exercise: Exercise) -> Rect2:
+	return LETTER_PAGE if kind == RoundBuilder.KIND_BIG else exercise.frame()
 
 
 ## Pose `control` sur `frame` (fractions de l'écran).

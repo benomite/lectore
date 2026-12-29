@@ -38,7 +38,7 @@ func _initialize() -> void:
 			var frames: int = 0
 			while elapsed < seconds_per_zone:
 				await process_frame
-				var delta: float = get_process_delta_time()
+				var delta: float = root.get_process_delta_time()
 				elapsed += delta
 				frames += 1
 				if pass_index == 1 and frames > WARM_UP_FRAMES:

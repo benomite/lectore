@@ -1,8 +1,8 @@
 class_name Bike
 extends Node3D
 ## Le vélo du facteur (#306), peint comme le reste du village : des volumes simples en faces peintes
-## (PaintedFace), jamais un aplat. Il avance vers +z ; `face` le tourne vers la direction de marche
-## vue par la caméra guidée, `roll` fait tourner ses roues.
+## (PaintedFace), jamais un aplat. Il avance vers +z, tourné par le facteur
+## qui le monte ; `roll` fait tourner ses roues.
 
 const WHEEL_RADIUS: float = 0.34
 const WHEEL_TUBE: float = 0.05
@@ -23,12 +23,6 @@ func _ready() -> void:
 	_add_bar("Saddle", Vector3(0.18, 0.06, 0.3), Vector3(0, WHEEL_RADIUS + 0.5, -WHEELBASE * 0.3), WHEEL_COLOR)
 	_add_bar("Handlebar", Vector3(0.5, 0.05, 0.05), Vector3(0, WHEEL_RADIUS + 0.5, WHEELBASE / 2.0), WHEEL_COLOR)
 	_add_bar("Bell", Vector3(0.1, 0.09, 0.1), Vector3(0.14, WHEEL_RADIUS + 0.57, WHEELBASE / 2.0), BELL_COLOR)
-
-
-## Tourne le vélo vers `direction` (au sol) ; sans mouvement, il garde sa direction.
-func face(direction: Vector3) -> void:
-	if Vector2(direction.x, direction.z).length_squared() > 0.0001:
-		rotation.y = atan2(direction.x, direction.z)
 
 
 ## Les roues tournent de la distance parcourue.

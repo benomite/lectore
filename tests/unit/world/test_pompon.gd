@@ -8,8 +8,6 @@ const DIRECTOR := preload("res://scripts/core/session_director.gd")
 const WORD_BANK := preload("res://scripts/core/word_bank.gd")
 const PROGRESS := preload("res://scripts/core/progress.gd")
 const GAME_STATE := preload("res://scripts/core/game_state.gd")
-const SHEET_PATH: String = "res://assets/art/perso/pompon_chat_sheet_v1.png"
-const SHEET_SIZE: Vector2i = Vector2i(2049, 1152)
 const FRAME: float = 1.0 / 60.0
 const MAX_STEPS: int = 600
 
@@ -86,25 +84,13 @@ func _play_first_delivery(correct: bool) -> void:
 	await wait_process_frames(3)
 
 
-func test_the_sheet_is_a_transparent_three_view_painting_without_text() -> void:
-	var image: Image = Image.load_from_file(ProjectSettings.globalize_path(SHEET_PATH))
-	assert_eq(image.get_size(), SHEET_SIZE, "trois tiers égaux, comme le facteur")
-	for third: int in 3:
-		var column: int = third * SHEET_SIZE.x / 3 + 20
-		assert_eq(image.get_pixel(column, 20).a, 0.0, "fond transparent au-dessus de la vue %d" % third)
-		var painted: bool = false
-		for x: int in range(third * SHEET_SIZE.x / 3, (third + 1) * SHEET_SIZE.x / 3, 8):
-			painted = painted or image.get_pixel(x, 900).a > 0.9
-		assert_true(painted, "un chat peint dans la vue %d" % third)
-
-
-func test_pompon_sits_at_the_post_office_at_the_start_of_a_round() -> void:
+func test_pompon_waits_at_the_post_office_at_the_start_of_a_round() -> void:
 	var pompon: Pompon = round_scene.pompon()
 	round_scene.start(5)
 	assert_true(pompon.is_inside_tree() and pompon.visible)
 	assert_lt(_ground_distance(pompon.global_position, round_scene.door_of("PostOffice")), 3.5, "au bureau de poste")
-	assert_false(pompon.trotting, "il est assis")
-	assert_eq((pompon.get_node("Painting") as PaintedSprite).painting, Pompon.SIT)
+	assert_false(pompon.trotting, "il attend")
+	assert_eq(pompon.character().pose, &"stand")
 
 
 func test_he_trots_after_the_postman_a_few_steps_behind() -> void:
@@ -115,11 +101,11 @@ func test_he_trots_after_the_postman_a_few_steps_behind() -> void:
 	postman.global_position += Vector3(6, 0, 0)
 	await wait_physics_frames(2)
 	assert_true(pompon.trotting, "il trotte pour rattraper le facteur")
-	assert_eq((pompon.get_node("Painting") as PaintedSprite).painting, load(SHEET_PATH), "peint de la feuille quand il marche")
+	assert_eq(pompon.character().pose, &"run", "ses pattes courent")
 	await wait_physics_frames(240)
 	var gap: float = _ground_distance(pompon.global_position, postman.global_position)
 	assert_between(gap, RoundScene.POMPON_FOLLOW_DISTANCE - 0.5, RoundScene.POMPON_FOLLOW_DISTANCE + Pompon.STOP_SLACK + 0.1, "quelques pas derrière, jamais dessus")
-	assert_false(pompon.trotting, "arrivé derrière lui, il s'assoit")
+	assert_false(pompon.trotting, "arrivé derrière lui, il s'arrête")
 
 
 func test_he_stops_at_the_door_of_the_delivery_place() -> void:

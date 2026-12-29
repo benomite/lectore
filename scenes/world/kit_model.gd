@@ -49,7 +49,7 @@ static func paint_scene_models(root: Node) -> void:
 static func is_watercolor(mesh: MeshInstance3D) -> bool:
 	var material: Material = mesh.material_override
 	if material == null and mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
-		material = mesh.get_surface_override_material(0)
+		material = mesh.get_active_material(0)
 	return material is ShaderMaterial and (material as ShaderMaterial).shader == KitPainter.SHADER
 
 

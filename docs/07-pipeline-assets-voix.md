@@ -86,11 +86,27 @@ Le bureau de poste, les maisons des habitants et le reste du village sont des mo
 
 Méthode, à reprendre pour toute nouvelle pièce : une illustration de face (Gemini ou génération d'image de Meshy, même style aquarelle, vue trois-quarts, fond uni, sans texte), puis une vue de dos du même bâtiment (image-to-image), puis **multi-image-to-3D** avec les deux vues (géométrie `latest`, remaillage à 10 000 triangles). Une seule vue laisse des trous à l'arrière (928 arêtes ouvertes sur le premier essai) ; avec deux vues, les quatre modèles sont fermés (0 arête ouverte). Captures du tour complet : `docs/captures/meshy/`. Chaque modèle mesure environ 1,5 à 1,9 m de haut à l'import : la scène le met à l'échelle. Les textures sont peintes dans le modèle ; aucun texte n'y figure (invariant 4).
 
+### Volumes habillés de leur peinture (`tools/models/`)
+
+| Dossier | Contenu |
+|---|---|
+| `assets/models/meshy/nature/` | tilleul, peuplier, saule, pommier, hortensia, lavande, pots fleuris, moineau |
+| `assets/models/meshy/mobilier/` | banc, lampadaire, étal, boîte aux lettres, colis, lanterne de fête |
+| `assets/models/meshy/personnages/` | les sept habitants, et trois personnages animés : le facteur (`run`, `stand`, `sit`), la villageoise (`walk`, `stand`), Pompon (`run`, `stand`) |
+
+Méthode, à reprendre pour tout ce qui était une peinture à plat :
+
+1. **Le volume nu** : `image_to_3d` de Meshy sur la peinture, géométrie `meshy-t2.5`, sans texture (5 crédits). Un objet peint de trois quarts prend en plus la texture `meshy-n1` (15 crédits) et saute l'étape 2.
+2. **La peinture d'origine** projetée dessus : `python3 tools/models/paint_model.py nu.glb peint.glb <nom> face.png --back dos.png --side profil.png`, ou `--all-around` pour un objet pareil de tous les côtés. Effacer d'abord l'ombre peinte sous les pieds, sinon les chaussures deviennent blanches.
+3. **Un personnage qui bouge** : squelette et animations de Meshy (`rig_model`, `animate_model`), puis `python3 tools/models/pack_model.py marche.glb personnage.glb walk=marche.glb stand=attente.glb`, qui réunit les animations dans un seul fichier léger.
+
+Ces outils demandent `numpy`, `Pillow` et `scipy`. Les planches de trois vues (`assets/art/perso/*_sheet_v1.png`, `*_turnaround_v1.png`) sont la source de ces modèles : elles restent dans le dépôt, pas dans le jeu exporté. Dans une scène, `PaintedModel` pose un objet à sa hauteur, `PaintedCharacter` un personnage qui se tourne et change de pose, `PaintedGroup` une plante répétée que le vent balance.
+
 ### Peintures à plat (Meshy, image)
 
 | Dossier | Contenu |
 |---|---|
-| `assets/art/nature/` | arbres, fleurs, banc, lampadaire, moineau du village |
+| `assets/art/nature/` | coquelicots des prés, et les peintures d'origine des volumes ci-dessus |
 | `assets/art/devinettes/` | « La devinette peinte » : chaque animal seul, sur fond transparent (Meshy) |
 | `assets/art/phrases/` | « La phrase vivante » : chaque personnage seul, puis avec (`avoir`) et transformé (`etre`) |
 | `assets/art/mots/` | une image par mot de la semaine de départ |

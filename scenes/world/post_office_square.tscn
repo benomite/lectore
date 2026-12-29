@@ -12,8 +12,9 @@
 [ext_resource type="PackedScene" path="res://scenes/player/postman.tscn" id="3_postman"]
 [ext_resource type="Script" path="res://scenes/world/camera_zone.gd" id="4_zone"]
 [ext_resource type="Script" path="res://scenes/world/guided_camera.gd" id="5_camera"]
-[ext_resource type="Script" path="res://scenes/world/painted_sprite.gd" id="6_sprite"]
-[ext_resource type="Texture2D" path="res://assets/art/objets/boite_aux_lettres_colis_v1.png" id="11_props"]
+[ext_resource type="Script" path="res://scenes/world/painted_model.gd" id="6_model"]
+[ext_resource type="PackedScene" path="res://assets/models/meshy/mobilier/boite_aux_lettres.glb" id="11_mailbox"]
+[ext_resource type="PackedScene" path="res://assets/models/meshy/mobilier/colis.glb" id="15_parcel"]
 [ext_resource type="Script" path="res://scenes/world/square_dressing.gd" id="12_dressing"]
 [ext_resource type="Script" path="res://scenes/world/square_scenery.gd" id="13_scenery"]
 [ext_resource type="Script" path="res://scenes/world/village_place.gd" id="13_place"]
@@ -118,21 +119,17 @@ height = 5.0
 model_facade_z = 0.48
 model_door_x = -0.32
 
-[node name="Postbox" type="MeshInstance3D" parent="PostOffice"]
+[node name="Postbox" type="Node3D" parent="PostOffice"]
 position = Vector3(-1.9, 0, 1.4)
-script = ExtResource("6_sprite")
-painting = ExtResource("11_props")
-region = Rect2(0.11, 0.24, 0.38, 0.54)
-size = Vector2(0.92, 1.3)
-ground = 0.926
+script = ExtResource("6_model")
+model = ExtResource("11_mailbox")
+height = 1.15
 
-[node name="Parcel" type="MeshInstance3D" parent="PostOffice"]
+[node name="Parcel" type="Node3D" parent="PostOffice"]
 position = Vector3(1.9, 0, 1.6)
-script = ExtResource("6_sprite")
-painting = ExtResource("11_props")
-region = Rect2(0.48, 0.4, 0.44, 0.36)
-size = Vector2(0.65, 0.53)
-ground = 0.93
+script = ExtResource("6_model")
+model = ExtResource("15_parcel")
+height = 0.42
 
 [node name="Houses" type="Node3D" parent="."]
 
@@ -186,23 +183,19 @@ script = ExtResource("13_scenery")
 
 [node name="ToHouseA" type="Node3D" parent="PathDecor"]
 
-[node name="LaneMailbox" type="MeshInstance3D" parent="PathDecor/ToHouseA"]
+[node name="LaneMailbox" type="Node3D" parent="PathDecor/ToHouseA"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.4, 0, -2.4)
-script = ExtResource("6_sprite")
-painting = ExtResource("11_props")
-region = Rect2(0.11, 0.24, 0.38, 0.54)
-size = Vector2(0.92, 1.3)
-ground = 0.926
+script = ExtResource("6_model")
+model = ExtResource("11_mailbox")
+height = 1.15
 
 [node name="ToHouseB" type="Node3D" parent="PathDecor"]
 
-[node name="LaneMailbox" type="MeshInstance3D" parent="PathDecor/ToHouseB"]
+[node name="LaneMailbox" type="Node3D" parent="PathDecor/ToHouseB"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.6, 0, -2.4)
-script = ExtResource("6_sprite")
-painting = ExtResource("11_props")
-region = Rect2(0.11, 0.24, 0.38, 0.54)
-size = Vector2(0.92, 1.3)
-ground = 0.926
+script = ExtResource("6_model")
+model = ExtResource("11_mailbox")
+height = 1.15
 
 [node name="RiverBanks" type="StaticBody3D" parent="PathDecor/ToHouseB"]
 
@@ -223,33 +216,27 @@ size = Vector2(2, 0.8)
 
 [node name="ToHouseD" type="Node3D" parent="PathDecor"]
 
-[node name="LaneMailbox" type="MeshInstance3D" parent="PathDecor/ToHouseD"]
+[node name="LaneMailbox" type="Node3D" parent="PathDecor/ToHouseD"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.4, 0, -4.7)
-script = ExtResource("6_sprite")
-painting = ExtResource("11_props")
-region = Rect2(0.11, 0.24, 0.38, 0.54)
-size = Vector2(0.92, 1.3)
-ground = 0.926
+script = ExtResource("6_model")
+model = ExtResource("11_mailbox")
+height = 1.15
 
 [node name="ToHouseE" type="Node3D" parent="PathDecor"]
 
-[node name="LaneParcel" type="MeshInstance3D" parent="PathDecor/ToHouseE"]
+[node name="LaneParcel" type="Node3D" parent="PathDecor/ToHouseE"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.4, 0, 16.4)
-script = ExtResource("6_sprite")
-painting = ExtResource("11_props")
-region = Rect2(0.48, 0.4, 0.44, 0.36)
-size = Vector2(0.65, 0.53)
-ground = 0.93
+script = ExtResource("6_model")
+model = ExtResource("15_parcel")
+height = 0.42
 
 [node name="ToHouseF" type="Node3D" parent="PathDecor"]
 
-[node name="LaneMailbox" type="MeshInstance3D" parent="PathDecor/ToHouseF"]
+[node name="LaneMailbox" type="Node3D" parent="PathDecor/ToHouseF"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.4, 0, -2.6)
-script = ExtResource("6_sprite")
-painting = ExtResource("11_props")
-region = Rect2(0.11, 0.24, 0.38, 0.54)
-size = Vector2(0.92, 1.3)
-ground = 0.926
+script = ExtResource("6_model")
+model = ExtResource("11_mailbox")
+height = 1.15
 
 [node name="Pond" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 27)

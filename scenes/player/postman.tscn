@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/player/postman.gd" id="1_script"]
-[ext_resource type="Script" path="res://scenes/world/painted_sprite.gd" id="2_sprite"]
-[ext_resource type="Texture2D" path="res://assets/art/perso/facteur_turnaround_v1.png" id="3_sheet"]
+[ext_resource type="Script" path="res://scenes/world/painted_character.gd" id="2_character"]
+[ext_resource type="PackedScene" path="res://assets/models/meshy/personnages/facteur.glb" id="3_model"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_body"]
 radius = 0.35
@@ -18,10 +18,6 @@ position = Vector3(0, 0.75, 0)
 shape = SubResource("Shape_body")
 
 [node name="Model" type="Node3D" parent="."]
-
-[node name="Sprite" type="MeshInstance3D" parent="Model"]
-script = ExtResource("2_sprite")
-painting = ExtResource("3_sheet")
-region = Rect2(0, 0, 0.3333333, 1)
-size = Vector2(1.07, 1.8)
-ground = 0.91
+script = ExtResource("2_character")
+model = ExtResource("3_model")
+height = 1.6

@@ -3,7 +3,7 @@ extends GutTest
 const LivingSentenceScene := preload("res://scenes/exercises/living_sentence/living_sentence.gd")
 
 var exercise: LivingSentenceScene
-var place: PlaceSet
+var doorstep: Doorstep
 var spoken: Array[String] = []
 var items: Array[Dictionary]
 
@@ -11,13 +11,13 @@ var items: Array[Dictionary]
 func before_each() -> void:
 	spoken.clear()
 	items = LivingSentence.items_from_rule(RuleCatalog.load_rule("etre_avoir_present"))
-	place = PlaceSets.scene_for("HouseA").instantiate() as PlaceSet
-	add_child_autofree(place)
+	doorstep = Doorstep.new()
+	add_child_autofree(doorstep)
 	exercise = ExerciseRegistry.create_default().instantiate(LivingSentence.TEMPLATE) as LivingSentenceScene
 	exercise.speaker = func(text: String) -> void: spoken.append(text)
 	exercise.admiring_seconds = 0.0
 	add_child_autofree(exercise)
-	exercise.performs_in(place)
+	exercise.performs_on(doorstep)
 	watch_signals(exercise)
 
 
@@ -71,6 +71,6 @@ func test_the_picture_changes_even_while_the_figure_jumps_for_joy() -> void:
 	await wait_seconds(0.7)
 	exercise.choose(items[0]["answer"])
 	await wait_seconds(0.7)
-	var card: MeshInstance3D = exercise.figure.get_child(0) as MeshInstance3D
+	var card: MeshInstance3D = exercise.figure.card()
 	var painting: Texture2D = ((card.mesh as QuadMesh).material as ShaderMaterial).get_shader_parameter(&"painting")
 	assert_eq(painting.resource_path, LivingFigure.PAINTING_PATH % ["farine", "avoir"])

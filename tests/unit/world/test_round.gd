@@ -29,6 +29,7 @@ class CameraWatch:
 	var curtain: ColorRect
 	var seen_in_set: Array[bool] = []
 	var curtain_at_cut: Array[float] = []
+	const FARTHEST_FROM_THE_POSTMAN: float = 20.0
 	var crossing: Array[Vector3] = []
 
 	func _init(watched_camera: GuidedCamera, watched_postman: Node3D, watched_curtain: ColorRect) -> void:
@@ -39,9 +40,7 @@ class CameraWatch:
 	func sample() -> void:
 		if not is_instance_valid(camera):
 			return
-		var in_street: bool = camera.global_position.distance_to(postman.global_position) < GuidedCamera.FAR_SET_DISTANCE
-		var in_place: bool = camera.global_position.distance_to(PlaceSets.ORIGIN) < GuidedCamera.FAR_SET_DISTANCE
-		if not in_street and not in_place:
+		if camera.global_position.distance_to(postman.global_position) > FARTHEST_FROM_THE_POSTMAN:
 			crossing.append(camera.global_position)
 		if not seen_in_set.is_empty() and seen_in_set.back() != camera.in_set():
 			curtain_at_cut.append(curtain.modulate.a)
@@ -326,28 +325,23 @@ func _arrive_at_first_house() -> String:
 	return house
 
 
-## #157 : la livraison se joue dans le décor de la maison, sans fond opaque sur le village.
-func test_delivery_is_played_inside_the_place_set_of_the_house() -> void:
+func test_delivery_is_played_on_the_doorstep_of_the_house() -> void:
 	var house: String = await _arrive_at_first_house()
 	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
-	var place: PlaceSet = round_scene.place_set()
-	assert_not_null(place, "un décor pour %s" % house)
-	assert_eq(place.scene_file_path, PlaceSets.BY_BUILDING[house], "choisi par l'id du bâtiment")
-	assert_true(place.is_inside_tree() and round_scene.is_ancestor_of(place), "le décor est dans la scène du monde")
-	# Le facteur n'a pas bougé : c'est la caméra qui est allée dans le décor.
+	var doorstep: Doorstep = round_scene.doorstep()
+	assert_eq(doorstep.global_position, round_scene.door_of(house), "devant la porte de %s" % house)
 	var camera: GuidedCamera = round_scene.postman().get_parent().get_node("Camera") as GuidedCamera
-	assert_true(camera.in_set(), "la caméra guidée est dans le décor")
+	assert_true(camera.in_set(), "la caméra guidée est posée devant la maison")
 	await wait_physics_frames(120)
-	assert_lt(camera.global_position.distance_to(place.shot().origin), 0.3, "elle s'y est posée")
+	assert_lt(camera.global_position.distance_to(doorstep.shot().origin), 0.3, "elle s'y est posée")
 	# L'exercice est dans le cadre du décor, qui reste visible autour.
 	var exercise: Exercise = round_scene.exercise
 	var host: Control = exercise.get_parent() as Control
-	assert_eq(host.anchor_left, place.exercise_frame.position.x)
-	assert_eq(host.anchor_right, place.exercise_frame.end.x)
-	assert_lt(place.exercise_frame.size.x, 1.0, "le cadre ne couvre pas tout l'écran")
+	assert_eq(host.anchor_left, Doorstep.EXERCISE_FRAME.position.x)
+	assert_eq(host.anchor_right, Doorstep.EXERCISE_FRAME.end.x)
+	assert_lt(Doorstep.EXERCISE_FRAME.size.x, 1.0, "le cadre ne couvre pas tout l'écran")
 	var backdrop: ColorRect = round_scene.find_child("ExerciseBackdrop", true, false) as ColorRect
 	assert_false(backdrop.visible, "plus de fond opaque plein écran dans un décor")
-	assert_gt(place.global_position.distance_to(round_scene.postman().global_position), 10.0, "le décor est à part du village")
 
 
 ## #260 : à la livraison, l'habitant de la maison est peint à côté de l'exercice et réagit : ravi à une
@@ -384,7 +378,7 @@ func test_the_camera_never_crosses_the_village_between_the_street_and_the_place(
 	await wait_physics_frames(60)
 	get_tree().physics_frame.disconnect(camera_watch.sample)
 	assert_false(camera.in_set(), "et elle en est sortie")
-	assert_eq(camera_watch.crossing, [] as Array[Vector3], "jamais entre la rue et le décor")
+	assert_eq(camera_watch.crossing, [] as Array[Vector3], "jamais loin du facteur")
 	assert_eq(camera_watch.curtain_at_cut.size(), 2, "une coupe à l'entrée, une à la sortie")
 	for opacity: float in camera_watch.curtain_at_cut:
 		assert_gt(opacity, 0.85, "le rideau est opaque quand la caméra change de plan (l'échantillon suit la coupe d'une image)")
@@ -393,29 +387,17 @@ func test_the_camera_never_crosses_the_village_between_the_street_and_the_place(
 
 func test_leaving_the_delivery_brings_the_camera_back_to_the_door() -> void:
 	var house: String = await _arrive_at_first_house()
-	var place: PlaceSet = round_scene.place_set()
+	var doorstep: Doorstep = round_scene.doorstep()
 	var camera: GuidedCamera = round_scene.postman().get_parent().get_node("Camera") as GuidedCamera
 	await wait_physics_frames(60)
 	await _fail_everything(round_scene.exercise)
 	await wait_physics_frames(120)
 	assert_false(camera.in_set(), "la caméra est sortie du décor")
-	assert_null(round_scene.place_set(), "le décor est retiré")
-	assert_false(is_instance_valid(place) and place.is_inside_tree(), "le décor est libéré")
+	assert_null(round_scene.doorstep(), "le décor est retiré")
+	assert_false(is_instance_valid(doorstep) and doorstep.is_inside_tree(), "le décor est libéré")
 	var door: Vector3 = round_scene.door_of(house)
 	assert_lt(Vector2(camera.global_position.x - door.x, 0).length(), 6.0, "la caméra regarde de nouveau la porte")
 	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "la tournée continue")
-
-
-func test_each_house_has_a_placeholder_set_with_camera_spot_and_frame() -> void:
-	for house: String in SessionDirector.HOUSES:
-		var scene: PackedScene = PlaceSets.scene_for(house)
-		assert_not_null(scene, "un décor provisoire pour %s" % house)
-		var place: PlaceSet = autofree(scene.instantiate()) as PlaceSet
-		add_child(place)
-		assert_not_null(place.get_node_or_null("Shot"), "un plan de caméra")
-		assert_gt(place.exercise_frame.size.x * place.exercise_frame.size.y, 0.0, "un cadre pour l'exercice")
-		assert_not_null(place.get_node_or_null("Floor"), "des formes simples")
-	assert_null(PlaceSets.scene_for("PostOffice"), "le bureau de poste n'a pas de décor")
 
 
 ## #64 : un « livré » sonne à chaque livraison ; même tout raté, jamais d'autre bruit d'échec que le « boing » drôle.

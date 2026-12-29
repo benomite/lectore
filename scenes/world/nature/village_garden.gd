@@ -1,38 +1,38 @@
 class_name VillageGarden
 extends Node3D
 
-const LINDEN: Texture2D = preload("res://assets/art/nature/tilleul_v1.png")
-const POPLAR: Texture2D = preload("res://assets/art/nature/peuplier_v1.png")
-const WILLOW: Texture2D = preload("res://assets/art/nature/saule_v1.png")
-const APPLE_TREE: Texture2D = preload("res://assets/art/nature/pommier_v1.png")
-const HYDRANGEA: Texture2D = preload("res://assets/art/nature/hortensia_v1.png")
+const LINDEN: PackedScene = preload("res://assets/models/meshy/nature/tilleul.glb")
+const POPLAR: PackedScene = preload("res://assets/models/meshy/nature/peuplier.glb")
+const WILLOW: PackedScene = preload("res://assets/models/meshy/nature/saule.glb")
+const APPLE_TREE: PackedScene = preload("res://assets/models/meshy/nature/pommier.glb")
+const HYDRANGEA: PackedScene = preload("res://assets/models/meshy/nature/hortensia.glb")
 const POPPIES: Texture2D = preload("res://assets/art/nature/coquelicots_v1.png")
-const LAVENDER: Texture2D = preload("res://assets/art/nature/lavande_v1.png")
-const FLOWER_POTS: Texture2D = preload("res://assets/art/nature/pots_fleuris_v1.png")
+const LAVENDER: PackedScene = preload("res://assets/models/meshy/nature/lavande.glb")
+const FLOWER_POTS: PackedScene = preload("res://assets/models/meshy/nature/pots_fleuris.glb")
 
 const TREES: Dictionary = {
-	"Lindens": {"painting": LINDEN, "height": 6.4, "wind": 0.10, "spots": [
+	"Lindens": {"model": LINDEN, "height": 6.4, "wind": 0.10, "spots": [
 		Vector3(-5.2, 0.0, -13.5), Vector3(4.8, 0.0, -14.0), Vector3(-12.4, 0.0, -9.5), Vector3(11.6, 0.0, -9.0),
 		Vector3(-24.5, 0.0, -20.0), Vector3(25.5, 0.0, -9.5), Vector3(-36.5, 0.0, -9.0), Vector3(-9.8, 0.0, 9.6),
 		Vector3(9.8, 0.0, 9.6), Vector3(-30.0, 0.0, 9.0), Vector3(27.5, 0.0, 9.0),
 	]},
-	"Poplars": {"painting": POPLAR, "height": 9.0, "wind": 0.16, "spots": [
+	"Poplars": {"model": POPLAR, "height": 9.0, "wind": 0.16, "spots": [
 		Vector3(35.0, 0.0, -20.0), Vector3(36.0, 0.0, -24.0), Vector3(43.5, 0.0, -18.0), Vector3(42.4, 0.0, -10.0),
 		Vector3(44.6, 0.0, -5.0), Vector3(18.5, 0.0, -19.0), Vector3(21.0, 0.0, -21.0), Vector3(-32.0, 0.0, -21.0),
 	]},
-	"Willows": {"painting": WILLOW, "height": 6.0, "wind": 0.20, "spots": [
+	"Willows": {"model": WILLOW, "height": 6.0, "wind": 0.20, "spots": [
 		Vector3(34.6, 0.0, -10.5), Vector3(-9.6, 0.0, 31.5), Vector3(9.8, 0.0, 32.0), Vector3(34.4, 0.0, 12.0),
 	]},
-	"AppleTrees": {"painting": APPLE_TREE, "height": 4.0, "wind": 0.06, "spots": [
+	"AppleTrees": {"model": APPLE_TREE, "height": 4.0, "wind": 0.06, "spots": [
 		Vector3(-18.6, 0.0, 9.4), Vector3(-22.0, 0.0, 8.4), Vector3(17.8, 0.0, 9.2), Vector3(21.4, 0.0, 8.2),
 		Vector3(-25.0, 0.0, 12.4), Vector3(24.8, 0.0, 12.2),
 	]},
-	"Hydrangeas": {"painting": HYDRANGEA, "height": 1.3, "wind": 0.03, "spots": [
-		Vector3(-13.6, 0.0, -4.9), Vector3(18.6, 0.0, -5.2), Vector3(3.6, 0.0, -9.9), Vector3(-5.0, 0.0, -9.6),
+	"Hydrangeas": {"model": HYDRANGEA, "height": 1.3, "wind": 0.03, "spots": [
+		Vector3(-13.6, 0.0, -4.9), Vector3(18.6, 0.0, -5.2), Vector3(8.4, 0.0, -10.6), Vector3(-5.0, 0.0, -9.6),
 		Vector3(-24.6, 0.0, -4.4), Vector3(-9.2, 0.0, 15.3), Vector3(9.4, 0.0, 15.2), Vector3(26.4, 0.0, -4.2),
 		Vector3(-16.6, 0.0, 15.2), Vector3(17.0, 0.0, 15.0), Vector3(-10.9, 0.0, -6.9), Vector3(10.9, 0.0, -6.9),
 	]},
-	"FlowerPots": {"painting": FLOWER_POTS, "height": 0.95, "wind": 0.0, "spots": [
+	"FlowerPots": {"model": FLOWER_POTS, "height": 0.95, "wind": 0.0, "spots": [
 		Vector3(-6.2, 0.0, -7.2), Vector3(6.3, 0.0, -7.2), Vector3(-15.0, 0.0, -4.0), Vector3(13.2, 0.0, -4.0),
 		Vector3(-10.6, 0.0, 5.6), Vector3(10.6, 0.0, 5.4), Vector3(-26.0, 0.0, -4.0), Vector3(-11.0, 0.0, 16.0), Vector3(15.2, 0.0, 15.9),
 	]},
@@ -56,13 +56,16 @@ func grow(ground: VillageGround, houses: Array[Rect2]) -> void:
 		var planting: Dictionary = TREES[kind]
 		var spots: Array[Vector3] = []
 		spots.assign(planting["spots"])
-		_plant(kind, planting["painting"], planting["height"], spots, planting["wind"], sizes)
+		_plant(kind, planting["model"], planting["height"], spots, planting["wind"], sizes)
 	_plant("Lavender", LAVENDER, 0.85, _lavender_rows(), 0.05, sizes)
-	_plant("Wildflowers", POPPIES, 0.62, _wildflower_spots(ground, houses, sizes), 0.07, sizes)
+	_show("Wildflowers", PaintedGroup.tufts(POPPIES, 0.62, _wildflower_spots(ground, houses, sizes), 0.07, sizes))
 
 
-func _plant(kind: String, painting: Texture2D, height: float, spots: Array[Vector3], wind: float, sizes: RandomNumberGenerator) -> void:
-	var growth: PaintedGroup = PaintedGroup.grown(painting, height, spots, wind, sizes)
+func _plant(kind: String, model: PackedScene, height: float, spots: Array[Vector3], wind: float, sizes: RandomNumberGenerator) -> void:
+	_show(kind, PaintedGroup.grown(model, height, spots, wind, sizes))
+
+
+func _show(kind: String, growth: PaintedGroup) -> void:
 	growth.name = kind
 	add_child(growth)
 	growths.append(growth)

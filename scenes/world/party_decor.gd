@@ -1,16 +1,15 @@
 class_name PartyDecor
 extends Node3D
 ## La place décorée pour la fête de fin de semaine : une guirlande peinte entre chaque paire de lampadaires
-## voisins, une lanterne peinte accrochée à chaque lampadaire, et les invités rassemblés devant le bureau de
-## poste. Les peintures sont celles de la seconde (`assets/art/objets/fete_*`) ; sans peinture, la place reste
-## nue à cet endroit plutôt que de montrer une forme plate. Aucun texte dans les images (invariant n°4).
+## voisins, une lanterne ronde accrochée à chaque lampadaire, et les invités rassemblés devant le bureau de
+## poste. Aucun texte dans les images (invariant n°4).
 
-const GARLAND_PATH: String = "res://assets/art/objets/fete_guirlande_v1.png"
-const LANTERN_PATH: String = "res://assets/art/objets/fete_lanterne_v1.png"
+const GARLAND: Texture2D = preload("res://assets/art/objets/fete_guirlande_v1.png")
+const LANTERN: PackedScene = preload("res://assets/models/meshy/mobilier/lanterne_fete.glb")
 const GARLAND_HEIGHT: float = 3.2
-const GARLAND_DROP: float = 0.8
-const LANTERN_HEIGHT: float = 2.5
-const LANTERN_SIZE: Vector2 = Vector2(0.55, 0.85)
+const LANTERN_HEIGHT: float = 2.0
+const LANTERN_SIZE: float = 0.75
+const LANTERN_REACH: float = 0.5
 const LANTERN_LIGHT_COLOR: Color = Color(1.0, 0.82, 0.55)
 const LANTERN_LIGHT_ENERGY: float = 0.7
 const LANTERN_LIGHT_RANGE: float = 3.5
@@ -48,41 +47,26 @@ func _ready() -> void:
 
 
 func _hang_garland(from: Vector3, to: Vector3, index: int) -> void:
-	var painting: Texture2D = _painting(GARLAND_PATH)
-	if painting == null:
-		return
-	var strip := PaintedSprite.new()
+	var strip: MeshInstance3D = MeshInstance3D.new()
 	strip.name = "Garland%d" % index
+	strip.mesh = PaintedGroup.card(GARLAND, from.distance_to(to) * GARLAND.get_height() / GARLAND.get_width())
+	strip.position = (from + to) / 2.0 + Vector3.UP * (GARLAND_HEIGHT - (strip.mesh as QuadMesh).size.y)
 	add_child(strip)
-	strip.painting = painting
-	strip.size = Vector2(absf(to.x - from.x), GARLAND_DROP)
-	strip.ground = 0.0
-	strip.position = Vector3((from.x + to.x) / 2.0, GARLAND_HEIGHT, (from.z + to.z) / 2.0)
 	garlands.append(strip)
 
 
 func _hang_lantern(post: Vector3, index: int) -> Node3D:
-	var holder := Node3D.new()
-	holder.name = "PartyLantern%d" % index
-	holder.position = Vector3(post.x, LANTERN_HEIGHT, post.z)
-	add_child(holder)
-	var painting: Texture2D = _painting(LANTERN_PATH)
-	if painting != null:
-		var sprite := PaintedSprite.new()
-		sprite.name = "Painting"
-		holder.add_child(sprite)
-		sprite.painting = painting
-		sprite.size = LANTERN_SIZE
-		sprite.ground = 0.5
-	var light := OmniLight3D.new()
+	var lantern: PaintedModel = PaintedModel.of(LANTERN, LANTERN_SIZE)
+	lantern.name = "PartyLantern%d" % index
+	lantern.position = post + Vector3(LANTERN_REACH, LANTERN_HEIGHT, 0.0)
+	add_child(lantern)
+	for mesh: MeshInstance3D in KitModel.meshes(lantern):
+		PaintedGroup.wash_out_near_the_camera(mesh.get_active_material(0) as ShaderMaterial)
+	var light: OmniLight3D = OmniLight3D.new()
 	light.name = "Light"
 	light.light_color = LANTERN_LIGHT_COLOR
 	light.light_energy = LANTERN_LIGHT_ENERGY
 	light.omni_range = LANTERN_LIGHT_RANGE
 	light.shadow_enabled = false
-	holder.add_child(light)
-	return holder
-
-
-func _painting(path: String) -> Texture2D:
-	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+	lantern.add_child(light)
+	return lantern

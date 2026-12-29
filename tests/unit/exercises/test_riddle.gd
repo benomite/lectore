@@ -10,13 +10,13 @@ var items: Array[Dictionary]
 func before_each() -> void:
 	spoken.clear()
 	items = Riddle.items_from_rule(RuleCatalog.load_rule("etre_avoir_present"))
-	var place: PlaceSet = PlaceSets.scene_for("HouseA").instantiate() as PlaceSet
-	add_child_autofree(place)
+	var doorstep: Doorstep = Doorstep.new()
+	add_child_autofree(doorstep)
 	exercise = ExerciseRegistry.create_default().instantiate(Riddle.TEMPLATE) as RiddleScene
 	exercise.speaker = func(text: String) -> void: spoken.append(text)
 	exercise.admiring_seconds = 0.0
 	add_child_autofree(exercise)
-	exercise.performs_in(place)
+	exercise.performs_on(doorstep)
 	watch_signals(exercise)
 
 
@@ -25,7 +25,7 @@ func _start(played: Array) -> void:
 
 
 func _shown_painting() -> Texture2D:
-	var card: MeshInstance3D = exercise.creature.get_child(0) as MeshInstance3D
+	var card: MeshInstance3D = exercise.creature.card()
 	return ((card.mesh as QuadMesh).material as ShaderMaterial).get_shader_parameter(&"painting")
 
 

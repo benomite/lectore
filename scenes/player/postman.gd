@@ -2,14 +2,7 @@ class_name Postman
 extends CharacterBody3D
 ## Le facteur à pied, version minimale du village de test (P1-04) : le stick gauche (ou ZQSD /
 ## flèches) le fait marcher, dans le sens de l'écran. Xbox, Switch Pro et DualSense : voir InputHints.
-## Il est une aquarelle (feuille de trois vues) : la vue montrée suit la direction de marche.
-
-## La feuille du facteur porte trois vues côte à côte : face, profil (allant à droite), dos.
-const SHEET_VIEWS: Dictionary = {
-	&"front": Rect2(0.0, 0.0, 1.0 / 3.0, 1.0),
-	&"side": Rect2(1.0 / 3.0, 0.0, 1.0 / 3.0, 1.0),
-	&"back": Rect2(2.0 / 3.0, 0.0, 1.0 / 3.0, 1.0),
-}
+## Son modèle peint (`PaintedCharacter`) se tourne vers là où il va, court à pied et pédale assis.
 
 ## Distance parcourue entre deux bruits de pas.
 const STRIDE: float = 1.1
@@ -17,17 +10,13 @@ const STRIDE: float = 1.1
 @export var speed: float = 3.5
 ## À vélo (#306), le facteur va deux fois plus vite.
 const BIKE_SPEED_FACTOR: float = 2.0
-## Le facteur est assis sur la selle : sa peinture monte de cette hauteur (m).
-const RIDER_LIFT: float = 0.3
+const RIDER_LIFT: float = 0.42
+const RUN_CLIP_SPEED: float = 3.2
 ## Faux quand un autre que le joueur le guide (scène, test) : `walk_direction` est alors fixée de dehors.
 @export var controlled: bool = true
 
 ## Direction de marche au sol (longueur ≤ 1).
 var walk_direction: Vector3 = Vector3.ZERO
-## Vue montrée de la feuille : `front` (il vient vers l'écran), `back` (il s'éloigne), `side`.
-var view: StringName = &"front"
-## Miroir de la vue de profil : vrai quand il va vers la gauche de l'écran.
-var mirrored: bool = false
 
 ## Monté sur son vélo : plus vite, avec la sonnette. Il en descend devant une porte pour livrer.
 var on_bike: bool = false:
@@ -37,22 +26,36 @@ var on_bike: bool = false:
 
 var _walked: float = 0.0
 var _bike: Bike
-var _standing_ground: float
+var _standing_height: float
 
-@onready var _sprite: PaintedSprite = $Model/Sprite as PaintedSprite
+@onready var _character: PaintedCharacter = $Model as PaintedCharacter
 
 
 func _ready() -> void:
-	_standing_ground = _sprite.ground
+	_standing_height = _character.figure.position.y
 	_bike = Bike.new()
-	$Model.add_child(_bike)
+	_character.add_child(_bike)
 	_seat_rider()
 
 
 func _seat_rider() -> void:
 	if _bike != null:
 		_bike.visible = on_bike
-		_sprite.ground = _standing_ground + (RIDER_LIFT / _sprite.size.y if on_bike else 0.0)
+		_character.figure.position.y = _standing_height + (RIDER_LIFT if on_bike else 0.0)
+		_take_pose(false)
+
+
+func character() -> PaintedCharacter:
+	return _character
+
+
+func _take_pose(moving: bool) -> void:
+	if on_bike:
+		_character.take_pose(&"sit")
+	elif moving:
+		_character.take_pose(&"run", velocity.length() / RUN_CLIP_SPEED)
+	else:
+		_character.take_pose(&"stand")
 
 
 func current_speed() -> float:
@@ -84,15 +87,11 @@ func _physics_process(delta: float) -> void:
 	var direction: Vector3 = Vector3(walk_direction.x, 0.0, walk_direction.z).limit_length(1.0)
 	velocity = direction * current_speed()
 	move_and_slide()
+	_take_pose(direction.length_squared() > 0.01)
 	if direction.length_squared() > 0.01:
-		var shown: Dictionary = facing_view(direction, view_basis)
-		view = shown["view"]
-		mirrored = shown["mirrored"]
-		_sprite.region = SHEET_VIEWS[view]
-		_sprite.flip_h = mirrored
+		_character.face(direction)
 		var travelled: float = get_real_velocity().length() * delta
 		_walked += travelled
-		_bike.face(direction)
 		_bike.roll(travelled)
 		if _walked >= STRIDE:
 			_walked = 0.0
@@ -117,14 +116,3 @@ static func screen_to_ground(input: Vector2, view_basis: Basis) -> Vector3:
 	var back: Vector3 = Vector3(view_basis.z.x, 0.0, view_basis.z.z).normalized()
 	return (right * input.x + back * input.y).limit_length(1.0)
 
-
-## La vue de la feuille qui montre un facteur marchant dans `direction` (au sol), vu par la caméra :
-## vers l'écran = face, vers le fond = dos, sinon profil (miroir s'il va vers la gauche).
-static func facing_view(direction: Vector3, view_basis: Basis) -> Dictionary:
-	var right: Vector3 = Vector3(view_basis.x.x, 0.0, view_basis.x.z).normalized()
-	var back: Vector3 = Vector3(view_basis.z.x, 0.0, view_basis.z.z).normalized()
-	var across: float = direction.dot(right)
-	var toward: float = direction.dot(back)
-	if absf(across) >= absf(toward):
-		return {"view": &"side", "mirrored": across < 0.0}
-	return {"view": &"front" if toward > 0.0 else &"back", "mirrored": false}

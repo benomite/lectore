@@ -5,8 +5,6 @@ extends GutTest
 
 const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const HOUSES: Array[String] = ["HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
-## Caméra du village : vue de face, légèrement plongeante.
-const VIEW: Basis = Basis.IDENTITY
 
 var root: Control
 var world: Node3D
@@ -51,7 +49,7 @@ func test_post_office_is_the_tallest_building_and_keeps_its_props() -> void:
 	var office: HeroBuilding = world.get_node("PostOffice") as HeroBuilding
 	for house: String in HOUSES:
 		assert_gt(office.height, (world.get_node("Houses/" + house) as HeroBuilding).height, "la poste domine %s" % house)
-	assert_true(office.get_node("Postbox") is PaintedSprite and office.get_node("Parcel") is PaintedSprite, "elle garde sa boîte et son colis")
+	assert_true(office.get_node("Postbox") is PaintedModel and office.get_node("Parcel") is PaintedModel, "elle garde sa boîte et son colis")
 
 
 func test_no_flat_colored_placeholder_is_drawn() -> void:
@@ -78,51 +76,44 @@ func test_no_flat_colored_placeholder_is_drawn() -> void:
 			assert_not_null((material as ShaderMaterial).get_shader_parameter(&"painting"), "%s a sa peinture" % mesh.name)
 
 
-func test_mailbox_and_parcel_are_painted_props() -> void:
+func test_the_mailbox_and_the_parcel_have_a_real_depth() -> void:
 	for prop_name: String in ["Postbox", "Parcel"]:
-		var prop: PaintedSprite = world.get_node("PostOffice/" + prop_name) as PaintedSprite
-		assert_not_null(prop, prop_name)
-		assert_eq(prop.painting.resource_path, "res://assets/art/objets/boite_aux_lettres_colis_v1.png")
-	var box: PaintedSprite = world.get_node("PostOffice/Postbox") as PaintedSprite
-	var parcel: PaintedSprite = world.get_node("PostOffice/Parcel") as PaintedSprite
-	assert_lt(box.region.end.x, parcel.region.position.x + 0.02, "la boîte et le colis sont deux morceaux distincts de la feuille")
+		var prop: PaintedModel = world.get_node("PostOffice/" + prop_name) as PaintedModel
+		var bounds: AABB = HeroBuilding.mesh_bounds(prop.figure)
+		assert_gt(minf(bounds.size.x, bounds.size.z), bounds.size.y * 0.25, "%s se regarde de tous les côtés" % prop_name)
 
 
-func test_postman_is_the_painted_character_sheet() -> void:
-	var sprite: PaintedSprite = postman.get_node("Model/Sprite") as PaintedSprite
-	assert_eq(sprite.painting.resource_path, "res://assets/art/perso/facteur_turnaround_v1.png")
-	assert_eq(postman.get_node("Model").get_children().filter(func(node: Node) -> bool: return node is MeshInstance3D).size(), 1, "plus de pion : un seul dessin")
+func test_no_flat_picture_stands_in_the_village() -> void:
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = node as MeshInstance3D
+		if mesh.name == &"InkLines" or not mesh.mesh is QuadMesh:
+			continue
+		var material: ShaderMaterial = mesh.mesh.surface_get_material(0) as ShaderMaterial
+		assert_false(material != null and material.shader == PaintedGroup.CARD_SHADER, "%s est une image plate" % mesh.get_path())
+
+
+func test_the_postman_is_a_painted_character_with_a_real_depth() -> void:
+	var bounds: AABB = HeroBuilding.mesh_bounds(postman.character().figure)
+	assert_gt(bounds.size.z, bounds.size.y * 0.15, "un vrai corps, pas une découpe")
 	assert_false(postman.bike().visible, "le vélo n'est là qu'une fois donné")
 
 
-func test_facing_view_picks_front_back_and_side() -> void:
-	assert_eq(Postman.facing_view(Vector3(0, 0, 1), VIEW)["view"], &"front", "vers l'écran : de face")
-	assert_eq(Postman.facing_view(Vector3(0, 0, -1), VIEW)["view"], &"back", "vers le fond : de dos")
-	var right: Dictionary = Postman.facing_view(Vector3(1, 0, 0.2), VIEW)
-	assert_eq(right["view"], &"side")
-	assert_false(right["mirrored"], "la feuille montre le profil allant à droite")
-	var left: Dictionary = Postman.facing_view(Vector3(-1, 0, -0.2), VIEW)
-	assert_eq(left["view"], &"side")
-	assert_true(left["mirrored"], "à gauche : le profil est retourné")
-
-
-func test_postman_turns_to_face_where_he_walks() -> void:
-	var sprite: PaintedSprite = postman.get_node("Model/Sprite") as PaintedSprite
+func test_the_postman_runs_when_he_moves_and_breathes_when_he_waits() -> void:
+	assert_eq(postman.character().pose, &"stand")
 	postman.controlled = false
-	postman.walk_direction = Vector3(0, 0, -1)
+	postman.walk_direction = Vector3.RIGHT
 	await wait_physics_frames(2)
-	assert_eq(postman.view, &"back")
-	assert_eq(sprite.region, Postman.SHEET_VIEWS[&"back"], "il marche vers le fond : on voit son dos")
-	postman.walk_direction = Vector3(-1, 0, 0)
-	await wait_physics_frames(2)
-	assert_eq(postman.view, &"side")
-	assert_true(sprite.flip_h, "vers la gauche : profil retourné")
-	assert_eq(sprite.region, Postman.SHEET_VIEWS[&"side"])
-	postman.walk_direction = Vector3(0, 0, 1)
-	await wait_physics_frames(2)
-	assert_eq(sprite.region, Postman.SHEET_VIEWS[&"front"], "vers l'écran : de face")
-	assert_false(sprite.flip_h)
-	# À l'arrêt, il garde la vue d'avant.
+	assert_eq(postman.character().pose, &"run")
+	postman.on_bike = true
+	assert_eq(postman.character().pose, &"sit", "assis sur la selle")
+
+
+func test_the_postman_turns_to_face_where_he_walks_and_keeps_looking_there() -> void:
+	postman.controlled = false
+	for direction: Vector3 in [Vector3.FORWARD, Vector3.LEFT, Vector3.BACK]:
+		postman.walk_direction = direction
+		await wait_process_frames(60)
+		assert_gt(postman.character().global_basis.z.normalized().dot(direction), 0.95, "il regarde vers %s" % direction)
 	postman.walk_direction = Vector3.ZERO
-	await wait_physics_frames(2)
-	assert_eq(sprite.region, Postman.SHEET_VIEWS[&"front"])
+	await wait_process_frames(10)
+	assert_gt(postman.character().global_basis.z.normalized().dot(Vector3.BACK), 0.95)

@@ -109,7 +109,7 @@ func test_each_path_has_something_to_see_along_the_way_to_the_door() -> void:
 		var seen: int = 0
 		for thing: Node in things.get_children():
 			var spot: Node3D = thing as Node3D
-			if spot is VisualInstance3D and _distance_to_route(spot.global_position, route, from) < SEEN_FROM_THE_ROUTE:
+			if (spot is VisualInstance3D or spot is PaintedModel) and _distance_to_route(spot.global_position, route, from) < SEEN_FROM_THE_ROUTE:
 				seen += 1
 		assert_gt(seen, 0, "le chemin de la poste à %s passe devant quelque chose à voir" % house)
 

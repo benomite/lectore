@@ -77,11 +77,11 @@ func is_finished() -> bool:
 	return _finished
 
 
-func frame_in(place: PlaceSet) -> Rect2:
-	return place.exercise_frame
+func frame() -> Rect2:
+	return Doorstep.EXERCISE_FRAME
 
 
-func performs_in(_place: PlaceSet) -> bool:
+func performs_on(_doorstep: Doorstep) -> bool:
 	return false
 
 

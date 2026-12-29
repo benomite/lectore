@@ -5,7 +5,7 @@
   "place": "HouseA",
   "personality": "Boulangère gentille et un peu distraite, elle a toujours de la farine sur le nez.",
   "portrait": "res://assets/art/perso/mme_farine_portrait_v1.png",
-  "sheet": "res://assets/art/perso/mme_farine_sheet_v1.png",
+  "model": "res://assets/models/meshy/personnages/mme_farine.glb",
   "expressions": {
     "happy": "res://assets/art/perso/mme_farine_happy_v1.png",
     "puzzled": "res://assets/art/perso/mme_farine_puzzled_v1.png"

@@ -1,11 +1,12 @@
 class_name PaintedPuppet
 extends Node3D
 
-const HEIGHT: float = 3.3
+const IN_FRONT_OF_THE_PAPER: float = 0.05
 const SQUASHED: Vector3 = Vector3(1.25, 0.6, 1.0)
 const STRETCHED: Vector3 = Vector3(0.9, 1.12, 1.0)
 const PAINT_COLORS: PackedColorArray = [Color("#E8A33D"), Color("#D4553A"), Color("#5B8FB0"), Color("#7FA65A"), Color("#FFFBF0")]
 
+var _easel: MagicEasel = MagicEasel.new()
 var _card: MeshInstance3D = MeshInstance3D.new()
 var _paint_burst: CPUParticles3D = _burst_of_paint()
 var _tween: Tween
@@ -13,8 +14,14 @@ var _next_card: QuadMesh
 
 
 func _ready() -> void:
+	add_child(_easel)
 	add_child(_card)
+	_card.position = _painting_foot()
 	add_child(_paint_burst)
+
+
+func card() -> MeshInstance3D:
+	return _card
 
 
 func _pop_into(painting: Texture2D) -> void:
@@ -30,15 +37,15 @@ func _pop_into(painting: Texture2D) -> void:
 
 func _hop_with_joy() -> void:
 	for hop: int in 2:
-		_tween.tween_property(_card, "position:y", 0.22, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		_tween.tween_property(_card, "position:y", 0.0, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_tween.tween_property(_card, "position:y", _painting_foot().y + 0.12, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_tween.tween_property(_card, "position:y", _painting_foot().y, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 
 func _restart_tween() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_turn_the_card()
-	_card.position = Vector3.ZERO
+	_card.position = _painting_foot()
 	_tween = create_tween()
 
 
@@ -48,8 +55,12 @@ func _turn_the_card() -> void:
 		_next_card = null
 
 
+func _painting_foot() -> Vector3:
+	return Vector3(0.0, MagicEasel.CANVAS_FOOT + MagicEasel.FRAME_WIDTH, IN_FRONT_OF_THE_PAPER)
+
+
 func _painted_card(painting: Texture2D) -> QuadMesh:
-	var card: QuadMesh = PaintedGroup.card(painting, HEIGHT)
+	var card: QuadMesh = PaintedGroup.card(painting, _easel.largest_height(painting))
 	var material: ShaderMaterial = card.material as ShaderMaterial
 	material.set_shader_parameter(&"washed_out_from", 0.2)
 	material.set_shader_parameter(&"washed_out_at", 0.1)
@@ -72,7 +83,7 @@ func _burst_of_paint() -> CPUParticles3D:
 	burst.explosiveness = 1.0
 	burst.amount = 36
 	burst.lifetime = 0.9
-	burst.position = Vector3(0.0, HEIGHT * 0.45, 0.1)
+	burst.position = _painting_foot() + Vector3(0.0, MagicEasel.CANVAS.y * 0.45, 0.1)
 	burst.spread = 180.0
 	burst.initial_velocity_min = 2.0
 	burst.initial_velocity_max = 4.5

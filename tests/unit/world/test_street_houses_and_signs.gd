@@ -49,7 +49,7 @@ func test_every_house_along_the_streets_is_a_painted_meshy_model() -> void:
 		for mesh: MeshInstance3D in meshes:
 			assert_false(mesh.mesh is BoxMesh or mesh.mesh is PrismMesh, "%s : pas une boîte" % house.name)
 			for surface: int in mesh.mesh.get_surface_count():
-				assert_true(mesh.get_surface_override_material(surface) is ShaderMaterial, "%s : peint à l'aquarelle avec sa propre peinture" % house.name)
+				assert_true(mesh.get_active_material(surface) is ShaderMaterial, "%s : peint à l'aquarelle avec sa propre peinture" % house.name)
 
 
 func test_no_two_neighbouring_houses_look_the_same() -> void:

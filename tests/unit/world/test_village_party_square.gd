@@ -93,8 +93,7 @@ func test_the_square_is_decorated_with_lanterns_and_bunting_between_the_lamp_pos
 	assert_not_null(decor)
 	var posts: Array[Vector3] = PartyDecor.lamp_posts()
 	assert_eq(decor.lanterns.size(), posts.size(), "une lanterne à chaque lampadaire")
-	var painted_bunting: int = posts.size() - 1 if ResourceLoader.exists(PartyDecor.GARLAND_PATH) else 0
-	assert_eq(decor.garlands.size(), painted_bunting, "une guirlande entre deux lampadaires voisins")
+	assert_eq(decor.garlands.size(), posts.size() - 1, "une guirlande entre deux lampadaires voisins")
 	for garland: Node3D in decor.garlands:
 		assert_gt(garland.global_position.y, 2.0, "accrochée haut, au-dessus du facteur")
 
@@ -108,7 +107,7 @@ func test_the_inhabitants_are_gathered_on_the_square_as_standing_characters() ->
 	assert_eq(guests, expected as Array[String], "tous les habitants sont là")
 	for id: String in guests:
 		var guest: Node3D = round_scene.party_guest(id)
-		assert_not_null(guest.get_node_or_null("Painting"), "debout sur sa planche peinte, pas un portrait flottant")
+		assert_true(guest is PaintedCharacter, "un personnage en volume, pas un portrait flottant")
 		assert_almost_eq(guest.global_position.y, 0.0, 0.01)
 
 

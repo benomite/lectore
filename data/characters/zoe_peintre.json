@@ -5,7 +5,7 @@
   "place": "HouseB",
   "personality": "Peintre rêveuse, tachée de couleurs, qui rit de tout avec un grand sourire.",
   "portrait": "res://assets/art/perso/zoe_peintre_portrait_v1.png",
-  "sheet": "res://assets/art/perso/zoe_peintre_sheet_v1.png",
+  "model": "res://assets/models/meshy/personnages/zoe_peintre.glb",
   "expressions": {
     "happy": "res://assets/art/perso/zoe_peintre_happy_v1.png",
     "puzzled": "res://assets/art/perso/zoe_peintre_puzzled_v1.png"
