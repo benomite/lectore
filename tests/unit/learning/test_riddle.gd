@@ -28,7 +28,7 @@ func test_the_creature_says_what_it_has_then_how_it_is_then_the_child_guesses() 
 	assert_true(Riddle.is_guess(items[2]))
 	assert_eq(items[1]["clue"], "J'ai des moustaches.")
 	assert_eq(items[2]["clue"], "J'ai des moustaches.\nJe suis très doux.")
-	assert_eq(Riddle.build(items[2], 1)["sentence_full"], "Qui est-ce ? C'est le chat.")
+	assert_eq(Riddle.build(items[2], 1)["sentence_full"], "Qui est-ce ?\nC'est le chat.")
 
 
 func test_the_eight_riddles_say_both_verbs_with_every_pronoun_of_the_rule() -> void:
