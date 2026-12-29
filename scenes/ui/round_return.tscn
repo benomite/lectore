@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scenes/ui/round_return.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/word_label.tscn" id="2_label"]
-[ext_resource type="Script" path="res://scenes/ui/post_counter_backdrop.gd" id="3_counter"]
 [ext_resource type="Script" path="res://scenes/ui/painted_envelope.gd" id="4_envelope"]
 
 [sub_resource type="StyleBoxFlat" id="Card"]
@@ -33,7 +32,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Backdrop" type="Control" parent="."]
+[node name="Backdrop" type="ColorRect" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -42,7 +41,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("3_counter")
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1

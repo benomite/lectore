@@ -182,9 +182,8 @@ func _build_street() -> void:
 	var other_words: Array = request.decoys.filter(func(decoy: Variant) -> bool: return _word_of(decoy)["text"] != _text(current_id))
 	for decoy: Variant in WordKinship.closest(_text(current_id), other_words, RoundBuilder.DELIVERY_DECOYS):
 		addresses.append(_word_of(decoy))
-	# Même graine, même rue : la tournée se rejoue à l'identique.
 	var rng := RandomNumberGenerator.new()
-	rng.seed = request.seed
+	rng.seed = hash([request.seed, current_id])
 	for i: int in range(addresses.size() - 1, 0, -1):
 		var j: int = rng.randi_range(0, i)
 		var swap: Dictionary = addresses[i]

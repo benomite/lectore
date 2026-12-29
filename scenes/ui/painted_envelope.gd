@@ -9,9 +9,9 @@ const FLAP: Color = Color("#EAD3A8")
 const OUTLINE: Color = Color("#7A5230")
 const SEAL: Color = Color("#B8472F")
 const PAPER_SHEET: Color = Color("#FFFBF0")
-const SIZE: Vector2 = Vector2(520.0, 300.0)
+const SIZE: Vector2 = Vector2(380.0, 215.0)
 const OPENING_SECONDS: float = 0.9
-const SHEET_RISE: float = 120.0
+const SHEET_RISE: float = 118.0
 const SEAL_RADIUS: float = 22.0
 
 var openness: float = 0.0:

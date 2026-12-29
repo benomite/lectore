@@ -38,7 +38,7 @@ const GUIDE_GROUND_LIFT: float = 0.06
 const GUIDE_HANDOVER_DISTANCE: float = 7.0
 ## Pied du tableau des cartes postales (repère du bâtiment) : un panneau sur poteaux, planté au sol à
 ## gauche du bureau de poste, à côté de ses murs (ni devant sa porte ni devant ses fenêtres).
-const BOARD_POSITION: Vector3 = Vector3(-3.6, 0.0, 0.4)
+const BOARD_POSITION: Vector3 = Vector3(-4.2, 0.0, 0.4)
 ## Pied du tableau de la carte, de l'autre côté du bureau de poste (repère du bâtiment), et
 ## la distance (au sol) à laquelle `interact` l'ouvre. Il n'y a pas de bouton de carte (invariant n°8).
 const MAP_BOARD_POSITION: Vector3 = Vector3(3.6, 0.0, 0.4)
@@ -606,7 +606,7 @@ func _physics_process(delta: float) -> void:
 		sound.call(&"set_river_gain", AudioMix.river_gain(_postman.global_position))
 	for village_place: VillagePlace in _village_places():
 		village_place.update_near(_postman.global_position)
-	_signs.update_near(_postman.global_position, phase != Phase.EXERCISE and phase != Phase.RETURN)
+	_signs.update_near(_postman.global_position, not phase in [Phase.EXERCISE, Phase.RETURN, Phase.LESSON])
 	_move_pompon(delta)
 	if phase == Phase.WALK:
 		_check_poster()

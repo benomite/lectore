@@ -12,7 +12,7 @@ const LINE_SIZE: int = 40
 const EXAMPLE_SIZE: int = 32
 const PAGE_MARGIN: float = 40.0
 const LINE_WIDTH: float = 1100.0
-const PICTURE_SIZE: float = 260.0
+const PICTURE_SIZE: float = 300.0
 const PICTURE_GAP: int = 20
 
 ## Lit un texte à voix haute. Par défaut `Speech.speak` ; les tests le remplacent.

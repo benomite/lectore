@@ -7,14 +7,12 @@ extends Node3D
 ## phrases se lisent à voix haute (`sentences`), affichées par la scène sur une étiquette nette
 ## (invariants n°3 et n°4).
 
-## Deux colonnes : un panneau assez étroit pour tenir à côté de la porte du bureau de poste.
-const COLUMNS: int = 2
+const COLUMNS: int = 4
 const CELL: Vector2 = Vector2(0.52, 0.4)
 const MARGIN: float = 0.12
 ## Distance (au sol) du facteur au tableau pour le lire.
 const READ_RADIUS: float = 3.0
-## Bois sombre d'un emplacement vide : un creux peint dans le panneau, jamais un trou blanc.
-const EMPTY_SLOT: Color = Color(0.42, 0.3, 0.21)
+const EMPTY_SLOT: Color = Color(0.86, 0.72, 0.52)
 ## Le papier d'une carte épinglée (sur l'enduit de Gemini : un papier peint, pas un aplat blanc).
 const CARD_PAPER: Color = Color(1.0, 0.97, 0.9)
 ## Les emplacements d'un tableau dont on ne connaît pas encore les cartes.

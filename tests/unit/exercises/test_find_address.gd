@@ -49,6 +49,29 @@ func test_registered_in_the_registry() -> void:
 	instance.free()
 
 
+func test_the_right_address_moves_around_so_the_child_has_to_read() -> void:
+	var places: Dictionary = {}
+	for seed: int in 12:
+		var request: ExerciseRequest = _request([CHAPEAU], [GATEAU, CHEVAL])
+		request.seed = seed
+		exercise.start(request)
+		places[exercise.visible_addresses().find("chapeau")] = true
+	assert_eq(places.size(), 3)
+
+
+func test_two_words_of_a_delivery_do_not_share_the_same_order() -> void:
+	var same_place: int = 0
+	for seed: int in 12:
+		var request: ExerciseRequest = _request([CHAPEAU, GATEAU], [CHEVAL, {"id": "maison", "text": "maison", "syllables": ["mai", "son"]}])
+		request.seed = seed
+		exercise.start(request)
+		var first: int = exercise.visible_addresses().find("chapeau")
+		exercise.current_id = "gateau"
+		exercise._build_street()
+		same_place += int(exercise.visible_addresses().find("gâteau") == first)
+	assert_lt(same_place, 12)
+
+
 func test_instructions_are_read_aloud() -> void:
 	exercise.start(_request([CHAPEAU], [GATEAU, CHEVAL]))
 	await wait_process_frames(1)
