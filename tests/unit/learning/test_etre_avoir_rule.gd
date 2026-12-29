@@ -16,7 +16,7 @@ func before_each() -> void:
 func test_the_parent_can_pick_the_rule_in_the_catalogue() -> void:
 	var ids: Array = RuleCatalog.list().map(func(entry: Dictionary) -> String: return entry["id"])
 	assert_true(ids.has(RULE_ID))
-	assert_eq(RuleCatalog.templates_of(RULE_ID), PackedStringArray(["living_sentence", "wet_letter", "missing_word"]))
+	assert_eq(RuleCatalog.templates_of(RULE_ID), PackedStringArray(["living_sentence", "riddle", "missing_word"]))
 	assert_eq(rule["title"], "Être et avoir au présent")
 
 
@@ -68,16 +68,6 @@ func test_the_explanation_is_one_short_sentence() -> void:
 	assert_lt(explanation.length(), 90)
 	assert_eq(explanation.count("."), 1)
 	assert_true(explanation.ends_with("."))
-
-
-func test_the_explanation_and_each_form_can_be_read_aloud() -> void:
-	var spoken: PackedStringArray = RoundTexts.round_texts({"words": []})
-	for clip: String in Speech.split_clips(rule["explanation"]):
-		assert_true(spoken.has(clip), clip)
-	for item: Dictionary in ConjugationChoice.items_from_rule(rule):
-		assert_true(spoken.has("%s %s" % [item["pronoun"], item["form"]]), item["id"])
-		for decoy: String in item["distractors"]:
-			assert_true(spoken.has("%s %s" % [item["pronoun"], decoy]), "%s %s" % [item["id"], decoy])
 
 
 func _item(id: String) -> Dictionary:

@@ -99,11 +99,10 @@ func test_a_week_word_is_found_whole_in_the_sentence_never_inside_another_word()
 	assert_false(MissingWord.mentions(item, "eau"))
 
 
-func test_the_planner_plays_the_missing_word_in_the_rounds_of_the_week_that_play_the_rule() -> void:
+func test_once_the_week_has_opened_on_the_living_sentence_the_planner_plays_the_missing_word() -> void:
 	var registry := ExerciseRegistry.create_default()
 	var words: Array = _words(["chapeau", "gâteau", "bateau", "cadeau", "oiseau", "château"])
-	# La semaine s'ouvre sur la lettre mouillée (#245) : la tournée suivante passe à la phrase à trou.
-	var progress: Dictionary = {RULE_ID: {"history": [{"template": ConjugationChoice.TEMPLATE}]}}
+	var progress: Dictionary = {RULE_ID: {"history": [{"template": LivingSentence.TEMPLATE}]}}
 	var rounds_with: Dictionary = {}
 	for role: String in ["practice", "review"]:
 		for seed: int in 20:

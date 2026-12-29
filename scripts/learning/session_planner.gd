@@ -108,7 +108,7 @@ static func _rule_templates(registry: ExerciseRegistry, rule_id: String) -> Pack
 ## Le gabarit de la livraison de règle : le moins joué de la semaine (`record`, l'historique de la
 ## règle cette semaine), puis pas celui de la dernière fois, puis le premier dans l'ordre du
 ## catalogue. Une règle à deux gabarits les alterne donc d'une tournée à l'autre, et la semaine
-## s'ouvre sur le premier (« être et avoir » : la lettre mouillée, qui fait passer les personnes).
+## s'ouvre sur le premier.
 static func _rule_template(candidates: PackedStringArray, used: Dictionary, record: Dictionary) -> String:
 	var plays: Dictionary = {}
 	for entry: Variant in record.get("history", []):

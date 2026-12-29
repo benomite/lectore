@@ -377,6 +377,20 @@ def living_sentence_texts(rule):
     return texts
 
 
+def riddle_texts(rule):
+    told = rule["riddles"]
+    names = {creature["painting"]: creature["name"] for creature in told["creatures"]}
+    texts = [told["opening"]]
+    for creature in told["creatures"]:
+        verb_lines = [(line, rule["gaps"]["hints"][line["answer"]]) for line in (creature["avoir"], creature["être"])]
+        others = [name for painting, name in names.items() if painting in creature["guess"]["decoys"]]
+        guess = {"text": creature["guess"]["text"], "answer": creature["name"], "decoys": others}
+        for line, hint in verb_lines + [(guess, told["hint"])]:
+            texts += [hint, line["text"].replace("___", "\u2026")]
+            texts += [line["text"].replace("___", word) for word in [line["answer"]] + line["decoys"]]
+    return texts
+
+
 def lesson_texts(rule):
     """Les textes de la leçon d'une règle : miroir de `RuleLesson.texts` (leçon complète, puis rappel)."""
     lesson = rule.get("lesson")
@@ -495,6 +509,8 @@ def round_texts(root, week):
         rule = load_data(rule_path)
         if "living_sentence" in rule.get("templates", []):
             spoken += living_sentence_texts(rule)
+        if "riddle" in rule.get("templates", []):
+            spoken += riddle_texts(rule)
 
     # La leçon de chaque règle (RuleLesson) : titres, lignes, exemples, et ce que dit chaque étape.
     for rule_path in sorted((root / "data/rules").glob("*.json")):

@@ -120,6 +120,7 @@ var _growth_go: String = ""
 var _map_intro_shown: String = ""
 var _marker: Node3D
 var _guide: MeshInstance3D
+var _ways: WalkingWays = null
 var _signs: VillageSigns
 var _map: VillageMap
 var _map_board: Node3D
@@ -947,6 +948,7 @@ func _begin_step(step: Dictionary) -> void:
 	_set_phase(Phase.WALK)
 	_postman.controlled = true
 	_refresh_bike()
+	_ways = WalkingWays.new(_world.get_world_3d(), _postman)
 	_update_guide()
 	_doors_already_here = doors_near_postman()
 	_last_postman_position = _postman.global_position
@@ -974,7 +976,7 @@ func _update_guide() -> void:
 	_guide.visible = walking and not near_door
 	if not _guide.visible:
 		return
-	var heading: Vector3 = to_door.normalized()
+	var heading: Vector3 = _ways.heading(_postman.global_position, door_of(target))
 	_guide.global_position = _postman.global_position + heading * GUIDE_AHEAD
 	_guide.global_position.y = _postman.global_position.y + GUIDE_GROUND_LIFT
 	_guide.rotation = Vector3(0.0, atan2(-heading.x, -heading.z), 0.0)

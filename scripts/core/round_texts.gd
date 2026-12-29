@@ -153,6 +153,8 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 	for rule: Dictionary in _rules(rule_dirs):
 		if (rule.get("templates", []) as Array).has(LivingSentence.TEMPLATE):
 			spoken.append_array(LivingSentence.spoken_texts(rule))
+		if (rule.get("templates", []) as Array).has(Riddle.TEMPLATE):
+			spoken.append_array(Riddle.spoken_texts(rule))
 
 	# La leçon de chaque règle (RuleLesson) : titres, lignes, exemples, et ce que dit chaque étape.
 	for rule: Dictionary in _rules(rule_dirs):

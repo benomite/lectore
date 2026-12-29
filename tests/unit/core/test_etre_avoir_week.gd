@@ -84,7 +84,7 @@ func _templates(round_steps: Array[Dictionary]) -> Array[String]:
 
 func _rule_item_ids() -> Dictionary:
 	var out: Dictionary = {}
-	for item: Dictionary in ConjugationChoice.items_from_rule(rule) + MissingWord.items_from_rule(rule) + LivingSentence.items_from_rule(rule):
+	for item: Dictionary in Riddle.items_from_rule(rule) + MissingWord.items_from_rule(rule) + LivingSentence.items_from_rule(rule):
 		out[item["id"]] = item
 	return out
 
@@ -115,7 +115,7 @@ func test_all_three_exercises_appear_and_no_two_rounds_in_a_row_play_the_same_se
 			if round_index > 0:
 				assert_ne(_templates(week[round_index]["steps"]), _templates(week[round_index - 1]["steps"]),
 					"semaine %d : tournées %d et %d" % [week_seed, round_index, round_index + 1])
-		assert_true(templates.has(ConjugationChoice.TEMPLATE), "semaine %d : la lettre mouillée" % week_seed)
+		assert_true(templates.has(Riddle.TEMPLATE), "semaine %d : la devinette" % week_seed)
 		assert_true(templates.has(MissingWord.TEMPLATE), "semaine %d : la phrase à trou" % week_seed)
 		assert_true(templates.has(LivingSentence.TEMPLATE), "semaine %d : la phrase vivante" % week_seed)
 

@@ -171,12 +171,16 @@ class RoundVoicesTest(unittest.TestCase):
             self.assertSpoken(vc.lesson_line(item))  # la règle de la personne, dite après une erreur
         self.assertSpoken("La pluie a mouillé la lettre. Choisis le bon mot.")
 
-    def test_etre_avoir_rule_explanation_and_every_form_are_covered(self):
-        rule = json.loads((ROOT / "data/rules/etre_avoir_present.json").read_text())
-        self.assertSpoken(rule["explanation"])
-        for item in rule["items"]:
-            for form in [item["form"]] + item["distractors"]:
-                self.assertSpoken("%s %s" % (item["pronoun"], form))
+    def test_riddle_lines_choices_and_guesses_are_covered(self):
+        riddles = vc.load_data(ROOT / "data/rules/etre_avoir_present.json")["riddles"]
+        self.assertSpoken(riddles["opening"])
+        self.assertSpoken(riddles["hint"])
+        for creature in riddles["creatures"]:
+            for line in (creature["avoir"], creature["être"]):
+                for word in [line["answer"]] + line["decoys"]:
+                    self.assertSpoken(line["text"].replace("___", word))
+            self.assertSpoken(creature["guess"]["text"].replace("___", creature["name"]))
+        self.assertSpoken("J'ai des moustaches. Je suis très doux. Qui est-ce ? C'est \u2026.")
 
     def test_missing_word_sentences_choices_and_hints_are_covered(self):
         gaps = vc.load_data(ROOT / "data/rules/etre_avoir_present.json")["gaps"]

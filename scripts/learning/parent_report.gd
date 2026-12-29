@@ -118,12 +118,13 @@ static func rule_report(rule: Dictionary, results: Array) -> Dictionary:
 	return {"first_try": first_try, "after_hint": after_hint}
 
 
-## Les items d'une règle de conjugaison, lettre mouillée et phrase à trou : id → ce que le jeu en montre.
+## Les items d'une règle de conjugaison, tous gabarits confondus : id → ce que le jeu en montre.
 static func rule_labels(rule: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	for item: Dictionary in ConjugationChoice.items_from_rule(rule):
 		out[item["id"]] = ConjugationChoice.phrase(item)
-	for item: Dictionary in MissingWord.items_from_rule(rule):
+	var verbs_in_riddles: Array[Dictionary] = Riddle.items_from_rule(rule).filter(func(item: Dictionary) -> bool: return not Riddle.is_guess(item))
+	for item: Dictionary in MissingWord.items_from_rule(rule) + LivingSentence.items_from_rule(rule) + verbs_in_riddles:
 		out[item["id"]] = MissingWord.filled(item["text"], item["answer"])
 	return out
 

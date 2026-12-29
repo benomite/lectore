@@ -91,6 +91,7 @@ Méthode, à reprendre pour toute nouvelle pièce : une illustration de face (Ge
 | Dossier | Contenu |
 |---|---|
 | `assets/art/nature/` | arbres, fleurs, banc, lampadaire, moineau du village |
+| `assets/art/devinettes/` | « La devinette peinte » : chaque animal seul, sur fond transparent (Meshy) |
 | `assets/art/phrases/` | « La phrase vivante » : chaque personnage seul, puis avec (`avoir`) et transformé (`etre`) |
 | `assets/art/mots/` | une image par mot de la semaine de départ |
 

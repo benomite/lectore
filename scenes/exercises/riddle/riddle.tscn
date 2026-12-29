@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/exercises/wet_letter/wet_letter.tscn" id="1"]
+[ext_resource type="Script" path="res://scenes/exercises/riddle/riddle.gd" id="2"]
+
+[node name="Riddle" instance=ExtResource("1")]
+script = ExtResource("2")
+sentence_font_size = 68
+default_context_path = "res://data/contexts/maison_farine_devinette.json"
+demo_rule_path = "res://data/rules/etre_avoir_present.json"
+demo_item_index = 0
+demo_seed = 1

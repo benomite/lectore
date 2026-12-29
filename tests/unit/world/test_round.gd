@@ -142,10 +142,9 @@ func test_the_round_starts_with_the_walk_to_the_first_house() -> void:
 	assert_eq(kinds, ["delivery"] as Array[String])
 
 
-func _direction_to_target() -> Vector3:
-	var to_door: Vector3 = round_scene.door_of(round_scene.target) - round_scene.postman().global_position
-	to_door.y = 0.0
-	return to_door.normalized()
+func _way_to_target() -> Vector3:
+	var postman: Postman = round_scene.postman()
+	return WalkingWays.new(postman.get_world_3d(), postman).heading(postman.global_position, round_scene.door_of(round_scene.target))
 
 
 func _assert_the_walk_shows_the_way_to_the_door() -> void:
@@ -153,7 +152,7 @@ func _assert_the_walk_shows_the_way_to_the_door() -> void:
 	if guide == Vector3.ZERO:
 		assert_ne(round_scene.marker_position(), Vector3.INF, "près de la porte, le signe de la porte remplace la flèche")
 	else:
-		assert_gt(guide.dot(_direction_to_target()), 0.99, "la flèche au sol montre la porte de %s" % round_scene.target)
+		assert_gt(guide.dot(_way_to_target()), 0.99, "la flèche au sol montre la porte de %s" % round_scene.target)
 
 
 func test_every_walk_shows_the_arrow_toward_its_target_and_it_turns_as_the_postman_walks() -> void:
@@ -171,7 +170,7 @@ func test_every_walk_shows_the_arrow_toward_its_target_and_it_turns_as_the_postm
 			round_scene.postman().global_position = sideways
 			await wait_physics_frames(2)
 			if round_scene.guide_direction() != Vector3.ZERO:
-				assert_gt(round_scene.guide_direction().dot(_direction_to_target()), 0.99, "elle tourne avec le facteur")
+				assert_gt(round_scene.guide_direction().dot(_way_to_target()), 0.99, "elle tourne avec le facteur")
 			await _go_to(round_scene.target)
 	assert_eq(round_scene.guide_direction(), Vector3.ZERO, "pas de flèche au retour")
 

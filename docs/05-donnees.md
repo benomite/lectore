@@ -124,6 +124,10 @@ Les syllabes des intrus sont calculées (`Syllabifier`). L'id de l'item, clé de
 
 Une règle qui liste `living_sentence` (« La phrase vivante ») dans ses `templates` porte un champ `living` : l'indice de chaque verbe et des scènes. Chaque scène a un personnage peint, trois fois : seul, avec l'objet (avoir), déguisé en l'objet (être), dans `assets/art/phrases/<personnage>_<seul|avoir|etre>_v1.png`. Le schéma est dans `data/schemas/rule.schema.json`, l'exemple dans `data/rules/etre_avoir_present.json`.
 
+### Devinettes peintes (`riddles`)
+
+Une règle qui liste `riddle` (« La devinette peinte ») dans ses `templates` porte un champ `riddles` et un champ `gaps`, dont les indices servent aussi aux verbes des devinettes. Chaque animal de `creatures` a sa peinture dans `assets/art/devinettes/<painting>_v1.png`, une phrase avec avoir, une phrase avec être, puis la réponse à deviner parmi deux autres animaux peints du même nombre (« le chat » ne se mêle pas aux « lapins »). Le schéma est dans `data/schemas/rule.schema.json`, l'exemple dans `data/rules/etre_avoir_present.json`.
+
 ### Phrases à trou (`gaps`)
 
 Une règle qui liste `missing_word` (« Le mot envolé ») dans ses `templates` porte aussi un champ `gaps` : des phrases de lettre d'habitant où manque un mot, et l'indice de chaque bonne réponse. Exemple : `data/rules/etre_avoir_present.json`.

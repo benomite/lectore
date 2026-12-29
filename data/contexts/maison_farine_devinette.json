@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "maison_farine_devinette",
+  "place": "maison",
+  "character": "mme_farine",
+  "templates": [
+    "riddle"
+  ],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Un petit animal se cache ici, aide-moi !",
+    "intro": "Choisis le bon mot : l'animal sortira de l'encre.",
+    "hint": "Relis bien la phrase.",
+    "error": [
+      "Hihi ! L'encre a bougé !",
+      "Oh là là ! Pas tout à fait !"
+    ],
+    "success": [
+      "Bravo ! La peinture monte !",
+      "Oui ! C'est le bon mot !"
+    ]
+  }
+}

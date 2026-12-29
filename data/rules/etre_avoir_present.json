@@ -3,7 +3,7 @@
   "id": "etre_avoir_present",
   "title": "Être et avoir au présent",
   "domain": "conjugaison",
-  "templates": ["living_sentence", "wet_letter", "missing_word"],
+  "templates": ["living_sentence", "riddle", "missing_word"],
   "explanation": "Être dit comment on est (tu es content), avoir dit ce qu'on a (tu as un chat).",
   "lesson": {
     "pages": [
@@ -102,6 +102,68 @@
         "thing": "des carottes",
         "avoir": { "clue": "Basile et Léon tiennent des carottes.", "words": "Ils ont", "form": "ont" },
         "être": { "clue": "Basile et Léon se déguisent en carottes.", "words": "Ils sont", "form": "sont" }
+      }
+    ]
+  },
+  "riddles": {
+    "opening": "Un animal se cache dans l'encre.",
+    "hint": "Relis les deux phrases : elles parlent de l'animal caché.",
+    "creatures": [
+      {
+        "painting": "chat",
+        "name": "le chat",
+        "avoir": { "text": "J'___ des moustaches.", "answer": "ai", "decoys": ["as", "a"] },
+        "être": { "text": "Je ___ très doux.", "answer": "suis", "decoys": ["es", "est"] },
+        "guess": { "text": "Qui est-ce ? C'est ___.", "decoys": ["hibou", "escargot"] }
+      },
+      {
+        "painting": "escargot",
+        "name": "l'escargot",
+        "avoir": { "text": "Tu ___ une coquille sur le dos.", "answer": "as", "decoys": ["a", "es"] },
+        "être": { "text": "Tu ___ très lent.", "answer": "es", "decoys": ["est", "as"] },
+        "guess": { "text": "Qui est-ce ? C'est ___.", "decoys": ["chat", "poule"] }
+      },
+      {
+        "painting": "hibou",
+        "name": "le hibou",
+        "avoir": { "text": "Il ___ de grands yeux ronds.", "answer": "a", "decoys": ["as", "est"] },
+        "être": { "text": "Il ___ réveillé la nuit.", "answer": "est", "decoys": ["es", "a"] },
+        "guess": { "text": "Qui est-ce ? C'est ___.", "decoys": ["escargot", "poule"] }
+      },
+      {
+        "painting": "poule",
+        "name": "la poule",
+        "avoir": { "text": "Elle ___ une crête rouge.", "answer": "a", "decoys": ["est", "as"] },
+        "être": { "text": "Elle ___ contente de son œuf.", "answer": "est", "decoys": ["a", "es"] },
+        "guess": { "text": "Qui est-ce ? C'est ___.", "decoys": ["chat", "hibou"] }
+      },
+      {
+        "painting": "canards",
+        "name": "les canards",
+        "avoir": { "text": "Nous ___ les pattes orange.", "answer": "avons", "decoys": ["avez", "sommes"] },
+        "être": { "text": "Nous ___ heureux sur l'étang.", "answer": "sommes", "decoys": ["êtes", "avons"] },
+        "guess": { "text": "Qui est-ce ? Ce sont ___.", "decoys": ["abeilles", "lapins"] }
+      },
+      {
+        "painting": "abeilles",
+        "name": "les abeilles",
+        "avoir": { "text": "Vous ___ des rayures jaunes.", "answer": "avez", "decoys": ["avons", "êtes"] },
+        "être": { "text": "Vous ___ les amies des fleurs.", "answer": "êtes", "decoys": ["sommes", "avez"] },
+        "guess": { "text": "Qui est-ce ? Ce sont ___.", "decoys": ["canards", "lapins"] }
+      },
+      {
+        "painting": "lapins",
+        "name": "les lapins",
+        "avoir": { "text": "Ils ___ de longues oreilles.", "answer": "ont", "decoys": ["sont", "a"] },
+        "être": { "text": "Ils ___ cachés dans le jardin.", "answer": "sont", "decoys": ["ont", "est"] },
+        "guess": { "text": "Qui est-ce ? Ce sont ___.", "decoys": ["canards", "grenouilles"] }
+      },
+      {
+        "painting": "grenouilles",
+        "name": "les grenouilles",
+        "avoir": { "text": "Elles ___ la peau verte.", "answer": "ont", "decoys": ["sont", "a"] },
+        "être": { "text": "Elles ___ au bord de l'étang.", "answer": "sont", "decoys": ["ont", "est"] },
+        "guess": { "text": "Qui est-ce ? Ce sont ___.", "decoys": ["abeilles", "lapins"] }
       }
     ]
   },

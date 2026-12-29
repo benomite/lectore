@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "maison_gaston_devinette",
+  "place": "maison",
+  "character": "papi_gaston",
+  "templates": [
+    "riddle"
+  ],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Oh, un animal se cache dans mon potager !",
+    "intro": "Choisis le bon mot : l'animal sortira de l'encre.",
+    "hint": "Relis bien la phrase.",
+    "error": [
+      "Hihi ! L'encre a bougé !",
+      "Oh là là ! Pas tout à fait !"
+    ],
+    "success": [
+      "Bravo ! La peinture monte !",
+      "Oui ! C'est le bon mot !"
+    ]
+  }
+}

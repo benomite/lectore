@@ -116,3 +116,10 @@ func test_current_week_is_listed_even_without_a_round() -> void:
 	assert_eq(totals[0], {"week": "2026-W51", "rounds": 0, "duration_s": 0.0})
 	assert_eq(totals[1]["week"], "2026-W49")
 	assert_eq(ParentReport.weekly_totals([], ""), [])
+
+
+func test_the_parent_sees_the_verbs_of_the_living_sentences_and_riddles_but_not_the_animal_guessed() -> void:
+	var labels: Dictionary = ParentReport.rule_labels(RuleCatalog.load_rule("etre_avoir_present"))
+	assert_true(labels.values().has("Elle a un gâteau."))
+	assert_true(labels.values().has("J'ai des moustaches."))
+	assert_false(labels.values().any(func(label: String) -> bool: return label.contains("C'est le chat")))

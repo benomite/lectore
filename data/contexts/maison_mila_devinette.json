@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "maison_mila_devinette",
+  "place": "maison",
+  "character": "mila_bibliothecaire",
+  "templates": [
+    "riddle"
+  ],
+  "parcel": "lettre",
+  "lines": {
+    "greeting": "Voici mes devinettes : trouve l'animal caché !",
+    "intro": "Choisis le bon mot : l'animal sortira de l'encre.",
+    "hint": "Relis bien la phrase.",
+    "error": [
+      "Hihi ! L'encre a bougé !",
+      "Oh là là ! Pas tout à fait !"
+    ],
+    "success": [
+      "Bravo ! La peinture monte !",
+      "Oui ! C'est le bon mot !"
+    ]
+  }
+}

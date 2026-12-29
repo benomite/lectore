@@ -25,6 +25,7 @@ Chaque session, le jeu tire une combinaison nouvelle, sans que le parent écrive
 | `parcel_count` | Un ou plusieurs colis | Pluriel, accords | règle | « des chats » : livrer le bon nombre de colis et choisir la bonne terminaison | ✅ |
 | `wet_letter` | La lettre mouillée | Conjugaison | règle | Le verbe a coulé : choisir « nous finissions » ou « nous finissaient » (règle `imparfait_2e_groupe`) | ✅ |
 | `living_sentence` | La phrase vivante | Conjugaison (être / avoir) | règle | Le personnage devient ce que l'enfant écrit : « Elle a un gâteau. » ou « Elle est un gâteau. » ; une erreur joue la scène drôle, puis l'indice (règle `etre_avoir_present`, ouvre la première tournée de la semaine) | ✅ |
+| `riddle` | La devinette peinte | Conjugaison (être / avoir) | règle | Un animal caché dans l'encre se décrit : « J'ai des moustaches. », « Je suis très doux. » ; chaque bon verbe fait remonter ses couleurs, puis l'enfant devine : « C'est le chat. » (règle `etre_avoir_present`, deux devinettes par livraison, aucune ne revient avant les huit) | ✅ |
 | `missing_word` | Le mot envolé | Conjugaison, homophones | règle | Un mot manque dans la lettre d'un habitant : « Papi Gaston ___ un grand potager. » (a / est, a / à, est / et ; règle `etre_avoir_present`) | ✅ |
 | `scrambled_sentence` | La phrase en vrac | Grammaire, lecture | règle, lecture | Les mots d'un télégramme sont mélangés : les remettre dans l'ordre | |
 | `follow_instruction` | Suivre la consigne | Compréhension | lecture | « Pose le colis derrière le pot de fleurs bleu » | |
@@ -84,7 +85,7 @@ entrée : liste de la semaine, progression des mots, historique des tournées, c
 2. Choisir les items :
    - mots de la semaine selon le rôle (tous en découverte, les moins avancés ensuite)
    - + 1 à 3 mots en révision dont l'échéance est passée
-   - + la règle de la semaine : 1 livraison sur 3 à chaque tournée, la tournée 1 comprise (la grande livraison la joue avant la lettre). Son gabarit est le moins joué de la semaine, puis pas celui de la dernière fois, puis le premier du champ `templates` : « être et avoir » joue lettre mouillée, phrase à trou, lettre mouillée. Une livraison de règle ne reprend jamais un item déjà joué dans la semaine tant qu'il en reste d'autres, et fait d'abord passer les formes conjuguées que la semaine n'a pas encore rencontrées ; une lettre mouillée fait passer 6 formes (une par personne), si bien que deux lettres font rencontrer chaque personne des deux verbes
+   - + la règle de la semaine : 1 livraison sur 3 à chaque tournée, la tournée 1 comprise (la grande livraison la joue avant la lettre). Son gabarit est le moins joué de la semaine, puis pas celui de la dernière fois, puis le premier du champ `templates` : « être et avoir » s'ouvre sur la phrase vivante et la devinette, puis alterne avec le mot envolé. Une livraison de règle ne reprend jamais un item déjà joué dans la semaine tant qu'il en reste d'autres, et fait d'abord passer les formes conjuguées que la semaine n'a pas encore rencontrées ; les phrases vivantes de la semaine font rencontrer chaque personne des deux verbes
 3. Pas de tri du matin : la tournée part du bureau de poste et va droit à la première livraison (le gabarit `sort_mail` reste au catalogue, sans servir)
 4. Pour chaque livraison (3) :
    - gabarit compatible avec l'étape du mot visé ET le rôle de la tournée

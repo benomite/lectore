@@ -83,6 +83,40 @@
         }
       }
     },
+    "riddles": {
+      "description": "Devinettes du gabarit riddle : un animal caché dans l'encre se décrit avec avoir puis avec être, et l'enfant devine qui c'est ; `painting` nomme sa peinture assets/art/devinettes/<painting>_v1.png, `guess.decoys` celles des animaux proposés avec lui. Les indices des verbes sont ceux de `gaps.hints`.",
+      "type": "object",
+      "required": ["opening", "hint", "creatures"],
+      "additionalProperties": false,
+      "properties": {
+        "opening": { "type": "string", "minLength": 1 },
+        "hint": { "type": "string", "minLength": 1 },
+        "creatures": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["painting", "name", "avoir", "être", "guess"],
+            "additionalProperties": false,
+            "properties": {
+              "painting": { "type": "string", "pattern": "^[a-z_]+$" },
+              "name": { "type": "string", "minLength": 1 },
+              "avoir": { "$ref": "#/$defs/riddle_line" },
+              "être": { "$ref": "#/$defs/riddle_line" },
+              "guess": {
+                "type": "object",
+                "required": ["text", "decoys"],
+                "additionalProperties": false,
+                "properties": {
+                  "text": { "type": "string", "pattern": "^[^_]+ ___\\.$" },
+                  "decoys": { "type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z_]+$" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "gaps": {
       "description": "Phrases à trou du gabarit missing_word : un mot manque (« ___ »), l'enfant le choisit parmi 2 ou 3 ; l'indice dépend de la bonne réponse.",
       "type": "object",
@@ -116,6 +150,18 @@
           "text": { "type": "string", "minLength": 1 },
           "slots": { "type": "array", "items": { "type": "string" } }
         }
+      }
+    }
+  },
+  "$defs": {
+    "riddle_line": {
+      "type": "object",
+      "required": ["text", "answer", "decoys"],
+      "additionalProperties": false,
+      "properties": {
+        "text": { "type": "string", "pattern": "^[^_]+[ ']___ [^_]+$" },
+        "answer": { "type": "string", "pattern": "^[^ ]+$" },
+        "decoys": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string", "pattern": "^[^ ]+$" } }
       }
     }
   }

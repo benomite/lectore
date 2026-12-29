@@ -53,7 +53,7 @@ Mise à jour le 2026-12-27, décision du chef : **avancer au plus vite vers une 
 
 ### Prochains jalons
 
-1. **Semaine « être et avoir »** : la règle « être et avoir au présent » est au catalogue, jouée par plusieurs exercices différents dans les tournées (pas seulement la lettre mouillée), avec sa voix ; le parent la choisit dans la conversation de la semaine ; trois tournées dans la semaine se jouent sans se répéter.
+1. **Semaine « être et avoir »** : la règle « être et avoir au présent » est au catalogue, jouée par plusieurs exercices différents dans les tournées (la phrase vivante, la devinette peinte, le mot envolé), avec sa voix ; le parent la choisit dans la conversation de la semaine ; trois tournées dans la semaine se jouent sans se répéter.
 2. **Première semaine jouée par l'enfant** : un build installé, une liste de 10 mots et la règle saisies par le parent, trois tournées jouées ; ses retours font la suite.
 
 ### Hors périmètre
