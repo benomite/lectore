@@ -59,6 +59,14 @@ func test_the_right_address_moves_around_so_the_child_has_to_read() -> void:
 	assert_eq(places.size(), 3)
 
 
+func test_the_thanks_for_one_word_leave_before_the_next_word_is_asked() -> void:
+	exercise.start(_request([CHAPEAU, GATEAU], [CHEVAL]))
+	exercise.choose("chapeau")
+	await wait_process_frames(2)
+	assert_eq(exercise.current_id, "gateau")
+	assert_true((exercise.get_node("Layout/Bubble") as WordLabel).is_concealed())
+
+
 func test_two_words_of_a_delivery_do_not_share_the_same_order() -> void:
 	var same_place: int = 0
 	for seed: int in 12:

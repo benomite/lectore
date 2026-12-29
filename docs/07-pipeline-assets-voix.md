@@ -70,7 +70,7 @@ Décision du chef (2026-12-26) : le village est construit avec de vrais modèles
 
 ### Pièces vedettes : modèles 3D générés (Meshy)
 
-Le bureau de poste et les maisons des trois habitants sont des modèles 3D générés par IA avec **Meshy** (offre payante du chef, droits d'usage commercial), rangés dans `assets/models/meshy/` :
+Le bureau de poste, les maisons des habitants et le reste du village sont des modèles 3D générés par IA avec **Meshy** (offre payante du chef, droits d'usage commercial), rangés dans `assets/models/meshy/` :
 
 | Fichier | Bâtiment | Habitant |
 |---|---|---|
@@ -78,8 +78,23 @@ Le bureau de poste et les maisons des trois habitants sont des modèles 3D gén�
 | `boulangerie_mme_farine.glb` | boulangerie | Madame Farine (`HouseA`) |
 | `atelier_zoe.glb` | atelier de peintre au bord de la rivière | Zoé (`HouseB`) |
 | `maison_papi_gaston.glb` | maison du jardinier | Papi Gaston (`HouseC`) |
+| `moulin.glb` | moulin | Basile (`HouseD`) |
+| `ferme.glb` | ferme | Rose (`HouseE`) |
+| `bibliotheque.glb` | bibliothèque | Mila (`HouseF`) |
+| `eglise.glb`, `maison_colombages.glb`, `maison_pierre_rosier.glb`, `maison_tourelle.glb` | le reste du village | — |
+| `fontaine.glb`, `pont_pierre.glb`, `muret_rosier.glb` | place, rivière, jardins | — |
 
 Méthode, à reprendre pour toute nouvelle pièce : une illustration de face (Gemini ou génération d'image de Meshy, même style aquarelle, vue trois-quarts, fond uni, sans texte), puis une vue de dos du même bâtiment (image-to-image), puis **multi-image-to-3D** avec les deux vues (géométrie `latest`, remaillage à 10 000 triangles). Une seule vue laisse des trous à l'arrière (928 arêtes ouvertes sur le premier essai) ; avec deux vues, les quatre modèles sont fermés (0 arête ouverte). Captures du tour complet : `docs/captures/meshy/`. Chaque modèle mesure environ 1,5 à 1,9 m de haut à l'import : la scène le met à l'échelle. Les textures sont peintes dans le modèle ; aucun texte n'y figure (invariant 4).
+
+### Peintures à plat (Meshy, image)
+
+| Dossier | Contenu |
+|---|---|
+| `assets/art/nature/` | arbres, fleurs, banc, lampadaire, moineau du village |
+| `assets/art/phrases/` | « La phrase vivante » : chaque personnage seul, puis avec (`avoir`) et transformé (`etre`) |
+| `assets/art/mots/` | une image par mot de la semaine de départ |
+
+Meshy rend ses images avec un fond transparent dont la couleur cachée est noire : toujours les poser sur le papier **avec** leur transparence. Il efface aussi le fond d'un décor plein cadre : ne pas lui demander d'intérieur ni de paysage.
 
 ## Voix
 

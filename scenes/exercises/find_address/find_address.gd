@@ -163,6 +163,7 @@ func _next_item() -> void:
 			break
 	if current_id == "":
 		return
+	_bubble.conceal()
 	_build_street()
 	_set_colored(request.help_level >= COLORED_FROM_HELP)
 	_last_choice = null

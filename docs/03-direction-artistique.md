@@ -53,7 +53,7 @@ Ces couleurs sont réservées pour que les mots ressortent toujours du décor. E
 
 Le rendu technique est détaillé dans [04](04-architecture-godot.md#rendu-aquarelle). En résumé :
 
-- Géométrie 3D simple, textures peintes (images générées), éclairage stylisé (pas de PBR réaliste).
+- Village en 3D : bâtiments, pont et fontaine modelés et peints (Meshy), arbres, fleurs et personnages peints sur des plans découpés, collines et ciel peints au loin ; éclairage stylisé (pas de PBR réaliste).
 - Effet aquarelle en post-traitement **du seul monde 3D** (grain papier, bords mouillés, quantification douce de la palette).
 - Tous les textes sont dessinés **après** et **par-dessus** ce post-traitement.
 

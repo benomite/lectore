@@ -10,7 +10,7 @@ PC et Mac, manette d'abord, publiable sur Steam à terme.
 
 ## État
 
-Phase de **documentation** : aucun code pour l'instant. Le premier jalon est un prototype d'une tournée jouable (voir [la feuille de route](docs/08-feuille-de-route.md)).
+Une tournée se joue en entier : l'accueil, trois livraisons dans un village 3D peint à l'aquarelle, le retour à la Poste, un tampon et une lettre. Les premiers exercices portent sur **être** et **avoir** au présent (« La phrase vivante », puis « La lettre mouillée »), suivis des dix mots de la semaine. Suite : [la feuille de route](docs/08-feuille-de-route.md).
 
 ## Exporter un build (Windows, Mac)
 
