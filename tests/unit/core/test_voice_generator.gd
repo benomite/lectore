@@ -112,3 +112,7 @@ func test_a_lone_letter_is_said_by_its_name_and_a_word_as_it_is_written() -> voi
 	var cfg: Dictionary = {"spoken_as": {"t": "té"}}
 	assert_eq(generator.spoken_form("T", cfg), "té")
 	assert_eq(generator.spoken_form("tarte", cfg), "tarte")
+
+
+func test_a_blank_is_a_pause_and_never_read_as_underscores() -> void:
+	assert_eq(generator.spoken_form("Le facteur livre une ___", {}), "Le facteur livre une …")

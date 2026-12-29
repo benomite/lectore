@@ -354,6 +354,9 @@ class ChooseVoiceTest(unittest.TestCase):
         self.assertEqual(vc.spoken_form("T", cfg), "té")
         self.assertEqual(vc.spoken_form("tarte", cfg), "tarte")
 
+    def test_a_blank_is_a_pause_and_never_read_as_underscores(self):
+        self.assertEqual(vc.spoken_form("Le facteur livre une ___", {}), "Le facteur livre une \u2026")
+
 
 if __name__ == "__main__":
     unittest.main()

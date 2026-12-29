@@ -90,7 +90,7 @@ func _write(text: String, bytes: PackedByteArray) -> bool:
 
 
 func spoken_form(text: String, cfg: Dictionary) -> String:
-	return str((cfg.get("spoken_as", {}) as Dictionary).get(_speech().call(&"normalize", text), text))
+	return str((cfg.get("spoken_as", {}) as Dictionary).get(_speech().call(&"normalize", text), text)).replace("___", "…")
 
 
 func _fetch(text: String, cfg: Dictionary, api_key: String) -> Dictionary:

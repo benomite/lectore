@@ -28,7 +28,7 @@ def cache_key(text, cfg):
 
 
 def spoken_form(text, cfg):
-    return cfg.get("spoken_as", {}).get(normalize(text), text)
+    return cfg.get("spoken_as", {}).get(normalize(text), text).replace("___", "\u2026")
 
 
 def split_clips(text):
