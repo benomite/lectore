@@ -13,6 +13,7 @@ extends VBoxContainer
 const PORTRAIT_SIZE: Vector2 = Vector2(320.0, 440.0)
 ## La bande de l'écran, à gauche, qui reste à l'habitant : rien d'autre ne la recouvre quand il est là.
 const PORTRAIT_ZONE_WIDTH: float = 400.0
+const NAME_FONT: int = 32
 const HOP_HEIGHT: float = 28.0
 const TILT: float = 0.08
 ## Combien de temps il garde le visage de sa réaction avant de revenir au neutre.
@@ -40,7 +41,8 @@ var _tween: Tween
 func _ready() -> void:
 	visible = false
 	_frame.custom_minimum_size = PORTRAIT_SIZE
-	_name_label.max_width = PORTRAIT_SIZE.x
+	_name_label.set_font_size(NAME_FONT)
+	_name_label.max_width = PORTRAIT_ZONE_WIDTH
 	_body.pivot_offset = PORTRAIT_SIZE / 2.0
 	# Ouverte seule (la scène est la racine : aperçu, capture), la carte montre un habitant au lieu
 	# d'une image vide ; dans une manche, c'est la manche qui la montre.

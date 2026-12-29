@@ -1,32 +1,46 @@
 class_name Postman
 extends CharacterBody3D
-## Le facteur à pied, version minimale du village de test (P1-04) : le stick gauche (ou ZQSD /
-## flèches) le fait marcher, dans le sens de l'écran. Xbox, Switch Pro et DualSense : voir InputHints.
-## Son modèle peint (`PaintedCharacter`) se tourne vers là où il va, court à pied et pédale assis.
+## Le facteur : le stick gauche (ou ZQSD / flèches) le fait marcher, dans le sens de l'écran.
+## Xbox, Switch Pro et DualSense : voir InputHints. À pied il court, à vélo il pédale assis, dans
+## l'eau il nage ; il s'assoit sur un banc et se lève dès qu'on repart.
 
-## Distance parcourue entre deux bruits de pas.
+signal splashed
+
 const STRIDE: float = 1.1
+const BIKE_SPEED_FACTOR: float = 2.0
+const SWIM_SPEED_FACTOR: float = 0.65
+const RIDER_LIFT: float = 0.42
+const SEAT_LIFT: float = 0.25
+const RUN_CLIP_SPEED: float = 3.2
+const SWIMMING_DEPTH: float = 0.14
+const FLOATING_DEPTH: float = 0.78
+const SINKING_SPEED: float = 3.0
+const BEND_START: float = 0.6
+const BEND_SECONDS: float = 1.9
+const RISE_FROM_SEAT_PUSH: float = 0.4
 
 @export var speed: float = 3.5
-## À vélo (#306), le facteur va deux fois plus vite.
-const BIKE_SPEED_FACTOR: float = 2.0
-const RIDER_LIFT: float = 0.42
-const RUN_CLIP_SPEED: float = 3.2
 ## Faux quand un autre que le joueur le guide (scène, test) : `walk_direction` est alors fixée de dehors.
 @export var controlled: bool = true
 
 ## Direction de marche au sol (longueur ≤ 1).
 var walk_direction: Vector3 = Vector3.ZERO
+var is_water: Callable = Callable()
 
 ## Monté sur son vélo : plus vite, avec la sonnette. Il en descend devant une porte pour livrer.
 var on_bike: bool = false:
 	set(value):
 		on_bike = value
-		_seat_rider()
+		_settle_figure()
+
+var swimming: bool = false
+var seated: bool = false
 
 var _walked: float = 0.0
 var _bike: Bike
 var _standing_height: float
+var _stood_at: Vector3
+var _bending_left: float = 0.0
 
 @onready var _character: PaintedCharacter = $Model as PaintedCharacter
 
@@ -35,43 +49,58 @@ func _ready() -> void:
 	_standing_height = _character.figure.position.y
 	_bike = Bike.new()
 	_character.add_child(_bike)
-	_seat_rider()
-
-
-func _seat_rider() -> void:
-	if _bike != null:
-		_bike.visible = on_bike
-		_character.figure.position.y = _standing_height + (RIDER_LIFT if on_bike else 0.0)
-		_take_pose(false)
+	_settle_figure()
 
 
 func character() -> PaintedCharacter:
 	return _character
 
 
-func _take_pose(moving: bool) -> void:
-	if on_bike:
-		_character.take_pose(&"sit")
-	elif moving:
-		_character.take_pose(&"run", velocity.length() / RUN_CLIP_SPEED)
-	else:
-		_character.take_pose(&"stand")
+func bike() -> Bike:
+	return _bike
+
+
+func is_riding() -> bool:
+	return on_bike and not swimming and not seated
 
 
 func current_speed() -> float:
-	return speed * (BIKE_SPEED_FACTOR if on_bike else 1.0)
+	if swimming:
+		return speed * SWIM_SPEED_FACTOR
+	return speed * (BIKE_SPEED_FACTOR if is_riding() else 1.0)
 
 
 ## La sonnette : seulement à vélo.
 func ring_bell() -> bool:
-	if not on_bike:
+	if not is_riding():
 		return false
 	_play_sfx(&"bell")
 	return true
 
 
-func bike() -> Bike:
-	return _bike
+func sit_on(seat: Transform3D) -> void:
+	_stood_at = global_position
+	seated = true
+	velocity = Vector3.ZERO
+	global_position = Vector3(seat.origin.x, 0.0, seat.origin.z)
+	_character.face_at_once(seat.basis.z)
+	_settle_figure()
+
+
+func stand_up() -> void:
+	if seated:
+		seated = false
+		global_position = _stood_at
+		_settle_figure()
+
+
+func turn_to(spot: Vector3) -> void:
+	_character.face(spot - global_position)
+
+
+func bend_down() -> void:
+	if not swimming and not seated:
+		_bending_left = BEND_SECONDS
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -85,19 +114,67 @@ func _physics_process(delta: float) -> void:
 	if controlled:
 		walk_direction = screen_to_ground(input_vector(), view_basis)
 	var direction: Vector3 = Vector3(walk_direction.x, 0.0, walk_direction.z).limit_length(1.0)
+	if seated and direction.length() < RISE_FROM_SEAT_PUSH:
+		return
+	stand_up()
+	var moving: bool = direction.length_squared() > 0.01
+	_bending_left = 0.0 if moving else maxf(0.0, _bending_left - delta)
 	velocity = direction * current_speed()
 	move_and_slide()
-	_take_pose(direction.length_squared() > 0.01)
-	if direction.length_squared() > 0.01:
+	_feel_the_water(delta, moving)
+	_take_pose(moving)
+	if moving:
 		_character.face(direction)
-		var travelled: float = get_real_velocity().length() * delta
-		_walked += travelled
-		_bike.roll(travelled)
-		if _walked >= STRIDE:
-			_walked = 0.0
-			_play_sfx(&"step")
+		_count_steps(get_real_velocity().length() * delta)
 	else:
-		_walked = STRIDE * 0.5  # le premier pas sonne vite après le départ
+		_walked = STRIDE * 0.5
+
+
+func _count_steps(travelled: float) -> void:
+	_walked += travelled
+	_bike.roll(travelled)
+	if _walked >= STRIDE:
+		_walked = 0.0
+		_play_sfx(&"stroke" if swimming else &"step")
+
+
+func _feel_the_water(delta: float, moving: bool) -> void:
+	var wet: bool = is_water.is_valid() and is_water.call(Vector2(global_position.x, global_position.z))
+	if wet != swimming:
+		swimming = wet
+		_settle_figure()
+		if wet:
+			_play_sfx(&"splash")
+			splashed.emit()
+	if swimming:
+		var depth: float = SWIMMING_DEPTH if moving else FLOATING_DEPTH
+		_character.figure.position.y = move_toward(_character.figure.position.y, _standing_height - depth, SINKING_SPEED * delta)
+
+
+func _settle_figure() -> void:
+	if _bike != null:
+		_bike.visible = is_riding()
+		_character.figure.position.y = _standing_height + _lift_of_the_seat()
+		_take_pose(false)
+
+
+func _lift_of_the_seat() -> float:
+	if seated:
+		return SEAT_LIFT
+	return RIDER_LIFT if is_riding() else 0.0
+
+
+func _take_pose(moving: bool) -> void:
+	if swimming:
+		_character.take_pose(&"swim" if moving else &"float")
+	elif is_riding() or seated:
+		_character.take_pose(&"sit")
+	elif moving:
+		_character.take_pose(&"run", velocity.length() / RUN_CLIP_SPEED)
+	elif _bending_left > 0.0:
+		_character.take_pose(&"bend", 1.0, BEND_START)
+	else:
+		_character.take_pose(&"stand")
 
 
 func _play_sfx(sound: StringName) -> void:
@@ -115,4 +192,3 @@ static func screen_to_ground(input: Vector2, view_basis: Basis) -> Vector3:
 	var right: Vector3 = Vector3(view_basis.x.x, 0.0, view_basis.x.z).normalized()
 	var back: Vector3 = Vector3(view_basis.z.x, 0.0, view_basis.z.z).normalized()
 	return (right * input.x + back * input.y).limit_length(1.0)
-

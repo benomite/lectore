@@ -1,33 +1,28 @@
 class_name PondDucks
 extends Node3D
 
-const COUNT: int = 3
-const COURSE_LENGTH: float = 7.0
+const MODEL: PackedScene = preload("res://assets/models/meshy/animaux/canard.glb")
+const HEIGHT: float = 0.8
+const LEGS_UNDER_WATER: float = 0.2
+const COUNT: int = 4
 const SWIM_SPEED: float = 0.35
+const LARGEST_ROUND: Vector2 = Vector2(5.4, 2.0)
+const SMALLEST_ROUND: float = 0.45
 const BOB: float = 0.03
 const BOB_RATE: float = 2.0
-const HOP_HEIGHT: float = 0.4
-const HOP_SECONDS: float = 0.6
-const SPREAD: float = 0.7
-const BODY_COLOR: Color = Color("#F2D46B")
-const BEAK_COLOR: Color = Color("#E08A3C")
 
 @export var auto_advance: bool = true
 
 var time: float = 0.0
-var ducks: Array[Node3D] = []
-
-var _hop_left: float = 0.0
+var ducks: Array[Critter] = []
 
 
 func _ready() -> void:
 	for i: int in COUNT:
-		var duck: Node3D = Node3D.new()
+		var duck: Critter = Critter.of(MODEL, HEIGHT)
 		duck.name = "Duck%d" % i
+		duck.set_process(false)
 		add_child(duck)
-		_add_part(duck, SphereMesh.new(), BODY_COLOR, Vector3(0.0, 0.1, 0.0), Vector3(1.0, 0.8, 1.5) * 0.28)
-		_add_part(duck, SphereMesh.new(), BODY_COLOR, Vector3(0.0, 0.3, 0.2), Vector3.ONE * 0.16)
-		_add_part(duck, BoxMesh.new(), BEAK_COLOR, Vector3(0.0, 0.28, 0.34), Vector3(0.1, 0.04, 0.12))
 		ducks.append(duck)
 	_place()
 
@@ -39,35 +34,21 @@ func _process(delta: float) -> void:
 
 func advance(seconds: float) -> void:
 	time += seconds
-	_hop_left = maxf(0.0, _hop_left - seconds)
+	for duck: Critter in ducks:
+		duck.advance(seconds)
 	_place()
 
 
-func startle() -> void:
-	_hop_left = HOP_SECONDS
-
-
-func is_hopping() -> bool:
-	return _hop_left > 0.0
-
-
-func swim_progress(duck_index: int) -> float:
-	return pingpong(time * SWIM_SPEED + float(duck_index) * 1.7, COURSE_LENGTH)
-
-
 func _place() -> void:
-	var hop: float = sin(PI * (1.0 - _hop_left / HOP_SECONDS)) * HOP_HEIGHT if is_hopping() else 0.0
 	for i: int in ducks.size():
-		var duck: Node3D = ducks[i]
-		var heading_back: bool = fposmod(time * SWIM_SPEED + float(i) * 1.7, 2.0 * COURSE_LENGTH) > COURSE_LENGTH
-		duck.position = Vector3((float(i) - 1.0) * SPREAD, sin(time * BOB_RATE + float(i)) * BOB + hop, swim_progress(i))
-		duck.rotation.y = PI if heading_back else 0.0
+		var here: Vector3 = _swims_at(i, time)
+		var ahead: Vector3 = _swims_at(i, time + 0.1)
+		ducks[i].position = here + Vector3.UP * (sin(time * BOB_RATE + float(i)) * BOB - LEGS_UNDER_WATER)
+		ducks[i].rotation.y = atan2(ahead.x - here.x, ahead.z - here.z)
 
 
-func _add_part(duck: Node3D, mesh: Mesh, color: Color, at: Vector3, size: Vector3) -> void:
-	var part: MeshInstance3D = MeshInstance3D.new()
-	mesh.material = FlatPaint.of(color)
-	part.mesh = mesh
-	part.position = at
-	part.scale = size
-	duck.add_child(part)
+func _swims_at(index: int, when: float) -> Vector3:
+	var share: float = float(index) / COUNT
+	var round_size: Vector2 = LARGEST_ROUND * lerpf(1.0, SMALLEST_ROUND, share)
+	var turn: float = share * TAU * 1.6 + when * SWIM_SPEED / round_size.x
+	return Vector3(cos(turn) * round_size.x, 0.0, sin(turn) * round_size.y)

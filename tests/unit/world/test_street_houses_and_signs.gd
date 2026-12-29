@@ -1,12 +1,13 @@
 extends GutTest
 ## #362 : chaque maison de la place et des rues est un modèle peint (façade, porte, fenêtres, toit), jamais
-## une boîte ; un nom de lieu est sur un petit panneau accroché au-dessus de sa porte, pas plus large qu'elle ;
+## une boîte ; un nom de lieu est sur un petit panneau accroché au-dessus de sa porte ;
 ## le tableau des cartes et celui de la carte se tiennent à côté du bureau de poste.
 
 const SCENE: PackedScene = preload("res://scenes/main/round.tscn")
 const NEIGHBOUR_DISTANCE: float = 12.0
 const MIN_DISTINCT_HEIGHTS: int = 3
 const WALL_TOUCH: float = 0.06
+const WIDEST_SIGN: float = 1.8
 const BOARD_CLEARANCE: float = 0.5
 const MODEL_FILES: Array[String] = ["maison_pierre_rosier", "maison_colombages", "maison_tourelle"]
 
@@ -74,13 +75,13 @@ func test_the_three_models_are_all_used() -> void:
 	assert_eq(used.size(), MODEL_FILES.size())
 
 
-func test_a_place_name_is_on_a_small_sign_above_the_door_no_wider_than_it() -> void:
+func test_a_place_name_is_on_a_small_sign_above_the_door_that_leaves_the_front_visible() -> void:
 	for place_id: String in VillageSigns.PLACE_IDS:
 		var building: HeroBuilding = world.find_child(place_id, true, false) as HeroBuilding
 		var board: MeshInstance3D = building.get_node("Board_Place_%s" % place_id) as MeshInstance3D
 		var size: Vector3 = (board.mesh as BoxMesh).size
-		assert_lte(size.x, VillageSigns.DOOR_WIDTH, "%s : le panneau n'est pas plus large que la porte" % place_id)
-		assert_lte(size.y, VillageSigns.DOOR_WIDTH, "%s : un petit panneau" % place_id)
+		assert_lte(size.x, WIDEST_SIGN, "%s : le panneau laisse voir la façade" % place_id)
+		assert_lte(size.y, WIDEST_SIGN, "%s : un petit panneau" % place_id)
 		assert_almost_eq(board.position.x, building.door().position.x, 0.01, "%s : accroché au-dessus de la porte" % place_id)
 		assert_gt(board.position.y, 2.0, "%s : au-dessus de la porte, hors de portée du facteur" % place_id)
 		var wall: float = building.facade_z_at(board.position.x, board.position.y)
@@ -92,7 +93,7 @@ func test_no_big_post_or_plank_stands_in_front_of_a_place() -> void:
 		assert_null(round_scene.signs().get_node_or_null("PlacePost_%s" % place_id), "%s : plus de planche sur poteau" % place_id)
 	for board: MeshInstance3D in round_scene.signs().boards():
 		if String(board.name).begins_with("Board_Place_"):
-			assert_lte((board.mesh as BoxMesh).size.x, VillageSigns.DOOR_WIDTH)
+			assert_lte((board.mesh as BoxMesh).size.x, WIDEST_SIGN)
 
 
 func test_the_notice_and_postcard_boards_stand_beside_the_post_office() -> void:

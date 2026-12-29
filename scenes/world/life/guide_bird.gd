@@ -1,0 +1,74 @@
+class_name GuideBird
+extends Node3D
+
+const HEIGHT: float = 0.34
+const BLUE: Color = Color("#3A93F2")
+const BLUE_WASH: float = 0.5
+const AHEAD: float = 3.2
+const FLIGHT_HEIGHT: float = 2.2
+const HOVER: float = 0.14
+const FLUTTER: float = 0.1
+const HOVER_RATE: float = 3.0
+const CATCH_UP: float = 3.2
+const WING_RATE: float = 20.0
+const SETTLED: float = 0.12
+const HOP_EVERY: float = 2.6
+const HOP_SECONDS: float = 0.35
+const HOP_HEIGHT: float = 0.16
+
+var perched: bool = false
+
+var _goal: Vector3
+var _watched: Vector3
+var _clock: float = 0.0
+var _model: PaintedModel
+
+
+func _ready() -> void:
+	_model = PaintedModel.of(Bird.SPARROW, HEIGHT)
+	add_child(_model)
+	KitPainter.dye(_model, BLUE, BLUE_WASH)
+	visible = false
+
+
+func _process(delta: float) -> void:
+	if visible:
+		advance(delta)
+
+
+func lead(postman: Vector3, way: Vector3) -> void:
+	_come_from(postman)
+	perched = false
+	_watched = postman + way * AHEAD * 2.0
+	_goal = postman + way * AHEAD + Vector3.UP * FLIGHT_HEIGHT
+
+
+func perch(spot: Vector3, postman: Vector3) -> void:
+	_come_from(postman)
+	perched = true
+	_watched = postman
+	_goal = spot
+
+
+func is_settled() -> bool:
+	return perched and global_position.distance_to(_goal) < SETTLED
+
+
+func advance(seconds: float) -> void:
+	_clock += seconds
+	global_position = global_position.lerp(_goal, 1.0 - exp(-CATCH_UP * seconds))
+	var way: Vector3 = _watched - global_position
+	rotation.y = lerp_angle(rotation.y, atan2(way.x, way.z), minf(1.0, CATCH_UP * seconds))
+	if is_settled():
+		var hop: float = minf(fmod(_clock, HOP_EVERY) / HOP_SECONDS, 1.0)
+		_model.position.y = sin(PI * hop) * HOP_HEIGHT
+		_model.scale.y = 1.0
+	else:
+		_model.position.y = sin(_clock * HOVER_RATE) * HOVER
+		_model.scale.y = 1.0 + sin(_clock * WING_RATE) * FLUTTER
+
+
+func _come_from(postman: Vector3) -> void:
+	if not visible:
+		visible = true
+		global_position = postman + Vector3.UP * FLIGHT_HEIGHT * 2.0

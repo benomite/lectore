@@ -45,7 +45,7 @@ Ces couleurs sont réservées pour que les mots ressortent toujours du décor. E
 
 - Police : **Andika** (SIL, licence OFL, conçue pour l'apprentissage de la lecture ; lettres bien distinctes b/d/p/q, I/l). Fichiers et licence dans `assets/fonts/`, police par défaut du thème du projet (`assets/theme/lectore_theme.tres`) : toutes les étiquettes l'utilisent, avec les mêmes tailles qu'avant. La question de la cursive reste dans [09](09-questions-ouvertes.md).
 - Taille minimale à l'écran : équivalent 32 px en 1080p pour un mot à lire, 28 px pour une phrase.
-- **Étiquettes de papier peint** : papier chaud `#FFFBF0`, toujours opaque, bord lavé semi-transparent (lavis sépia de 3 px), petite ombre portée douce. Une forme par usage : étiquette (coins arrondis), étiquette de colis (côté gauche très arrondi), lettre (coins presque droits), enseigne (haut arrondi), bulle d'habitant (très arrondie, coin bas-gauche pointu). Le papier appartient au monde ; les lettres restent nettes : encre `#241C17`, contraste au moins égal à l'ancien noir sur blanc, jamais de shader, de filtre ni de grain sur le texte.
+- **Étiquettes de papier peint** : papier chaud `#FFFBF0`, toujours opaque, bord lavé semi-transparent (lavis sépia de 3 px), petite ombre portée douce. Une forme par usage : étiquette (coins arrondis), étiquette de colis (côté gauche très arrondi), lettre (coins presque droits), enseigne, bulle et note de tournée (feuille au bord déchiré et halo de lavis, `DeckledPaper` ; le lavis de la bulle prend la couleur de l'habitant qui parle). Ce qu'on dit s'écrit en bas de l'écran, la consigne en haut à gauche : jamais devant le facteur. Un panneau du village tient sur sa planche (`WorldText.board`) et se cache derrière ce qui passe devant lui. Le papier appartient au monde ; les lettres restent nettes : encre `#241C17`, contraste au moins égal à l'ancien noir sur blanc, jamais de shader, de filtre ni de grain sur le texte.
 - **Syllabes colorées** (aide activable par mot) : alternance vert `#2E6B3A` / rouille `#A4492F`, lettres muettes éventuellement grisées (à tester).
 - Un mot visé par `read_aloud` est mis en évidence (soulignement ou léger agrandissement) pendant la lecture, syllabe par syllabe si l'audio le permet.
 
@@ -54,6 +54,7 @@ Ces couleurs sont réservées pour que les mots ressortent toujours du décor. E
 Le rendu technique est détaillé dans [04](04-architecture-godot.md#rendu-aquarelle). En résumé :
 
 - Village en 3D : bâtiments, pont et fontaine modelés et peints (Meshy), arbres, plantes, mobilier, habitants et animaux en volume, habillés de leur aquarelle d'origine (`tools/models/`), collines et ciel peints au loin ; éclairage stylisé (pas de PBR réaliste).
+- Un plan sans angle droit (`VillagePlan`) : place aux bords arrondis, rues courbes, rivière qui serpente, maisons tournées chacune à sa façon.
 - Jamais d'image plate debout dans le village. Deux exceptions qui sont plates dans la vraie vie : les fanions de la fête et la peinture posée sur le chevalet des énigmes (`MagicEasel`). Les fleurs des prés sont des touffes de trois plans croisés.
 - Les exercices se jouent devant la vraie maison livrée (`Doorstep`), jamais dans un décor à part.
 - Effet aquarelle en post-traitement **du seul monde 3D** (grain papier, bords mouillés, quantification douce de la palette).

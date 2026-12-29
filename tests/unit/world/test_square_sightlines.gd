@@ -16,7 +16,7 @@ const SETTLE_FRAMES: int = 240
 const DOOR_STAND: float = 0.5
 const LETTER_BOXES: Array[String] = ["PostOffice/Postbox", "PostOffice/Parcel", "PathDecor/ToHouseA/LaneMailbox"]
 ## Ce qui vit sur la place passe devant la caméra sans être un objet posé : le villageois, les oiseaux, Pompon.
-const LIVING: Array[String] = ["Villager", "Flock", "Pompon", "Life", "Camera"]
+const LIVING: Array[String] = ["Villager", "Flock", "Pompon", "Life", "Camera", "Curiosities", "GuideBird"]
 ## La scène que filme la zone : le sol devant la façade du bâtiment (marge de chaque côté, profondeur
 ## depuis la ligne des portes), à hauteur des pieds et de la tête du facteur.
 const SEEN_LETTER_BOX: float = 9.0
@@ -59,6 +59,8 @@ func _stand(at: Vector3) -> void:
 
 
 func _is_living(node: Node) -> bool:
+	if String(world.get_path_to(node)).begins_with("Villager_"):
+		return true
 	for path: String in LIVING:
 		var living: Node = world.get_node_or_null(path)
 		if living != null and (living == node or living.is_ancestor_of(node)):
@@ -224,10 +226,8 @@ func test_the_vegetable_bed_lies_along_a_wall_not_in_the_middle_of_the_square() 
 	for node: Node in world.find_children("*", "VegetableBed", true, false):
 		var bed: VegetableBed = node as VegetableBed
 		var center: Vector3 = Vector3(bed.global_position.x, WALL_PROBE_HEIGHT, bed.global_position.z)
-		var half: Vector3 = bed.global_basis * Vector3(bed.size.x * 0.5, 0.0, bed.size.y * 0.5)
 		var leans: bool = false
-		for direction: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
-			var reach: float = absf(half.dot(direction))
-			var hit: Variant = _first_wall_hit(center, center + direction * (reach + 1.0))
-			leans = leans or (hit != null and center.distance_to(hit as Vector3) - reach <= WALL_TOUCH)
+		for back: Vector3 in [bed.global_basis.z, -bed.global_basis.z]:
+			var hit: Variant = _first_wall_hit(center, center + back * (bed.size.y * 0.5 + 1.0))
+			leans = leans or (hit != null and center.distance_to(hit as Vector3) - bed.size.y * 0.5 <= WALL_TOUCH)
 		assert_true(leans, "%s : adossé au mur d'un bâtiment" % bed.get_path())

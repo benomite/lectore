@@ -92,7 +92,8 @@ Méthode, à reprendre pour toute nouvelle pièce : une illustration de face (Ge
 |---|---|
 | `assets/models/meshy/nature/` | tilleul, peuplier, saule, pommier, hortensia, lavande, pots fleuris, moineau |
 | `assets/models/meshy/mobilier/` | banc, lampadaire, étal, boîte aux lettres, colis, lanterne de fête |
-| `assets/models/meshy/personnages/` | les sept habitants, et trois personnages animés : le facteur (`run`, `stand`, `sit`), la villageoise (`walk`, `stand`), Pompon (`run`, `stand`) |
+| `assets/models/meshy/personnages/` | les sept habitants, et trois personnages animés : le facteur (`run`, `stand`, `sit`, `swim`, `float`, `bend`), la villageoise (`walk`, `stand`), Pompon (`run`, `stand`) |
+| `assets/models/meshy/animaux/` | canard, poule, escargot, deux grenouilles sur leur nénuphar |
 
 Méthode, à reprendre pour tout ce qui était une peinture à plat :
 
@@ -126,9 +127,13 @@ Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie*
 
 ### Cache
 
-- Clé de cache = `sha1(texte normalisé + voice_id + modèle + réglages)` → `<hash>.mp3` (le MP3 d'ElevenLabs, lu tel quel par Godot ; texte normalisé = minuscules, espaces réduits ; formule : sha1 de `texte\nvoice_id\nmodèle\nstability=0.50;similarity=0.75`, réglages dans `data/voice.json`). Un même texte n'est **jamais** régénéré.
+- Clé de cache = `sha1(texte normalisé + voice_id + modèle + langue + réglages)` → `<hash>.mp3` (le MP3 d'ElevenLabs, lu tel quel par Godot ; texte normalisé = minuscules, espaces réduits ; formule : sha1 de `texte\nvoice_id\nmodèle\nlangue\nstability=0.50;similarity=0.75`, réglages dans `data/voice.json`). Un même texte n'est **jamais** régénéré.
 - Un index `index.json` à côté des fichiers garde `hash → texte, voix, date`.
 - Format : OGG Vorbis mono, 44,1 kHz, normalisé en volume.
+
+### Une voix française
+
+La voix est celle d'une conteuse française (Mélanie), avec le modèle `eleven_v4` et `language: "fr"`, qui interdit au modèle de deviner la langue d'un mot seul. Une voix étrangère, même avec un modèle multilingue, garde son accent : ne choisir qu'une voix dont le français est la langue d'origine.
 
 ### Génération
 
@@ -136,7 +141,7 @@ Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie*
 - **Choisir la voix** (une fois, sur la machine du parent) : `python tools/voices/choose_voice.py` génère 3 extraits de voix candidates (dossier `voice_samples/` à côté du cache) ; après écoute, `python tools/voices/choose_voice.py --choose <voice_id>` écrit le choix dans `data/voice.json`.
 - **Une tournée entière** : `python tools/voices/generate_week.py data/week_sample.json` (une seule commande, sur la machine du parent) génère tout ce qui manque pour une semaine : mots (avec et sans déterminant), consignes et répliques des contextes (avec chaque mot), retour de tournée (nombres de tampons, récompenses), phrases du gabarit `parcel_count`, consignes et formes (avec pronom) de `wet_letter`, répliques de `fix_label`, étiquettes des cases de `sort_mail` (première syllabe de chaque mot, sons de `SortMailPlan.SOUNDS`). Elle affiche « N clips générés, M venus du cache » ; relancée, elle ne génère rien.
 - **Clips** : `Speech` découpe tout texte lu en phrases (après `. ! ? … :`, le point final est retiré) et joue les clips en file. Si un seul clip manque, tout le texte part en secours (jamais une demi-voix). Le découpage est le même en Python et en GDScript (`tests/fixtures/voice_clips.json`). Un nouveau texte lu en jeu doit venir d'un fichier de `data/` ou d'une constante de `fix_label.gd` que `round_texts` (`tools/voices/voice_cache.py`) lit déjà ; sinon, l'ajouter à `round_texts`.
-- **Voix de la semaine** : générées par l'espace parent quand la semaine est enregistrée ([ADR 0003](decisions/0003-voix-depuis-espace-parent.md)) : `RoundTexts.round_texts` (port de `round_texts`, comparé à `tests/fixtures/round_texts.json`) donne les textes, `VoiceGenerator` demande à ElevenLabs, l'un après l'autre, ceux qui manquent dans `user://voice/` (même clé de cache que `Speech.cache_key`). **Uniquement si une clé est présente sur la machine** ; sinon, ou en cas d'échec, la semaine est enregistrée quand même, l'espace parent dit en clair que la voix sera celle du système, et la ligne de commande ci-dessus reste possible. Pour fixer la fixture après un changement des textes : `python3 tools/voices/round_texts_fixture.py`. Compter environ 600 clips (11 000 caractères) pour une semaine de 10 mots, la première fois ; les semaines suivantes ne demandent que les mots nouveaux.
+- **Voix de la semaine** : générées par l'espace parent quand la semaine est enregistrée ([ADR 0003](decisions/0003-voix-depuis-espace-parent.md)) : `RoundTexts.round_texts` (port de `round_texts`, comparé à `tests/fixtures/round_texts.json`) donne les textes, `VoiceGenerator` demande à ElevenLabs, l'un après l'autre, ceux qui manquent dans `user://voice/` (même clé de cache que `Speech.cache_key`). **Uniquement si une clé est présente sur la machine** ; sinon, ou en cas d'échec, la semaine est enregistrée quand même, l'espace parent dit en clair que la voix sera celle du système, et la ligne de commande ci-dessus reste possible. Pour fixer la fixture après un changement des textes : `python3 tools/voices/round_texts_fixture.py`. Compter environ 1 400 clips (34 000 caractères) pour une semaine de 10 mots, la première fois ; les semaines suivantes ne demandent que les mots nouveaux.
 
 ### Clé API
 
@@ -163,7 +168,7 @@ Fournisseur LLM de la construction de semaine (ADR [0003](decisions/0003-llm-esp
 
 - Prononciation des mots isolés (homographes, liaisons) : le parent écoute chaque mot à la validation et peut régénérer.
 - Lecture syllabe par syllabe : à étudier (générer chaque syllabe ou utiliser les timestamps d'alignement ElevenLabs).
-- Choix des voix (narrateur, habitants, voix du facteur) : à faire au premier spike voix (P0-04).
+- Une voix par habitant : plus tard.
 - Steam : les voix générées par IA relèvent aussi de la divulgation IA.
 
 ## Sons et musique
@@ -173,7 +178,7 @@ Principe : ambiance douce (oiseaux, rivière), retours sonores positifs, **aucun
 Les sons du village sont **synthétisés par le code** au lancement (`scripts/core/sound_synth.gd`, graines fixes, donc toujours les mêmes) : aucun fichier audio à suivre ni à importer. L'autoload `Sound` les joue :
 
 - musique douce en boucle dès le lancement (écran titre et village), sur le bus `Music` ; elle baisse seule (à 25 %, en 0,4 s) tant que `Speech.is_speaking()` ;
-- ambiances sur le bus `Ambience` : oiseaux partout dans le village, rivière qui s'entend près de l'eau (`AudioMix.river_gain`, bord ouest) ;
+- ambiances sur le bus `Ambience` : oiseaux partout dans le village, rivière qui s'entend près de l'eau (`AudioMix.river_gain`) ;
 - effets sur le bus `Effects` : `step` (pas du facteur), `pickup` (colis ramassé au tri), `delivered` (livraison finie), `right` (bonne réponse, joyeux), `wrong` (mauvaise réponse : un « boing » drôle qui monte, doux ; jamais de buzzer ni de note grave).
 
 Deux réglages du parent (volume de la musique ; volume des effets, qui règle aussi les ambiances), gardés dans `profile.json` par `GameState`, via `scenes/parent/audio_settings.tscn`. Remplacer un son par un vrai fichier plus tard : changer `SoundSynth.sfx/ambience/music`, rien d'autre.

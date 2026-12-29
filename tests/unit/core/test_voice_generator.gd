@@ -19,7 +19,7 @@ func before_each() -> void:
 	root_dir = ProjectSettings.globalize_path("res://.godot/test_saves/voices_%d" % Time.get_ticks_usec())
 	speech.cache_dir = root_dir.path_join("voice")
 	add_child_autofree(speech)
-	speech.config = {"voice_id": "voiceX", "model": "eleven_multilingual_v2", "stability": 0.5, "similarity": 0.75}
+	speech.config = {"voice_id": "voiceX", "model": "eleven_v4", "language": "fr", "stability": 0.5, "similarity": 0.75}
 	_clear(speech.cache_dir)
 	generator = VoiceGenerator.new()
 	generator.speech = speech

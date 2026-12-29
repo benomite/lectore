@@ -2,6 +2,7 @@ class_name BellPost
 extends Node3D
 
 const POST_HEIGHT: float = 1.7
+const POST_RADIUS: float = 0.15
 const RING_SECONDS: float = 1.2
 const SWING_RATE: float = 14.0
 const SWING_ANGLE: float = 0.6
@@ -27,6 +28,7 @@ func _ready() -> void:
 	post.mesh = stick
 	post.position.y = POST_HEIGHT * 0.5
 	add_child(post)
+	Solids.furniture(self, [Solids.post(POST_RADIUS)])
 	bell = Node3D.new()
 	bell.name = "Bell"
 	bell.position.y = POST_HEIGHT

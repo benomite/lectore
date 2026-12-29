@@ -3,6 +3,7 @@
   "id": "mila_bibliothecaire",
   "name": "Mila",
   "place": "HouseF",
+  "spot": [-31.0, -0.9],
   "personality": "Bibliothécaire curieuse et chuchoteuse, qui adore les histoires et raconte tout à voix basse.",
   "portrait": "res://assets/art/perso/mila_bibliothecaire_portrait_v1.png",
   "model": "res://assets/models/meshy/personnages/mila_bibliothecaire.glb",
@@ -11,5 +12,15 @@
     "puzzled": "res://assets/art/perso/mila_bibliothecaire_puzzled_v1.png"
   },
   "color": "#9C8BC4",
-  "party": "Chut, le mot {word} est dans mon livre !"
+  "party": "Chut, le mot {word} est dans mon livre !",
+  "speech": {
+    "greeting": "Bonjour ! Je suis Mila.",
+    "request": "J'ai un mot sur mon livre. Il dit : histoire.",
+    "word": { "text": "histoire", "syllables": ["his", "toire"] },
+    "chat": [
+      "Les livres sont mes meilleurs amis.",
+      "J'ai une histoire de dragon pour toi.",
+      "Chut ! Les mots ont sommeil."
+    ]
+  }
 }

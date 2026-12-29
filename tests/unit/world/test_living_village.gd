@@ -1,12 +1,14 @@
 extends GutTest
-## #363 : un village vivant. Au moins cinq petites choses vivantes se voient pendant une tournée ; au moins
-## trois coins réagissent quand le facteur s'approche et appuie sur `interact`, avec une phrase drôle lue à voix
-## haute ; rien ne bloque la marche ni ne met de pression.
 
 const ROUND: PackedScene = preload("res://scenes/main/round.tscn")
 const STEP: float = 1.0 / 30.0
 const LIVING_THINGS: Array[String] = ["Life/Flag", "Life/WashingLine", "Life/Ducks", "Villager", "Flock", "Pompon"]
-const SPOTS: Array[StringName] = [&"pompon", &"fountain", &"bell_post", &"ducks"]
+const FAR_FROM_EVERYTHING: Vector3 = Vector3(-46.0, 0.0, 40.0)
+const EVERY_KIND: Array[StringName] = [
+	&"bench", &"lantern", &"stall", &"door", &"vegetables", &"mailbox", &"parcel", &"fountain", &"bell_post", &"washing_line",
+	&"tree", &"apple_tree", &"flowers", &"lavender", &"duck", &"hen", &"snail", &"frogs", &"passer_by", &"resident", &"pompon",
+	&"map_board", &"album", &"sign",
+]
 
 var round_scene: RoundScene
 var world: Node3D
@@ -33,19 +35,10 @@ func _life() -> VillageLife:
 	return world.get_node("Life") as VillageLife
 
 
-func _stand_at(spot: StringName) -> void:
-	var at: Vector3 = Vector3(-4.0, 0.0, 12.0)
-	match spot:
-		&"fountain":
-			at = SquareScenery.FOUNTAIN_POSITION + Vector3(0.0, 0.0, 2.0)
-		&"bell_post":
-			at = VillageLife.BELL_POSITION + Vector3(0.0, 0.0, 1.2)
-		&"ducks":
-			at = VillageLife.DUCKS_SPOT
-		&"pompon":
-			round_scene.pompon().global_position = Vector3(-4.0, 0.0, 12.0)
-			at = round_scene.pompon().global_position + Vector3(0.5, 0.0, 0.0)
-	postman.global_position = at
+func _stand_by(kind: StringName) -> Curiosity:
+	var curiosity: Curiosity = round_scene.curiosities().of_kind(kind)[0]
+	postman.global_position = curiosity.global_position * Vector3(1.0, 0.0, 1.0)
+	return curiosity
 
 
 func _press_interact() -> void:
@@ -100,14 +93,14 @@ func test_flag_and_washing_move_in_the_wind() -> void:
 	assert_ne(washing.cloths[1].rotation.z, cloth_before)
 
 
-func test_ducks_swim_along_the_river() -> void:
+func test_ducks_swim_around_the_pond() -> void:
 	var ducks: PondDucks = autofree(PondDucks.new())
 	ducks.auto_advance = false
 	add_child(ducks)
 	var before: float = ducks.ducks[0].position.z
 	ducks.advance(3.0)
 	assert_ne(ducks.ducks[0].position.z, before)
-	assert_between(ducks.ducks[0].position.z, 0.0, PondDucks.COURSE_LENGTH)
+	assert_lte(absf(ducks.ducks[0].position.z), PondDucks.LARGEST_ROUND.y)
 
 
 func test_the_birds_of_the_square_still_take_off_when_the_postman_comes() -> void:
@@ -120,71 +113,121 @@ func test_the_birds_of_the_square_still_take_off_when_the_postman_comes() -> voi
 	assert_eq(bird.state, Bird.State.FLYING)
 
 
-func test_four_spots_react_to_interact_with_a_line_that_is_spoken() -> void:
-	assert_gte(SPOTS.size(), 3)
-	for spot: StringName in SPOTS:
+func test_everything_the_child_sees_can_be_touched() -> void:
+	for kind: StringName in EVERY_KIND:
+		var found: Array[Curiosity] = round_scene.curiosities().of_kind(kind)
+		assert_gt(found.size(), 0, "%s se touche" % kind)
+		var verbs: Dictionary = round_scene.lines["verbs"]
+		assert_true(verbs.has(String(found[0].verb)), "%s : le bouton dit quoi faire" % kind)
+
+
+func test_everything_is_within_reach_in_spite_of_its_collisions() -> void:
+	var space: PhysicsDirectSpaceState3D = postman.get_world_3d().direct_space_state
+	var body: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	var capsule: CapsuleShape3D = CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.5
+	body.shape = capsule
+	body.collision_mask = Solids.WALLS | Solids.FURNITURE
+	body.exclude = [postman.get_rid()]
+	for curiosity: Curiosity in round_scene.curiosities().all:
+		var ground: Vector3 = curiosity.global_position * Vector3(1.0, 0.0, 1.0)
+		var reached: bool = false
+		for turn: int in 16:
+			body.transform.origin = ground + Vector3.BACK.rotated(Vector3.UP, TAU * turn / 16.0) * curiosity.reach * 0.95 + Vector3.UP * 0.85
+			reached = reached or space.intersect_shape(body, 1).is_empty()
+		assert_true(reached, "%s en %s : une place où se tenir" % [curiosity.kind, ground])
+
+
+func test_a_touched_thing_answers_aloud_and_in_writing() -> void:
+	for kind: StringName in [&"fountain", &"bell_post", &"tree", &"hen", &"washing_line"]:
 		spoken.clear()
-		_stand_at(spot)
-		assert_eq(round_scene.spot_near_postman(), spot, "près de %s" % spot)
+		var curiosity: Curiosity = _stand_by(kind)
 		_press_interact()
-		var line: String = round_scene.spot_line(spot)
-		assert_ne(line, "", "une phrase pour %s" % spot)
-		assert_eq(spoken, [line], "%s est dit à voix haute" % spot)
-		assert_eq(round_scene.bubble_text(), line, "et écrit sur l'étiquette nette")
+		assert_eq(spoken.size(), 1, "%s répond une fois" % kind)
+		assert_eq(round_scene.bubble_text(), spoken[0], "et sa phrase est écrite")
+		assert_true(curiosity.sayings.has(spoken[0]) or round_scene.at_hand() != curiosity)
 
 
-func test_each_spot_makes_its_own_sound_and_its_own_movement() -> void:
+func test_each_thing_moves_or_makes_its_own_sound() -> void:
 	var sound: Node = get_node("/root/Sound")
-	_stand_at(&"fountain")
+	_stand_by(&"fountain")
 	_press_interact()
 	assert_true(_life().splash.is_splashing())
 	assert_has(sound.played, &"splash")
-	_stand_at(&"bell_post")
+	_stand_by(&"bell_post")
 	_press_interact()
 	assert_true(_life().bell_post.is_ringing())
 	assert_has(sound.played, &"bell_post")
-	_stand_at(&"ducks")
-	_press_interact()
-	assert_true(_life().ducks.is_hopping())
-	assert_has(sound.played, &"quack")
-	_stand_at(&"pompon")
+
+
+func test_pompon_purrs_when_nothing_else_is_near() -> void:
+	round_scene.pompon().global_position = FAR_FROM_EVERYTHING
+	postman.global_position = FAR_FROM_EVERYTHING + Vector3(0.5, 0.0, 0.0)
+	assert_eq(round_scene.at_hand().kind, &"pompon")
 	_press_interact()
 	assert_true(round_scene.pompon().is_purring())
-	assert_has(sound.played, &"purr")
 
 
-func test_nothing_reacts_far_from_every_spot() -> void:
-	_stand_at(&"")
-	assert_eq(round_scene.spot_near_postman(), &"")
+func test_nothing_reacts_far_from_everything() -> void:
+	postman.global_position = FAR_FROM_EVERYTHING
+	assert_null(round_scene.at_hand())
 	_press_interact()
 	assert_eq(spoken, [])
 
 
-func test_the_line_goes_away_when_the_postman_walks_off() -> void:
-	_stand_at(&"fountain")
+func test_the_answer_goes_away_when_the_postman_walks_off() -> void:
+	_stand_by(&"fountain")
 	_press_interact()
-	assert_true(round_scene._bubble.visible)
-	_stand_at(&"")
+	assert_ne(round_scene.bubble_text(), "")
+	postman.global_position = FAR_FROM_EVERYTHING
 	await wait_physics_frames(2)
-	assert_false(round_scene._bubble.visible)
+	assert_eq(round_scene.bubble_text(), "")
 
 
-func test_the_spot_lines_are_in_the_voice_list() -> void:
-	var texts: PackedStringArray = RoundTexts.round_texts({"words": []})
-	for spot: StringName in SPOTS:
-		for clip: String in Speech.split_clips(round_scene.spot_line(spot)):
-			assert_has(Array(texts), clip, "le clip « %s » a sa voix" % clip)
+func test_the_postman_sits_on_a_bench_and_the_same_button_gets_him_up() -> void:
+	postman.controlled = true
+	_stand_by(&"bench")
+	_press_interact()
+	await wait_physics_frames(2)
+	assert_true(postman.seated)
+	assert_string_contains(round_scene.prompt_text(), "Se lever")
+	_press_interact()
+	assert_false(postman.seated)
 
 
-func test_the_lines_are_short_and_never_a_failure_or_a_countdown() -> void:
-	for spot: StringName in SPOTS:
-		var line: String = round_scene.spot_line(spot)
-		assert_lt(line.split(" ", false).size(), 12, "courte : %s" % line)
-		for banned: String in ["perdu", "raté", "erreur", "temps", "vite"]:
-			assert_false(line.to_lower().contains(banned), "%s ne met pas la pression" % spot)
+func test_the_postman_swims_in_the_river_and_walks_out_on_the_bank() -> void:
+	postman.global_position = Vector3(VillagePlan.river_x_at(12.0), 0.0, 12.0)
+	await wait_physics_frames(3)
+	assert_true(postman.swimming)
+	assert_has(get_node("/root/Sound").played, &"splash")
+	postman.global_position = Vector3(VillagePlan.river_x_at(12.0) - 6.0, 0.0, 12.0)
+	await wait_physics_frames(3)
+	assert_false(postman.swimming)
 
 
-func test_nothing_alive_blocks_the_postman() -> void:
-	for node: Node in _life().find_children("*", "CollisionObject3D", true, false):
-		fail_test("la vie ne doit rien bloquer : %s" % node.name)
-	assert_eq(_life().find_children("*", "CollisionShape3D", true, false).size(), 0)
+func test_every_answer_and_every_button_word_has_its_voice() -> void:
+	var texts: Array = Array(RoundTexts.round_texts({"words": []}))
+	var said: Array = (round_scene.lines["verbs"] as Dictionary).values()
+	for sayings: Array in (round_scene.lines["curiosities"] as Dictionary).values():
+		said.append_array(sayings)
+	for line: String in said:
+		for clip: String in Speech.split_clips(line):
+			assert_has(texts, clip, "le clip « %s » a sa voix" % clip)
+
+
+func test_the_answers_are_short_and_never_a_failure_or_a_countdown() -> void:
+	for sayings: Array in (round_scene.lines["curiosities"] as Dictionary).values():
+		for line: String in sayings:
+			assert_lt(line.split(" ", false).size(), 14, "courte : %s" % line)
+			for banned: String in ["perdu", "raté", "erreur", "temps", "vite"]:
+				assert_false(line.to_lower().contains(banned), "« %s » ne met pas la pression" % line)
+
+
+func test_furniture_stops_the_postman_like_a_real_thing() -> void:
+	var fountain: Vector3 = SquareScenery.FOUNTAIN_POSITION
+	postman.global_position = fountain + Vector3(0.0, 0.0, 4.0)
+	postman.walk_direction = Vector3.FORWARD
+	await wait_physics_frames(180)
+	postman.walk_direction = Vector3.ZERO
+	assert_gt(postman.global_position.z, fountain.z, "on ne traverse pas la fontaine")

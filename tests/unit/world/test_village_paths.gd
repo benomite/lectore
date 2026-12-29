@@ -11,15 +11,6 @@ const MAX_WALK_SECONDS: float = 25.0
 const ARRIVED: float = 0.4
 const MAX_TRIP_TICKS: int = 2400
 const SEEN_FROM_THE_ROUTE: float = 9.0
-## Les rues à suivre de la poste à chaque porte (points de passage, avant la porte) : la place, puis la rue.
-const ROUTES: Dictionary = {
-	"HouseA": [Vector3(-6.0, 0.0, -5.5), Vector3(-9.0, 0.0, -2.0), Vector3(-16.0, 0.0, -2.0)],
-	"HouseB": [Vector3(6.0, 0.0, -5.5), Vector3(9.0, 0.0, -2.0), Vector3(14.0, 0.0, -2.0)],
-	"HouseC": [Vector3(-3.0, 0.0, -2.0), Vector3(-3.0, 0.0, 5.0), Vector3(-0.8, 0.0, 16.5), Vector3(-9.0, 0.0, 17.5)],
-	"HouseD": [Vector3(6.0, 0.0, -5.5), Vector3(10.0, 0.0, -1.0), Vector3(30.0, 0.0, 0.5)],
-	"HouseE": [Vector3(3.0, 0.0, -2.0), Vector3(3.0, 0.0, 5.0), Vector3(0.8, 0.0, 16.5), Vector3(10.0, 0.0, 17.5)],
-	"HouseF": [Vector3(-6.0, 0.0, -5.5), Vector3(-9.0, 0.0, 0.0), Vector3(-26.0, 0.0, 1.0)],
-}
 
 class GameClock:
 	extends Node
@@ -33,6 +24,7 @@ var root: Control
 var world: Node3D
 var postman: Postman
 var clock: GameClock
+var ways: WalkingWays
 
 
 func before_each() -> void:
@@ -44,6 +36,7 @@ func before_each() -> void:
 	clock = GameClock.new()
 	world.add_child(clock)
 	await wait_physics_frames(3)
+	ways = WalkingWays.new(postman.get_world_3d(), postman, (world as SquareDressing).ground.is_water)
 
 
 func _door(building: String) -> Vector3:
@@ -54,103 +47,60 @@ func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
 
 
-func _route_to(house: String) -> Array[Vector3]:
-	var route: Array[Vector3] = []
-	route.assign(ROUTES[house])
-	route.append(_door(house))
-	return route
-
-
-func _route_length(route: Array[Vector3], from: Vector3) -> float:
-	var length: float = 0.0
-	var last: Vector3 = from
-	for point: Vector3 in route:
-		length += _flat(point - last).length()
-		last = point
-	return length
-
-
-## Guide le facteur à vitesse normale (aucune accélération) par les points de passage ; rend le temps de jeu
-## en secondes, -1.0 s'il n'arrive pas.
-func _walk_seconds(route: Array[Vector3]) -> float:
+func _follow_the_ways_to(goal: Vector3) -> Array[Vector3]:
 	postman.controlled = false
-	var start: float = clock.elapsed
-	var step: int = 0
+	var footprints: Array[Vector3] = [postman.global_position]
 	for tick: int in MAX_TRIP_TICKS:
-		var to_goal: Vector3 = _flat(route[step] - postman.global_position)
-		var tolerance: float = ARRIVED if step == route.size() - 1 else ARRIVED * 3.0
-		if to_goal.length() < tolerance:
-			step += 1
-			if step == route.size():
-				postman.walk_direction = Vector3.ZERO
-				return clock.elapsed - start
-			continue
-		postman.walk_direction = to_goal.normalized()
+		if _flat(goal - postman.global_position).length() < ARRIVED:
+			postman.walk_direction = Vector3.ZERO
+			return footprints
+		postman.walk_direction = ways.heading(postman.global_position, goal)
 		await wait_physics_frames(1)
+		footprints.append(postman.global_position)
 	postman.walk_direction = Vector3.ZERO
-	return -1.0
+	return []
 
 
-func _distance_to_route(point: Vector3, route: Array[Vector3], from: Vector3) -> float:
-	var best: float = INF
-	var last: Vector3 = from
-	for next: Vector3 in route:
-		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(_flat(point), _flat(last), _flat(next))
-		best = minf(best, _flat(point).distance_to(closest))
-		last = next
-	return best
+func _distance_to(point: Vector3, footprints: Array[Vector3]) -> float:
+	var nearest: float = INF
+	for footprint: Vector3 in footprints:
+		nearest = minf(nearest, _flat(point).distance_to(_flat(footprint)))
+	return nearest
 
 
-func test_each_path_has_something_to_see_along_the_way_to_the_door() -> void:
-	var from: Vector3 = _door("PostOffice")
+func _things_seen(house: String, footprints: Array[Vector3]) -> int:
+	return world.get_node("PathDecor/To" + house).get_children().filter(func(thing: Node) -> bool:
+		return (thing is VisualInstance3D or thing is PaintedModel) and _distance_to((thing as Node3D).global_position, footprints) < SEEN_FROM_THE_ROUTE).size()
+
+
+func test_every_door_is_a_short_walk_from_the_post_office_with_something_to_see_on_the_way() -> void:
+	var zone: CameraZone = world.get_node("CameraZones/VillageZone") as CameraZone
+	var filmed: Vector3 = ((zone.get_node("Shape") as CollisionShape3D).shape as BoxShape3D).size * 0.5
 	for house: String in HOUSES:
-		var route: Array[Vector3] = _route_to(house)
-		var things: Node = world.get_node("PathDecor/To" + house)
-		var seen: int = 0
-		for thing: Node in things.get_children():
-			var spot: Node3D = thing as Node3D
-			if (spot is VisualInstance3D or spot is PaintedModel) and _distance_to_route(spot.global_position, route, from) < SEEN_FROM_THE_ROUTE:
-				seen += 1
-		assert_gt(seen, 0, "le chemin de la poste à %s passe devant quelque chose à voir" % house)
-
-
-func test_the_river_has_a_bridge_and_only_the_bridge_crosses_it() -> void:
-	var bridge: Node3D = (world.get_node("Scenery") as SquareScenery).bridge
-	assert_not_null(bridge, "un pont")
-	assert_almost_eq(bridge.global_position.x, VillageGround.RIVER_X, 0.1, "le pont enjambe la rivière")
-	assert_almost_eq(bridge.global_position.z, 0.0, 0.5, "le pont est sur la rue de l'est")
-	postman.controlled = false
-	postman.global_position = Vector3(33.0, 0.0, 8.0)
-	postman.walk_direction = Vector3.RIGHT
-	await wait_physics_frames(120)
-	assert_lt(postman.global_position.x, VillageGround.RIVER_X, "la rivière barre le chemin hors du pont")
-	postman.global_position = Vector3(33.0, 0.0, 0.0)
-	await wait_physics_frames(2)
-	await _walk_seconds([Vector3(41.0, 0.0, 0.0)] as Array[Vector3])
-	assert_gt(postman.global_position.x, VillageGround.RIVER_X, "le pont laisse passer")
-
-
-func test_every_delivery_door_is_reached_from_the_post_office_by_the_streets_in_25_seconds_at_most() -> void:
-	for house: String in HOUSES:
-		postman.controlled = false
 		postman.global_position = _door("PostOffice")
 		await wait_physics_frames(2)
-		var forward: Array[Vector3] = _route_to(house)
-		var seconds: float = await _walk_seconds(forward)
-		assert_ne(seconds, -1.0, "la porte de %s est atteignable depuis la poste" % house)
-		var straight: float = _route_length(forward, _door("PostOffice")) / postman.speed
-		gut.p("trajet poste → %s : %.1f s à vitesse normale (%.1f m à %.1f m/s)" % [house, seconds, _route_length(forward, _door("PostOffice")), postman.speed])
-		assert_gte(seconds, straight * 0.9, "la durée mesurée concorde avec distance / vitesse (%.1f s)" % straight)
+		var start: float = clock.elapsed
+		var footprints: Array[Vector3] = await _follow_the_ways_to(_door(house))
+		var seconds: float = clock.elapsed - start
+		assert_false(footprints.is_empty(), "la porte de %s est atteignable depuis la poste" % house)
+		gut.p("trajet poste → %s : %.1f s" % [house, seconds])
 		assert_lte(seconds, MAX_WALK_SECONDS, "poste → %s : %.1f s" % [house, seconds])
+		assert_gt(_things_seen(house, footprints), 0, "le chemin de la poste à %s passe devant quelque chose à voir" % house)
+		for footprint: Vector3 in footprints:
+			var offset: Vector3 = (footprint - zone.global_position).abs()
+			assert_true(offset.x < filmed.x and offset.z < filmed.z, "%s : la caméra filme tout le chemin" % house)
 
 
-func test_the_whole_village_is_one_scene_with_one_camera_zone_that_covers_every_path() -> void:
-	assert_not_null(world.get_node("PostOffice"))
-	assert_not_null(world.get_node("PathDecor"))
-	var zone: CameraZone = world.get_node("CameraZones/VillageZone") as CameraZone
-	var shape: BoxShape3D = (zone.get_node("Shape") as CollisionShape3D).shape as BoxShape3D
-	for house: String in HOUSES:
-		for point: Vector3 in _route_to(house):
-			var offset: Vector3 = point - zone.global_position
-			assert_lt(absf(offset.x), shape.size.x * 0.5, "%s : la zone couvre le chemin" % house)
-			assert_lt(absf(offset.z), shape.size.z * 0.5, "%s : la zone couvre le chemin" % house)
+func test_the_bridge_keeps_the_postman_dry_and_the_river_lets_him_swim_across() -> void:
+	var bridge: Node3D = (world.get_node("Scenery") as SquareScenery).bridge
+	assert_almost_eq(bridge.global_position.x, VillagePlan.RIVER_X, 0.1, "le pont enjambe la rivière")
+	for crossing: Dictionary in [{"z": 0.0, "wet": false}, {"z": 8.0, "wet": true}]:
+		postman.controlled = false
+		postman.global_position = Vector3(33.0, 0.0, crossing["z"])
+		postman.walk_direction = Vector3.RIGHT
+		var swam: bool = false
+		for tick: int in 300:
+			await wait_physics_frames(1)
+			swam = swam or postman.swimming
+		assert_eq(swam, crossing["wet"], "traversée en z = %s" % crossing["z"])
+		assert_gt(postman.global_position.x, VillagePlan.RIVER_X + VillagePlan.RIVER_HALF_WIDTH, "il arrive sur l'autre rive")

@@ -30,8 +30,8 @@ func _sign_named(sign_name: String) -> WorldText:
 
 
 func _label_of(text: String) -> WordLabel:
-	for node: Node in get_tree().get_nodes_in_group(WordLabel.TARGET_GROUP):
-		if (node as WordLabel).text == text:
+	for node: Node in get_tree().get_first_node_in_group(&"world_text_layer").get_children():
+		if node is WordLabel and (node as WordLabel).text == text:
 			return node as WordLabel
 	return null
 
@@ -106,7 +106,7 @@ func test_the_read_button_says_the_name_without_the_arrow() -> void:
 
 func test_a_sign_shows_only_near_the_postman() -> void:
 	var signs: VillageSigns = round_scene.signs()
-	signs.update_near(Vector3(-12.5, 0.0, -1.0), true)
+	signs.update_near(_sign_named("Street_bakery").global_position, true)
 	assert_true(_sign_named("Street_bakery").visible)
 	assert_false(_sign_named("Street_pond").visible)
 
@@ -161,7 +161,7 @@ func _visible_labels() -> Array[WordLabel]:
 		if sign_text.visible:
 			for node: Node in get_tree().get_nodes_in_group(WordLabel.TARGET_GROUP):
 				var label: WordLabel = node as WordLabel
-				if label.world_anchored and label.visible and label.text == sign_text.text and screen.intersects(_screen_rect(label)):
+				if label.world_anchored and label.visible and label.text == sign_text.text and not found.has(label) and screen.intersects(_screen_rect(label)):
 					found.append(label)
 	return found
 
@@ -210,7 +210,7 @@ func test_a_place_name_is_a_small_label_that_wraps_to_stay_by_its_door() -> void
 	for place_id: String in VillageSigns.PLACE_IDS:
 		var label: WordLabel = _label_of(data["places"][place_id])
 		assert_not_null(label, "« %s » est écrit sur son enseigne" % place_id)
-		assert_lte(label.font_size(), VillageSigns.PLACE_SIGN_FONT_SIZE, "%s : un texte de petite enseigne" % place_id)
+		assert_lte(label.font_size(), VillageSigns.SIGN_FONT_SIZE, "%s : un texte de petite enseigne" % place_id)
 
 
 func test_no_place_sign_wraps_inside_a_word() -> void:

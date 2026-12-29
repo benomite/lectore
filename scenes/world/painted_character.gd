@@ -42,13 +42,15 @@ func face_at_once(direction: Vector3) -> void:
 	rotation.y = _heading_angle()
 
 
-func take_pose(wanted: StringName, pace: float = 1.0) -> void:
+func take_pose(wanted: StringName, pace: float = 1.0, from: float = 0.0) -> void:
 	if _clips == null:
 		return
 	_clips.speed_scale = pace
 	if pose != wanted:
 		pose = wanted
 		_clips.play(wanted, BLEND_SECONDS)
+		if from > 0.0:
+			_clips.seek(from)
 
 
 func _breathe_in_place() -> void:

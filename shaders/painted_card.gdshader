@@ -39,7 +39,7 @@ vec3 still_hidden(vec3 paint, vec2 at) {
 void fragment() {
 	vec4 paint = texture(painting, UV);
 	float washed = smoothstep(washed_out_at, washed_out_from, seen_from);
-	if (paint.a < 0.5 || (!IN_SHADOW_PASS && paper_grain(FRAGCOORD.xy) > washed + 0.001)) {
+	if (paint.a < 0.5 || (!IN_SHADOW_PASS && washed < 1.0 && paper_grain(FRAGCOORD.xy) >= washed)) {
 		discard;
 	}
 	vec3 shown = painted_share < 1.0 ? still_hidden(paint.rgb, UV) : paint.rgb;

@@ -107,8 +107,8 @@ func _on_screen(point: Vector3) -> bool:
 	return not camera.is_position_behind(point) and Rect2(Vector2.ZERO, size).has_point(screen)
 
 
-func _guide_tip_on_screen(heading: Vector3) -> bool:
-	return _on_screen(postman.global_position + heading * (RoundScene.GUIDE_AHEAD + RoundScene.GUIDE_HEAD_LENGTH))
+func _guide_bird_on_screen(heading: Vector3) -> bool:
+	return _on_screen(postman.global_position + heading * GuideBird.AHEAD + Vector3.UP * GuideBird.FLIGHT_HEIGHT)
 
 
 ## Un bâtiment plein posé dans le village (couche des bâtiments qui cachent le facteur), connu du serveur de physique.
@@ -139,7 +139,7 @@ func test_the_postman_stays_as_big_on_screen_behind_a_house_as_on_the_square() -
 	var on_the_square: float = _postman_width_on_screen()
 	var on_the_square_fov: float = camera.fov
 	var headings: Array[Vector3] = [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]
-	var seen_on_the_square: Array[Vector3] = headings.filter(_guide_tip_on_screen)
+	var seen_on_the_square: Array[Vector3] = headings.filter(_guide_bird_on_screen)
 	assert_gt(seen_on_the_square.size(), 1, "sur la place, la flèche jaune se voit dans la plupart des sens")
 	# Une maison de rue (4,4 m de haut, comme celles du village) dont la façade est à 1,5 m du facteur, côté caméra.
 	var house: StaticBody3D = await _building(Vector3(8.0, 4.4, 3.0), postman.global_position + Vector3(0.0, 2.2, 3.0))
@@ -151,7 +151,7 @@ func test_the_postman_stays_as_big_on_screen_behind_a_house_as_on_the_square() -
 	assert_lt(camera.fov, on_the_square_fov, "levée, la caméra resserre son champ")
 	assert_gte(_postman_width_on_screen(), on_the_square * MIN_SIZE_RATIO, "le facteur garde la taille de la place (%.0f px)" % on_the_square)
 	for heading: Vector3 in seen_on_the_square:
-		assert_true(_guide_tip_on_screen(heading), "la flèche jaune vers %s reste à l'écran" % heading)
+		assert_true(_guide_bird_on_screen(heading), "la flèche jaune vers %s reste à l'écran" % heading)
 
 
 func test_the_safe_frame_corrects_a_shot_that_would_let_the_postman_leave() -> void:

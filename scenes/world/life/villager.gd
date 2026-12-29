@@ -4,14 +4,15 @@ extends Node3D
 ## suit un `Path3D`, fait des pauses, puis boucle, repart en sens inverse ou quitte la scène par la
 ## rue. Indépendant de la place : on lui donne un chemin, c'est tout.
 ##
-## Il est un simple `Node3D` : aucun corps, aucune forme de collision, aucune zone. Le facteur passe
-## donc à travers sans jamais être arrêté, et rien ne peut déclencher une livraison.
+## Elle a un corps, sur la couche des passants : le facteur la contourne, son chemin guidé l'ignore.
 
 ## Ce qu'il fait au bout du chemin : `LOOP` reprend au début (chemin fermé : sans à-coup),
 ## `PING_PONG` revient sur ses pas, `LEAVE` disparaît (il sort par la rue) et émet `left`.
 enum EndMode { LOOP, PING_PONG, LEAVE }
 
 const HEIGHT: float = 1.58
+const BODY_RADIUS: float = 0.3
+const CHAT_SECONDS: float = 6.0
 const WALK_CLIP_SPEED: float = 1.2
 
 signal left
@@ -44,6 +45,7 @@ func _ready() -> void:
 	_character = PaintedCharacter.named(model, HEIGHT)
 	_character.name = "Character"
 	add_child(_character)
+	Solids.passer_by(self, BODY_RADIUS)
 	var sorted: Array = Array(pause_offsets)
 	sorted.sort()
 	pause_offsets = PackedFloat32Array(sorted)
@@ -79,6 +81,12 @@ func step(delta: float) -> void:
 			_finish(length)
 		elif move >= to_pause and to_pause < INF:
 			_begin_pause()
+	_place()
+
+
+func stop_for_a_chat() -> void:
+	is_paused = true
+	_pause_left = CHAT_SECONDS
 	_place()
 
 

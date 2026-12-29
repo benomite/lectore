@@ -10,6 +10,7 @@ height = 1.5
 
 [node name="Postman" type="CharacterBody3D"]
 collision_layer = 2
+collision_mask = 13
 motion_mode = 1
 script = ExtResource("1_script")
 

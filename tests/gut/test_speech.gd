@@ -9,12 +9,12 @@ func before_each() -> void:
 	speech.cache_dir = "user://voice_test"
 	add_child_autofree(speech)
 	# Après _ready, qui charge data/voice.json : la voix des tests est fixe.
-	speech.config = {"voice_id": "voiceX", "model": "eleven_multilingual_v2", "stability": 0.5, "similarity": 0.75}
+	speech.config = {"voice_id": "voiceX", "model": "eleven_v4", "language": "fr", "stability": 0.5, "similarity": 0.75}
 	DirAccess.make_dir_recursive_absolute(speech.cache_dir)
 
 
 func test_cache_key_matches_python_tool() -> void:
-	var payload: String = "chapeau\nvoiceX\neleven_multilingual_v2\nstability=0.50;similarity=0.75"
+	var payload: String = "chapeau\nvoiceX\neleven_v4\nfr\nstability=0.50;similarity=0.75"
 	assert_eq(speech.cache_key("  Chapeau "), payload.sha1_text())
 
 

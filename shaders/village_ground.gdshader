@@ -1,16 +1,19 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 
-const int MOST_LANES = 32;
+const int MOST_LANES = 96;
+const int SQUARE_PARTS = 5;
 
 uniform sampler2D grass : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cobbles : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 lanes[MOST_LANES];
 uniform float lane_half_widths[MOST_LANES];
+uniform int lane_ways[MOST_LANES];
 uniform int lane_count = 0;
-uniform vec4 square = vec4(0.0, 0.0, 10.0, 8.0);
-uniform float square_roundness = 3.0;
+uniform vec3 square[SQUARE_PARTS];
+uniform float rounded_corners = 1.8;
 uniform vec4 river = vec4(38.0, 1.6, -40.0, 60.0);
+uniform vec4 meander = vec4(2.6, 0.12, 60.0, 0.9);
 uniform vec4 pond = vec4(0.0, 34.0, 7.0, 3.5);
 uniform vec4 paper : source_color = vec4(0.985, 0.965, 0.91, 1.0);
 uniform vec4 water_deep : source_color = vec4(0.45, 0.66, 0.80, 1.0);
@@ -44,22 +47,37 @@ float to_lane(vec2 p, vec4 lane) {
 	return distance(p, lane.xy + along * reached);
 }
 
+float smooth_union(float nearest, float other) {
+	float blend = max(rounded_corners - abs(nearest - other), 0.0) / rounded_corners;
+	return min(nearest, other) - blend * blend * rounded_corners * 0.25;
+}
+
 float to_square(vec2 p) {
-	vec2 q = abs(p - square.xy) - square.zw + square_roundness;
-	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - square_roundness;
+	float nearest = distance(p, square[0].xy) - square[0].z;
+	for (int i = 1; i < SQUARE_PARTS; i++) {
+		nearest = smooth_union(nearest, distance(p, square[i].xy) - square[i].z);
+	}
+	return nearest;
 }
 
 float to_paving(vec2 p) {
 	float nearest = to_square(p);
+	float this_way = 1e6;
 	for (int i = 0; i < lane_count; i++) {
-		nearest = min(nearest, to_lane(p, lanes[i]) - lane_half_widths[i]);
+		this_way = min(this_way, to_lane(p, lanes[i]) - lane_half_widths[i]);
+		if (i + 1 == lane_count || lane_ways[i + 1] != lane_ways[i]) {
+			nearest = smooth_union(nearest, this_way);
+			this_way = 1e6;
+		}
 	}
 	return nearest;
 }
 
 float to_water(vec2 p) {
-	float meander = sin(p.y * 0.16) * 0.35;
-	float to_river = max(abs(p.x - river.x - meander) - river.y, max(river.z - p.y, p.y - river.w));
+	float away_from_the_bridge = p.y * p.y / (p.y * p.y + meander.z);
+	float centre = river.x + sin(p.y * meander.y) * meander.x * away_from_the_bridge;
+	float half_width = river.y + meander.w * away_from_the_bridge;
+	float to_river = max(abs(p.x - centre) - half_width, max(river.z - p.y, p.y - river.w));
 	float to_pond = (length((p - pond.xy) / pond.zw) - 1.0) * min(pond.z, pond.w);
 	return min(to_river, to_pond);
 }

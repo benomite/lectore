@@ -3,6 +3,7 @@
   "id": "basile_meunier",
   "name": "Basile",
   "place": "HouseD",
+  "spot": [30.6, -5.9],
   "personality": "Meunier costaud et doux, couvert de farine, qui parle fort pour couvrir le bruit de sa grande roue.",
   "portrait": "res://assets/art/perso/basile_meunier_portrait_v1.png",
   "model": "res://assets/models/meshy/personnages/basile_meunier.glb",
@@ -11,5 +12,15 @@
     "puzzled": "res://assets/art/perso/basile_meunier_puzzled_v1.png"
   },
   "color": "#C9B28A",
-  "party": "Le mot {word} ? Je l'ai moulu pour toi !"
+  "party": "Le mot {word} ? Je l'ai moulu pour toi !",
+  "speech": {
+    "greeting": "Bonjour ! Je suis Basile, le meunier.",
+    "request": "J'ai un mot sur ma porte. Il dit : moulin.",
+    "word": { "text": "moulin", "syllables": ["mou", "lin"] },
+    "chat": [
+      "La roue est grande et elle a très soif.",
+      "J'ai de la farine dans la moustache !",
+      "Nous sommes voisins, la rivière et moi."
+    ]
+  }
 }

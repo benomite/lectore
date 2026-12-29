@@ -3,6 +3,7 @@
   "id": "papi_gaston",
   "name": "Papi Gaston",
   "place": "HouseC",
+  "spot": [-14.6, 16.0],
   "personality": "Vieux jardinier farceur qui parle à ses poules comme à des amies.",
   "portrait": "res://assets/art/perso/papi_gaston_portrait_v1.png",
   "model": "res://assets/models/meshy/personnages/papi_gaston.glb",
@@ -11,5 +12,15 @@
     "puzzled": "res://assets/art/perso/papi_gaston_puzzled_v1.png"
   },
   "color": "#A7C47A",
-  "party": "Avec {word}, tu as été patient comme une graine."
+  "party": "Avec {word}, tu as été patient comme une graine.",
+  "speech": {
+    "greeting": "Bonjour, mon petit. Je suis Papi Gaston.",
+    "request": "J'ai un mot dans mon jardin. Il dit : tomate.",
+    "word": { "text": "tomate", "syllables": ["to", "mate"] },
+    "chat": [
+      "Mes salades ont soif aujourd'hui.",
+      "Je suis vieux, mais mes choux sont jeunes !",
+      "Tu as vu l'escargot ? Il est rapide… pour lui !"
+    ]
+  }
 }

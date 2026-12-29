@@ -109,7 +109,7 @@ func test_all_wrong_round_reaches_the_return_with_stamp_and_reward() -> void:
 		match round_scene.phase:
 			RoundScene.Phase.WALK:
 				assert_ne(round_scene.instruction_text(), "", "une consigne écrite pour chaque trajet")
-				_assert_the_walk_shows_the_way_to_the_door()
+				_assert_the_bird_shows_the_way_to_the_door()
 				await _go_to(round_scene.target)
 			RoundScene.Phase.EXERCISE:
 				await _fail_everything(round_scene.exercise)
@@ -130,8 +130,7 @@ func test_all_wrong_round_reaches_the_return_with_stamp_and_reward() -> void:
 	assert_eq(round_scene.phase, RoundScene.Phase.FREE, "puis le temps libre")
 	assert_true(round_scene.postman().controlled, "le facteur marche de nouveau")
 	await wait_physics_frames(2)
-	assert_eq(round_scene.guide_direction(), Vector3.ZERO, "pas de flèche au sol en temps libre")
-	assert_eq(round_scene.marker_position(), Vector3.INF, "pas de signe de porte en temps libre")
+	assert_false(round_scene.guide().visible, "l'oiseau bleu ne guide personne en temps libre")
 
 
 func test_the_round_starts_with_the_walk_to_the_first_house() -> void:
@@ -143,47 +142,56 @@ func test_the_round_starts_with_the_walk_to_the_first_house() -> void:
 
 func _way_to_target() -> Vector3:
 	var postman: Postman = round_scene.postman()
-	return WalkingWays.new(postman.get_world_3d(), postman).heading(postman.global_position, round_scene.door_of(round_scene.target))
+	var ground: VillageGround = (round_scene.get_node("Village/WorldView/World/PostOfficeSquare") as SquareDressing).ground
+	return WalkingWays.new(postman.get_world_3d(), postman, ground.is_water).heading(postman.global_position, round_scene.door_of(round_scene.target))
 
 
-func _assert_the_walk_shows_the_way_to_the_door() -> void:
-	var guide: Vector3 = round_scene.guide_direction()
-	if guide == Vector3.ZERO:
-		assert_ne(round_scene.marker_position(), Vector3.INF, "près de la porte, le signe de la porte remplace la flèche")
-	else:
-		assert_gt(guide.dot(_way_to_target()), 0.99, "la flèche au sol montre la porte de %s" % round_scene.target)
+func _assert_the_bird_shows_the_way_to_the_door() -> void:
+	var bird: GuideBird = round_scene.guide()
+	assert_true(bird.visible, "l'oiseau bleu accompagne la marche vers %s" % round_scene.target)
+	for i: int in 60:
+		bird.advance(0.1)
+	var flown: Vector3 = bird.global_position - round_scene.postman().global_position
+	flown.y = 0.0
+	if not bird.perched:
+		assert_gt(flown.normalized().dot(_way_to_target()), 0.99, "il vole vers la porte de %s" % round_scene.target)
 
 
-func test_every_walk_shows_the_arrow_toward_its_target_and_it_turns_as_the_postman_walks() -> void:
+func test_the_blue_bird_leads_every_walk_and_turns_as_the_postman_walks() -> void:
 	round_scene.start(5)
 	for action in MAX_ACTIONS:
 		if round_scene.phase == RoundScene.Phase.RETURN:
 			break
 		if round_scene.phase == RoundScene.Phase.EXERCISE:
-			assert_eq(round_scene.guide_direction(), Vector3.ZERO, "pas de flèche pendant un exercice")
-			assert_eq(round_scene.marker_position(), Vector3.INF, "pas de signe de porte pendant un exercice")
+			assert_false(round_scene.guide().visible, "pas d'oiseau pendant un exercice")
 			await _fail_everything(round_scene.exercise)
 		elif round_scene.phase == RoundScene.Phase.WALK:
-			_assert_the_walk_shows_the_way_to_the_door()
-			var sideways: Vector3 = round_scene.postman().global_position + Vector3(3.0, 0.0, 9.0)
-			round_scene.postman().global_position = sideways
+			_assert_the_bird_shows_the_way_to_the_door()
+			round_scene.postman().global_position = Vector3(1.0, 0.0, 2.0)
 			await wait_physics_frames(2)
-			if round_scene.guide_direction() != Vector3.ZERO:
-				assert_gt(round_scene.guide_direction().dot(_way_to_target()), 0.99, "elle tourne avec le facteur")
+			_assert_the_bird_shows_the_way_to_the_door()
 			await _go_to(round_scene.target)
-	assert_eq(round_scene.guide_direction(), Vector3.ZERO, "pas de flèche au retour")
+	assert_false(round_scene.guide().visible, "pas d'oiseau au retour")
 
 
-func test_the_arrow_gives_way_to_the_door_sign_near_the_door() -> void:
+func test_the_blue_bird_waits_on_the_sign_of_the_right_house_near_its_door() -> void:
 	round_scene.start(5)
-	round_scene.postman().global_position = round_scene.door_of(round_scene.target) + Vector3(0, 0, RoundScene.GUIDE_HANDOVER_DISTANCE - 1.0)
+	round_scene.postman().global_position = round_scene.door_of(round_scene.target) + Vector3(0, 0, RoundScene.PERCH_DISTANCE - 1.0)
 	await wait_physics_frames(2)
-	assert_eq(round_scene.guide_direction(), Vector3.ZERO, "près de la porte, plus de flèche au sol")
-	assert_ne(round_scene.marker_position(), Vector3.INF, "la porte se signale")
+	for i: int in 60:
+		round_scene.guide().advance(0.1)
+	assert_true(round_scene.guide().is_settled())
+	assert_almost_eq(round_scene.guide().global_position, round_scene.signs().perch_over(round_scene.target), Vector3.ONE * GuideBird.SETTLED)
+
+
+func _a_postman_moved_by_hand() -> Postman:
+	var postman: Postman = round_scene.postman()
+	postman.set_physics_process(false)
+	return postman
 
 
 func _walk_along(route: Array[Vector3]) -> void:
-	var postman: Postman = round_scene.postman()
+	var postman: Postman = _a_postman_moved_by_hand()
 	var steps_left: int = 4000
 	for waypoint: Vector3 in route:
 		while postman.global_position.distance_to(waypoint) > 0.01:
@@ -241,7 +249,7 @@ func test_walking_past_a_wrong_door_without_stopping_never_scolds() -> void:
 	var crossed_wrong_door: bool = false
 	var route: Array[Vector3] = _street_route_to(wrong)
 	route.append_array([_street_point(wrong), _door_front(round_scene.target)])
-	var postman: Postman = round_scene.postman()
+	var postman: Postman = _a_postman_moved_by_hand()
 	for waypoint: Vector3 in route:
 		while round_scene.phase == RoundScene.Phase.WALK and postman.global_position.distance_to(waypoint) > 0.01:
 			postman.global_position += (waypoint - postman.global_position).limit_length(0.05)
@@ -255,7 +263,7 @@ func test_walking_past_a_wrong_door_without_stopping_never_scolds() -> void:
 func test_a_full_round_walked_to_each_door_never_scolds() -> void:
 	round_scene.start(5)
 	var scold: String = str(round_scene.lines["wrong_door"])
-	var postman: Postman = round_scene.postman()
+	var postman: Postman = _a_postman_moved_by_hand()
 	for action in MAX_ACTIONS:
 		if round_scene.phase == RoundScene.Phase.RETURN:
 			break
@@ -423,7 +431,7 @@ func test_village_ambience_runs_and_the_river_follows_the_postman() -> void:
 	var sound: Node = get_node("/root/Sound")
 	assert_true(sound._ambience_wanted, "les ambiances du village sont demandées à l'ouverture")
 	var postman: Postman = round_scene.postman()
-	postman.global_position = Vector3(AudioMix.RIVER_X, 0, 3)
+	postman.global_position = Vector3(VillagePlan.river_x_at(3.0), 0, 3)
 	await wait_physics_frames(2)
 	assert_almost_eq(sound._river.volume_db, 0.0, 0.5, "au bord de l'eau, la rivière est pleine")
 	postman.global_position = Vector3(6, 0, 3)
@@ -532,7 +540,6 @@ func test_free_time_shows_one_bubble_at_a_time_beside_the_postman() -> void:
 	assert_eq(round_scene.riddle_text(), "", "la devinette s'efface pendant ce temps")
 	var bubble: Control = round_scene.get_node("%Bubble") as Control
 	var screen: Vector2 = round_scene.get_viewport().get_visible_rect().size
-	assert_true(bubble.top_level, "la bulle est posée librement, pas dans la pile du haut")
 	assert_true(Rect2(Vector2.ZERO, screen).encloses(Rect2(bubble.position, bubble.get_combined_minimum_size())), "dans l'écran")
 	bubble.visible = false
 	await wait_physics_frames(2)

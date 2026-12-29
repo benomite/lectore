@@ -74,6 +74,7 @@ func _round_after(rounds: int) -> RoundScene:
 func _meet_leon(scene: RoundScene) -> void:
 	scene.postman().global_position = scene.villager(LEON).global_position + Vector3(1.0, 0, 0)
 	await wait_physics_frames(2)
+	scene.touch_at_hand()
 
 
 func _press(action: StringName) -> InputEventAction:
@@ -129,7 +130,7 @@ func test_he_has_nothing_to_give_before_the_third_round() -> void:
 func test_the_gift_is_made_once_and_the_bike_is_kept() -> void:
 	var scene: RoundScene = await _round_after(GIFT_ROUND)
 	await _meet_leon(scene)
-	assert_eq(scene.talk_to(LEON), scene.villager_line(LEON), "la seconde fois, il redit son bonjour")
+	assert_eq(scene.talk_to(LEON), scene.villager_line(LEON), "la seconde fois, il dit son bonjour")
 	var relaunched: Node = autofree(GAME_STATE.new())
 	relaunched.save_dir = save_dir
 	relaunched.progress = autofree(PROGRESS.new())

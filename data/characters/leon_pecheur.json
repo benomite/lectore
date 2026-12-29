@@ -16,6 +16,10 @@
   "speech": {
     "greeting": "Bonjour {prenom} ! Moi, c'est Léon, le pêcheur.",
     "request": "Peux-tu lire le mot sur mon seau, s'il te plaît ? Il dit : poisson.",
-    "word": { "text": "poisson", "syllables": ["pois", "son"] }
+    "word": { "text": "poisson", "syllables": ["pois", "son"] },
+    "chat": [
+      "Les poissons sont malins, tu sais !",
+      "J'ai un seau, une canne et beaucoup de patience."
+    ]
   }
 }

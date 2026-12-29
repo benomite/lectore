@@ -1,16 +1,7 @@
 class_name SquareScenery
 extends Node3D
 
-const STREETS: Array[Dictionary] = [
-	{"name": "StreetWest", "from": Vector2(-10.0, 0.0), "to": Vector2(-36.0, 0.0)},
-	{"name": "StreetEast", "from": Vector2(10.0, 0.0), "to": Vector2(43.0, 0.0)},
-	{"name": "StreetSouth", "from": Vector2(0.0, 7.0), "to": Vector2(0.0, 27.0)},
-	{"name": "StreetGardens", "from": Vector2(-22.0, 18.0), "to": Vector2(22.0, 18.0)},
-	{"name": "PathLibrary", "from": Vector2(-22.5, -1.5), "to": Vector2(-22.5, -17.0)},
-	{"name": "PathRiver", "from": Vector2(34.0, -1.5), "to": Vector2(34.0, -16.0)},
-	{"name": "PathShore", "from": Vector2(42.0, -1.5), "to": Vector2(42.0, -16.0)},
-]
-const STREET_WIDTH: float = 3.0
+const VILLAGE_EDGES: StringName = &"Edges"
 
 const FOUNTAIN_MODEL: PackedScene = preload("res://assets/models/meshy/fontaine.glb")
 const FOUNTAIN_POSITION: Vector3 = Vector3(-6.5, 0.0, 3.4)
@@ -29,9 +20,9 @@ const BRIDGE_DECK_SINK: float = 1.9
 const WALL_MODEL: PackedScene = preload("res://assets/models/meshy/muret_rosier.glb")
 const WALL_HEIGHT: float = 1.5
 const GARDEN_WALLS: Array[Vector3] = [
-	Vector3(-37.4, PI * 0.5, 0.0), Vector3(-19.8, 0.0, -9.5), Vector3(19.0, 0.0, -9.5),
-	Vector3(-4.6, 0.0, 13.0), Vector3(4.6, 0.0, 13.0), Vector3(45.6, PI * 0.5, 0.0),
-	Vector3(-14.0, 0.0, 8.6), Vector3(14.0, 0.0, 8.6), Vector3(26.0, 0.0, 14.0), Vector3(-26.0, 0.0, 15.0),
+	Vector3(-38.2, 1.2, 2.4), Vector3(-19.4, 0.35, -9.8), Vector3(19.6, -0.3, -10.6),
+	Vector3(-6.4, 0.5, 11.2), Vector3(5.2, -0.45, 11.4), Vector3(46.0, 1.8, 3.0),
+	Vector3(-14.6, 0.55, 8.4), Vector3(14.2, -0.5, 8.8), Vector3(27.4, -0.7, 13.2), Vector3(-27.0, 0.6, 13.6),
 ]
 
 const STREET_HOUSE_MODELS: Array[PackedScene] = [
@@ -43,14 +34,14 @@ const STREET_HOUSE_HEIGHTS: Array[float] = [4.4, 4.4, 3.7]
 const STREET_HOUSE_SCALES: Array[float] = [1.0, 0.94, 1.04, 0.97, 1.02]
 const STREET_HOUSE_BODY_HEIGHT: float = 4.0
 const ROADSIDE_HOUSES: Array[Vector4] = [
-	Vector4(-8.6, -7.8, 0.12, 0.0), Vector4(8.6, -7.8, -0.12, 2.0),
-	Vector4(-34.4, -4.4, 0.1, 1.0), Vector4(22.6, -4.6, 0.0, 0.0),
-	Vector4(-21.0, 15.0, 0.0, 2.0), Vector4(-6.6, 15.2, 0.0, 1.0), Vector4(6.6, 15.2, 0.0, 1.0), Vector4(21.0, 15.0, 0.0, 0.0),
+	Vector4(-9.0, -8.8, 0.34, 0.0), Vector4(9.4, -9.2, -0.32, 2.0),
+	Vector4(-35.8, -5.2, 0.42, 1.0), Vector4(21.8, -5.8, 0.14, 0.0),
+	Vector4(-20.8, 12.0, 0.3, 2.0), Vector4(-6.9, 13.6, -0.16, 1.0), Vector4(6.9, 14.0, 0.22, 1.0), Vector4(21.8, 13.6, -0.34, 0.0),
 ]
 const FARAWAY_HOUSES: Array[Vector4] = [
-	Vector4(-36.0, -28.0, 0.2, 0.0), Vector4(-28.5, -25.0, -0.1, 1.0), Vector4(-19.0, -26.0, 0.3, 2.0),
-	Vector4(-1.5, -23.0, -0.2, 0.0), Vector4(4.5, -26.0, 0.1, 1.0), Vector4(11.0, -23.5, -0.25, 2.0),
-	Vector4(16.5, -28.0, 0.15, 0.0), Vector4(27.0, -27.0, -0.1, 1.0), Vector4(49.0, -24.0, -0.3, 2.0),
+	Vector4(-38.0, -27.0, 0.5, 0.0), Vector4(-31.5, -23.5, -0.2, 1.0), Vector4(-17.5, -28.0, 0.4, 2.0),
+	Vector4(-2.4, -24.5, -0.3, 0.0), Vector4(4.0, -28.5, 0.25, 1.0), Vector4(11.6, -24.0, -0.45, 2.0),
+	Vector4(17.5, -30.0, 0.3, 0.0), Vector4(27.5, -26.0, -0.25, 1.0), Vector4(49.0, -23.0, -0.5, 2.0),
 ]
 const FARAWAY_SCALE: float = 1.2
 
@@ -62,24 +53,28 @@ const HILLS: Array[Vector3] = [
 
 const BENCH_MODEL: PackedScene = preload("res://assets/models/meshy/mobilier/banc.glb")
 const BENCH_HEIGHT: float = 1.15
-const BENCH_SPOTS: Array[Vector3] = [Vector3(6.6, 0.0, -5.4), Vector3(-6.6, 0.0, -5.4), Vector3(31.4, 0.0, -13.0), Vector3(-22.5, 0.0, -17.4), Vector3(-3.4, 0.0, 28.6)]
+const BENCH_SPOTS: Array[Vector3] = [Vector3(6.9, 0.0, -5.6), Vector3(-6.7, 0.0, -5.2), Vector3(29.6, 0.0, -13.4), Vector3(-23.4, 0.0, -18.8), Vector3(-3.6, 0.0, 28.4)]
+const BENCH_TURNS: Array[float] = [-0.45, 0.4, 0.35, 0.1, -0.2]
 const LANTERN_MODEL: PackedScene = preload("res://assets/models/meshy/mobilier/lampadaire.glb")
 const LANTERN_HEIGHT: float = 3.4
 const LANTERN_SPOTS: Array[Vector3] = [
-	Vector3(-8.5, 0.0, 6.6), Vector3(-5.1, 0.0, 6.6), Vector3(-1.9, 0.0, 6.6),
-	Vector3(1.9, 0.0, 6.6), Vector3(5.1, 0.0, 6.6), Vector3(8.5, 0.0, 6.6),
+	Vector3(-9.6, 0.0, 5.6), Vector3(-6.0, 0.0, 7.4), Vector3(-2.7, 0.0, 8.4),
+	Vector3(2.4, 0.0, 7.6), Vector3(5.6, 0.0, 6.2), Vector3(9.0, 0.0, 5.0),
 ]
 const ROAD_LANTERN_SPOTS: Array[Vector3] = [
-	Vector3(-14.0, 0.0, -1.9), Vector3(-25.0, 0.0, -1.9), Vector3(18.8, 0.0, -1.9), Vector3(32.2, 0.0, -1.9),
-	Vector3(43.8, 0.0, -1.9), Vector3(-2.1, 0.0, 16.0), Vector3(2.1, 0.0, 20.4),
+	Vector3(-14.4, 0.0, -3.4), Vector3(-26.0, 0.0, 0.0), Vector3(18.4, 0.0, -2.6), Vector3(30.2, 0.0, -2.8),
+	Vector3(44.6, 0.0, -1.4), Vector3(-3.3, 0.0, 15.2), Vector3(3.2, 0.0, 20.2),
 ]
 const STALL_MODEL: PackedScene = preload("res://assets/models/meshy/mobilier/etal.glb")
-const STALL_SPOT: Vector3 = Vector3(7.6, 0.0, 3.2)
+const STALL_SPOT: Vector3 = Vector3(8.0, 0.0, 2.6)
+const STALL_TURN: float = -0.4
 const STALL_HEIGHT: float = 2.7
 const STALL_BODY: Vector3 = Vector3(2.2, 1.5, 0.8)
+const BENCH_BODY: Vector3 = Vector3(1.7, 1.0, 0.6)
+const LANTERN_POST: float = 0.18
+const PARAPET: Vector3 = Vector3(6.4, 1.2, 0.5)
+const PARAPET_OFFSETS: Array[float] = [-1.75, 1.75]
 
-var streets: Array[Node3D] = []
-var mouths: Array[Marker3D] = []
 var hills: Array[MeshInstance3D] = []
 var street_houses: Array[Node3D] = []
 var faraway_houses: Array[Node3D] = []
@@ -93,7 +88,6 @@ var lanterns: PaintedGroup
 
 
 func _ready() -> void:
-	_mark_streets()
 	street_houses = _build_houses("RoadsideHouses", ROADSIDE_HOUSES, 1.0)
 	faraway_houses = _build_houses("FarawayHouses", FARAWAY_HOUSES, FARAWAY_SCALE)
 	_build_landmarks()
@@ -102,13 +96,16 @@ func _ready() -> void:
 	_build_street_furniture()
 
 
-func footprints() -> Array[Rect2]:
+static func footprints(place: Node3D) -> Array[Rect2]:
 	var taken: Array[Rect2] = []
-	for shape: Node in find_children("*", "CollisionShape3D", true, false):
-		var box: BoxShape3D = (shape as CollisionShape3D).shape as BoxShape3D
-		if box != null:
-			var space: AABB = (shape as CollisionShape3D).global_transform * AABB(-box.size * 0.5, box.size)
-			taken.append(Rect2(space.position.x, space.position.z, space.size.x, space.size.z))
+	for solid: Node in place.find_children("*", "StaticBody3D", true, false):
+		if solid.name == VILLAGE_EDGES:
+			continue
+		for shape: Node in solid.find_children("*", "CollisionShape3D", false, false):
+			var box: BoxShape3D = (shape as CollisionShape3D).shape as BoxShape3D
+			if box != null:
+				var space: AABB = (shape as CollisionShape3D).global_transform * AABB(-box.size * 0.5, box.size)
+				taken.append(Rect2(space.position.x, space.position.z, space.size.x, space.size.z))
 	return taken
 
 
@@ -117,25 +114,6 @@ func _group(group_name: String) -> Node3D:
 	group.name = group_name
 	add_child(group)
 	return group
-
-
-func _mark_streets() -> void:
-	var group: Node3D = _group("Streets")
-	for spec: Dictionary in STREETS:
-		var from: Vector2 = spec["from"]
-		var to: Vector2 = spec["to"]
-		var along: Vector2 = to - from
-		var street: Node3D = Node3D.new()
-		street.name = String(spec["name"])
-		street.position = Vector3((from.x + to.x) * 0.5, 0.0, (from.y + to.y) * 0.5)
-		street.rotation.y = atan2(along.x, along.y)
-		group.add_child(street)
-		streets.append(street)
-		var mouth: Marker3D = Marker3D.new()
-		mouth.name = "Mouth"
-		mouth.position = Vector3(0.0, 0.1, -along.length() * 0.5)
-		street.add_child(mouth)
-		mouths.append(mouth)
 
 
 func _build_houses(group_name: String, specs: Array[Vector4], enlarged: float) -> Array[Node3D]:
@@ -183,9 +161,14 @@ func _build_landmarks() -> void:
 	group.add_child(church)
 	bridge = Node3D.new()
 	bridge.name = "Bridge"
-	bridge.position = Vector3(VillageGround.RIVER_X, -BRIDGE_DECK_SINK, 0.0)
+	bridge.position = Vector3(VillagePlan.RIVER_X, -BRIDGE_DECK_SINK, 0.0)
 	bridge.add_child(PaintedModel.standing(BRIDGE_MODEL, BRIDGE_HEIGHT))
 	group.add_child(bridge)
+	for offset: float in PARAPET_OFFSETS:
+		var parapet: Node3D = Node3D.new()
+		parapet.position = Vector3(VillagePlan.RIVER_X, 0.0, offset)
+		group.add_child(parapet)
+		Solids.furniture(parapet, [Solids.box(PARAPET)])
 	fountain = StaticBody3D.new()
 	fountain.name = "Fountain"
 	fountain.position = FOUNTAIN_POSITION
@@ -241,15 +224,18 @@ func _build_hills() -> void:
 
 func _build_street_furniture() -> void:
 	var group: Node3D = _group("StreetFurniture")
-	benches = PaintedGroup.built(BENCH_MODEL, BENCH_HEIGHT, BENCH_SPOTS)
+	benches = PaintedGroup.built(BENCH_MODEL, BENCH_HEIGHT, BENCH_SPOTS, BENCH_TURNS)
 	benches.name = "Benches"
+	benches.stop_the_postman(Solids.box(BENCH_BODY))
 	group.add_child(benches)
 	lanterns = PaintedGroup.built(LANTERN_MODEL, LANTERN_HEIGHT, LANTERN_SPOTS + ROAD_LANTERN_SPOTS)
 	lanterns.name = "Lanterns"
+	lanterns.stop_the_postman(Solids.post(LANTERN_POST))
 	group.add_child(lanterns)
 	stall = StaticBody3D.new()
 	stall.name = "Stall"
 	stall.position = STALL_SPOT
+	stall.rotation.y = STALL_TURN
 	stall.add_child(PaintedModel.standing(STALL_MODEL, STALL_HEIGHT))
 	stall.add_child(_box_shape(STALL_BODY, Vector3.UP * STALL_BODY.y * 0.5))
 	group.add_child(stall)

@@ -98,6 +98,20 @@ def project(corners, pages, side_from):
     return uv
 
 
+def turned(corners, degrees):
+    angle = np.radians(degrees)
+    turn = np.array([[np.cos(angle), 0, np.sin(angle)], [0, 1, 0], [-np.sin(angle), 0, np.cos(angle)]])
+    return corners @ turn.T
+
+
+def project_one_side_on_both(corners, degrees):
+    seen, mirrored = turned(corners, degrees), turned(corners * [-1, 1, 1], degrees)
+    lowest, highest = seen.reshape(-1, 3).min(0), seen.reshape(-1, 3).max(0)
+    better_seen = (facing(seen)[:, 2] >= -facing(mirrored)[:, 2])[:, None, None]
+    across, up, _ = ((np.where(better_seen, seen, mirrored) - lowest) / (highest - lowest)).transpose(2, 0, 1)
+    return np.stack([0.001 + across.clip(0, 1) * 0.998, 1 - up], axis=-1)
+
+
 def atlas(paintings, height):
     pages = [spread_paint_past_its_outline(painting) for painting in paintings]
     width = max(round(page.width * height / page.height) for page in pages)
@@ -148,6 +162,8 @@ def main():
     parser.add_argument("--side", help="la peinture de profil, tournée vers la droite")
     parser.add_argument("--side-from", type=float, default=0.0, help="hauteur (0 à 1) sous laquelle le profil ne sert pas")
     parser.add_argument("--all-around", action="store_true", help="pose la peinture de face sur les quatre côtés")
+    parser.add_argument("--painted-turned", type=float, default=0.0, help="de combien de degrés tourner le modèle pour qu'il se présente comme sur la peinture")
+    parser.add_argument("--same-on-both-sides", action="store_true", help="un animal vu de profil : le flanc peint sert aussi à l'autre flanc")
     parser.add_argument("--texture-height", type=int, default=1024)
     options = parser.parse_args()
     paintings, pages = [options.front], {"front": 0, "back": 0, "side": 0}
@@ -157,7 +173,10 @@ def main():
             paintings.append(getattr(options, view))
     side_from = options.side_from if options.side or options.all_around else NEVER
     corners = without_painted_shadow(read_triangles(options.bare_model))
-    uv = project(corners, pages, side_from)
+    if options.same_on_both_sides:
+        uv = project_one_side_on_both(corners, options.painted_turned)
+    else:
+        uv = project(turned(corners, options.painted_turned), pages, side_from)
     sheet = atlas([Image.open(path) for path in paintings], options.texture_height)
     write_painted_model(options.painted_model, options.name, corners, rounded_normals(corners), uv, sheet)
 

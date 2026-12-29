@@ -54,15 +54,10 @@ func _footprint(building: Building) -> Rect2:
 	return Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
 
 
-func _street_points(street: Node3D) -> Array[Vector3]:
+func _street_points(street: String) -> Array[Vector3]:
 	var points: Array[Vector3] = []
-	var mouth: Vector3 = (street.get_node("Mouth") as Node3D).global_position
-	var far: Vector3 = street.global_position * 2.0 - mouth
-	var length: float = mouth.distance_to(far)
-	var step: int = 0
-	while float(step) * STREET_SAMPLE_STEP <= length:
-		points.append(mouth.lerp(far, float(step) * STREET_SAMPLE_STEP / length))
-		step += 1
+	for bend: Vector2 in VillagePlan.street(street):
+		points.append(Vector3(bend.x, 0.0, bend.y))
 	return points
 
 
@@ -103,27 +98,27 @@ func test_the_village_is_laid_out_in_depth_around_a_central_square() -> void:
 		if absf(offset.z) > 2.0:
 			around += 1
 	assert_gte(around, 4, "des maisons devant ou derrière le bureau de poste, pas seulement à côté")
-	var square: Rect2 = VillageGround.SQUARE
-	assert_true(square.has_point(Vector2(scenery.fountain.global_position.x, scenery.fountain.global_position.z)), "la fontaine est sur la place")
+	assert_lt(dressing_ground().distance_to_paving(Vector2(scenery.fountain.global_position.x, scenery.fountain.global_position.z)), 0.0, "la fontaine est sur la place")
 
 
 func test_streets_leave_the_square_in_several_directions() -> void:
-	assert_gte(scenery.streets.size(), MIN_STREETS, "des rues et des sentiers")
-	assert_eq(scenery.mouths.size(), scenery.streets.size(), "une embouchure par rue")
+	assert_gte(VillagePlan.STREETS.size(), MIN_STREETS, "des rues et des sentiers")
 	var directions: Dictionary = {}
-	for street: Node3D in scenery.streets:
-		assert_lt(dressing_ground().distance_to_paving(Vector2(street.global_position.x, street.global_position.z)), 0.0, "%s est pavée" % street.name)
-		var way: Vector3 = (street.global_position - (street.get_node("Mouth") as Node3D).global_position).normalized()
+	for street: String in VillagePlan.STREETS:
+		var points: Array[Vector3] = _street_points(street)
+		for point: Vector3 in points:
+			assert_lt(dressing_ground().distance_to_paving(Vector2(point.x, point.z)), 0.0, "%s est pavée en %s" % [street, point])
+		var way: Vector3 = (points[-1] - points[0]).normalized()
 		directions[Vector2i(roundi(way.x), roundi(way.z))] = true
 	assert_gte(directions.size(), MIN_DIRECTIONS, "les rues partent dans au moins %d directions" % MIN_DIRECTIONS)
 
 
 func test_no_street_runs_through_a_deliverable_building() -> void:
-	for street: Node3D in scenery.streets:
+	for street: String in VillagePlan.STREETS:
 		for point: Vector3 in _street_points(street):
 			for node: Node in world.find_children("*", "Building", true, false):
-				var footprint: Rect2 = _footprint(node as Building).grow(SquareScenery.STREET_WIDTH * 0.5)
-				assert_false(footprint.has_point(Vector2(point.x, point.z)), "%s ne traverse pas %s en %s" % [street.name, node.name, point])
+				var footprint: Rect2 = _footprint(node as Building).grow(VillagePlan.STREET_WIDTH * 0.5)
+				assert_false(footprint.has_point(Vector2(point.x, point.z)), "%s ne traverse pas %s en %s" % [street, node.name, point])
 
 
 func test_the_houses_along_the_streets_are_solid_and_leave_the_streets_free() -> void:
@@ -134,10 +129,10 @@ func test_the_houses_along_the_streets_are_solid_and_leave_the_streets_free() ->
 		assert_not_null(shape, "%s : le facteur la contourne" % house.name)
 		var size: Vector3 = (shape.shape as BoxShape3D).size
 		var box: AABB = shape.global_transform * AABB(-size * 0.5, size)
-		var footprint: Rect2 = Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(SquareScenery.STREET_WIDTH * 0.5)
-		for street: Node3D in scenery.streets:
+		var footprint: Rect2 = Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(VillagePlan.STREET_WIDTH * 0.5)
+		for street: String in VillagePlan.STREETS:
 			for point: Vector3 in _street_points(street):
-				assert_false(footprint.has_point(Vector2(point.x, point.z)), "%s ne barre pas %s en %s" % [house.name, street.name, point])
+				assert_false(footprint.has_point(Vector2(point.x, point.z)), "%s ne barre pas %s en %s" % [house.name, street, point])
 
 
 func test_there_is_a_horizon_of_hills_and_rooftops() -> void:
@@ -184,11 +179,11 @@ func test_the_camera_follows_the_postman_around_the_village_and_sees_all_around_
 func test_the_postman_is_stopped_by_houses_and_edges() -> void:
 	postman.controlled = false
 	var house_a: Building = world.get_node("Houses/HouseA") as Building
-	var front: Rect2 = _footprint(house_a)
-	postman.global_position = Vector3(house_a.global_position.x, 0.0, front.end.y + 2.0)
-	postman.walk_direction = Vector3(0.0, 0.0, -1.0)
+	var door: Vector3 = house_a.door().global_position
+	postman.global_position = door + house_a.global_basis.z * 2.0
+	postman.walk_direction = -house_a.global_basis.z
 	await wait_physics_frames(90)
-	assert_gt(postman.global_position.z, front.end.y - 0.2, "la façade d'une maison l'arrête")
+	assert_gt(house_a.to_local(postman.global_position).z, house_a.to_local(door).z - 1.2, "la façade d'une maison l'arrête")
 	postman.global_position = Vector3(-3.0, 0.0, 26.0)
 	postman.walk_direction = Vector3(0.0, 0.0, 1.0)
 	await wait_physics_frames(120)
@@ -196,7 +191,7 @@ func test_the_postman_is_stopped_by_houses_and_edges() -> void:
 	postman.global_position = Vector3(-33.0, 0.0, 1.0)
 	postman.walk_direction = Vector3(-1.0, 0.0, 0.0)
 	await wait_physics_frames(90)
-	assert_gt(postman.global_position.x, -37.2, "le bord ouest l'arrête")
+	assert_gt(postman.global_position.x, -40.0, "le bord ouest l'arrête")
 
 
 func test_the_fountain_stops_the_postman_but_leaves_the_post_office_door_free() -> void:

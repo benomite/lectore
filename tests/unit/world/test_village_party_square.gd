@@ -95,7 +95,7 @@ func test_the_square_is_decorated_with_lanterns_and_bunting_between_the_lamp_pos
 	assert_eq(decor.lanterns.size(), posts.size(), "une lanterne à chaque lampadaire")
 	assert_eq(decor.garlands.size(), posts.size() - 1, "une guirlande entre deux lampadaires voisins")
 	for garland: Node3D in decor.garlands:
-		assert_gt(garland.global_position.y, 2.0, "accrochée haut, au-dessus du facteur")
+		assert_gt(garland.global_position.y, RoundScene.INHABITANT_HEIGHT, "accrochée haut, au-dessus du facteur")
 
 
 func test_the_inhabitants_are_gathered_on_the_square_as_standing_characters() -> void:

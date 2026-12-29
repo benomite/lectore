@@ -3,6 +3,7 @@
   "id": "mme_farine",
   "name": "Madame Farine",
   "place": "HouseA",
+  "spot": [-19.3, -3.9],
   "personality": "Boulangère gentille et un peu distraite, elle a toujours de la farine sur le nez.",
   "portrait": "res://assets/art/perso/mme_farine_portrait_v1.png",
   "model": "res://assets/models/meshy/personnages/mme_farine.glb",
@@ -11,5 +12,15 @@
     "puzzled": "res://assets/art/perso/mme_farine_puzzled_v1.png"
   },
   "color": "#E9B96E",
-  "party": "Cette semaine, tu as bien lu le mot {word} !"
+  "party": "Cette semaine, tu as bien lu le mot {word} !",
+  "speech": {
+    "greeting": "Bonjour ! Je suis Madame Farine.",
+    "request": "J'ai un mot sur mon sac. Il dit : farine.",
+    "word": { "text": "farine", "syllables": ["fa", "rine"] },
+    "chat": [
+      "Le four est chaud et le pain est doré.",
+      "Nous avons des brioches ce matin.",
+      "Tu as faim ? Moi, j'ai toujours faim !"
+    ]
+  }
 }

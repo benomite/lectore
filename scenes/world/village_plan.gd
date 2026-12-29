@@ -1,0 +1,70 @@
+class_name VillagePlan
+extends RefCounted
+
+const STREET_WIDTH: float = 3.0
+const CURVE_STEPS: int = 3
+const STREETS: Dictionary = {
+	"StreetWest": [Vector2(-7.0, 0.5), Vector2(-13.5, -1.6), Vector2(-20.0, 0.9), Vector2(-27.5, 1.9), Vector2(-35.5, -1.2)],
+	"StreetEast": [Vector2(7.0, 0.2), Vector2(14.5, -2.0), Vector2(22.0, 0.8), Vector2(29.5, -0.8), Vector2(35.0, 0.0), Vector2(41.0, 0.0), Vector2(43.6, 1.2)],
+	"StreetSouth": [Vector2(0.4, 5.0), Vector2(-1.7, 11.5), Vector2(0.8, 17.4), Vector2(1.6, 22.5), Vector2(-0.4, 28.4)],
+	"StreetGardens": [Vector2(-22.5, 15.4), Vector2(-14.0, 18.6), Vector2(-6.0, 17.0), Vector2(0.8, 17.4), Vector2(8.0, 18.7), Vector2(15.0, 19.6), Vector2(22.5, 17.2)],
+	"PathLibrary": [Vector2(-22.8, 1.4), Vector2(-24.4, -6.0), Vector2(-21.2, -11.5), Vector2(-23.0, -17.0)],
+	"PathRiver": [Vector2(32.0, -0.4), Vector2(33.2, -5.5), Vector2(32.5, -10.8), Vector2(33.4, -16.0)],
+	"PathShore": [Vector2(42.4, 0.6), Vector2(43.6, -5.0), Vector2(41.9, -10.5), Vector2(43.0, -16.0)],
+}
+const SQUARE: Array[Vector3] = [
+	Vector3(0.0, -0.6, 7.6), Vector3(-5.4, 1.2, 5.4), Vector3(5.8, -0.8, 5.6), Vector3(0.6, -6.4, 4.4), Vector3(-1.0, 4.4, 4.0),
+]
+const SQUARE_CENTRE: Vector2 = Vector2.ZERO
+const ROUNDED_CORNERS: float = 1.8
+
+const RIVER_X: float = 38.0
+const RIVER_HALF_WIDTH: float = 1.6
+const RIVER_WIDENING: float = 0.9
+const RIVER_SWING: float = 2.6
+const RIVER_BEND: float = 0.12
+const BRIDGE_CALM: float = 60.0
+const RIVER_REACH: Vector2 = Vector2(-40.0, 60.0)
+const POND: Rect2 = Rect2(-7.0, 30.5, 14.0, 6.5)
+
+
+static func street(street_name: String) -> PackedVector2Array:
+	var bends: Array = STREETS[street_name]
+	var line: PackedVector2Array = PackedVector2Array()
+	for i: int in bends.size() - 1:
+		var before: Vector2 = bends[maxi(i - 1, 0)]
+		var after: Vector2 = bends[mini(i + 2, bends.size() - 1)]
+		for step: int in CURVE_STEPS:
+			line.append((bends[i] as Vector2).cubic_interpolate(bends[i + 1], before, after, float(step) / CURVE_STEPS))
+	line.append(bends.back())
+	return line
+
+
+static func river_x_at(z: float) -> float:
+	return RIVER_X + sin(z * RIVER_BEND) * RIVER_SWING * _away_from_the_bridge(z)
+
+
+static func river_half_width_at(z: float) -> float:
+	return RIVER_HALF_WIDTH + RIVER_WIDENING * _away_from_the_bridge(z)
+
+
+static func distance_to_water(spot: Vector2) -> float:
+	return minf(distance_to_river(spot), distance_to_pond(spot))
+
+
+static func distance_to_river(spot: Vector2) -> float:
+	return absf(spot.x - river_x_at(spot.y)) - river_half_width_at(spot.y)
+
+
+static func distance_to_pond(spot: Vector2) -> float:
+	var half: Vector2 = POND.size * 0.5
+	return (((spot - POND.get_center()) / half).length() - 1.0) * minf(half.x, half.y)
+
+
+static func smooth_union(nearest: float, other: float) -> float:
+	var blend: float = maxf(ROUNDED_CORNERS - absf(nearest - other), 0.0) / ROUNDED_CORNERS
+	return minf(nearest, other) - blend * blend * ROUNDED_CORNERS * 0.25
+
+
+static func _away_from_the_bridge(z: float) -> float:
+	return z * z / (z * z + BRIDGE_CALM)

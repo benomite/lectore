@@ -4,26 +4,21 @@ extends RefCounted
 const SHADER: Shader = preload("res://shaders/village_ground.gdshader")
 const GRASS: Texture2D = preload("res://assets/art/faces/ground_grass_v1.png")
 const COBBLES: Texture2D = preload("res://assets/art/faces/ground_cobbles_v1.png")
-
-const SQUARE: Rect2 = Rect2(-11.0, -9.0, 22.0, 16.5)
-const SQUARE_ROUNDNESS: float = 3.0
+const MOST_LANES: int = 96
 const DOORSTEP_HALF_WIDTH: float = 0.8
-const RIVER_X: float = 38.0
-const RIVER_HALF_WIDTH: float = 1.6
-const RIVER_REACH: Vector2 = Vector2(-40.0, 60.0)
-const POND: Rect2 = Rect2(-7.0, 30.5, 14.0, 6.5)
 
 var lanes: Array[Vector4] = []
 var half_widths: PackedFloat32Array = PackedFloat32Array()
+var ways: PackedInt32Array = PackedInt32Array()
 
 
-func _init(streets: Array[Dictionary], street_width: float, doors: Array[Vector3]) -> void:
-	for street: Dictionary in streets:
-		_add_lane(street["from"], street["to"], street_width * 0.5)
-	var street_lanes: Array[Vector4] = lanes.duplicate()
+func _init(doors: Array[Vector3]) -> void:
+	for street_name: String in VillagePlan.STREETS:
+		_add_way(VillagePlan.street(street_name), VillagePlan.STREET_WIDTH * 0.5)
+	var streets: Array[Vector4] = lanes.duplicate()
 	for door: Vector3 in doors:
 		var step: Vector2 = Vector2(door.x, door.z)
-		_add_lane(step, _nearest_on_lanes(step, street_lanes), DOORSTEP_HALF_WIDTH)
+		_add_way([step, _nearest_on_lanes(step, streets)], DOORSTEP_HALF_WIDTH)
 
 
 func material() -> ShaderMaterial:
@@ -33,39 +28,49 @@ func material() -> ShaderMaterial:
 	painted.set_shader_parameter(&"cobbles", COBBLES)
 	painted.set_shader_parameter(&"lanes", PackedVector4Array(lanes))
 	painted.set_shader_parameter(&"lane_half_widths", half_widths)
+	painted.set_shader_parameter(&"lane_ways", ways)
 	painted.set_shader_parameter(&"lane_count", lanes.size())
-	painted.set_shader_parameter(&"square", _centre_and_half(SQUARE))
-	painted.set_shader_parameter(&"square_roundness", SQUARE_ROUNDNESS)
-	painted.set_shader_parameter(&"river", Vector4(RIVER_X, RIVER_HALF_WIDTH, RIVER_REACH.x, RIVER_REACH.y))
-	painted.set_shader_parameter(&"pond", _centre_and_half(POND))
+	painted.set_shader_parameter(&"square", PackedVector3Array(VillagePlan.SQUARE))
+	painted.set_shader_parameter(&"rounded_corners", VillagePlan.ROUNDED_CORNERS)
+	painted.set_shader_parameter(&"river", Vector4(VillagePlan.RIVER_X, VillagePlan.RIVER_HALF_WIDTH, VillagePlan.RIVER_REACH.x, VillagePlan.RIVER_REACH.y))
+	painted.set_shader_parameter(&"meander", Vector4(VillagePlan.RIVER_SWING, VillagePlan.RIVER_BEND, VillagePlan.BRIDGE_CALM, VillagePlan.RIVER_WIDENING))
+	painted.set_shader_parameter(&"pond", _centre_and_half(VillagePlan.POND))
 	return painted
 
 
 func distance_to_paving(spot: Vector2) -> float:
 	var nearest: float = _distance_to_square(spot)
+	var this_way: float = INF
 	for i: int in lanes.size():
-		nearest = minf(nearest, spot.distance_to(_nearest_on_lane(spot, lanes[i])) - half_widths[i])
+		this_way = minf(this_way, spot.distance_to(_nearest_on_lane(spot, lanes[i])) - half_widths[i])
+		if i + 1 == lanes.size() or ways[i + 1] != ways[i]:
+			nearest = VillagePlan.smooth_union(nearest, this_way)
+			this_way = INF
 	return nearest
 
 
-static func distance_to_water(spot: Vector2) -> float:
-	var half: Vector2 = POND.size * 0.5
-	var to_pond: float = (((spot - POND.get_center()) / half).length() - 1.0) * minf(half.x, half.y)
-	return minf(absf(spot.x - RIVER_X) - RIVER_HALF_WIDTH, to_pond)
+func is_water(spot: Vector2) -> bool:
+	return VillagePlan.distance_to_water(spot) < 0.0 and distance_to_paving(spot) > 0.0
 
 
-func _add_lane(from: Vector2, to: Vector2, half_width: float) -> void:
-	lanes.append(Vector4(from.x, from.y, to.x, to.y))
-	half_widths.append(half_width)
+func _add_way(line: PackedVector2Array, half_width: float) -> void:
+	var way: int = ways[-1] + 1 if not ways.is_empty() else 0
+	for i: int in line.size() - 1:
+		lanes.append(Vector4(line[i].x, line[i].y, line[i + 1].x, line[i + 1].y))
+		half_widths.append(half_width)
+		ways.append(way)
 
 
 static func _distance_to_square(spot: Vector2) -> float:
-	var past: Vector2 = (spot - SQUARE.get_center()).abs() - SQUARE.size * 0.5 + Vector2.ONE * SQUARE_ROUNDNESS
-	return past.max(Vector2.ZERO).length() + minf(maxf(past.x, past.y), 0.0) - SQUARE_ROUNDNESS
+	var nearest: float = INF
+	for paved: Vector3 in VillagePlan.SQUARE:
+		var edge: float = spot.distance_to(Vector2(paved.x, paved.y)) - paved.z
+		nearest = edge if nearest == INF else VillagePlan.smooth_union(nearest, edge)
+	return nearest
 
 
 static func _nearest_on_lanes(spot: Vector2, among: Array[Vector4]) -> Vector2:
-	var nearest: Vector2 = SQUARE.get_center()
+	var nearest: Vector2 = VillagePlan.SQUARE_CENTRE
 	for lane: Vector4 in among:
 		var candidate: Vector2 = _nearest_on_lane(spot, lane)
 		if spot.distance_to(candidate) < spot.distance_to(nearest):

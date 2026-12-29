@@ -103,6 +103,8 @@ func test_the_map_board_is_a_painted_board_with_a_drawn_map() -> void:
 		if String(child.name) in ["Sheet", "Backing", "Roof", "Post0", "Post1"] or String(child.name).begins_with("Frame"):
 			continue
 		var mark: MeshInstance3D = child as MeshInstance3D
+		if mark == null:
+			continue
 		assert_true(sheet.grow(0.02).encloses(_world_aabb(mark)), "%s est dessiné sur la feuille" % mark.name)
 		colors[(mark.get_surface_override_material(0) as ShaderMaterial).get_shader_parameter(&"tint")] = true
 	assert_gte(colors.size(), 4, "la feuille porte une carte (rivière, rue, maisons, jardin), pas un rectangle vide")

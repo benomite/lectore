@@ -78,7 +78,7 @@ func test_ambience_plays_in_the_village_and_stops_when_it_closes() -> void:
 
 
 func test_the_river_is_only_heard_near_the_water() -> void:
-	sound.set_river_gain(AudioMix.river_gain(Vector3(AudioMix.RIVER_X, 0, 3)))
+	sound.set_river_gain(AudioMix.river_gain(Vector3(VillagePlan.river_x_at(3.0), 0, 3)))
 	var near: float = sound._river.volume_db
 	sound.set_river_gain(AudioMix.river_gain(Vector3(-9, 0, 3)))
 	var far: float = sound._river.volume_db

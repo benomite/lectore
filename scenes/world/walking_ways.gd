@@ -6,7 +6,6 @@ const BODY_RADIUS: float = 0.45
 const BODY_HEIGHT: float = 1.5
 const LOOK_STEP: float = 0.4
 const NEAREST_FREE_REACH: int = 4
-const WALLS: int = 1
 
 var _grid: AStarGrid2D = AStarGrid2D.new()
 var _asked_from: Vector2i = Vector2i.MAX
@@ -14,7 +13,7 @@ var _asked_to: Vector2i = Vector2i.MAX
 var _way: Array[Vector2i] = []
 
 
-func _init(world: World3D, walker: CollisionObject3D) -> void:
+func _init(world: World3D, walker: CollisionObject3D, is_water: Callable = Callable()) -> void:
 	_grid.region = VILLAGE
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_grid.update()
@@ -23,12 +22,13 @@ func _init(world: World3D, walker: CollisionObject3D) -> void:
 	capsule.radius = BODY_RADIUS
 	capsule.height = BODY_HEIGHT
 	body.shape = capsule
-	body.collision_mask = WALLS
+	body.collision_mask = Solids.WALLS | Solids.FURNITURE
 	body.exclude = [walker.get_rid()]
 	for x: int in range(VILLAGE.position.x, VILLAGE.end.x):
 		for z: int in range(VILLAGE.position.y, VILLAGE.end.y):
 			body.transform.origin = Vector3(x, BODY_HEIGHT * 0.5 + 0.1, z)
-			_grid.set_point_solid(Vector2i(x, z), not world.direct_space_state.intersect_shape(body, 1).is_empty())
+			var wet: bool = is_water.is_valid() and is_water.call(Vector2(x, z))
+			_grid.set_point_solid(Vector2i(x, z), wet or not world.direct_space_state.intersect_shape(body, 1).is_empty())
 
 
 func heading(from: Vector3, to: Vector3) -> Vector3:

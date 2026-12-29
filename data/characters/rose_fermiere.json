@@ -3,6 +3,7 @@
   "id": "rose_fermiere",
   "name": "Rose",
   "place": "HouseE",
+  "spot": [15.7, 17.3],
   "personality": "Fermière joyeuse et pleine d'énergie, qui se lève avec le soleil et chante pour ses vaches.",
   "portrait": "res://assets/art/perso/rose_fermiere_portrait_v1.png",
   "model": "res://assets/models/meshy/personnages/rose_fermiere.glb",
@@ -11,5 +12,15 @@
     "puzzled": "res://assets/art/perso/rose_fermiere_puzzled_v1.png"
   },
   "color": "#D9A0A0",
-  "party": "Tu as semé le mot {word}, il a bien poussé !"
+  "party": "Tu as semé le mot {word}, il a bien poussé !",
+  "speech": {
+    "greeting": "Bonjour ! Je suis Rose, la fermière.",
+    "request": "J'ai un mot sur mon panier. Il dit : panier.",
+    "word": { "text": "panier", "syllables": ["pa", "nier"] },
+    "chat": [
+      "Mes poules sont coquines !",
+      "Nous avons des œufs tout frais.",
+      "Tu es courageux de marcher autant."
+    ]
+  }
 }

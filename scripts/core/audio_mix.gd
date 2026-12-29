@@ -20,8 +20,6 @@ const MUTE_DB: float = -80.0
 const LEVELS: int = 5
 
 ## La rivière coule du nord au sud, à l'est de la place : x de son lit, et distance à laquelle on ne
-## l'entend plus.
-const RIVER_X: float = 38.0
 const RIVER_REACH: float = 14.0
 
 
@@ -53,7 +51,7 @@ static func duck_step(current: float, speaking: bool, delta: float) -> float:
 
 ## L'intensité de la rivière (0 à 1) à une position : pleine au bord de l'eau, muette loin.
 static func river_gain(position: Vector3) -> float:
-	return clampf(1.0 - absf(position.x - RIVER_X) / RIVER_REACH, 0.0, 1.0)
+	return clampf(1.0 - absf(position.x - VillagePlan.river_x_at(position.z)) / RIVER_REACH, 0.0, 1.0)
 
 
 ## Le cran (0 à `LEVELS`) le plus proche d'un volume d'effets.

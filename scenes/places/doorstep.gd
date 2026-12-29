@@ -10,9 +10,9 @@ const EXERCISE_FRAME: Rect2 = Rect2(0.34, 0.12, 0.62, 0.76)
 static func of(building: Building) -> Doorstep:
 	var doorstep: Doorstep = Doorstep.new()
 	doorstep.name = "Doorstep%s" % building.name
-	doorstep.position = building.door().global_position
+	doorstep.transform = Transform3D(building.global_basis.orthonormalized(), building.door().global_position)
 	return doorstep
 
 
 func shot() -> Transform3D:
-	return Transform3D(Basis.looking_at(SHOT_TOWARD - SHOT_FROM), position + SHOT_FROM)
+	return transform * Transform3D(Basis.looking_at(SHOT_TOWARD - SHOT_FROM), SHOT_FROM)

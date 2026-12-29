@@ -1,6 +1,5 @@
 extends GutTest
-## #173 : la vie sur la place, première partie. Un habitant qui suit un chemin sans jamais gêner le
-## facteur, et des oiseaux qui s'envolent quand le facteur approche. La scène d'aperçu les montre
+## #173 : la vie sur la place, première partie. Un habitant qui suit un chemin et qu'on ne traverse pas, et des oiseaux qui s'envolent quand le facteur approche. La scène d'aperçu les montre
 ## sans que personne touche aux commandes.
 
 const PREVIEW: PackedScene = preload("res://scenes/world/life/life_preview.tscn")
@@ -135,37 +134,19 @@ func test_with_no_free_perch_out_of_reach_they_fly_away_into_the_sky() -> void:
 # --- Critère : le villageois ne gêne jamais le facteur ---------------------------------------------
 
 
-func test_the_villager_has_no_collision_that_can_block_the_postman() -> void:
-	var root: Node3D = _path_root([Vector3(0, 0, 0), Vector3(10, 0, 0)])
-	var villager: Villager = _villager(root)
-	villager.step(STEP)
-	assert_false((villager as Node) is CollisionObject3D, "ni corps, ni zone")
-	assert_eq(villager.find_children("*", "CollisionObject3D", true, false).size(), 0)
-	assert_eq(villager.find_children("*", "CollisionShape3D", true, false).size(), 0)
-	assert_eq(villager.find_children("*", "CollisionPolygon3D", true, false).size(), 0)
-	assert_eq(villager.find_children("*", "Area3D", true, false).size(), 0, "il ne déclenche aucune livraison")
-
-
-func test_the_postman_walks_straight_through_the_villager() -> void:
+func test_the_postman_bumps_into_the_villager_who_never_triggers_a_delivery() -> void:
 	var root: Node3D = _path_root([Vector3(0, 0, 0), Vector3(10, 0, 0)])
 	var villager: Villager = _villager(root)
 	villager.speed = 0.0
 	villager.step(STEP)
+	assert_eq(villager.find_children("*", "Area3D", true, false).size(), 0)
 	var postman: Postman = (load("res://scenes/player/postman.tscn") as PackedScene).instantiate() as Postman
 	postman.controlled = false
 	root.add_child(postman)
 	postman.global_position = Vector3(-2.0, 0.0, 0.0)
 	postman.walk_direction = Vector3.RIGHT
-	for _i: int in 60:
-		await wait_physics_frames(1)
-	assert_gt(postman.global_position.x, 0.5, "le facteur a traversé la place du villageois")
-
-
-func test_the_scene_has_nothing_that_collides_but_the_postman() -> void:
-	var scene: Node = autofree(PREVIEW.instantiate())
-	add_child(scene)
-	for node: Node in scene.find_children("*", "CollisionObject3D", true, false):
-		assert_true(node is Postman, "seul le facteur est un corps : %s" % node.name)
+	await wait_physics_frames(60)
+	assert_lt(postman.global_position.x, 0.0, "on ne traverse pas les gens")
 
 
 # --- Le villageois suit son chemin -----------------------------------------------------------------

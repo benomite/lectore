@@ -3,6 +3,9 @@ extends GutTest
 
 const SCENE: PackedScene = preload("res://scenes/world/watercolor_test.tscn")
 
+const SHEETS_ON_A_TABLE: Array[PaperLabel.Shape] = [PaperLabel.Shape.LABEL, PaperLabel.Shape.TAG, PaperLabel.Shape.LETTER]
+const SPOKEN_PAPERS: Array[PaperLabel.Shape] = [PaperLabel.Shape.SIGN, PaperLabel.Shape.BUBBLE, PaperLabel.Shape.NOTE]
+
 var root: Control
 
 
@@ -155,14 +158,23 @@ func test_paper_label_ink_is_at_least_as_contrasted_as_black_on_white_was() -> v
 
 func test_paper_labels_have_a_soft_edge_a_shadow_and_a_shape_per_use() -> void:
 	var corners: Dictionary = {}
-	for shape: PaperLabel.Shape in PaperLabel.Shape.values():
+	for shape: PaperLabel.Shape in SHEETS_ON_A_TABLE:
 		var box: StyleBoxFlat = PaperLabel.style(shape)
 		assert_gt(box.border_width_left, 0, "bord lavé")
 		assert_lt(box.border_color.a, 1.0, "le bord est un lavis, pas un trait")
 		assert_gt(box.shadow_size, 0, "petite ombre")
 		assert_eq(box.bg_color, Palette.LABEL_BG)
 		corners[[box.corner_radius_top_left, box.corner_radius_top_right, box.corner_radius_bottom_left, box.corner_radius_bottom_right]] = shape
-	assert_eq(corners.size(), PaperLabel.Shape.size(), "une forme de papier par usage")
+	assert_eq(corners.size(), SHEETS_ON_A_TABLE.size(), "une forme de papier par usage")
+
+
+func test_what_the_village_says_is_written_on_torn_opaque_paper() -> void:
+	for shape: PaperLabel.Shape in SPOKEN_PAPERS:
+		var paper: DeckledPaper = PaperLabel.sheet(shape, Color.RED) as DeckledPaper
+		assert_not_null(paper)
+		assert_eq(paper.paper, Palette.LABEL_BG, "papier opaque, quel que soit le lavis")
+		assert_eq(paper.wash, Color.RED, "le lavis prend la couleur de celui qui parle")
+		assert_gt(paper.content_margin_left, paper.content_margin_top)
 
 
 func test_a_sign_and_an_inhabitant_name_wear_their_own_paper_shape() -> void:

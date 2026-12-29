@@ -51,6 +51,7 @@ func _hang_garland(from: Vector3, to: Vector3, index: int) -> void:
 	strip.name = "Garland%d" % index
 	strip.mesh = PaintedGroup.card(GARLAND, from.distance_to(to) * GARLAND.get_height() / GARLAND.get_width())
 	strip.position = (from + to) / 2.0 + Vector3.UP * (GARLAND_HEIGHT - (strip.mesh as QuadMesh).size.y)
+	strip.rotation.y = -Vector2(to.x - from.x, to.z - from.z).angle()
 	add_child(strip)
 	garlands.append(strip)
 

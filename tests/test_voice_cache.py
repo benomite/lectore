@@ -35,7 +35,7 @@ class VoiceCacheTest(unittest.TestCase):
         self.assertIn("le gâteau", self.texts)
 
     def test_cache_key_format_is_the_one_speech_gd_computes(self):
-        payload = "chapeau\nvoiceX\neleven_multilingual_v2\nstability=0.50;similarity=0.75"
+        payload = "chapeau\nvoiceX\neleven_v4\nfr\nstability=0.50;similarity=0.75"
         self.assertEqual(vc.cache_key("Chapeau ", CFG), hashlib.sha1(payload.encode()).hexdigest())
 
     def test_word_generated_once_is_never_generated_again(self):

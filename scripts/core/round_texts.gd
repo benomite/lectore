@@ -185,6 +185,7 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 			spoken.append(str(speech["greeting"]))
 			spoken.append(str(speech["request"]))
 			spoken.append(str((speech["word"] as Dictionary)["text"]))
+			spoken.append_array(PackedStringArray(speech.get("chat", [])))
 		# Sa phrase à la fête de fin de semaine : un mot de la semaine à la place de `{word}`.
 		var party: String = str(character.get("party", ""))
 		if party != "":

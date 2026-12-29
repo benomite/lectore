@@ -180,7 +180,11 @@ La phrase se lit le trou en suspens (« Papi Gaston … un grand potager »), ch
 
 `res://data/characters/<id>.json` : `id`, `name`, `place` (le bâtiment où il vit : `HouseA` boulangerie de Mme Farine, `HouseB` atelier de Zoé au bord de la rivière, `HouseC` jardin de Papi Gaston, `HouseD` moulin de Basile, `HouseE` ferme de Rose, `HouseF` bibliothèque de Mila : ces trois-là sont au-delà de la place, et une tournée va toujours au moins à l'une d'elles ; une livraison à cette maison se joue avec ses contextes), `personality` (une phrase), `portrait` (`res://assets/art/perso/<id>_portrait_v1.png`, le visage neutre), `expressions` (`happy` : `<id>_happy_v1.png`, sa joie à une bonne réponse ; `puzzled` : `<id>_puzzled_v1.png`, sa tête perplexe et drôle à une erreur ; la même peinture sert partout : carte de l'habitant pendant la livraison, place du village), `color` (le rond qui remplace le portrait tant que l'image n'existe pas). `voice_id` et `model` viendront avec les voix par personnage.
 
-Un habitant qui n'a pas de maison (`place: "Village"`, ex. `leon_pecheur`) se tient dehors à `spot` ([x, z] au sol) et ne reçoit pas de colis : il apparaît quand son étape `inhabitant` de `village_growth.json` est franchie, pour de bon. Son `speech` dit `greeting` puis `request` (une demande qui fait lire `word`, avec ses `syllables`) à l'enfant qui s'approche en temps libre ; la bulle est une étiquette nette, lue par `read_aloud`, et ses textes sont dans `round_texts`.
+Chaque habitant se tient dehors à `spot` ([x, z] au sol). L'enfant lui parle avec `interact` : son `speech` dit d'abord `greeting` et `request` (une demande qui fait lire `word`, avec ses `syllables`), puis une phrase de `chat` à chaque nouvelle fois. La bulle est une étiquette nette, relue par `read_aloud`, et ses textes sont dans `round_texts`. Celui qui n'a pas de maison (`place: "Village"`, ex. `leon_pecheur`) ne reçoit pas de colis : il apparaît quand son étape `inhabitant` de `village_growth.json` est franchie, pour de bon.
+
+## Ce qui se touche dans le village
+
+Dans `res://data/round.json`, `lines.verbs` donne le mot de chaque geste (`sit` : « S'asseoir ») et `lines.curiosities` les phrases de chaque sorte de chose (`bench`, `tree`, `hen`, `swim`…), dites l'une après l'autre. Pour rendre une chose vivante, lui poser une `Curiosity` dans `VillageCuriosities` (`scenes/world/curiosities/`) et écrire ses phrases ici ; elles entrent seules dans `round_texts`, donc dans les voix.
 
 ## Croissance du village
 

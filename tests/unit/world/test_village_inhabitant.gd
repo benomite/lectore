@@ -73,7 +73,7 @@ func test_nobody_lives_by_the_river_before_the_step_is_unlocked() -> void:
 	var scene: RoundScene = await _round_after(_unlock_round() - 1)
 	assert_false(state.unlocked_growth().has(STEP))
 	assert_null(scene.villager(LEON))
-	assert_eq(scene.villager_ids(), [] as Array[String])
+	assert_eq(scene.villager_ids().size(), ContextPicker.load_characters().size() - 1, "les autres habitants sont déjà dehors")
 	assert_null(scene.find_child("Villager_%s" % LEON, true, false))
 
 
@@ -132,12 +132,14 @@ func test_walking_up_to_him_shows_his_words_on_a_clean_label_and_reads_them() ->
 	var scene: RoundScene = await _round_after(_unlock_round())
 	_walk_to_free_time()
 	var postman: Postman = scene.postman()
-	postman.global_position = scene.villager(LEON).global_position + Vector3(3.5, 0, 0)
+	postman.global_position = scene.villager(LEON).global_position + Vector3(-3.5, 0, 0)
 	await wait_physics_frames(2)
-	assert_eq(scene.villager_near_postman(), "")
+	assert_false(scene.prompt_text().contains("Parler"), "trop loin pour lui parler")
 	postman.global_position = scene.villager(LEON).global_position + Vector3(1.0, 0, 0)
-	spoken.clear()
 	await wait_physics_frames(2)
+	assert_string_contains(scene.prompt_text(), "Parler")
+	spoken.clear()
+	_press(scene, &"interact")
 	var data: Dictionary = ContextPicker.load_characters()[LEON]
 	var line: String = scene.villager_line(LEON)
 	assert_string_contains(line, str(data["speech"]["greeting"]))
@@ -148,20 +150,24 @@ func test_walking_up_to_him_shows_his_words_on_a_clean_label_and_reads_them() ->
 	var bubble: WordLabel = scene.get_node("%Bubble") as WordLabel
 	assert_true(bubble.is_in_group(WordLabel.TARGET_GROUP))
 	assert_eq(bubble.read_text(), line)
-	# `interact` répète ce qu'il a dit.
 	spoken.clear()
-	var press := InputEventAction.new()
-	press.action = &"interact"
-	press.pressed = true
-	scene._unhandled_input(press)
-	assert_eq(spoken, [line] as Array[String])
-	# S'éloigner range la bulle.
-	postman.global_position = scene.villager(LEON).global_position + Vector3(5, 0, 0)
+	_press(scene, &"read_aloud")
+	assert_eq(spoken, [line] as Array[String], "le bouton de lecture répète ce qu'il a dit")
+	_press(scene, &"interact")
+	assert_eq(scene.bubble_text(), str(data["speech"]["chat"][0]), "lui reparler lui fait dire autre chose")
+	postman.global_position = scene.villager(LEON).global_position + Vector3(-5, 0, 0)
 	await wait_physics_frames(2)
 	assert_eq(scene.bubble_text(), "")
 
 
-func test_his_bubble_only_opens_in_free_time() -> void:
+func _press(scene: RoundScene, action: StringName) -> void:
+	var press := InputEventAction.new()
+	press.action = action
+	press.pressed = true
+	scene._unhandled_input(press)
+
+
+func test_he_never_speaks_before_the_child_asks_him_to() -> void:
 	var scene: RoundScene = await _round_after(_unlock_round())
 	scene._set_phase(RoundScene.Phase.WALK)
 	scene.postman().global_position = scene.villager(LEON).global_position + Vector3(1.0, 0, 0)
@@ -175,7 +181,7 @@ func test_every_clip_of_his_words_is_a_round_text_so_it_has_a_voice() -> void:
 	var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/round_texts.json"))
 	var clips: Array = Array(RoundTexts.round_texts(fixture["week"])).map(func(c: String) -> String: return Speech.normalize(c))
 	var data: Dictionary = ContextPicker.load_characters()[LEON]
-	for text: String in [data["name"], data["speech"]["greeting"], data["speech"]["request"], data["speech"]["word"]["text"]]:
+	for text: String in [data["name"], data["speech"]["greeting"], data["speech"]["request"], data["speech"]["word"]["text"]] + data["speech"]["chat"]:
 		for clip: String in Speech.split_clips(text):
 			assert_true(clips.has(Speech.normalize(clip)), "pas de voix pour « %s »" % clip)
 

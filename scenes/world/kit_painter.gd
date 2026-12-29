@@ -154,3 +154,13 @@ static func _mesh_nodes(root: Node) -> Array[Node]:
 			found.append(n)
 		stack.append_array(n.get_children())
 	return found
+
+
+static func dye(painted: Node3D, color: Color, amount: float) -> void:
+	for node: Node in painted.find_children("*", "MeshInstance3D", true, false):
+		var piece: MeshInstance3D = node as MeshInstance3D
+		for surface: int in piece.mesh.get_surface_count():
+			var dyed: ShaderMaterial = piece.get_active_material(surface).duplicate() as ShaderMaterial
+			dyed.set_shader_parameter(&"wash_color", color)
+			dyed.set_shader_parameter(&"wash", amount)
+			piece.set_surface_override_material(surface, dyed)

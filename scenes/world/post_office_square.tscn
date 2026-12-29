@@ -24,12 +24,6 @@
 [ext_resource type="Texture2D" path="res://assets/art/decors/ciel_v1.png" id="31_sky_painting"]
 [ext_resource type="Shader" path="res://shaders/ink_lines.gdshader" id="32_ink"]
 
-[sub_resource type="BoxShape3D" id="Shape_river_north"]
-size = Vector3(3.2, 2, 21)
-
-[sub_resource type="BoxShape3D" id="Shape_river_south"]
-size = Vector3(3.2, 2, 29)
-
 [sub_resource type="ShaderMaterial" id="Mat_sky"]
 shader = ExtResource("30_sky")
 shader_parameter/painting = ExtResource("31_sky_painting")
@@ -68,10 +62,10 @@ texture_filter = 5
 size = Vector2(240, 180)
 
 [sub_resource type="BoxShape3D" id="Shape_long_edge"]
-size = Vector3(84, 2, 1)
+size = Vector3(88, 2, 1)
 
 [sub_resource type="BoxShape3D" id="Shape_short_edge"]
-size = Vector3(1, 2, 54)
+size = Vector3(1, 2, 64)
 
 [sub_resource type="BoxShape3D" id="Shape_village_zone"]
 size = Vector3(140, 6, 100)
@@ -101,15 +95,15 @@ position = Vector3(3, 1, -22.5)
 shape = SubResource("Shape_long_edge")
 
 [node name="South" type="CollisionShape3D" parent="Edges"]
-position = Vector3(3, 1, 30)
+position = Vector3(3, 1, 38.5)
 shape = SubResource("Shape_long_edge")
 
 [node name="West" type="CollisionShape3D" parent="Edges"]
-position = Vector3(-37.5, 1, 4)
+position = Vector3(-39.5, 1, 8)
 shape = SubResource("Shape_short_edge")
 
 [node name="East" type="CollisionShape3D" parent="Edges"]
-position = Vector3(45, 1, 4)
+position = Vector3(46.5, 1, 8)
 shape = SubResource("Shape_short_edge")
 
 [node name="PostOffice" parent="." instance=ExtResource("2_building")]
@@ -124,31 +118,33 @@ position = Vector3(-1.9, 0, 1.4)
 script = ExtResource("6_model")
 model = ExtResource("11_mailbox")
 height = 1.15
+solid_radius = 0.28
 
 [node name="Parcel" type="Node3D" parent="PostOffice"]
 position = Vector3(1.9, 0, 1.6)
 script = ExtResource("6_model")
 model = ExtResource("15_parcel")
 height = 0.42
+solid_radius = 0.32
 
 [node name="Houses" type="Node3D" parent="."]
 
 [node name="HouseA" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, -5)
+transform = Transform3D(0.95534, 0, 0.29552, 0, 1, 0, -0.29552, 0, 0.95534, -16.8, 0, -6.6)
 model = ExtResource("17_bakery")
 height = 4.4
 model_facade_z = 0.44
 model_door_x = -0.37
 
 [node name="HouseB" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -5)
+transform = Transform3D(0.96639, 0, -0.25708, 0, 1, 0, 0.25708, 0, 0.96639, 15.4, 0, -7.2)
 model = ExtResource("18_workshop")
 height = 4.0
 model_facade_z = 0.43
 model_door_x = 0.12
 
 [node name="HouseC" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 15)
+transform = Transform3D(0.98007, 0, 0.19867, 0, 1, 0, -0.19867, 0, 0.98007, -13.4, 0, 13.8)
 model = ExtResource("19_gardener")
 height = 4.4
 yaw_degrees = -90.0
@@ -156,21 +152,21 @@ model_facade_z = 0.72
 model_door_x = 0.3
 
 [node name="HouseD" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.4, 0, -5)
+transform = Transform3D(0.98723, 0, 0.15932, 0, 1, 0, -0.15932, 0, 0.98723, 28.0, 0, -7.4)
 model = ExtResource("20_mill")
 height = 4.0
 model_facade_z = 0.75
 model_door_x = 0.0
 
 [node name="HouseE" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 15)
+transform = Transform3D(0.97134, 0, -0.2377, 0, 1, 0, 0.2377, 0, 0.97134, 14.4, 0, 14.4)
 model = ExtResource("21_farm")
 height = 4.0
 model_facade_z = 0.75
 model_door_x = 0.0
 
 [node name="HouseF" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.4, 0, -5)
+transform = Transform3D(0.94924, 0, 0.31457, 0, 1, 0, -0.31457, 0, 0.94924, -29.4, 0, -3.4)
 model = ExtResource("22_library")
 height = 4.2
 model_facade_z = 0.75
@@ -184,59 +180,54 @@ script = ExtResource("13_scenery")
 [node name="ToHouseA" type="Node3D" parent="PathDecor"]
 
 [node name="LaneMailbox" type="Node3D" parent="PathDecor/ToHouseA"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.4, 0, -2.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.6, 0, -4.6)
 script = ExtResource("6_model")
 model = ExtResource("11_mailbox")
 height = 1.15
+solid_radius = 0.28
 
 [node name="ToHouseB" type="Node3D" parent="PathDecor"]
 
 [node name="LaneMailbox" type="Node3D" parent="PathDecor/ToHouseB"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.6, 0, -2.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.7, 0, -4.6)
 script = ExtResource("6_model")
 model = ExtResource("11_mailbox")
 height = 1.15
-
-[node name="RiverBanks" type="StaticBody3D" parent="PathDecor/ToHouseB"]
-
-[node name="North" type="CollisionShape3D" parent="PathDecor/ToHouseB/RiverBanks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1, -12.5)
-shape = SubResource("Shape_river_north")
-
-[node name="South" type="CollisionShape3D" parent="PathDecor/ToHouseB/RiverBanks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1, 16.5)
-shape = SubResource("Shape_river_south")
+solid_radius = 0.28
 
 [node name="ToHouseC" type="Node3D" parent="PathDecor"]
 
 [node name="VegetableBed" type="MeshInstance3D" parent="PathDecor/ToHouseC"]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -14.8, 0, 13.6)
+transform = Transform3D(-0.19867, 0, 0.98007, 0, 1, 0, -0.98007, 0, -0.19867, -15.3, 0, 13.47)
 script = ExtResource("14_bed")
 size = Vector2(2, 0.8)
 
 [node name="ToHouseD" type="Node3D" parent="PathDecor"]
 
 [node name="LaneMailbox" type="Node3D" parent="PathDecor/ToHouseD"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.4, 0, -4.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.2, 0, -5.8)
 script = ExtResource("6_model")
 model = ExtResource("11_mailbox")
 height = 1.15
+solid_radius = 0.28
 
 [node name="ToHouseE" type="Node3D" parent="PathDecor"]
 
 [node name="LaneParcel" type="Node3D" parent="PathDecor/ToHouseE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.4, 0, 16.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.9, 0, 14.2)
 script = ExtResource("6_model")
 model = ExtResource("15_parcel")
 height = 0.42
+solid_radius = 0.32
 
 [node name="ToHouseF" type="Node3D" parent="PathDecor"]
 
 [node name="LaneMailbox" type="Node3D" parent="PathDecor/ToHouseF"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.4, 0, -2.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.6, 0, -1.2)
 script = ExtResource("6_model")
 model = ExtResource("11_mailbox")
 height = 1.15
+solid_radius = 0.28
 
 [node name="Pond" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 27)

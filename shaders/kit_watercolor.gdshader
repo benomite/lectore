@@ -72,7 +72,7 @@ vec3 triplanar(vec3 p, vec3 n) {
 void fragment() {
 	if (!IN_SHADOW_PASS && washed_out_from > 0.0) {
 		float washed = smoothstep(washed_out_at, washed_out_from, distance(world_pos, CAMERA_POSITION_WORLD));
-		if (paper_grain(FRAGCOORD.xy) > washed + 0.001) {
+		if (washed < 1.0 && paper_grain(FRAGCOORD.xy) >= washed) {
 			discard;
 		}
 	}

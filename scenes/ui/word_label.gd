@@ -37,6 +37,11 @@ const RESERVE_MARGIN: float = 8.0
 		shape = value
 		_paint_paper()
 
+@export var wash: Color = Palette.OCHRE:
+	set(value):
+		wash = value
+		_paint_paper()
+
 ## Largeur au-delà de laquelle le texte passe à la ligne, étiquette comprise. 0 : la largeur de
 ## l'écran moins ses marges. Un texte plus étroit garde sa largeur, sur une ligne.
 @export var max_width: float = 0.0:
@@ -133,7 +138,7 @@ func syllables_by_word() -> Array[PackedStringArray]:
 
 func _paint_paper() -> void:
 	if is_node_ready():
-		add_theme_stylebox_override(&"panel", PaperLabel.style(shape))
+		add_theme_stylebox_override(&"panel", PaperLabel.sheet(shape, wash))
 		_refresh()
 
 

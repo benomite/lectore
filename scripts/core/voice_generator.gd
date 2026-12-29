@@ -98,6 +98,7 @@ func _fetch(text: String, cfg: Dictionary, api_key: String) -> Dictionary:
 	var body: String = JSON.stringify({
 		"text": text,
 		"model_id": str(cfg.get("model", "")),
+		"language_code": str(cfg.get("language", "")),
 		"voice_settings": {"stability": float(cfg.get("stability", 0.0)), "similarity_boost": float(cfg.get("similarity", 0.0))},
 	})
 	var headers: PackedStringArray = ["xi-api-key: " + api_key, "Content-Type: application/json", "Accept: audio/mpeg"]

@@ -10,17 +10,20 @@ const WASHED_OUT_AT: float = 4.5
 
 var spots: Array[Vector3] = []
 
+var _stands: Array[Transform3D] = []
+var _placed: Transform3D
+
 
 static func grown(model: PackedScene, height: float, at: Array[Vector3], wind_reach: float, chance: RandomNumberGenerator) -> PaintedGroup:
 	var plant: Dictionary = _single_mesh(model, height, wind_reach)
 	return _group(plant["mesh"], at, _scattered(at, chance), plant["placed"])
 
 
-static func built(model: PackedScene, height: float, at: Array[Vector3]) -> PaintedGroup:
+static func built(model: PackedScene, height: float, at: Array[Vector3], turns: Array[float] = []) -> PaintedGroup:
 	var piece: Dictionary = _single_mesh(model, height, 0.0)
 	var upright: Array[Transform3D] = []
-	for spot: Vector3 in at:
-		upright.append(Transform3D(Basis.IDENTITY, spot))
+	for i: int in at.size():
+		upright.append(Transform3D(Basis(Vector3.UP, turns[i] if i < turns.size() else 0.0), at[i]))
 	return _group(piece["mesh"], at, upright, piece["placed"])
 
 
@@ -43,6 +46,20 @@ static func card(painting: Texture2D, height: float, wind_reach: float = 0.0) ->
 static func wash_out_near_the_camera(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"washed_out_from", WASHED_OUT_FROM)
 	material.set_shader_parameter(&"washed_out_at", WASHED_OUT_AT)
+
+
+func stop_the_postman(shape: CollisionShape3D) -> StaticBody3D:
+	var shapes: Array[CollisionShape3D] = []
+	for stand: Transform3D in _stands:
+		var placed: CollisionShape3D = shape.duplicate() as CollisionShape3D
+		placed.transform = Transform3D(stand.basis.orthonormalized(), stand.origin) * shape.transform
+		shapes.append(placed)
+	shape.free()
+	return Solids.furniture(self, shapes)
+
+
+func lean(index: int, angle: float) -> void:
+	multimesh.set_instance_transform(index, _stands[index] * Transform3D(Basis(Vector3.BACK, angle), Vector3.ZERO) * _placed)
 
 
 static func _tuft(painting: Texture2D, height: float, wind_reach: float) -> ArrayMesh:
@@ -81,6 +98,8 @@ static func _scattered(at: Array[Vector3], chance: RandomNumberGenerator) -> Arr
 static func _group(mesh: Mesh, at: Array[Vector3], transforms: Array[Transform3D], placed: Transform3D) -> PaintedGroup:
 	var group: PaintedGroup = PaintedGroup.new()
 	group.spots = at
+	group._stands = transforms
+	group._placed = placed
 	group.multimesh = MultiMesh.new()
 	group.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	group.multimesh.mesh = mesh

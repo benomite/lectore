@@ -4,7 +4,7 @@ extends Control
 ## SessionDirector compose la tournée ; cette scène guide le facteur et ouvre les exercices.
 ##
 ## L'enfant ne peut pas rester bloqué : la consigne est écrite, lue et relue par le bouton de
-## lecture ; une flèche flotte au-dessus de la bonne porte ; arriver devant la porte suffit
+## lecture ; un oiseau bleu vole devant lui et se pose sur la bonne porte ; arriver devant la porte suffit
 ## (pas de bouton à deviner) ; une mauvaise porte donne une réplique gentille ; un exercice finit
 ## toujours (RetryFlow) ; un gabarit introuvable est sauté au lieu de bloquer la tournée.
 
@@ -24,18 +24,8 @@ const ALBUM_LAYER: int = 14
 const PRESENTATION_LAYER: int = 12
 ## Calque du rideau de la tournée : au-dessus de tout, il cache les coupes de caméra (#385).
 const CURTAIN_LAYER: int = 15
-## Hauteur de la flèche au-dessus de la porte, et son rebond.
-const MARKER_HEIGHT: float = 3.9
-const MARKER_BOB: float = 0.25
-## La flèche jaune peinte au sol : à quelle distance du facteur elle se pose, sa taille (largeur, longueur
-## de la pointe, longueur de la hampe), et à quelle distance (au sol) de la porte elle laisse la place
-## à la flèche de la porte.
-const GUIDE_AHEAD: float = 2.4
-const GUIDE_WIDTH: float = 1.3
-const GUIDE_HEAD_LENGTH: float = 0.9
-const GUIDE_SHAFT_LENGTH: float = 1.1
-const GUIDE_GROUND_LIFT: float = 0.06
-const GUIDE_HANDOVER_DISTANCE: float = 7.0
+## Distance (au sol) à la porte où l'oiseau bleu quitte le facteur pour s'y poser.
+const PERCH_DISTANCE: float = 7.0
 ## Pied du tableau des cartes postales (repère du bâtiment) : un panneau sur poteaux, planté au sol à
 ## gauche du bureau de poste, à côté de ses murs (ni devant sa porte ni devant ses fenêtres).
 const BOARD_POSITION: Vector3 = Vector3(-4.2, 0.0, 0.4)
@@ -50,14 +40,14 @@ const MAP_BOARD_RADIUS: float = 1.8
 const SPEECH_WAIT_MS: int = 6000
 ## Distance (au sol) à une carte postale cachée pour la ramasser.
 const POSTCARD_RADIUS: float = 1.3
-## Distance (au sol) à un habitant du village pour qu'il parle.
-const VILLAGER_RADIUS: float = 2.0
+const GUEST_RADIUS: float = 2.0
+const RESIDENT_BODY_RADIUS: float = 0.35
+const GREETING_DISTANCE: float = 5.0
 const INHABITANT_HEIGHT: float = 1.7
 ## Temps (s) avant que `interact` puisse finir la fête : l'appui qui ferme le retour ne la ferme pas aussitôt.
 const PARTY_MIN_SECONDS: float = 1.5
 ## Pied de l'affiche de la leçon (repère du bâtiment), à droite du tableau de la carte.
 const POSTER_POSITION: Vector3 = Vector3(5.4, 0.0, 0.4)
-const SPOT_POMPON: StringName = &"pompon"
 ## Où Pompon, le chat du bureau de poste, attend le facteur au début de la tournée.
 const POMPON_HOME: Vector3 = Vector3(-1.4, 0.0, -7.4)
 ## Combien de pas derrière le facteur il trotte, à quelle distance de la porte il s'arrête, et à quelle
@@ -65,9 +55,13 @@ const POMPON_HOME: Vector3 = Vector3(-1.4, 0.0, -7.4)
 const POMPON_FOLLOW_DISTANCE: float = 1.8
 const POMPON_DOOR_DISTANCE: float = 1.0
 const POMPON_RUB_DISTANCE: float = 0.6
-const POSTMAN_HEAD_HEIGHT: float = 1.6
-## Écart horizontal, en pixels d'écran, entre la tête du facteur et sa bulle du temps libre.
-const BUBBLE_BESIDE_POSTMAN: float = 90.0
+const NOTE_FONT: int = 30
+const NOTE_WIDTH: float = 620.0
+const BUBBLE_FONT: int = 40
+const BUBBLE_WIDTH: float = 1180.0
+const PROMPT_FONT: int = 34
+const ANSWER_SECONDS: float = 9.0
+const STEP_BACK: float = 1.0
 ## L'habitant qui accueille le facteur devant le bureau de poste, et où il se tient (par rapport à la porte).
 const WELCOMER: String = "mme_farine"
 const WELCOMER_OFFSET: Vector3 = Vector3(-2.0, 0.0, 1.6)
@@ -115,8 +109,8 @@ var _standing_still_s: float = 0.0
 var _growth_go: String = ""
 ## La phrase du bouton de la carte telle qu'elle est écrite, "" quand elle n'a pas été donnée.
 var _map_intro_shown: String = ""
-var _marker: Node3D
-var _guide: MeshInstance3D
+var _guide: GuideBird
+var _curiosities: VillageCuriosities
 var _ways: WalkingWays = null
 var _signs: VillageSigns
 var _map: VillageMap
@@ -124,16 +118,16 @@ var _map_board: Node3D
 var _album: PostcardAlbum
 var _presentation: WordPresentationCard
 var _reveal: PostcardReveal
-var _riddle: WordLabel
 ## La devinette de la carte cachée est due à l'écran (elle ne s'affiche que si aucune autre bulle ne parle).
 var _riddle_wanted: bool = false
 var _postcard: Node3D
 var _postcard_id: String = ""
-## Les habitants du village (hors maisons) déjà arrivés, par id, et celui à qui le facteur parle.
+## Les habitants du village déjà arrivés, par id, et ce que chacun a à dire.
 var _villagers: Dictionary = {}
-var _talking_to: String = ""
-var _spot_said: String = ""
-var _time: float = 0.0
+var _talks: Dictionary = {}
+var _answer: String = ""
+var _answering: Curiosity = null
+var _answer_age: float = 0.0
 ## La fête de la semaine, donnée par le retour : une phrase par invité (VillageParty.toasts) et l'objet notable.
 var _party_toasts: Array[Dictionary] = []
 var _party_notable_text: String = ""
@@ -141,17 +135,18 @@ var _party_decor: PartyDecor = null
 var _party_guests: Dictionary = {}
 var _party_age: float = 0.0
 var _party_talking_to: String = ""
-## La leçon de la règle (#340), la phase où elle a été ouverte, ce qui suit sa fermeture, et si le facteur est
-## devant l'affiche qui la rouvre.
+## La leçon de la règle (#340), la phase où elle a été ouverte, et ce qui suit sa fermeture.
 var _lesson: LessonCard
 var _lesson_from: Phase = Phase.IDLE
 var _lesson_then: Callable = Callable()
-var _poster_was_near: bool = false
 
 @onready var _world: Node3D = $Village/WorldView/World/PostOfficeSquare
 @onready var _postman: Postman = _world.get_node("Postman") as Postman
 @onready var _instruction: WordLabel = %Instruction
 @onready var _bubble: WordLabel = %Bubble
+@onready var _riddle: WordLabel = %Riddle
+@onready var _prompt: WordLabel = %Prompt
+@onready var _speaking: HBoxContainer = %Speaking
 @onready var _backdrop: ColorRect = %ExerciseBackdrop
 @onready var _host: Control = %ExerciseHost
 @onready var _return: RoundReturn = %Return
@@ -168,7 +163,7 @@ func _ready() -> void:
 	characters = ContextPicker.load_characters()
 	_backdrop.color = Color(Palette.PAPER, Palette.EXERCISE_VEIL_ALPHA)
 	_backdrop.visible = false
-	_bubble.visible = false
+	_size_the_papers()
 	_return.visible = false
 	_return.closed.connect(_on_return_closed)
 	_lesson = LessonCard.new()
@@ -210,18 +205,13 @@ func _ready() -> void:
 	_reveal.name = "PostcardReveal"
 	album_layer.add_child(_reveal)
 	album_layer.add_child(_album)
-	_marker = _make_marker()
-	_marker.visible = false
-	_world.add_child(_marker)
-	_guide = _make_guide()
-	_guide.visible = false
+	_guide = GuideBird.new()
+	_guide.name = "GuideBird"
 	_world.add_child(_guide)
+	_make_curiosities()
+	refresh_villagers()
+	_postman.splashed.connect(_on_postman_splashed)
 	refresh_growth()
-	_riddle = _bubble.duplicate() as WordLabel
-	_riddle.unique_name_in_owner = false
-	_riddle.name = "RiddleCard"
-	_riddle.visible = false
-	_bubble.get_parent().add_child(_riddle)
 	var hints: Node = get_node_or_null(^"/root/InputHints")
 	if hints != null:
 		hints.connect(&"device_changed", _rename_map_button)
@@ -328,9 +318,13 @@ func bike_gift_line() -> String:
 
 
 func _line_naming_button(line_id: String, action: StringName) -> String:
+	return PostmanName.fill(str(lines.get(line_id, "")).replace("{%s}" % action, _button_name(action)))
+
+
+func _button_name(action: StringName) -> String:
 	var hints: Node = get_node_or_null(^"/root/InputHints")
 	var device: StringName = hints.get(&"profile") if hints != null else InputHints.KEYBOARD
-	return PostmanName.fill(str(lines.get(line_id, "")).replace("{%s}" % action, InputHints.glyph_for(device, action)))
+	return InputHints.glyph_for(device, action)
 
 
 ## Le lieu (nom du bâtiment) dont le facteur est devant la porte, "" s'il n'est devant aucune.
@@ -373,15 +367,16 @@ func hidden_postcard_id() -> String:
 	return _postcard_id if _postcard != null else ""
 
 
-func marker_position() -> Vector3:
-	return _marker.global_position if _marker.visible else Vector3.INF
+func guide() -> GuideBird:
+	return _guide
 
 
-## Le sens (au sol, normé) où pointe la flèche peinte au sol, `Vector3.ZERO` quand elle n'est pas là.
-func guide_direction() -> Vector3:
-	if not _guide.visible:
-		return Vector3.ZERO
-	return Vector3(-sin(_guide.rotation.y), 0.0, -cos(_guide.rotation.y))
+func curiosities() -> VillageCuriosities:
+	return _curiosities
+
+
+func prompt_text() -> String:
+	return _prompt.text if _prompt.visible else ""
 
 
 func inhabitant() -> InhabitantCard:
@@ -423,9 +418,8 @@ func pompon() -> Pompon:
 	return _pompon
 
 
-## Au tableau de la carte, `interact` l'ouvre (jeu libre) ; carte ouverte, `interact` la ferme et
-## `read_aloud` lit une étiquette (la carte s'en charge). Près du tableau des cartes postales,
-## `interact` ou `read_aloud` lit la phrase de chaque carte trouvée.
+## `interact` touche ce qui est à portée de main (un banc, une bête, un habitant, un panneau…) ;
+## `read_aloud` relit ce qui vient d'être dit, ou les cartes du tableau.
 func _unhandled_input(event: InputEvent) -> void:
 	if _lesson.is_open():
 		return  # la leçon passe d'une étape à l'autre avec `interact` ; `read_aloud` relit la ligne visée (ReadAloud)
@@ -440,31 +434,104 @@ func _unhandled_input(event: InputEvent) -> void:
 	if phase == Phase.PARTY:
 		_handle_party_input(event)
 		return
-	if event.is_action_pressed(&"interact") and phase == Phase.FREE and near_map_board():
+	if not is_strolling():
+		return
+	var answered: bool = false
+	if event.is_action_pressed(&"interact"):
+		answered = touch_at_hand()
+	elif event.is_action_pressed(&"read_aloud"):
+		answered = _repeat_the_answer() or read_board() != ""
+	if answered:
+		get_viewport().set_input_as_handled()
+
+
+func is_strolling() -> bool:
+	return phase in [Phase.WALK, Phase.FREE]
+
+
+func at_hand() -> Curiosity:
+	return _curiosities.at_hand(_postman.global_position) if is_strolling() else null
+
+
+func touch_at_hand() -> bool:
+	if _map.is_open():
 		toggle_map()
-		get_viewport().set_input_as_handled()
+		return true
+	if _postman.seated:
+		_postman.stand_up()
+		return true
+	var near: Curiosity = at_hand()
+	if near == null:
+		return false
+	_forget_the_answer()
+	_keep_answer(near.touch(_postman), near)
+	return true
+
+
+func _keep_answer(text: String, from: Curiosity) -> void:
+	if text == "":
 		return
-	if event.is_action_pressed(&"interact") and near_poster():
-		open_lesson()
-		get_viewport().set_input_as_handled()
+	_answer = PostmanName.fill(text)
+	_answering = from
+	_answer_age = 0.0
+	_say(_answer)
+
+
+func _forget_the_answer() -> void:
+	if _answer != "" and _bubble.text == _answer:
+		_bubble.visible = false
+	if _answer != "":
+		_inhabitant.hide_card()
+	_bubble.wash = Palette.OCHRE
+	_answer = ""
+	_answering = null
+
+
+func _check_answer(delta: float) -> void:
+	_answer_age += delta
+	var left_behind: bool = _answering != null and _answering.gap_to(_postman.global_position) > STEP_BACK
+	if _answer != "" and (left_behind or _answer_age > ANSWER_SECONDS):
+		_forget_the_answer()
+
+
+func _repeat_the_answer() -> bool:
+	if _answer == "" or not _bubble.visible:
+		return false
+	speaker.call(_answer)
+	return true
+
+
+func _show_prompt() -> void:
+	var near: Curiosity = at_hand() if _postman.controlled and not _map.is_open() else null
+	_prompt.visible = near != null
+	if near == null:
 		return
-	if event.is_action_pressed(&"interact") and near_board():
-		open_album()
-		get_viewport().set_input_as_handled()
-		return
-	var reads: bool = event.is_action_pressed(&"read_aloud")
-	if not reads and not event.is_action_pressed(&"interact"):
-		return
-	if reads and read_board() != "":
-		get_viewport().set_input_as_handled()
-		return
-	var near: String = villager_near_postman()
-	if phase == Phase.FREE and near != "" and door_near_postman() == "":
-		talk_to(near)  # `interact` ou `read_aloud` répète ce qu'il a dit
-		get_viewport().set_input_as_handled()
-	elif phase == Phase.FREE and not reads and spot_near_postman() != "":
-		visit_spot(spot_near_postman())
-		get_viewport().set_input_as_handled()
+	var verb: String = str((lines.get("verbs", {}) as Dictionary).get("stand" if _postman.seated else String(near.verb), ""))
+	var wanted: String = "%s · %s" % [_button_name(&"interact"), verb]
+	if _prompt.text != wanted:
+		_prompt.text = wanted
+		_prompt.spoken_text = verb
+
+
+func _on_postman_splashed() -> void:
+	_curiosities.splash_at(_postman.global_position)
+	if is_strolling() and not _bubble.visible:
+		_keep_answer(_curiosities.next_swimming_line(), null)
+
+
+func _make_curiosities() -> void:
+	_curiosities = VillageCuriosities.new()
+	_curiosities.name = "Curiosities"
+	_world.add_child(_curiosities)
+	_curiosities.build(_world, lines.get("curiosities", {}))
+	_curiosities.add(Curiosity.of(&"pompon", &"pet", 0.4).after_the_others().low().reacting(func(_by: Postman) -> void: _pompon.purr()), _pompon)
+	_curiosities.add(Curiosity.of(&"map_board", &"look", 0.4).reacting(func(_by: Postman) -> void: toggle_map()), _map_board)
+	_curiosities.add(Curiosity.of(&"album", &"look", 0.8).reacting(func(_by: Postman) -> void: open_album()), _board.get_parent() as Node3D, _board.position)
+	_curiosities.add(Curiosity.of(&"lesson", &"read", 0.4).reacting(func(_by: Postman) -> void: open_lesson()), _poster)
+	for crossing: Node3D in _signs.crossings():
+		_curiosities.add(Curiosity.of(&"sign", &"read", 0.3).saying([_signs.reading_of(crossing)]), crossing)
+	for village_place: VillagePlace in _village_places():
+		_curiosities.add(Curiosity.of(&"place", &"read", 1.4).answering(village_place.sign_text), village_place)
 
 
 ## À la fête, `interact` la finit (une fois les premières secondes passées) ; `read_aloud` répète ce que dit
@@ -518,15 +585,6 @@ func open_lesson() -> bool:
 	return true
 
 
-## Vrai si le facteur est devant l'affiche de la leçon (en marchant ou en temps libre, et pas devant une porte).
-func near_poster() -> bool:
-	return _poster.visible and phase in [Phase.WALK, Phase.FREE] and door_near_postman() == "" and _poster.is_near(_postman.global_position)
-
-
-func poster_line() -> String:
-	return _line_naming_button("lesson_poster", &"interact")
-
-
 ## L'habitant qui donne la leçon : celui de la première livraison de la tournée, sinon le premier du village.
 func _teacher() -> Dictionary:
 	for step: Dictionary in director.get(&"steps"):
@@ -544,6 +602,7 @@ func _show_lesson(mode: String, then: Callable) -> void:
 	_postman.controlled = false
 	_postman.walk_direction = Vector3.ZERO
 	_instruction.visible = false
+	_forget_the_answer()
 	_bubble.visible = false
 	_inhabitant.show_inhabitant(_teacher())
 	_backdrop.visible = true
@@ -568,25 +627,12 @@ func _on_lesson_closed() -> void:
 		then.call()
 
 
-## Devant l'affiche, une phrase dit ce qu'elle est et comment la lire ; en s'éloignant, elle se range.
-func _check_poster() -> void:
-	var near: bool = near_poster()
-	if near == _poster_was_near:
-		return
-	_poster_was_near = near
-	if near:
-		_say(poster_line())
-	elif _bubble.text == poster_line():
-		_bubble.visible = false
-
-
 ## Vrai si le facteur est devant le tableau des cartes (jeu libre, et pas devant une porte).
 func near_board() -> bool:
 	return phase == Phase.FREE and door_near_postman() == "" and _board.is_near(_postman.global_position)
 
 
 func _physics_process(delta: float) -> void:
-	_time += delta
 	if _map.is_open():
 		if near_map_board():
 			_map.set_postman(_postman_ground())
@@ -594,27 +640,22 @@ func _physics_process(delta: float) -> void:
 			_map.close()  # s'éloigner du tableau referme la carte
 	_update_guide()
 	_show_one_bubble()
-	_place_bubbles()
-	if _marker.visible:
-		var door: Vector3 = door_of(target)
-		_marker.global_position = door + Vector3.UP * (MARKER_HEIGHT + sin(_time * 3.0) * MARKER_BOB)
-		_marker.rotate_y(delta * 1.5)
+	_check_answer(delta)
+	_show_prompt()
+	_leave_room_for_the_portrait()
 	var sound: Node = get_node_or_null(^"/root/Sound")
 	if sound != null:
 		sound.call(&"set_river_gain", AudioMix.river_gain(_postman.global_position))
 	for village_place: VillagePlace in _village_places():
 		village_place.update_near(_postman.global_position)
 	_signs.update_near(_postman.global_position, not phase in [Phase.EXERCISE, Phase.RETURN, Phase.LESSON])
+	_greet_the_postman()
 	_move_pompon(delta)
 	if phase == Phase.WALK:
-		_check_poster()
 		_track_standing_still(delta)
 		_check_arrival()
 	elif phase == Phase.FREE:
-		_check_poster()
 		_check_postcard()  # sans attendre : la lecture de la phrase se fait dans la coroutine
-		_check_villagers()
-		_check_spot_bubble()
 	elif phase == Phase.PARTY:
 		_party_age += delta
 		_check_party_guests()
@@ -682,22 +723,39 @@ func _on_village_grown(_steps: Array) -> void:
 	_refresh_village_places()
 
 
-## Pose dans le village chaque habitant dont l'étape `inhabitant` est franchie (et qui vit dehors :
-## `spot`). Il reste pour de bon : l'historique des tournées ne se vide pas. Sans profil, personne.
+## Pose dans le village chaque habitant qui a sa place dehors (`spot`). Celui qui n'a pas de maison (`Village`)
+## attend que son étape de croissance soit franchie, puis reste pour de bon.
 func refresh_villagers() -> void:
+	for id: String in characters:
+		var data: Dictionary = characters[id]
+		if not _villagers.has(id) and data.has("spot") and data.has("speech") and _has_moved_in(data):
+			_settle(id, data)
+
+
+func _has_moved_in(data: Dictionary) -> bool:
+	if data["place"] != "Village":
+		return true
 	var profile: Node = state()
 	var unlocked: Array = profile.call(&"unlocked_growth") if profile != null else []
-	for step: Dictionary in _growth_steps(profile):
-		if str(step.get("kind", "")) != "inhabitant" or not unlocked.has(step.get("id", "")):
-			continue
-		var id: String = str(step.get("target", ""))
-		var data: Dictionary = characters.get(id, {})
-		if data.is_empty() or not data.has("spot") or not data.has("speech") or _villagers.has(id):
-			continue
-		var spot: Array = data["spot"]
-		var villager: Node3D = _make_villager(data, Vector3(float(spot[0]), 0.0, float(spot[1])))
-		_world.add_child(villager)
-		_villagers[id] = villager
+	return _growth_steps(profile).any(func(step: Dictionary) -> bool:
+		return step.get("kind", "") == "inhabitant" and step.get("target", "") == data["id"] and unlocked.has(step.get("id", "")))
+
+
+func _settle(id: String, data: Dictionary) -> void:
+	var spot: Array = data["spot"]
+	var resident: PaintedCharacter = _make_villager(data, Vector3(float(spot[0]), 0.0, float(spot[1])))
+	_world.add_child(resident)
+	Solids.passer_by(resident, RESIDENT_BODY_RADIUS)
+	_villagers[id] = resident
+	var chat: Array = (data["speech"] as Dictionary).get("chat", [])
+	_talks[id] = _curiosities.add(Curiosity.of(&"resident", &"talk", 0.4).saying([villager_line(id)] + chat).answering(talk_to.bind(id)), resident)
+
+
+func _show_resident(id: String, shown: bool) -> void:
+	var resident: Node3D = villager(id)
+	if resident != null:
+		resident.visible = shown
+		resident.get_node(^"Body").process_mode = Node.PROCESS_MODE_INHERIT if shown else Node.PROCESS_MODE_DISABLED
 
 
 func _growth_steps(profile: Node) -> Array[Dictionary]:
@@ -719,82 +777,30 @@ func villager(id: String) -> Node3D:
 	return _villagers.get(id) as Node3D
 
 
-## L'habitant du village dont le facteur est tout près, "" si personne.
-func villager_near_postman() -> String:
-	for id: Variant in _villagers:
-		var to_villager: Vector3 = (_villagers[id] as Node3D).global_position - _postman.global_position
-		if Vector2(to_villager.x, to_villager.z).length() <= VILLAGER_RADIUS:
-			return str(id)
-	return ""
-
-
 ## Ce que dit un habitant : son bonjour, puis sa demande.
 func villager_line(id: String) -> String:
 	var speech: Dictionary = (characters.get(id, {}) as Dictionary).get("speech", {})
 	return (str(speech.get("greeting", "")) + " " + str(speech.get("request", ""))).strip_edges()
 
 
-## Sa bulle sur l'étiquette nette, lue à voix haute. Rend le texte dit.
+## Ce qu'il répond au facteur qui lui parle : son bonjour, puis une phrase nouvelle à chaque fois ; la première
+## rencontre avec le pêcheur donne le vélo. Son portrait accompagne sa phrase.
 func talk_to(id: String) -> String:
-	var text: String = villager_line(id)
+	_inhabitant.show_inhabitant(characters.get(id, {}))
+	_bubble.wash = Color(str((characters.get(id, {}) as Dictionary).get("color", Palette.OCHRE.to_html())))
 	var profile: Node = state()
 	if profile != null and profile.call(&"bike_due", id):
-		text = bike_gift_line()
 		profile.call(&"give_bike")
 		_refresh_bike()
-	_say(text)
-	_talking_to = id
-	return text
+		return bike_gift_line()
+	return (_talks[id] as Curiosity).next_saying()
 
 
-## Le coin vivant du village où `interact` fait réagir quelque chose : Pompon d'abord, puis la fontaine, la
-## cloche, les canards. `&""` si le facteur n'est près d'aucun.
-func spot_near_postman() -> StringName:
-	if _pompon.is_near(_postman.global_position):
-		return SPOT_POMPON
-	var life: VillageLife = _world.get_node_or_null(^"Life") as VillageLife
-	return life.spot_near(_postman.global_position) if life != null else &""
-
-
-## Le coin réagit (éclaboussure, cloche, canards, ronron) et sa phrase drôle, lue à voix haute, s'affiche.
-## Rend le texte dit.
-func visit_spot(spot_id: StringName) -> String:
-	if spot_id == SPOT_POMPON:
-		_pompon.purr()
-	else:
-		(_world.get_node(^"Life") as VillageLife).react(spot_id)
-	var text: String = spot_line(spot_id)
-	_say(text)
-	_spot_said = text
-	return text
-
-
-func spot_line(spot_id: StringName) -> String:
-	return str((lines.get("spots", {}) as Dictionary).get(String(spot_id), ""))
-
-
-func _check_spot_bubble() -> void:
-	if _spot_said != "" and spot_near_postman() == &"":
-		if _bubble.text == _spot_said:
-			_bubble.visible = false
-		_spot_said = ""
-
-
-## S'approcher d'un habitant du village le fait parler (comme une porte : pas de bouton à trouver) ;
-## s'en éloigner range sa bulle. Jeu libre seulement.
-func _check_villagers() -> void:
+func _greet_the_postman() -> void:
 	for id: Variant in _villagers:
-		_face_postman(_villagers[id] as PaintedCharacter)
-	var near: String = villager_near_postman()
-	if near == _talking_to:
-		return
-	if near == "":
-		if _bubble.text in [villager_line(_talking_to), bike_gift_line()]:
-			_bubble.visible = false
-		_talking_to = ""
-		return
-	if door_near_postman() == "":
-		talk_to(near)
+		var resident: PaintedCharacter = _villagers[id] as PaintedCharacter
+		if resident.global_position.distance_to(_postman.global_position) < GREETING_DISTANCE:
+			_face_postman(resident)
 
 
 func _make_villager(data: Dictionary, spot: Vector3) -> PaintedCharacter:
@@ -825,6 +831,7 @@ func _welcome() -> void:
 	_postman.controlled = false
 	var host: Dictionary = characters.get(WELCOMER, {})
 	_inhabitant.show_inhabitant(host)
+	_show_resident(WELCOMER, false)
 	var neighbour: PaintedCharacter = _make_villager(host, door_of("PostOffice") + WELCOMER_OFFSET) if not host.is_empty() else null
 	if neighbour != null:
 		_world.add_child(neighbour)
@@ -839,6 +846,7 @@ func _welcome() -> void:
 		await _tell(&"go", "welcome_go")
 	if neighbour != null:
 		neighbour.queue_free()
+	_show_resident(WELCOMER, true)
 	_inhabitant.hide_card()
 	_bubble.visible = false
 	opening_stage = &""
@@ -930,11 +938,12 @@ func _begin_step(step: Dictionary) -> void:
 	_set_phase(Phase.WALK)
 	_postman.controlled = true
 	_refresh_bike()
-	_ways = WalkingWays.new(_world.get_world_3d(), _postman)
+	_ways = WalkingWays.new(_world.get_world_3d(), _postman, (_world as SquareDressing).ground.is_water)
 	_update_guide()
 	_doors_already_here = doors_near_postman()
 	_last_postman_position = _postman.global_position
 	_standing_still_s = 0.0
+	_forget_the_answer()
 	_bubble.visible = false
 	_inhabitant.hide_card()
 	match str(step["kind"]):
@@ -947,21 +956,18 @@ func _begin_step(step: Dictionary) -> void:
 	_check_arrival()
 
 
-## En marche, une flèche jaune au sol devant le facteur montre la porte ; près de la porte, c'est la
-## pointe terre cuite qui rebondit au-dessus d'elle qui dit « c'est ici ». Ni l'une ni l'autre ailleurs.
+## En marche, un petit oiseau bleu vole à quelques pas devant le facteur, par le bon chemin ; près de la
+## bonne porte, il s'y pose et l'attend, sur l'enseigne.
 func _update_guide() -> void:
-	var walking: bool = phase == Phase.WALK and target != ""
-	var to_door: Vector3 = door_of(target) - _postman.global_position if walking else Vector3.ZERO
-	to_door.y = 0.0
-	var near_door: bool = walking and to_door.length() <= GUIDE_HANDOVER_DISTANCE
-	_marker.visible = near_door
-	_guide.visible = walking and not near_door
-	if not _guide.visible:
+	if phase != Phase.WALK or target == "":
+		_guide.visible = false
 		return
-	var heading: Vector3 = _ways.heading(_postman.global_position, door_of(target))
-	_guide.global_position = _postman.global_position + heading * GUIDE_AHEAD
-	_guide.global_position.y = _postman.global_position.y + GUIDE_GROUND_LIFT
-	_guide.rotation = Vector3(0.0, atan2(-heading.x, -heading.z), 0.0)
+	var here: Vector3 = _postman.global_position
+	var to_door: Vector3 = door_of(target) - here
+	if Vector2(to_door.x, to_door.z).length() <= PERCH_DISTANCE:
+		_guide.perch(_signs.perch_over(target), here)
+	else:
+		_guide.lead(here, _ways.heading(here, door_of(target)))
 
 
 func _track_standing_still(delta: float) -> void:
@@ -994,8 +1000,9 @@ func _arrive() -> void:
 	_postman.on_bike = false
 	_postman.controlled = false
 	_postman.walk_direction = Vector3.ZERO
-	_marker.visible = false
+	_postman.stand_up()
 	_guide.visible = false
+	_forget_the_answer()
 	_bubble.visible = false
 	var step: Dictionary = director.call(&"current_step")
 	if step["kind"] == RoundBuilder.KIND_RETURN:
@@ -1077,6 +1084,7 @@ func _enter_place(building_id: String) -> void:
 	await _fade_curtain(1.0)
 	_doorstep = Doorstep.of(_world.find_child(building_id, true, false) as Building)
 	_world.add_child(_doorstep)
+	_show_resident(ContextPicker.character_of(building_id, characters), false)
 	ExerciseFrame.anchor_to(_host, Doorstep.EXERCISE_FRAME)
 	var camera: GuidedCamera = _world.get_node_or_null("Camera") as GuidedCamera
 	if camera != null:
@@ -1101,6 +1109,8 @@ func _leave_place() -> void:
 	if camera != null:
 		camera.leave_set()
 	if _doorstep != null:
+		for id: String in characters:
+			_show_resident(id, true)
 		_doorstep.queue_free()
 		_doorstep = null
 
@@ -1169,7 +1179,7 @@ func begin_party() -> void:
 	_party_age = 0.0
 	_postman.controlled = true
 	for id: Variant in _villagers:
-		(_villagers[id] as Node3D).visible = false
+		_show_resident(str(id), false)
 	_party_decor = PartyDecor.new()
 	_party_decor.name = "PartyDecor"
 	_world.add_child(_party_decor)
@@ -1209,7 +1219,7 @@ func end_party() -> void:
 	_party_talking_to = ""
 	_bubble.visible = false
 	for id: Variant in _villagers:
-		(_villagers[id] as Node3D).visible = true
+		_show_resident(str(id), true)
 	var sound: Node = get_node_or_null(^"/root/Sound")
 	if sound != null:
 		sound.call(&"stop_party_music")
@@ -1236,7 +1246,7 @@ func party_guest(id: String) -> Node3D:
 ## L'invité dont le facteur est tout près, "" si personne.
 func party_guest_near_postman() -> String:
 	var nearest: String = ""
-	var nearest_distance: float = VILLAGER_RADIUS
+	var nearest_distance: float = GUEST_RADIUS
 	for id: Variant in _party_guests:
 		var to_guest: Vector3 = (_party_guests[id] as Node3D).global_position - _postman.global_position
 		var distance: float = Vector2(to_guest.x, to_guest.z).length()
@@ -1386,6 +1396,9 @@ func _check_postcard() -> void:
 
 func _set_phase(value: Phase) -> void:
 	phase = value
+	for kind: StringName in [&"map_board", &"album"]:
+		for board: Curiosity in _curiosities.of_kind(kind):
+			board.is_open = value == Phase.FREE
 	phase_changed.emit(value)
 
 
@@ -1421,19 +1434,22 @@ func _show_one_bubble() -> void:
 	_riddle.visible = _riddle_wanted and not _bubble.visible
 
 
-## En temps libre, la bulle se pose à côté du facteur, à l'écran ; sinon elle reprend sa place sous la consigne.
-func _place_bubbles() -> void:
-	var beside_postman: bool = phase == Phase.FREE
-	var camera: Camera3D = _world.get_node_or_null("Camera") as Camera3D
-	for bubble: WordLabel in [_bubble, _riddle]:
-		bubble.top_level = beside_postman and camera != null
-		if not bubble.top_level or not bubble.visible:
-			continue
-		var ratio: Vector2 = get_viewport().get_visible_rect().size / camera.get_viewport().get_visible_rect().size
-		var head: Vector2 = camera.unproject_position(_postman.global_position + Vector3.UP * POSTMAN_HEAD_HEIGHT) * ratio
-		var room: Vector2 = get_viewport().get_visible_rect().size - bubble.get_combined_minimum_size() - Vector2.ONE * WordLabel.SCREEN_MARGIN
-		var wanted: Vector2 = head + Vector2(BUBBLE_BESIDE_POSTMAN, -bubble.get_combined_minimum_size().y)
-		bubble.position = wanted.clamp(Vector2.ONE * WordLabel.SCREEN_MARGIN, room.max(Vector2.ONE * WordLabel.SCREEN_MARGIN)).round()
+func _size_the_papers() -> void:
+	_bubble.visible = false
+	_riddle.visible = false
+	_prompt.visible = false
+	for note: WordLabel in [_instruction, _riddle]:
+		note.set_font_size(NOTE_FONT)
+		note.max_width = NOTE_WIDTH
+	_bubble.set_font_size(BUBBLE_FONT)
+	_bubble.max_width = BUBBLE_WIDTH
+	_prompt.set_font_size(PROMPT_FONT)
+	_prompt.wash = Palette.RIVER_BLUE
+	_riddle.wash = Palette.LINDEN
+
+
+func _leave_room_for_the_portrait() -> void:
+	_speaking.offset_left = InhabitantCard.PORTRAIT_ZONE_WIDTH if _inhabitant.visible else WordLabel.SCREEN_MARGIN
 
 
 func _wait_speech() -> void:
@@ -1598,49 +1614,6 @@ func _make_postcard() -> Node3D:
 	card.material_override = material
 	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return card
-
-
-## La flèche au-dessus de la bonne porte : une pointe vers le bas, terre cuite, sans texte.
-func _make_marker() -> Node3D:
-	var arrow := MeshInstance3D.new()
-	arrow.name = "Marker"
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.45
-	mesh.bottom_radius = 0.0
-	mesh.height = 0.8
-	mesh.radial_segments = 4
-	arrow.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Palette.TERRACOTTA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	arrow.material_override = material
-	arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return arrow
-
-
-## La flèche jaune posée au sol : une hampe et une pointe à plat, la pointe vers -Z, sans texte.
-func _make_guide() -> MeshInstance3D:
-	var half: float = GUIDE_WIDTH / 2.0
-	var tail: float = GUIDE_SHAFT_LENGTH + GUIDE_HEAD_LENGTH
-	var outline: Array[Vector2] = [
-		Vector2(-half / 2.0, 0.0), Vector2(-half / 2.0, -GUIDE_SHAFT_LENGTH), Vector2(-half, -GUIDE_SHAFT_LENGTH),
-		Vector2(0.0, -tail), Vector2(half, -GUIDE_SHAFT_LENGTH), Vector2(half / 2.0, -GUIDE_SHAFT_LENGTH), Vector2(half / 2.0, 0.0),
-	]
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_normal(Vector3.UP)
-	for corner: int in [0, 1, 5, 0, 5, 6, 2, 3, 4]:
-		surface.add_vertex(Vector3(outline[corner].x, 0.0, outline[corner].y))
-	var arrow := MeshInstance3D.new()
-	arrow.name = "Guide"
-	arrow.mesh = surface.commit()
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Palette.ARROW_YELLOW
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	arrow.material_override = material
-	arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return arrow
 
 
 func _play_sfx(sound: StringName) -> void:

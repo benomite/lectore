@@ -1,7 +1,7 @@
 class_name SquareDressing
 extends Node3D
 
-const VILLAGER_PATH: Array[Vector3] = [Vector3(-6.5, 0.0, 3.6), Vector3(-3.0, 0.0, 4.2), Vector3(3.0, 0.0, 4.2), Vector3(5.0, 0.0, 3.4)]
+const VILLAGER_PATH: Array[Vector3] = [Vector3(-3.4, 0.0, 2.0), Vector3(-1.0, 0.0, 4.8), Vector3(4.4, 0.0, 4.2), Vector3(5.6, 0.0, 0.6), Vector3(2.8, 0.0, -3.4), Vector3(-2.8, 0.0, -2.8)]
 const PERCHES: Array[Vector3] = [Vector3(-3.2, 0.0, -6.0), Vector3(3.4, 0.0, -6.0), Vector3(-5.5, 0.0, 2.0), Vector3(5.0, 0.0, -1.5), Vector3(-15.0, 0.0, -1.5), Vector3(14.0, 0.0, -1.5)]
 const BIRD_ESCAPE_DISTANCE: float = 40.0
 
@@ -29,7 +29,7 @@ func _paint_ground() -> void:
 	var doors: Array[Vector3] = []
 	for building: Building in _buildings():
 		doors.append(building.door().global_position)
-	ground = VillageGround.new(SquareScenery.STREETS, SquareScenery.STREET_WIDTH, doors)
+	ground = VillageGround.new(doors)
 	(get_node(^"Ground") as MeshInstance3D).set_surface_override_material(0, ground.material())
 
 
@@ -41,15 +41,12 @@ func _buildings() -> Array[Building]:
 
 
 func _plant_garden() -> void:
-	var taken: Array[Rect2] = (get_node(^"Scenery") as SquareScenery).footprints()
-	for building: Building in _buildings():
-		var half_width: float = building.facade_half_width()
-		var facade: Vector3 = building.global_position
-		taken.append(Rect2(facade.x - half_width, facade.z - half_width * 2.0, half_width * 2.0, half_width * 2.0 + 0.6))
+	var taken: Array[Rect2] = SquareScenery.footprints(self)
 	garden = VillageGarden.new()
 	garden.name = "Garden"
 	add_child(garden)
 	garden.grow(ground, taken)
+	(get_node(^"Postman") as Postman).is_water = ground.is_water
 
 
 func _add_villager() -> void:

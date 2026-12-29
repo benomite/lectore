@@ -1,13 +1,17 @@
 class_name PaperLabel
 extends RefCounted
 
-enum Shape { LABEL, TAG, LETTER, SIGN, BUBBLE }
+enum Shape { LABEL, TAG, LETTER, SIGN, BUBBLE, NOTE }
 
 const EDGE_WIDTH: int = 3
 const EDGE_WASH: Color = Color(0.62, 0.45, 0.28, 0.45)
 const SHADOW: Color = Color(0.29, 0.23, 0.2, 0.28)
 const MARGIN_X: float = 24.0
 const MARGIN_Y: float = 10.0
+const SIGN_MARGIN: Vector2 = Vector2(16.0, 6.0)
+const SIGN_CORNER: float = 10.0
+const BUBBLE_MARGIN: Vector2 = Vector2(38.0, 20.0)
+const NOTE_MARGIN: Vector2 = Vector2(28.0, 14.0)
 const ROOMY_MARGIN_X: float = 48.0
 const ROOMY_MARGIN_Y: float = 40.0
 
@@ -19,6 +23,17 @@ static func roomy_style(shape: Shape) -> StyleBoxFlat:
 	box.content_margin_top = ROOMY_MARGIN_Y
 	box.content_margin_bottom = ROOMY_MARGIN_Y
 	return box
+
+
+static func sheet(shape: Shape, wash: Color = Palette.OCHRE) -> StyleBox:
+	match shape:
+		Shape.SIGN:
+			return DeckledPaper.tinted(wash, SIGN_MARGIN, SIGN_CORNER)
+		Shape.BUBBLE:
+			return DeckledPaper.tinted(wash, BUBBLE_MARGIN)
+		Shape.NOTE:
+			return DeckledPaper.tinted(wash, NOTE_MARGIN)
+	return style(shape)
 
 
 static func style(shape: Shape) -> StyleBoxFlat:
@@ -53,14 +68,6 @@ static func _round_corners(box: StyleBoxFlat, shape: Shape) -> void:
 			box.corner_radius_bottom_right = 6
 		Shape.LETTER:
 			box.set_corner_radius_all(4)
-		Shape.SIGN:
-			box.corner_radius_top_left = 20
-			box.corner_radius_top_right = 20
-			box.corner_radius_bottom_left = 8
-			box.corner_radius_bottom_right = 8
-		Shape.BUBBLE:
-			box.set_corner_radius_all(30)
-			box.corner_radius_bottom_left = 6
 		_:
 			box.set_corner_radius_all(14)
 

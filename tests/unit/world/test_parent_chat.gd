@@ -53,7 +53,7 @@ func before_each() -> void:
 	speech = autofree(SPEECH.new())
 	speech.cache_dir = root_dir.path_join("voice")
 	add_child(speech)
-	speech.config = {"voice_id": "voiceX", "model": "eleven_multilingual_v2", "stability": 0.5, "similarity": 0.75}
+	speech.config = {"voice_id": "voiceX", "model": "eleven_v4", "language": "fr", "stability": 0.5, "similarity": 0.75}
 	requested.clear()
 	voices = autofree(VoiceGenerator.new())
 	voices.speech = speech

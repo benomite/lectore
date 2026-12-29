@@ -66,6 +66,7 @@ static func build(parent: Node3D, panel: Vector2) -> Vector3:
 	roof.basis = Basis(Vector3.UP, PI * 0.5)
 	roof.position = Vector3(0.0, post_height + 0.11 - 0.05, -DEPTH * 0.5)
 	parent.add_child(roof)
+	Solids.furniture(parent, [Solids.box(Vector3(panel.x, panel.y + BOTTOM, POST * 2.0))])
 	return center
 
 

@@ -7,12 +7,14 @@ const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const TIME_SCALE: float = 4.0
 const ARRIVED: float = 0.4
 const MAX_TRIP_FRAMES: int = 900
+const NEVER_ARRIVED: int = -1
 const HOUSES: Array[String] = ["HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
 
 var root: Control
 var world: Node3D
 var postman: Postman
 var camera: GuidedCamera
+var ways: WalkingWays
 
 
 func before_each() -> void:
@@ -23,6 +25,7 @@ func before_each() -> void:
 	postman = world.get_node("Postman") as Postman
 	camera = world.get_node("Camera") as GuidedCamera
 	await wait_physics_frames(3)
+	ways = WalkingWays.new(postman.get_world_3d(), postman, (world as SquareDressing).ground.is_water)
 
 
 func after_each() -> void:
@@ -50,41 +53,19 @@ func _in_frame() -> bool:
 	return camera.is_position_in_frustum(feet) and camera.is_position_in_frustum(head)
 
 
-## Guide le facteur jusqu'à `goal` ; rend le nombre d'images où il est sorti du cadre, -1 s'il n'arrive pas.
-func _walk_to(goal: Vector3) -> int:
+func _follow_the_ways_to(goal: Vector3) -> int:
 	postman.controlled = false
 	var out_of_frame: int = 0
 	for frame: int in MAX_TRIP_FRAMES:
-		var to_goal: Vector3 = _flat(goal - postman.global_position)
-		if to_goal.length() < ARRIVED:
+		if _flat(goal - postman.global_position).length() < ARRIVED:
 			postman.walk_direction = Vector3.ZERO
 			return out_of_frame
-		postman.walk_direction = to_goal.normalized() * minf(1.0, to_goal.length())
+		postman.walk_direction = ways.heading(postman.global_position, goal)
 		await wait_physics_frames(1)
 		if not _in_frame():
 			out_of_frame += 1
 	postman.walk_direction = Vector3.ZERO
-	return -1
-
-
-func _street_route_to(house: String) -> Array[Vector3]:
-	var door: Vector3 = _flat(_door(house))
-	var route: Array[Vector3] = [Vector3(0.0, 0.0, 1.0)]
-	if door.z > VillageGround.SQUARE.end.y:
-		route.append(Vector3(0.0, 0.0, 18.0))
-	route.append(Vector3(door.x, 0.0, route[-1].z))
-	route.append(door)
-	return route
-
-
-func _walk_along(route: Array[Vector3]) -> int:
-	var out_of_frame: int = 0
-	for goal: Vector3 in route:
-		var out_on_this_leg: int = await _walk_to(goal)
-		if out_on_this_leg == -1:
-			return -1
-		out_of_frame += out_on_this_leg
-	return out_of_frame
+	return NEVER_ARRIVED
 
 
 func test_village_has_a_post_office_and_six_houses() -> void:
@@ -102,9 +83,8 @@ func test_postman_starts_at_the_post_office() -> void:
 
 func test_postman_walks_from_the_post_office_to_each_house_and_the_camera_keeps_him_framed() -> void:
 	for house: String in HOUSES:
-		var route: Array[Vector3] = _street_route_to(house)
-		var out_there: int = await _walk_along(route)
-		assert_ne(out_there, -1, "le facteur atteint la porte de %s depuis la poste" % house)
+		var out_there: int = await _follow_the_ways_to(_door(house))
+		assert_ne(out_there, NEVER_ARRIVED, "le facteur atteint la porte de %s depuis la poste" % house)
 		assert_eq(out_there, 0, "vers %s : le facteur reste dans le cadre à chaque image" % house)
 		await wait_physics_frames(120)
 		var zone: CameraZone = _zone()
@@ -115,9 +95,7 @@ func test_postman_walks_from_the_post_office_to_each_house_and_the_camera_keeps_
 			assert_almost_eq(camera.fov, zone.fov, 0.1, "plan de %s au champ de la zone" % house)
 		else:
 			assert_lt(camera.fov, zone.fov, "plan de %s relevé, champ resserré sur le facteur" % house)
-		route.reverse()
-		route.append(_door("PostOffice"))
-		assert_eq(await _walk_along(route), 0, "retour à la poste : le facteur reste dans le cadre")
+		assert_eq(await _follow_the_ways_to(_door("PostOffice")), 0, "retour à la poste : le facteur reste dans le cadre")
 
 
 func test_framing_follows_the_postman_only_within_the_zone_bounds() -> void:

@@ -283,7 +283,7 @@ func test_entering_free_time_says_what_there_is_to_do() -> void:
 	await _start_round()
 	await _play_to_free()
 	var text: String = round_scene.instruction_text()
-	for thing: String in ["carte", "habitants", "cartes postales"]:
+	for thing: String in ["Promène-toi", "toucher", "tableau de la carte"]:
 		assert_string_contains(text, thing)
 
 

@@ -40,7 +40,7 @@ static func normalize(text: String) -> String:
 
 func cache_key(text: String) -> String:
 	var settings: String = "stability=%.2f;similarity=%.2f" % [float(config.get("stability", 0.0)), float(config.get("similarity", 0.0))]
-	var payload: String = "\n".join([normalize(text), str(config.get("voice_id", "")), str(config.get("model", "")), settings])
+	var payload: String = "\n".join([normalize(text), str(config.get("voice_id", "")), str(config.get("model", "")), str(config.get("language", "")), settings])
 	return payload.sha1_text()
 
 

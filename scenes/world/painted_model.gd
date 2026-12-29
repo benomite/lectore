@@ -3,6 +3,7 @@ extends Node3D
 
 @export var model: PackedScene
 @export var height: float = 1.0
+@export var solid_radius: float = 0.0
 
 var figure: Node3D
 
@@ -28,3 +29,5 @@ static func standing(scene: PackedScene, tall: float) -> Node3D:
 func _ready() -> void:
 	figure = PaintedModel.standing(model, height)
 	add_child(figure)
+	if solid_radius > 0.0:
+		Solids.furniture(self, [Solids.post(solid_radius)])

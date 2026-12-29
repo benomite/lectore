@@ -1,7 +1,7 @@
 """Cache de voix ElevenLabs : clé de cache, plan, génération (docs/07).
 
 La clé de cache DOIT rester identique à celle de scripts/core/speech.gd :
-sha1("\n".join([texte normalisé, voice_id, modèle, "stability=0.50;similarity=0.75"])).
+sha1("\n".join([texte normalisé, voice_id, modèle, langue, "stability=0.50;similarity=0.75"])).
 """
 import hashlib
 import json
@@ -23,7 +23,7 @@ def settings_string(cfg):
 
 
 def cache_key(text, cfg):
-    payload = "\n".join([normalize(text), cfg["voice_id"], cfg["model"], settings_string(cfg)])
+    payload = "\n".join([normalize(text), cfg["voice_id"], cfg["model"], cfg["language"], settings_string(cfg)])
     return hashlib.sha1(payload.encode("utf-8")).hexdigest()
 
 
@@ -536,7 +536,7 @@ def round_texts(root, week):
         # Ce qu'un habitant du village dit à l'enfant qui s'approche (bonjour, puis sa demande).
         speech = character.get("speech")
         if speech:
-            spoken += [speech["greeting"], speech["request"], speech["word"]["text"]]
+            spoken += [speech["greeting"], speech["request"], speech["word"]["text"], *speech.get("chat", [])]
         # Sa phrase à la fête de fin de semaine : un mot de la semaine à la place de `{word}`.
         if character.get("party"):
             spoken += [character["party"].replace("{word}", w) for w in words]
@@ -589,6 +589,7 @@ def fetch_elevenlabs(text, cfg, key):
     body = json.dumps({
         "text": text,
         "model_id": cfg["model"],
+        "language_code": cfg["language"],
         "voice_settings": {"stability": cfg["stability"], "similarity_boost": cfg["similarity"]},
     }).encode("utf-8")
     req = urllib.request.Request(

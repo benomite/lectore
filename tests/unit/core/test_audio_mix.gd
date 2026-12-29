@@ -33,8 +33,8 @@ func test_reading_ducks_the_music_gently_then_brings_it_back() -> void:
 
 
 func test_river_is_heard_near_the_water_only() -> void:
-	assert_eq(AudioMix.river_gain(Vector3(AudioMix.RIVER_X, 0, 3)), 1.0, "au bord de l'eau")
-	var halfway: float = AudioMix.river_gain(Vector3(AudioMix.RIVER_X + AudioMix.RIVER_REACH / 2.0, 0, 3))
+	assert_almost_eq(AudioMix.river_gain(Vector3(VillagePlan.river_x_at(3.0), 0, 3)), 1.0, 0.001, "au bord de l'eau")
+	var halfway: float = AudioMix.river_gain(Vector3(VillagePlan.river_x_at(3.0) + AudioMix.RIVER_REACH / 2.0, 0, 3))
 	assert_gt(halfway, 0.0)
 	assert_lt(halfway, 1.0, "elle s'éloigne doucement")
 	assert_eq(AudioMix.river_gain(Vector3(0, 0, 3)), 0.0, "au milieu du village, on ne l'entend plus")

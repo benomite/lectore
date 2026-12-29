@@ -26,19 +26,6 @@ func before_each() -> void:
 	await wait_physics_frames(3)
 
 
-func _street(street_name: String) -> Node3D:
-	for street: Node3D in scenery.streets:
-		if street.name == street_name:
-			return street
-	return null
-
-
-func _street_segment(street: Node3D) -> PackedVector2Array:
-	var mouth: Vector3 = (street.get_node("Mouth") as Node3D).global_position
-	var end: Vector3 = street.global_position * 2.0 - mouth
-	return PackedVector2Array([Vector2(mouth.x, mouth.z), Vector2(end.x, end.z)])
-
-
 func _postcards() -> Array:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(POSTCARDS_PATH)) as Dictionary
 	return data["postcards"]
@@ -50,11 +37,7 @@ func test_every_hidden_path_leaves_the_streets_and_ends_at_a_bench() -> void:
 		benches.append(Vector2(bench.x, bench.z))
 	var ends_at_a_bench: int = 0
 	for street_name: String in HIDDEN_PATHS:
-		var street: Node3D = _street(street_name)
-		assert_not_null(street, "%s : un sentier à découvrir" % street_name)
-		if street == null:
-			continue
-		var end: Vector2 = _street_segment(street)[1]
+		var end: Vector2 = VillagePlan.street(street_name)[-1]
 		for bench: Vector2 in benches:
 			if bench.distance_to(end) <= PATH_BENCH_REACH:
 				ends_at_a_bench += 1
@@ -68,11 +51,11 @@ func test_postcards_hide_along_the_hidden_paths_and_on_the_bridge() -> void:
 	for card: Dictionary in _postcards():
 		var at: Vector2 = Vector2(float(card["position"][0]), float(card["position"][1]))
 		for street_name: String in HIDDEN_PATHS:
-			var segment: PackedVector2Array = _street_segment(_street(street_name))
+			var segment: PackedVector2Array = VillagePlan.street(street_name)
 			if Geometry2D.get_closest_point_to_segment(at, segment[0], segment[1]).distance_to(at) <= PATH_POSTCARD_REACH:
 				near_a_path += 1
 				break
-		if VillageGround.distance_to_water(at) < 0.0 and (world as SquareDressing).ground.distance_to_paving(at) < 0.0:
+		if VillagePlan.distance_to_water(at) < 0.0 and (world as SquareDressing).ground.distance_to_paving(at) < 0.0:
 			on_the_bridge = true
 	assert_gte(near_a_path, 2, "des cartes se cachent le long des sentiers")
 	assert_true(on_the_bridge, "une carte attend sur le pont")

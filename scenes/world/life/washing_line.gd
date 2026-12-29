@@ -3,16 +3,22 @@ extends Node3D
 
 const LENGTH: float = 2.4
 const HEIGHT: float = 1.5
+const THICKNESS: float = 0.2
 const CLOTH_SIZE: Vector2 = Vector2(0.4, 0.55)
 const SWING_RATE: float = 1.7
 const SWING_ANGLE: float = 0.3
 const COLORS: Array[Color] = [Color("#D9826B"), Color("#E9B96E"), Color("#7FA7C9"), Color("#FFFBF0")]
 const LINE_COLOR: Color = Color("#8A6A4F")
 
+const GUST_SECONDS: float = 2.0
+const GUST_STRENGTH: float = 2.5
+
 @export var auto_advance: bool = true
 
 var time: float = 0.0
 var cloths: Array[Node3D] = []
+
+var _gust_left: float = 0.0
 
 
 func _ready() -> void:
@@ -46,6 +52,7 @@ func _ready() -> void:
 		sheet.position.y = -CLOTH_SIZE.y * 0.5
 		hanger.add_child(sheet)
 		cloths.append(hanger)
+	Solids.furniture(self, [Solids.box(Vector3(LENGTH, HEIGHT, THICKNESS))])
 	_swing()
 
 
@@ -56,9 +63,15 @@ func _process(delta: float) -> void:
 
 func advance(seconds: float) -> void:
 	time += seconds
+	_gust_left = maxf(0.0, _gust_left - seconds)
 	_swing()
 
 
+func flap() -> void:
+	_gust_left = GUST_SECONDS
+
+
 func _swing() -> void:
+	var gust: float = 1.0 + GUST_STRENGTH * _gust_left / GUST_SECONDS
 	for i: int in cloths.size():
-		cloths[i].rotation.z = sin(time * SWING_RATE + float(i) * 1.3) * SWING_ANGLE
+		cloths[i].rotation.z = sin(time * SWING_RATE + float(i) * 1.3) * SWING_ANGLE * gust
