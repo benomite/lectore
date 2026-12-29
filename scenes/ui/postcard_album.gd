@@ -29,7 +29,7 @@ var _text_labels: Array[WordLabel] = []
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var paper := ColorRect.new()
 	paper.name = "Paper"
 	paper.color = Color(Palette.PAPER, 0.98)

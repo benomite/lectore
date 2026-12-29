@@ -124,6 +124,18 @@ func test_requests_carry_words_decoys_and_rule_items() -> void:
 	assert_eq(places, Array(HOUSES), "une maison par livraison")
 
 
+func test_a_three_word_week_still_gives_a_choice_for_every_word() -> void:
+	week["words"] = (week["words"] as Array).slice(0, 3)
+	for seed: int in 10:
+		for step: Dictionary in _steps(_round(seed, "discover", {})):
+			if step["template"] != "find_address":
+				continue
+			var request: ExerciseRequest = step["request"]
+			for item: Dictionary in request.items:
+				var others: Array = request.decoys.filter(func(decoy: Dictionary) -> bool: return decoy["id"] != item["id"])
+				assert_gt(others.size(), 0, "« %s » se cherche parmi d'autres mots" % item["text"])
+
+
 func test_round_with_a_ten_word_week_lasts_10_to_15_minutes() -> void:
 	# Estimation (RoundBuilder.SECONDS_PER_ITEM) ; le vrai chrono est dans l'historique.
 	for stage: String in ["hear", "recognize", "rebuild", "write"]:

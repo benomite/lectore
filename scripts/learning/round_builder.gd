@@ -294,7 +294,10 @@ static func _decoys(words: Array, items: Array, rng: RandomNumberGenerator) -> A
 	_shuffle(rng, pool)
 	var out: Array = []
 	for target: Variant in targets:
-		for decoy: Variant in WordKinship.closest(target, pool, DELIVERY_DECOYS):
+		var neighbours: Array = pool
+		if pool.size() < DELIVERY_DECOYS:
+			neighbours = pool + targets.filter(func(other: Variant) -> bool: return other != target)
+		for decoy: Variant in WordKinship.closest(target, neighbours, DELIVERY_DECOYS):
 			if not out.has(decoy):
 				out.append(decoy)
 	return out

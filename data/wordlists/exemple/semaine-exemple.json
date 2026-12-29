@@ -24,6 +24,62 @@
       "tip": "Un chapeau sur le a, et eau à la fin."
     },
     {
+      "id": "bateau",
+      "picture": "bateau_v1.png",
+      "text": "bateau",
+      "syllables": ["ba", "teau"],
+      "meaning": "Léon va sur la rivière avec son bateau.",
+      "tip": "On entend o à la fin, mais on écrit eau, comme dans gâteau."
+    },
+    {
+      "id": "oiseau",
+      "picture": "oiseau_v1.png",
+      "text": "oiseau",
+      "syllables": ["oi", "seau"],
+      "meaning": "Un oiseau chante sur le toit de la Poste.",
+      "tip": "Dans oiseau, le s se dit z. À la fin, on écrit eau."
+    },
+    {
+      "id": "chateau",
+      "picture": "chateau_v1.png",
+      "text": "château",
+      "syllables": ["châ", "teau"],
+      "meaning": "Zoé peint un grand château avec quatre tours.",
+      "tip": "Un chapeau sur le a, et eau à la fin."
+    },
+    {
+      "id": "cadeau",
+      "picture": "cadeau_v1.png",
+      "text": "cadeau",
+      "syllables": ["ca", "deau"],
+      "meaning": "Le facteur porte un cadeau à Madame Farine.",
+      "tip": "On entend o à la fin, mais on écrit eau, comme dans chapeau."
+    },
+    {
+      "id": "maison",
+      "picture": "maison_v1.png",
+      "text": "maison",
+      "syllables": ["mai", "son"],
+      "meaning": "Mila rentre dans sa maison après la pluie.",
+      "tip": "Au début, on entend è, mais on écrit ai."
+    },
+    {
+      "id": "jardin",
+      "picture": "jardin_v1.png",
+      "text": "jardin",
+      "syllables": ["jar", "din"],
+      "meaning": "Papi Gaston plante des carottes dans son jardin.",
+      "tip": "À la fin, on entend in et on écrit in, comme dans lapin."
+    },
+    {
+      "id": "lapin",
+      "picture": "lapin_v1.png",
+      "text": "lapin",
+      "syllables": ["la", "pin"],
+      "meaning": "Le lapin de Rose mange une carotte.",
+      "tip": "À la fin, on entend in et on écrit in, comme dans jardin."
+    },
+    {
       "id": "il_faut",
       "text": "il faut",
       "syllables": ["il", "faut"],

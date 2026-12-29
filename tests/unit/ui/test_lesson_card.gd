@@ -109,6 +109,11 @@ func test_the_reminder_shows_what_each_verb_does_beside_its_line() -> void:
 	assert_eq(shown, ["farine_etre_v1.png", "farine_avoir_v1.png"] as Array[String])
 
 
+func test_the_lesson_fills_the_page_it_is_given() -> void:
+	await _open(RuleLesson.REMINDER)
+	assert_almost_eq(card.size, card.get_viewport_rect().size, Vector2.ONE)
+
+
 func test_cancel_closes_the_lesson_at_any_step() -> void:
 	await _open(RuleLesson.FULL)
 	_press(&"ui_cancel")
