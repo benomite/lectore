@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "Mon colis cherche mon four, lis le bon panneau !",
-    "intro": "Sur le panneau de ma boulangerie, trouve le mot : {word}.",
+    "intro": "Sur le panneau du four, trouve le mot : {word}.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est le garde-manger !",

@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "Chut, {prenom}, mon colis cherche ma bibliothèque, lis l'adresse !",
-    "intro": "Sur la porte de ma bibliothèque, trouve le mot : {word}.",
+    "intro": "Sur ma bibliothèque, trouve le mot : {word}.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est l'étagère des cartes !",
