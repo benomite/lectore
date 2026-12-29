@@ -12,6 +12,8 @@ const LINE_SIZE: int = 40
 const EXAMPLE_SIZE: int = 32
 const PAGE_MARGIN: float = 40.0
 const LINE_WIDTH: float = 1100.0
+const PICTURE_SIZE: float = 260.0
+const PICTURE_GAP: int = 20
 
 ## Lit un texte à voix haute. Par défaut `Speech.speak` ; les tests le remplacent.
 var speaker: Callable = _speak_with_speech
@@ -147,10 +149,11 @@ func _show_step(index: int) -> void:
 		var label: WordLabel = _label("Line", LINE_SIZE)
 		label.text = str(line["text"])
 		label.spoken_text = str(line["say"])
-		label.max_width = LINE_WIDTH
+		var picture: String = str(line.get("picture", ""))
+		label.max_width = LINE_WIDTH if picture == "" else LINE_WIDTH - PICTURE_SIZE - PICTURE_GAP
 		label.focus_mode = Control.FOCUS_ALL
 		label.gui_input.connect(_on_line_input.bind(label))
-		_lines.add_child(label)
+		_lines.add_child(label if picture == "" else _beside_its_picture(label, picture))
 		_line_labels.append(label)
 	var last: Dictionary = (step["lines"] as Array).back()
 	_example.text = str(last["example"])
@@ -161,6 +164,24 @@ func _show_step(index: int) -> void:
 	if reader != null:
 		reader.call(&"set_instruction", str(step["say"]))
 	speaker.call(str(step["say"]))
+
+
+func _beside_its_picture(label: WordLabel, picture: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", PICTURE_GAP)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var painting := TextureRect.new()
+	painting.name = "Painting"
+	painting.texture = load(LivingFigure.PAINTING_PATH % Array(picture.rsplit("_", true, 1))) as Texture2D
+	painting.custom_minimum_size = Vector2.ONE * PICTURE_SIZE
+	painting.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	painting.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	painting.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(painting)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(label)
+	return row
 
 
 func _on_line_input(event: InputEvent, label: WordLabel) -> void:

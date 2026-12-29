@@ -101,6 +101,14 @@ func test_the_reminder_shows_its_lines_at_once_and_closes_on_interact() -> void:
 	assert_false(card.is_open())
 
 
+func test_the_reminder_shows_what_each_verb_does_beside_its_line() -> void:
+	await _open(RuleLesson.REMINDER)
+	var shown: Array[String] = []
+	for painting: Node in card.find_children("Painting", "TextureRect", true, false):
+		shown.append((painting as TextureRect).texture.resource_path.get_file())
+	assert_eq(shown, ["farine_etre_v1.png", "farine_avoir_v1.png"] as Array[String])
+
+
 func test_cancel_closes_the_lesson_at_any_step() -> void:
 	await _open(RuleLesson.FULL)
 	_press(&"ui_cancel")

@@ -106,9 +106,13 @@ static func _full_steps(rule: Dictionary) -> Array[Dictionary]:
 static func _reminder_steps(rule: Dictionary) -> Array[Dictionary]:
 	var lines: Array[Dictionary] = []
 	var spoken := PackedStringArray()
-	for text: Variant in _reminder(rule):
-		lines.append(_line(str(text), ""))
-		spoken.append(str(text))
+	var texts_to_say: Array = _reminder(rule)
+	var pictures: Array = (rule["lesson"] as Dictionary).get("reminder_pictures", [])
+	for i: int in texts_to_say.size():
+		var line: Dictionary = _line(str(texts_to_say[i]), "")
+		line["picture"] = str(pictures[i]) if i < pictures.size() else ""
+		lines.append(line)
+		spoken.append(str(texts_to_say[i]))
 	return [{"heading": str(rule.get("title", "")), "lines": lines, "say": " ".join(spoken)}]
 
 

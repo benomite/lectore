@@ -34,7 +34,8 @@
       "Être : je suis, tu es, il est, nous sommes, vous êtes, ils sont.",
       "Avoir : j'ai, tu as, il a, nous avons, vous avez, ils ont.",
       "Si on peut dire « était », c'est « est » ; si on peut dire « avait », c'est « a »."
-    ]
+    ],
+    "reminder_pictures": ["farine_etre", "farine_avoir"]
   },
   "items": [
     { "pronoun": "je", "infinitive": "être", "form": "suis", "syllables": ["suis"], "distractors": ["ai", "es"] },
