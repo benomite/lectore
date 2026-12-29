@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "Mon colis cherche sa place, lis la bonne étagère !",
-    "intro": "Trouve le mot {word} sur ma grande étagère.",
+    "intro": "Sur ma grande étagère, trouve le mot : {word}.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est l'échelle !",

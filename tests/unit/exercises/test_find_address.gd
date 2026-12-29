@@ -234,7 +234,7 @@ func test_every_house_find_address_instruction_asks_for_the_word_on_something_of
 		if not (context["templates"] as Array).has("find_address") or context["place"] != "maison":
 			continue
 		var intro: String = context["lines"]["intro"]
-		assert_true(intro.begins_with("Trouve le mot {word} sur "), "%s : une phrase qui demande le mot" % file)
+		assert_true(intro.ends_with(", trouve le mot : {word}."), "%s : une phrase qui demande le mot" % file)
 		assert_true(intro.ends_with("."), file)
 		checked += 1
 	assert_eq(checked, 18)

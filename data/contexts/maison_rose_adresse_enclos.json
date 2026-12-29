@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "Mon colis cherche l'enclos, lis le bon portail !",
-    "intro": "Trouve le mot {word} sur le portail de l'enclos.",
+    "intro": "Sur le portail de l'enclos, trouve le mot : {word}.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est la porte du poulailler !",

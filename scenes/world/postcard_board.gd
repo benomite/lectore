@@ -11,8 +11,8 @@ const COLUMNS: int = 4
 const CELL: Vector2 = Vector2(0.52, 0.4)
 const MARGIN: float = 0.12
 ## Distance (au sol) du facteur au tableau pour le lire.
-const READ_RADIUS: float = 3.0
-const EMPTY_SLOT: Color = Color(0.86, 0.72, 0.52)
+const READ_RADIUS: float = 3.6
+const EMPTY_SLOT: Color = Color(0.58, 0.44, 0.3)
 ## Le papier d'une carte épinglée (sur l'enduit de Gemini : un papier peint, pas un aplat blanc).
 const CARD_PAPER: Color = Color(1.0, 0.97, 0.9)
 ## Les emplacements d'un tableau dont on ne connaît pas encore les cartes.

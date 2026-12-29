@@ -7,7 +7,7 @@
   "parcel": "lettre",
   "lines": {
     "greeting": "Mon colis cherche ma grange, lis la bonne porte !",
-    "intro": "Trouve le mot {word} sur la porte de ma grange.",
+    "intro": "Sur la porte de ma grange, trouve le mot : {word}.",
     "hint": "Écoute bien le mot : {word}.",
     "error": [
       "Oups ! Ici, c'est l'abreuvoir !",
