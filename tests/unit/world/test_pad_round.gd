@@ -27,6 +27,7 @@ var camera: GuidedCamera
 var save_dir: String = ""
 var outside: Array[String] = []
 var sticked_frames: int = 0
+var ways: WalkingWays
 
 
 func before_each() -> void:
@@ -54,6 +55,8 @@ func before_each() -> void:
 	outside.clear()
 	sticked_frames = 0
 	await wait_physics_frames(3)
+	var square: SquareDressing = round_scene.postman().get_parent() as SquareDressing
+	ways = WalkingWays.new(square.get_world_3d(), round_scene.postman(), square.ground.is_water)
 
 
 func after_each() -> void:
@@ -83,10 +86,9 @@ func _stick(value: Vector2) -> void:
 	Input.flush_buffered_events()
 
 
-## Le stick qui mène le facteur vers `goal` : l'inverse de `Postman.screen_to_ground` pour la caméra du moment.
+## Le stick qui mène le facteur vers `goal` par les rues, comme un enfant qui les suit : l'inverse de `Postman.screen_to_ground` pour la caméra du moment.
 func _stick_toward(goal: Vector3) -> Vector2:
-	var postman: Postman = round_scene.postman()
-	var to_goal: Vector3 = Vector3(goal.x - postman.global_position.x, 0.0, goal.z - postman.global_position.z)
+	var to_goal: Vector3 = ways.heading(round_scene.postman().global_position, goal)
 	var view: Basis = camera.global_basis
 	var right: Vector3 = Vector3(view.x.x, 0.0, view.x.z).normalized()
 	var back: Vector3 = Vector3(view.z.x, 0.0, view.z.z).normalized()

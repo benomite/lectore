@@ -64,7 +64,7 @@ func test_each_postcard_has_its_own_painted_picture_of_a_subject() -> void:
 
 
 func _door_yard_of(place: String) -> Vector2:
-	var house: Vector3 = VillagePlan.HOUSES[place.to_pascal_case()]
+	var house: Vector3 = VillagePlan.houses[place.to_pascal_case()]
 	return Vector2(house.x, house.y)
 
 

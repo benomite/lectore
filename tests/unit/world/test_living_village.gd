@@ -3,7 +3,7 @@ extends GutTest
 const ROUND: PackedScene = preload("res://scenes/main/round.tscn")
 const STEP: float = 1.0 / 30.0
 const LIVING_THINGS: Array[String] = ["Life/Flag", "Life/WashingLine", "Life/Ducks", "Villager", "Flock", "Pompon"]
-const FAR_FROM_EVERYTHING: Vector3 = Vector3(-46.0, 0.0, 40.0)
+const FAR_FROM_EVERYTHING: Vector3 = Vector3(40.0, 0.0, -29.0)
 const EVERY_KIND: Array[StringName] = [
 	&"bench", &"lantern", &"stall", &"door", &"vegetables", &"mailbox", &"parcel", &"fountain", &"bell_post", &"washing_line",
 	&"tree", &"apple_tree", &"flowers", &"lavender", &"duck", &"hen", &"snail", &"frogs", &"passer_by", &"resident", &"pompon",
@@ -238,7 +238,7 @@ func test_the_postman_sits_on_a_bench_and_the_same_button_gets_him_up() -> void:
 
 
 func test_a_swimmer_has_his_body_in_the_water_and_leaves_rings_behind_him() -> void:
-	var pond: Vector2 = VillagePlan.POND.get_center()
+	var pond: Vector2 = VillagePlan.pond.get_center()
 	postman.controlled = false
 	postman.global_position = Vector3(pond.x, VillageRelief.POND_LEVEL, pond.y)
 	var rings: Array[Vector3] = []
@@ -254,11 +254,12 @@ func test_a_swimmer_has_his_body_in_the_water_and_leaves_rings_behind_him() -> v
 
 
 func test_the_postman_swims_in_the_river_and_walks_out_on_the_bank() -> void:
-	postman.global_position = Vector3(VillagePlan.river_x_at(12.0), 0.0, 12.0)
+	var midstream: Vector2 = VillagePlan.river.nearest_middle(Vector2(24.0, 12.0))
+	postman.global_position = Vector3(midstream.x, 0.0, midstream.y)
 	await wait_physics_frames(3)
 	assert_true(postman.swimming)
 	assert_has(get_node("/root/Sound").played, &"splash")
-	postman.global_position = Vector3(VillagePlan.river_x_at(12.0) - 6.0, 0.0, 12.0)
+	postman.global_position = Vector3(midstream.x - 6.0, 0.0, midstream.y)
 	await wait_physics_frames(3)
 	assert_false(postman.swimming)
 

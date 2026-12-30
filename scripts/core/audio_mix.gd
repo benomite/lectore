@@ -51,7 +51,7 @@ static func duck_step(current: float, speaking: bool, delta: float) -> float:
 
 ## L'intensité de la rivière (0 à 1) à une position : pleine au bord de l'eau, muette loin.
 static func river_gain(position: Vector3) -> float:
-	return clampf(1.0 - absf(position.x - VillagePlan.river_x_at(position.z)) / RIVER_REACH, 0.0, 1.0)
+	return clampf(1.0 - VillagePlan.river.distance_to_middle(Vector2(position.x, position.z)) / RIVER_REACH, 0.0, 1.0)
 
 
 ## Le cran (0 à `LEVELS`) le plus proche d'un volume d'effets.

@@ -3,8 +3,7 @@ extends RefCounted
 
 const FARTHEST: float = 130.0
 const COARSE_STEP: float = 6.0
-const VILLAGE_STEP: float = 1.0
-const WATERSIDE_STEP: float = 0.5
+const VILLAGE_STEP: float = 0.5
 const SKIPPED_NEAR: float = 0.01
 
 var mesh: ArrayMesh
@@ -12,15 +11,30 @@ var mesh: ArrayMesh
 var _xs: PackedFloat32Array
 var _zs: PackedFloat32Array
 var _heights: PackedFloat32Array = PackedFloat32Array()
+var _shores: PackedVector2Array = PackedVector2Array()
 
 
-func _init(sculpt: Callable, village: Rect2, fine_across: Array[Vector2], fine_along: Array[Vector2]) -> void:
-	_xs = _lines(village.position.x, village.end.x, fine_across)
-	_zs = _lines(village.position.y, village.end.y, fine_along)
-	for z: float in _zs:
-		for x: float in _xs:
-			_heights.append(sculpt.call(Vector2(x, z)))
+func _init(sculpt: Callable, distance_to_water: Callable, village: Rect2) -> void:
+	_xs = _lines(village.position.x, village.end.x)
+	_zs = _lines(village.position.y, village.end.y)
+	sculpt.call(village.get_center())
+	var rows: Array[PackedVector2Array] = []
+	rows.resize(_zs.size())
+	var sculptors: int = WorkerThreadPool.add_group_task(_sculpt_row.bind(rows, sculpt, distance_to_water), _zs.size(), -1, true)
+	WorkerThreadPool.wait_for_group_task_completion(sculptors)
+	for row: PackedVector2Array in rows:
+		for shore_and_height: Vector2 in row:
+			_shores.append(Vector2(shore_and_height.x, 0.0))
+			_heights.append(shore_and_height.y)
 	mesh = _build()
+
+
+func _sculpt_row(index: int, rows: Array[PackedVector2Array], sculpt: Callable, distance_to_water: Callable) -> void:
+	var row: PackedVector2Array = PackedVector2Array()
+	for x: float in _xs:
+		var spot: Vector2 = Vector2(x, _zs[index])
+		row.append(Vector2(distance_to_water.call(spot), sculpt.call(spot)))
+	rows[index] = row
 
 
 func height_at(spot: Vector2) -> float:
@@ -36,7 +50,7 @@ func height_at(spot: Vector2) -> float:
 	return _height(column, row) + (front - _height(column, row)) * along + (far_corner - front) * across
 
 
-static func _lines(from: float, to: float, fine: Array[Vector2]) -> PackedFloat32Array:
+static func _lines(from: float, to: float) -> PackedFloat32Array:
 	var lines: PackedFloat32Array = PackedFloat32Array()
 	var at: float = -FARTHEST
 	while at < FARTHEST:
@@ -46,7 +60,7 @@ static func _lines(from: float, to: float, fine: Array[Vector2]) -> PackedFloat3
 		if at >= to - SKIPPED_NEAR:
 			next_start = FARTHEST
 		elif at >= from - SKIPPED_NEAR:
-			step = WATERSIDE_STEP if fine.any(func(reach: Vector2) -> bool: return at >= reach.x and at < reach.y) else VILLAGE_STEP
+			step = VILLAGE_STEP
 			next_start = to
 		at = minf(at + step, next_start)
 	lines.append(FARTHEST)
@@ -74,6 +88,7 @@ func _build() -> ArrayMesh:
 	surface.resize(Mesh.ARRAY_MAX)
 	surface[Mesh.ARRAY_VERTEX] = spots
 	surface[Mesh.ARRAY_NORMAL] = normals
+	surface[Mesh.ARRAY_TEX_UV] = _shores
 	surface[Mesh.ARRAY_INDEX] = corners
 	var built: ArrayMesh = ArrayMesh.new()
 	built.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)

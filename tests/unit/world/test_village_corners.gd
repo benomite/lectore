@@ -2,8 +2,8 @@ extends GutTest
 
 const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const POSTCARDS_PATH: String = "res://data/postcards.json"
-const HIDDEN_PATHS: Array[String] = ["PathChurch", "PathRiver", "PathShore"]
-const PATH_BENCH_REACH: float = 3.0
+const HIDDEN_PATHS: Array[String] = ["PathChurch", "PathCrest", "PathGarden", "PathPond"]
+const PATH_BENCH_REACH: float = 3.6
 const PATH_POSTCARD_REACH: float = 6.0
 const PREVIEWS: Array[String] = [
 	"village_view_square", "village_view_west_street", "village_view_bridge", "village_view_gardens",
@@ -31,18 +31,12 @@ func _postcards() -> Array:
 	return data["postcards"]
 
 
-func test_every_hidden_path_leaves_the_streets_and_ends_at_a_bench() -> void:
-	var benches: PackedVector2Array = PackedVector2Array()
-	for bench: Vector3 in SquareScenery.BENCH_SPOTS:
-		benches.append(Vector2(bench.x, bench.z))
-	var ends_at_a_bench: int = 0
+func test_a_bench_waits_along_every_hidden_path() -> void:
 	for street_name: String in HIDDEN_PATHS:
-		var end: Vector2 = VillagePlan.street(street_name)[-1]
-		for bench: Vector2 in benches:
-			if bench.distance_to(end) <= PATH_BENCH_REACH:
-				ends_at_a_bench += 1
-				break
-	assert_gte(ends_at_a_bench, 1, "au moins un sentier mène à un banc caché")
+		var line: Array = Array(VillagePlan.street(street_name))
+		var near: Array = Array(SquareScenery.bench_places()).filter(func(bench: Vector2) -> bool:
+			return line.any(func(bend: Vector2) -> bool: return bend.distance_to(bench) <= PATH_BENCH_REACH))
+		assert_gt(near.size(), 0, "un banc au bord de %s" % street_name)
 
 
 func test_postcards_hide_along_the_hidden_paths_and_on_the_bridge() -> void:
@@ -51,8 +45,7 @@ func test_postcards_hide_along_the_hidden_paths_and_on_the_bridge() -> void:
 	for card: Dictionary in _postcards():
 		var at: Vector2 = Vector2(float(card["position"][0]), float(card["position"][1]))
 		for street_name: String in HIDDEN_PATHS:
-			var segment: PackedVector2Array = VillagePlan.street(street_name)
-			if Geometry2D.get_closest_point_to_segment(at, segment[0], segment[1]).distance_to(at) <= PATH_POSTCARD_REACH:
+			if Array(VillagePlan.street(street_name)).any(func(bend: Vector2) -> bool: return bend.distance_to(at) <= PATH_POSTCARD_REACH):
 				near_a_path += 1
 				break
 		if VillagePlan.distance_to_water(at) < 0.0 and (world as SquareDressing).ground.distance_to_paving(at) < 0.0:
@@ -63,7 +56,7 @@ func test_postcards_hide_along_the_hidden_paths_and_on_the_bridge() -> void:
 
 func test_the_garden_has_a_raised_bed_and_the_river_a_bridge() -> void:
 	assert_gte(world.find_children("*", "VegetableBed", true, false).size(), 1, "un jardin potager")
-	assert_not_null(scenery.bridge, "le pont")
+	assert_eq(scenery.bridges.size(), 2, "le Vieux Pont et le Petit Pont")
 	assert_not_null(world.get_node_or_null("Pond"), "l'étang")
 
 

@@ -4,15 +4,12 @@ extends Node3D
 const HEN: PackedScene = preload("res://assets/models/meshy/animaux/poule.glb")
 const SNAIL: PackedScene = preload("res://assets/models/meshy/animaux/escargot.glb")
 const FROGS: PackedScene = preload("res://assets/models/meshy/animaux/grenouilles.glb")
-const HEN_SPOTS: Array[Vector2] = [Vector2(-22.6, 16.6), Vector2(-21.4, 18.4), Vector2(-30.8, 19.0)]
-const SNAIL_SPOTS: Array[Vector2] = [Vector2(7.0, 16.6), Vector2(-11.4, 16.0)]
-const FROG_SPOTS: Array[Vector2] = [Vector2(3.4, 32.2), Vector2(36.0, 9.6)]
 const HEN_HEIGHT: float = 0.75
 const SNAIL_HEIGHT: float = 0.42
 const FROGS_HEIGHT: float = 0.6
 const LILY_PAD_SINK: float = 0.06
 
-const TREES: Dictionary = {"Lindens": &"tree", "Poplars": &"tree", "Willows": &"tree", "AppleTrees": &"apple_tree"}
+const TREES: Dictionary = {"Lindens": &"tree", "Poplars": &"tree", "Willows": &"tree", "AppleTrees": &"apple_tree", "WoodLindens": &"tree", "WoodPoplars": &"tree"}
 const FLOWERS: Array[String] = ["Hydrangeas", "FlowerPots"]
 const LEAF_GREEN: Color = Color("#A7C47A")
 const APPLE_RED: Color = Color("#D9584A")
@@ -89,7 +86,7 @@ func _let_the_garden_answer(garden: VillageGarden) -> void:
 			elif plant in FLOWERS:
 				add(Curiosity.of(&"flowers", size).low().reacting(_shake.bind(growth, i, 0.8, PETAL_BLUE)), self, growth.spots[i])
 	for corner: Vector2 in LAVENDER_CORNERS:
-		var spot: Vector2 = VillageGarden.LAVENDER_FIELD.position + VillageGarden.LAVENDER_FIELD.size * corner
+		var spot: Vector2 = VillageGarden.lavender_field.position + VillageGarden.lavender_field.size * corner
 		add(Curiosity.of(&"lavender", 0.6).low().reacting(_brush.bind(garden.lavender)), self, VillageRelief.on_ground(Vector3(spot.x, 0.0, spot.y)))
 
 
@@ -122,7 +119,7 @@ func _shower(from: Vector3, color: Color, jumps: bool) -> void:
 
 func _let_the_furniture_answer(scenery: SquareScenery) -> void:
 	for i: int in scenery.benches.spots.size():
-		var bench: Transform3D = Transform3D(Basis(Vector3.UP, SquareScenery.BENCH_TURNS[i]), scenery.benches.spots[i])
+		var bench: Transform3D = Transform3D(Basis(Vector3.UP, SquareScenery.bench_plan[i].z), scenery.benches.spots[i])
 		var seat: Transform3D = bench.translated_local(Vector3(0.0, 0.0, SEAT_FORWARD))
 		add(Curiosity.of(&"bench", 0.5).reacting(func(postman: Postman) -> void: postman.sit_on(seat)), self, seat.origin)
 	for spot: Vector3 in scenery.lanterns.spots:
@@ -181,11 +178,11 @@ func _let_village_life_answer(life: VillageLife) -> void:
 
 
 func _bring_the_animals() -> void:
-	for spot: Vector2 in HEN_SPOTS:
+	for spot: Vector2 in VillagePlan.points(VillagePlan.map["animals"]["hens"]):
 		_bring(&"hen", Critter.winged(HEN, HEN_HEIGHT, BirdWings.HEN, 1.6, 0.5), VillageRelief.on_ground(Vector3(spot.x, 0.0, spot.y)), &"cluck", &"hop")
-	for spot: Vector2 in SNAIL_SPOTS:
+	for spot: Vector2 in VillagePlan.points(VillagePlan.map["animals"]["snails"]):
 		_bring(&"snail", Critter.of(SNAIL, SNAIL_HEIGHT, 0.7, 0.05), VillageRelief.on_ground(Vector3(spot.x, 0.0, spot.y)), &"", &"tuck_in")
-	for spot: Vector2 in FROG_SPOTS:
+	for spot: Vector2 in VillagePlan.points(VillagePlan.map["animals"]["frogs"]):
 		_bring(&"frogs", Critter.of(FROGS, FROGS_HEIGHT), Vector3(spot.x, VillageRelief.water_level_at(spot) - LILY_PAD_SINK, spot.y), &"croak", &"hop")
 
 

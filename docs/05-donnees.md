@@ -190,6 +190,12 @@ Une chose répond par un geste et au plus un bruit, sans phrase. Pour en rendre 
 
 Dans `res://data/round.json`, `said_by` donne, pour chaque habitant, les phrases de `lines` qui sont à lui. Les répliques d'un contexte sont à son habitant, la leçon est à Mila. Tout le reste est à l'oiseau bleu.
 
+## Plan du village
+
+`res://data/village_map.json` est le seul endroit où se placent les choses du village ([ADR 0006](decisions/0006-plan-du-village-en-donnees.md)). Positions en mètres `[x, z]` : `x` vers l'est, `z` vers le sud, la place en `[0, 0]`. Un angle (`yaw`) de 0 regarde vers le sud, vers le joueur ; la porte d'un lieu à livrer reste tournée vers le sud, à 0,45 près. `footprint` est l'emprise au sol `[x, z, largeur, profondeur]` autour du pas de la porte. Une rue est une suite de points, adoucie par le moteur ; `way` est la direction d'un pont.
+
+Après un changement, repeindre le plan et la carte du jeu : `python3 tools/village/draw_map.py --font assets/fonts/Andika-Bold.ttf`.
+
 ## Croissance du village
 
 `res://data/village_growth.json` (schéma `data/schemas/village_growth.schema.json`, vérifié par `tools/validate_data.py`) : ce que le village gagne au fil des tournées. `{"version": 1, "steps": [...]}`, chaque étape a :

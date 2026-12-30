@@ -432,7 +432,7 @@ func test_village_ambience_runs_and_the_river_follows_the_postman() -> void:
 	var sound: Node = get_node("/root/Sound")
 	assert_true(sound._ambience_wanted, "les ambiances du village sont demandées à l'ouverture")
 	var postman: Postman = round_scene.postman()
-	postman.global_position = Vector3(VillagePlan.river_x_at(3.0), 0, 3)
+	postman.global_position = Vector3(VillagePlan.crossing("OldBridge").middle.x, 0, 0)
 	await wait_physics_frames(2)
 	assert_almost_eq(sound._river.volume_db, 0.0, 0.5, "au bord de l'eau, la rivière est pleine")
 	postman.global_position = Vector3(6, 0, 3)

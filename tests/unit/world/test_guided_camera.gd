@@ -80,7 +80,7 @@ func _village_zone() -> CameraZone:
 const TOUR: Array[Vector3] = [
 	Vector3(0.0, 0.0, -5.0), Vector3(-9.0, 0.0, -1.5), Vector3(-26.0, 0.0, 1.0), Vector3(-9.0, 0.0, 1.0),
 	Vector3(0.0, 0.0, 5.0), Vector3(0.0, 0.0, 18.0), Vector3(10.0, 0.0, 18.0), Vector3(0.0, 0.0, 18.0),
-	Vector3(0.0, 0.0, 24.0), Vector3(0.0, 0.0, 5.0), Vector3(10.0, 0.0, 1.0), Vector3(38.0, 0.0, 0.0),
+	Vector3(0.0, 0.0, 24.0), Vector3(0.0, 0.0, 5.0), Vector3(10.0, 0.0, 1.0), Vector3(28.4, 0.0, 0.0),
 ]
 
 
@@ -224,8 +224,8 @@ func _blocked() -> bool:
 
 func test_everywhere_on_the_paths_the_postman_is_seen_and_nothing_fades_away_for_it() -> void:
 	var hidden: Array[String] = []
-	for street: String in VillagePlan.STREETS:
-		for spot: Vector2 in VillagePlan.STREETS[street]:
+	for street: String in VillagePlan.streets:
+		for spot: Vector2 in VillagePlan.streets[street]:
 			postman.global_position = VillageRelief.on_walkway(Vector3(spot.x, 0.0, spot.y))
 			await wait_physics_frames(110)
 			if _blocked():
@@ -296,7 +296,7 @@ func test_following_inside_a_shot_can_be_gentle() -> void:
 
 func test_a_bench_never_hides_what_we_look_at_closely() -> void:
 	var bench: Node3D = world.find_child("Benches", true, false) as Node3D
-	var seat: Vector3 = VillageRelief.on_ground(SquareScenery.BENCH_SPOTS[0]) + Vector3.UP * 0.9
+	var seat: Vector3 = VillageRelief.standing(SquareScenery.bench_places())[0] + Vector3.UP * 0.9
 	assert_not_null(bench)
 	assert_false(camera.could_look_closely_from(seat + Vector3.BACK * 1.2, seat + Vector3.FORWARD * 1.2), "le banc est entre les deux")
 	assert_true(camera.could_look_closely_from(Vector3(0.0, 1.6, 2.0), Vector3(0.0, 1.0, 0.5)), "rien au milieu de la place")

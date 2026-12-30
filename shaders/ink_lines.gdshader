@@ -46,7 +46,7 @@ bool is_in(vec4 bounds, vec2 spot) {
 bool is_under_water(vec2 uv, mat4 inverse_projection, mat4 inverse_view) {
 	vec4 view = inverse_projection * vec4(uv * 2.0 - 1.0, texture(depth_texture, uv).r, 1.0);
 	vec3 seen = (inverse_view * vec4(view.xyz / view.w, 1.0)).xyz;
-	return (is_in(river_bounds, seen.xz) && seen.y < water_levels.x) || (is_in(pond_bounds, seen.xz) && seen.y < water_levels.y);
+	return is_in(river_bounds, seen.xz) && seen.y < (is_in(pond_bounds, seen.xz) ? water_levels.y : water_levels.x);
 }
 
 vec3 normal_at(vec2 uv) {

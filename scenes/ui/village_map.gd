@@ -8,12 +8,11 @@ extends CanvasLayer
 
 const WORD_LABEL: PackedScene = preload("res://scenes/ui/word_label.tscn")
 const MAP_LAYER: int = 13
-const MAP_FONT_SIZE: int = 40
-## Marge entre le bord de la carte et les lieux, et taille minimale de la zone représentée (mètres).
-const MARGIN_PX: float = 160.0
-const MIN_EXTENT: float = 20.0
-const PLACE_RADIUS: float = 26.0
-const FOG_RADIUS: float = 34.0
+const MAP_FONT_SIZE: int = 32
+const PAINTING: Texture2D = preload("res://assets/art/decors/carte_village_v1.png")
+const NAMED_ABOVE: Array[String] = ["PostOffice", "HouseD"]
+const PLACE_RADIUS: float = 16.0
+const FOG_RADIUS: float = 26.0
 
 signal closed
 
@@ -30,6 +29,7 @@ var show_postman: bool = true
 
 var _root: Control
 var _labels_layer: Control
+var _drawing: TextureRect
 var _marks: Control
 var _postman_mark: Polygon2D
 var _labels: Dictionary = {}
@@ -52,6 +52,12 @@ func _init() -> void:
 	paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(paper)
+	_drawing = TextureRect.new()
+	_drawing.texture = PAINTING
+	_drawing.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_drawing.name = "Drawing"
+	_drawing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_drawing)
 	_marks = Control.new()
 	_marks.name = "Marks"
 	_marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -105,6 +111,8 @@ func rebuild() -> void:
 		if node != _postman_mark:
 			node.free()
 	var area: Vector2 = _area()
+	_drawing.position = _to_map(VillagePlan.bounds.position, area)
+	_drawing.size = _to_map(VillagePlan.bounds.end, area) - _drawing.position
 	for place: Dictionary in places:
 		var id: String = str(place["name"])
 		var at: Vector2 = _to_map(place["position"], area)
@@ -210,7 +218,8 @@ func _add_label(place: String, at: Vector2) -> void:
 	label.text = str(names.get(place, place))
 	label.set_font_size(MAP_FONT_SIZE)
 	label.reset_size()
-	label.position = at + Vector2(-label.size.x / 2.0, PLACE_RADIUS + 8.0)
+	var below: float = -PLACE_RADIUS - 8.0 - label.size.y if place in NAMED_ABOVE else PLACE_RADIUS + 8.0
+	label.position = at + Vector2(-label.size.x / 2.0, below)
 	_labels[place] = label
 
 
@@ -235,19 +244,9 @@ func _area() -> Vector2:
 
 ## Position au sol (x, z) → point de l'écran : le nord en haut, le village centré, à l'échelle.
 func _to_map(world: Vector2, area: Vector2) -> Vector2:
-	var low := Vector2(INF, INF)
-	var high := Vector2(-INF, -INF)
-	for place: Dictionary in places:
-		var p: Vector2 = place["position"]
-		low = Vector2(minf(low.x, p.x), minf(low.y, p.y))
-		high = Vector2(maxf(high.x, p.x), maxf(high.y, p.y))
-	if places.is_empty():
-		low = Vector2.ZERO
-		high = Vector2.ZERO
-	var extent := Vector2(maxf(high.x - low.x, MIN_EXTENT), maxf(high.y - low.y, MIN_EXTENT))
-	var scale_px: float = minf((area.x - 2.0 * MARGIN_PX) / extent.x, (area.y - 2.0 * MARGIN_PX) / extent.y)
-	var center: Vector2 = (low + high) / 2.0
-	return area / 2.0 + (world - center) * scale_px
+	var shown: Rect2 = VillagePlan.edges
+	var scale_px: float = minf(area.x / shown.size.x, area.y / shown.size.y)
+	return area / 2.0 + (world - shown.get_center()) * scale_px
 
 
 func _speak_with_speech(text: String) -> void:

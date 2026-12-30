@@ -210,7 +210,7 @@ func test_nothing_fills_the_foreground_of_any_zone() -> void:
 
 func test_the_vegetable_bed_grows_in_the_grass_across_from_the_gardener() -> void:
 	var ground: VillageGround = (world as SquareDressing).ground
-	var gardener: Vector3 = VillagePlan.HOUSES["HouseC"]
+	var gardener: Vector3 = VillagePlan.houses["HouseC"]
 	for bed: VegetableBed in world.find_children("*", "VegetableBed", true, false):
 		var spot: Vector2 = Vector2(bed.global_position.x, bed.global_position.z)
 		assert_gt(ground.distance_to_paving(spot), bed.size.y * 0.5, "dans l'herbe, pas sur la rue")

@@ -10,4 +10,4 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
-spot = Vector2(-22, 20.6)
+spot = Vector2(-40, 9.6)

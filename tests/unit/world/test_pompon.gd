@@ -142,11 +142,11 @@ func test_stroked_he_keeps_the_postman_company_for_a_while_then_goes_back_to_his
 
 func test_he_never_follows_into_the_water() -> void:
 	var pompon: Pompon = round_scene.pompon()
-	pompon.global_position = VillageRelief.on_walkway(Vector3(33.6, 0, 7.0))
+	pompon.global_position = VillageRelief.on_walkway(Vector3(23.4, 0, 7.0))
 	pompon.purr()
 	pompon._cuddle_left = 0.01
 	for step: int in 300:
-		pompon.trot_toward(Vector3(40.0, 0, 7.0), 0.5, FRAME)
+		pompon.trot_toward(Vector3(32.0, 0, 7.0), 0.5, FRAME)
 	assert_gt(VillagePlan.distance_to_water(Vector2(pompon.global_position.x, pompon.global_position.z)), 0.0)
 
 

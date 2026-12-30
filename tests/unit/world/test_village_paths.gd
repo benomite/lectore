@@ -7,7 +7,7 @@ extends GutTest
 
 const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const HOUSES: Array[String] = ["HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
-const MAX_WALK_SECONDS: float = 25.0
+const MAX_WALK_SECONDS: float = 20.0
 const ARRIVED: float = 0.4
 const MAX_TRIP_TICKS: int = 2400
 const SEEN_FROM_THE_ROUTE: float = 9.0
@@ -92,15 +92,14 @@ func test_every_door_is_a_short_walk_from_the_post_office_with_something_to_see_
 
 
 func test_the_bridge_keeps_the_postman_dry_and_the_river_lets_him_swim_across() -> void:
-	var bridge: Node3D = (world.get_node("Scenery") as SquareScenery).bridge
-	assert_almost_eq(bridge.global_position.x, VillagePlan.RIVER_X, 0.1, "le pont enjambe la rivière")
+	var middle: float = VillagePlan.crossing("OldBridge").middle.x
 	for crossing: Dictionary in [{"z": 0.0, "wet": false}, {"z": 8.0, "wet": true}]:
 		postman.controlled = false
-		postman.global_position = Vector3(33.0, 0.0, crossing["z"])
+		postman.global_position = Vector3(middle - 5.0, 0.0, crossing["z"])
 		postman.walk_direction = Vector3.RIGHT
 		var swam: bool = false
 		for tick: int in 300:
 			await wait_physics_frames(1)
 			swam = swam or postman.swimming
 		assert_eq(swam, crossing["wet"], "traversée en z = %s" % crossing["z"])
-		assert_gt(postman.global_position.x, VillagePlan.RIVER_X + VillagePlan.RIVER_HALF_WIDTH, "il arrive sur l'autre rive")
+		assert_gt(postman.global_position.x, middle + 1.6, "il arrive sur l'autre rive")

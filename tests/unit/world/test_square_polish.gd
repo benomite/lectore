@@ -57,8 +57,8 @@ func test_the_postman_walks_around_the_vegetable_bed() -> void:
 
 
 func test_the_square_is_furnished_with_painted_benches_lamps_and_a_market_stall() -> void:
-	assert_eq(scenery.benches.multimesh.instance_count, SquareScenery.BENCH_SPOTS.size(), "des bancs")
-	assert_eq(scenery.lanterns.multimesh.instance_count, SquareScenery.LANTERN_SPOTS.size() + SquareScenery.ROAD_LANTERN_SPOTS.size(), "des lampadaires")
+	assert_eq(scenery.benches.multimesh.instance_count, SquareScenery.bench_plan.size(), "des bancs")
+	assert_eq(scenery.lanterns.multimesh.instance_count, SquareScenery.LANTERN_SPOTS.size() + SquareScenery.road_lantern_plan.size(), "des lampadaires")
 	assert_not_null(scenery.stall, "un étal")
 	assert_not_null(scenery.fountain, "une fontaine")
 

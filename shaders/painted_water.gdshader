@@ -6,6 +6,7 @@ const int MOST_WAKES = 16;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec4 wakes[MOST_WAKES];
 uniform float wake_seconds = 2.6;
+uniform vec2 metres_per_uv = vec2(1.0);
 uniform vec2 current = vec2(0.0, 0.36);
 uniform vec4 paper : source_color = vec4(0.985, 0.965, 0.91, 1.0);
 uniform vec4 water_deep : source_color = vec4(0.36, 0.60, 0.76, 1.0);
@@ -52,7 +53,7 @@ float rings(vec2 p) {
 }
 
 void fragment() {
-	vec2 p = world_pos.xz - current * TIME;
+	vec2 p = UV * metres_per_uv - current * TIME;
 	float thickness = max(distance_behind(SCREEN_UV, INV_PROJECTION_MATRIX) + VERTEX.z, 0.0);
 	float wash = vnoise(vec2(p.x * 0.55 + sin(p.y * 0.5) * 0.5, p.y * 0.4));
 	float strokes = vnoise(vec2(p.x * 1.1, p.y * 3.4) + vnoise(p * 0.6) * 1.4);

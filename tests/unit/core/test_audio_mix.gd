@@ -1,4 +1,6 @@
 extends GutTest
+
+const RIVERSIDE: Vector3 = Vector3(28.4, 0.0, 0.0)
 ## #64 : le mixage du village (volumes du parent, baisse pendant la lecture, rivière).
 
 
@@ -33,8 +35,8 @@ func test_reading_ducks_the_music_gently_then_brings_it_back() -> void:
 
 
 func test_river_is_heard_near_the_water_only() -> void:
-	assert_almost_eq(AudioMix.river_gain(Vector3(VillagePlan.river_x_at(3.0), 0, 3)), 1.0, 0.001, "au bord de l'eau")
-	var halfway: float = AudioMix.river_gain(Vector3(VillagePlan.river_x_at(3.0) + AudioMix.RIVER_REACH / 2.0, 0, 3))
+	assert_almost_eq(AudioMix.river_gain(RIVERSIDE), 1.0, 0.001, "au bord de l'eau")
+	var halfway: float = AudioMix.river_gain(RIVERSIDE + Vector3.RIGHT * AudioMix.RIVER_REACH / 2.0)
 	assert_gt(halfway, 0.0)
 	assert_lt(halfway, 1.0, "elle s'éloigne doucement")
 	assert_eq(AudioMix.river_gain(Vector3(0, 0, 3)), 0.0, "au milieu du village, on ne l'entend plus")

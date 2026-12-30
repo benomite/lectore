@@ -7,8 +7,8 @@ const MIN_DIRECTIONS: int = 4
 const MIN_PITCH_DEGREES: float = 12.0
 const MAX_PITCH_DEGREES: float = 22.0
 const FRAMING_SPOTS: Array[Vector3] = [
-	Vector3(0.0, 0.0, -6.0), Vector3(-17.0, 0.0, 1.0), Vector3(12.0, 0.0, 1.0), Vector3(38.0, 0.0, 0.0),
-	Vector3(31.0, 0.0, 1.0), Vector3(0.0, 0.0, 14.0), Vector3(0.0, 0.0, 20.0), Vector3(-18.0, 0.0, 21.4),
+	Vector3(0.0, 0.0, -6.0), Vector3(-17.0, 0.0, 1.0), Vector3(12.0, 0.0, 1.0), Vector3(28.4, 0.0, 0.0),
+	Vector3(35.0, 0.0, 1.0), Vector3(0.0, 0.0, 14.0), Vector3(0.0, 0.0, 20.0), Vector3(-34.0, 0.0, 20.6),
 ]
 const MIN_POSTMAN_SCREEN_SHARE: float = 1.0 / 8.0
 const POSTMAN_HEIGHT: float = 1.8
@@ -102,9 +102,9 @@ func test_the_village_is_laid_out_in_depth_around_a_central_square() -> void:
 
 
 func test_streets_leave_the_square_in_several_directions() -> void:
-	assert_gte(VillagePlan.STREETS.size(), MIN_STREETS, "des rues et des sentiers")
+	assert_gte(VillagePlan.streets.size(), MIN_STREETS, "des rues et des sentiers")
 	var directions: Dictionary = {}
-	for street: String in VillagePlan.STREETS:
+	for street: String in VillagePlan.streets:
 		var points: Array[Vector3] = _street_points(street)
 		for point: Vector3 in points:
 			assert_lt(dressing_ground().distance_to_paving(Vector2(point.x, point.z)), 0.0, "%s est pavée en %s" % [street, point])
@@ -114,7 +114,7 @@ func test_streets_leave_the_square_in_several_directions() -> void:
 
 
 func test_no_street_runs_through_a_deliverable_building() -> void:
-	for street: String in VillagePlan.STREETS:
+	for street: String in VillagePlan.streets:
 		for point: Vector3 in _street_points(street):
 			for node: Node in world.find_children("*", "Building", true, false):
 				var footprint: Rect2 = _footprint(node as Building).grow(VillagePlan.STREET_WIDTH * 0.5)
@@ -130,7 +130,7 @@ func test_the_houses_along_the_streets_are_solid_and_leave_the_streets_free() ->
 		var size: Vector3 = (shape.shape as BoxShape3D).size
 		var box: AABB = shape.global_transform * AABB(-size * 0.5, size)
 		var footprint: Rect2 = Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(VillagePlan.STREET_WIDTH * 0.5)
-		for street: String in VillagePlan.STREETS:
+		for street: String in VillagePlan.streets:
 			for point: Vector3 in _street_points(street):
 				assert_false(footprint.has_point(Vector2(point.x, point.z)), "%s ne barre pas %s en %s" % [house.name, street, point])
 
@@ -185,14 +185,14 @@ func test_the_postman_is_stopped_by_houses_and_edges() -> void:
 	postman.walk_direction = -house_a.global_basis.z
 	await wait_physics_frames(90)
 	assert_gt(house_a.to_local(postman.global_position).z, house_a.to_local(door).z - 1.2, "la façade d'une maison l'arrête")
-	postman.global_position = Vector3(-3.0, 0.0, 26.0)
+	postman.global_position = Vector3(-3.0, 0.0, 41.0)
 	postman.walk_direction = Vector3(0.0, 0.0, 1.0)
 	await wait_physics_frames(120)
-	assert_lt(postman.global_position.z, 30.1, "le bord sud du village l'arrête")
-	postman.global_position = Vector3(-33.0, 0.0, 1.0)
+	assert_lt(postman.global_position.z, VillagePlan.edges.end.y + 0.1, "le bord sud du village l'arrête")
+	postman.global_position = Vector3(-52.0, 0.0, 8.0)
 	postman.walk_direction = Vector3(-1.0, 0.0, 0.0)
 	await wait_physics_frames(90)
-	assert_gt(postman.global_position.x, -40.0, "le bord ouest l'arrête")
+	assert_gt(postman.global_position.x, VillagePlan.edges.position.x - 0.5, "le bord ouest l'arrête")
 
 
 func test_the_fountain_stops_the_postman_but_leaves_the_post_office_door_free() -> void:

@@ -34,13 +34,15 @@
     },
     "signs": {
       "streets": {
-        "bakery": "Rue du Pain",
+        "bridge": "Rue du Pont",
         "river": "Rue de l'Eau",
         "garden": "Rue des Fleurs",
         "pond": "Rue du Canard",
         "mill": "Rue du Moulin",
         "farm": "Rue de la Ferme",
-        "library": "Rue des Livres"
+        "library": "Rue des Livres",
+        "church": "Rue du Clocher",
+        "crest": "Rue du Bois"
       }
     },
     "closed_sign": "Fermé… pour l'instant !",

@@ -9,10 +9,7 @@ const FOUNTAIN_RADIUS: float = 1.25
 const FOUNTAIN_HEIGHT: float = 2.7
 
 const CHURCH_MODEL: PackedScene = preload("res://assets/models/meshy/eglise.glb")
-const CHURCH_SPOT: Vector3 = Vector3(-14.6, 0.0, -14.2)
 const CHURCH_HEIGHT: float = 12.5
-const CHURCH_YAW: float = 0.72
-const CHURCH_FOOTPRINT: Rect2 = Rect2(-2.6, -7.1, 5.2, 14.4)
 
 const BRIDGE_MODEL: PackedScene = preload("res://assets/models/meshy/pont_pierre.glb")
 const BRIDGE_HEIGHT: float = 2.6
@@ -20,13 +17,8 @@ const BRIDGE_DECK_SINK: float = 1.51
 
 const WALL_MODEL: PackedScene = preload("res://assets/models/meshy/muret_rosier.glb")
 const WALL_HEIGHT: float = 1.03
-const GARDEN_WALLS: Array[Vector3] = [
-	Vector3(-35.4, 1.35, -3.0), Vector3(18.8, 1.5, 17.4), Vector3(46.0, 1.8, 3.0),
-	Vector3(-31.4, 1.5, 17.0), Vector3(-29.2, 0.1, 23.8), Vector3(-26.2, 0.02, 24.0), Vector3(-23.2, -0.06, 24.0),
-]
-
-const GARDEN_WALL_ROW: Vector3 = Vector3(-26.2, 24.0, 0.0)
-const GARDEN_WALL_ROW_FOOTPRINT: Rect2 = Rect2(-4.6, -0.4, 9.2, 0.8)
+const WALL_PITCH: float = 3.0
+const WALL_ROW_DEPTH: float = 0.8
 
 const STREET_HOUSE_MODELS: Array[PackedScene] = [
 	preload("res://assets/models/meshy/maison_pierre_rosier.glb"),
@@ -37,17 +29,6 @@ const STREET_HOUSE_HEIGHTS: Array[float] = [4.4, 4.4, 3.7]
 const STREET_HOUSE_FOOTPRINTS: Array[Rect2] = [Rect2(-1.75, -3.4, 3.5, 3.4), Rect2(-1.12, -2.7, 2.24, 2.7), Rect2(-1.75, -3.2, 3.5, 3.2)]
 const STREET_HOUSE_SCALES: Array[float] = [1.0, 0.94, 1.04, 0.97, 1.02]
 const STREET_HOUSE_BODY_HEIGHT: float = 4.0
-const ROADSIDE_HOUSES: Array[Vector4] = [
-	Vector4(-16.0, -4.5, 0.0, 2.0), Vector4(-20.2, -4.2, 0.1, 1.0), Vector4(-31.4, -4.4, -0.06, 0.0),
-	Vector4(14.2, -4.9, 0.02, 1.0), Vector4(22.4, -4.3, 0.0, 0.0), Vector4(25.8, -4.3, -0.04, 2.0),
-	Vector4(-9.2, 9.8, 2.38, 0.0), Vector4(9.6, 8.8, -2.3, 1.0),
-	Vector4(-4.6, 15.6, 0.0, 2.0), Vector4(4.6, 16.4, 0.0, 1.0), Vector4(15.8, 16.0, 0.02, 0.0),
-	Vector4(-3.0, -19.4, 0.12, 1.0), Vector4(0.6, -19.8, 0.0, 0.0), Vector4(4.8, -19.6, -0.05, 2.0), Vector4(8.6, -19.0, -0.12, 1.0),
-]
-const FARAWAY_HOUSES: Array[Vector4] = [
-	Vector4(-42.0, -28.0, 0.35, 0.0), Vector4(-37.6, -29.2, 0.2, 1.0), Vector4(-33.4, -29.8, 0.08, 2.0),
-	Vector4(11.6, -28.4, 0.12, 0.0), Vector4(16.2, -29.0, 0.0, 1.0), Vector4(20.8, -28.4, -0.12, 2.0),
-]
 const FARAWAY_SCALE: float = 1.2
 
 const HILLS_PAINTING: Texture2D = preload("res://assets/art/decors/collines_v1.png")
@@ -58,17 +39,11 @@ const HILLS: Array[Vector3] = [
 
 const BENCH_MODEL: PackedScene = preload("res://assets/models/meshy/mobilier/banc.glb")
 const BENCH_HEIGHT: float = 1.15
-const BENCH_SPOTS: Array[Vector3] = [Vector3(5.6, 0.0, -7.0), Vector3(-34.4, 0.0, -2.6), Vector3(12.8, 0.0, -16.8), Vector3(31.0, 0.0, 14.6), Vector3(-3.6, 0.0, 28.4)]
-const BENCH_TURNS: Array[float] = [-0.35, 0.5, -0.5, 0.6, -0.2]
 const LANTERN_MODEL: PackedScene = preload("res://assets/models/meshy/mobilier/lampadaire.glb")
 const LANTERN_HEIGHT: float = 3.4
 const LANTERN_SPOTS: Array[Vector3] = [
 	Vector3(-9.6, 0.0, 5.6), Vector3(-6.0, 0.0, 7.4), Vector3(-2.7, 0.0, 8.4),
 	Vector3(2.4, 0.0, 7.6), Vector3(5.6, 0.0, 6.2), Vector3(9.0, 0.0, 5.0),
-]
-const ROAD_LANTERN_SPOTS: Array[Vector3] = [
-	Vector3(-18.2, 0.0, -2.2), Vector3(-28.4, 0.0, -2.0), Vector3(16.4, 0.0, -2.4), Vector3(26.6, 0.0, -2.3),
-	Vector3(44.6, 0.0, -1.4), Vector3(-2.6, 0.0, 17.0), Vector3(2.8, 0.0, 23.0),
 ]
 const STALL_MODEL: PackedScene = preload("res://assets/models/meshy/mobilier/etal.glb")
 const STALL_SPOT: Vector3 = Vector3(8.0, 0.0, 2.6)
@@ -80,12 +55,19 @@ const LANTERN_POST: float = 0.18
 const PARAPET: Vector3 = Vector3(6.4, 1.2, 0.5)
 const PARAPET_OFFSETS: Array[float] = [-1.75, 1.75]
 
+static var roadside_plan: Array[Vector4] = VillagePlan.rows(VillagePlan.map["roadside_houses"])
+static var faraway_plan: Array[Vector4] = VillagePlan.rows(VillagePlan.map["faraway_houses"])
+static var garden_wall_plan: Array[Vector4] = VillagePlan.rows(VillagePlan.map["garden_walls"])
+static var bench_plan: Array[Vector3] = VillagePlan.spots(VillagePlan.map["benches"])
+static var road_lantern_plan: PackedVector2Array = VillagePlan.points(VillagePlan.map["lanterns"])
+
 var hills: Array[MeshInstance3D] = []
 var street_houses: Array[Node3D] = []
 var faraway_houses: Array[Node3D] = []
 var garden_walls: Array[Node3D] = []
 var church: Node3D
-var bridge: Node3D
+var bridges: Array[Node3D] = []
+var ford: SteppingStones
 var fountain: StaticBody3D
 var stall: StaticBody3D
 var benches: PaintedGroup
@@ -93,8 +75,8 @@ var lanterns: PaintedGroup
 
 
 func _ready() -> void:
-	street_houses = _build_houses("RoadsideHouses", ROADSIDE_HOUSES, 1.0)
-	faraway_houses = _build_houses("FarawayHouses", FARAWAY_HOUSES, FARAWAY_SCALE)
+	street_houses = _build_houses("RoadsideHouses", roadside_plan, 1.0)
+	faraway_houses = _build_houses("FarawayHouses", faraway_plan, FARAWAY_SCALE)
 	_build_landmarks()
 	_build_garden_walls()
 	_build_hills()
@@ -102,10 +84,26 @@ func _ready() -> void:
 
 
 static func plots() -> Array[BuildingPlot]:
-	var taken: Array[BuildingPlot] = [BuildingPlot.of(Vector3(CHURCH_SPOT.x, CHURCH_SPOT.z, CHURCH_YAW), CHURCH_FOOTPRINT), BuildingPlot.of(GARDEN_WALL_ROW, GARDEN_WALL_ROW_FOOTPRINT)]
-	taken.append_array(_plots_of(ROADSIDE_HOUSES, 1.0))
-	taken.append_array(_plots_of(FARAWAY_HOUSES, FARAWAY_SCALE))
+	var taken: Array[BuildingPlot] = [BuildingPlot.of(VillagePlan.church, VillagePlan.church_footprint)]
+	for row: Vector4 in garden_wall_plan:
+		var size: Vector2 = Vector2(row.w * WALL_PITCH, WALL_ROW_DEPTH)
+		taken.append(BuildingPlot.of(Vector3(row.x, row.y, row.z), Rect2(-size * 0.5, size)))
+	for bench: Vector3 in bench_plan:
+		taken.append(BuildingPlot.of(bench, Rect2(-Vector2(BENCH_BODY.x, BENCH_BODY.z) * 0.5, Vector2(BENCH_BODY.x, BENCH_BODY.z))))
+	taken.append_array(_plots_of(roadside_plan, 1.0))
+	taken.append_array(_plots_of(faraway_plan, FARAWAY_SCALE))
 	return taken
+
+
+static func bench_places() -> PackedVector2Array:
+	return PackedVector2Array(bench_plan.map(func(bench: Vector3) -> Vector2: return Vector2(bench.x, bench.y)))
+
+
+static func bench_turns() -> Array[float]:
+	var turns: Array[float] = []
+	for bench: Vector3 in bench_plan:
+		turns.append(bench.z)
+	return turns
 
 
 static func _plots_of(houses: Array[Vector4], enlarged: float) -> Array[BuildingPlot]:
@@ -175,20 +173,14 @@ func _build_landmarks() -> void:
 	var group: Node3D = _group("Landmarks")
 	church = Node3D.new()
 	church.name = "Church"
-	church.position = VillageRelief.on_ground(CHURCH_SPOT)
-	church.rotation.y = CHURCH_YAW
+	church.position = VillageRelief.on_ground(Vector3(VillagePlan.church.x, 0.0, VillagePlan.church.y))
+	church.rotation.y = VillagePlan.church.z
 	church.add_child(PaintedModel.standing(CHURCH_MODEL, CHURCH_HEIGHT))
 	group.add_child(church)
-	bridge = Node3D.new()
-	bridge.name = "Bridge"
-	bridge.position = Vector3(VillagePlan.RIVER_X, -BRIDGE_DECK_SINK, 0.0)
-	bridge.add_child(PaintedModel.standing(BRIDGE_MODEL, BRIDGE_HEIGHT))
-	group.add_child(bridge)
-	for offset: float in PARAPET_OFFSETS:
-		var parapet: Node3D = Node3D.new()
-		parapet.position = Vector3(VillagePlan.RIVER_X, 0.0, offset)
-		group.add_child(parapet)
-		Solids.furniture(parapet, [Solids.box(PARAPET)])
+	for crossing: RiverCrossing in VillagePlan.crossings_of_kind(RiverCrossing.BRIDGE):
+		bridges.append(_build_bridge(crossing, group))
+	ford = SteppingStones.across(VillagePlan.crossing("Ford"))
+	group.add_child(ford)
 	fountain = StaticBody3D.new()
 	fountain.name = "Fountain"
 	fountain.position = FOUNTAIN_POSITION
@@ -203,20 +195,41 @@ func _build_landmarks() -> void:
 	group.add_child(fountain)
 
 
+func _build_bridge(crossing: RiverCrossing, group: Node3D) -> Node3D:
+	var bridge: Node3D = Node3D.new()
+	bridge.name = "Bridge%d" % bridges.size()
+	bridge.transform = crossing.stand(0.0)
+	var model: Node3D = PaintedModel.standing(BRIDGE_MODEL, BRIDGE_HEIGHT)
+	model.position.y -= BRIDGE_DECK_SINK
+	bridge.add_child(model)
+	group.add_child(bridge)
+	for offset: float in PARAPET_OFFSETS:
+		var parapet: Node3D = Node3D.new()
+		parapet.position.z = offset
+		bridge.add_child(parapet)
+		Solids.furniture(parapet, [Solids.box(PARAPET)])
+	return bridge
+
+
 func _build_garden_walls() -> void:
 	var group: Node3D = _group("GardenWalls")
-	for i: int in GARDEN_WALLS.size():
-		var spec: Vector3 = GARDEN_WALLS[i]
-		var wall: StaticBody3D = StaticBody3D.new()
-		wall.name = "GardenWall%d" % i
-		var model: Node3D = PaintedModel.standing(WALL_MODEL, WALL_HEIGHT)
-		var size: Vector3 = (model.transform * HeroBuilding.mesh_bounds(model)).size
-		wall.add_child(model)
-		wall.add_child(_box_shape(size, Vector3.UP * size.y * 0.5))
-		wall.position = VillageRelief.on_ground(Vector3(spec.x, 0.0, spec.z))
-		wall.rotation.y = spec.y
-		group.add_child(wall)
-		garden_walls.append(wall)
+	for row: Vector4 in garden_wall_plan:
+		var middle: Transform3D = Transform3D(Basis(Vector3.UP, row.z), Vector3(row.x, 0.0, row.y))
+		for i: int in int(row.w):
+			var stand: Transform3D = middle.translated_local(Vector3.RIGHT * (i - (row.w - 1.0) * 0.5) * WALL_PITCH)
+			garden_walls.append(_build_garden_wall(stand, group))
+
+
+func _build_garden_wall(stand: Transform3D, group: Node3D) -> StaticBody3D:
+	var wall: StaticBody3D = StaticBody3D.new()
+	wall.name = "GardenWall%d" % garden_walls.size()
+	var model: Node3D = PaintedModel.standing(WALL_MODEL, WALL_HEIGHT)
+	var size: Vector3 = (model.transform * HeroBuilding.mesh_bounds(model)).size
+	wall.add_child(model)
+	wall.add_child(_box_shape(size, Vector3.UP * size.y * 0.5))
+	wall.transform = Transform3D(stand.basis, VillageRelief.on_ground(stand.origin))
+	group.add_child(wall)
+	return wall
 
 
 func _build_hills() -> void:
@@ -244,11 +257,11 @@ func _build_hills() -> void:
 
 func _build_street_furniture() -> void:
 	var group: Node3D = _group("StreetFurniture")
-	benches = PaintedGroup.built(BENCH_MODEL, BENCH_HEIGHT, VillageRelief.all_on_ground(BENCH_SPOTS), BENCH_TURNS)
+	benches = PaintedGroup.built(BENCH_MODEL, BENCH_HEIGHT, VillageRelief.standing(bench_places()), bench_turns())
 	benches.name = "Benches"
 	benches.stop_the_postman(Solids.box(BENCH_BODY))
 	group.add_child(benches)
-	lanterns = PaintedGroup.built(LANTERN_MODEL, LANTERN_HEIGHT, VillageRelief.all_on_ground(LANTERN_SPOTS + ROAD_LANTERN_SPOTS))
+	lanterns = PaintedGroup.built(LANTERN_MODEL, LANTERN_HEIGHT, VillageRelief.all_on_ground(LANTERN_SPOTS) + VillageRelief.standing(road_lantern_plan))
 	lanterns.name = "Lanterns"
 	lanterns.stop_the_postman(Solids.post(LANTERN_POST))
 	group.add_child(lanterns)

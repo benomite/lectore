@@ -54,7 +54,7 @@ func test_the_place_signs_stand_over_their_door() -> void:
 
 
 func test_every_crossing_points_to_places_with_word_and_arrow() -> void:
-	for crossing: Dictionary in VillageSigns.CROSSINGS:
+	for crossing: Dictionary in VillageSigns.signposts:
 		var street_id: String = str(crossing["street"])
 		for i: int in crossing["arrows"].size():
 			var place_name: String = data["places"][crossing["arrows"][i][0]]
@@ -63,7 +63,7 @@ func test_every_crossing_points_to_places_with_word_and_arrow() -> void:
 
 
 func test_every_arrow_points_toward_its_place() -> void:
-	for crossing: Dictionary in VillageSigns.CROSSINGS:
+	for crossing: Dictionary in VillageSigns.signposts:
 		for arrow: Array in crossing["arrows"]:
 			var direction: float = signf(_place_x(str(arrow[0])) - (crossing["at"] as Vector2).x)
 			assert_eq(direction, float(arrow[1]), "à %s, la flèche vers %s montre le bon côté" % [crossing["street"], arrow[0]])
@@ -71,7 +71,7 @@ func test_every_arrow_points_toward_its_place() -> void:
 
 func test_every_place_is_pointed_to_by_a_crossing() -> void:
 	var pointed: Array[String] = []
-	for crossing: Dictionary in VillageSigns.CROSSINGS:
+	for crossing: Dictionary in VillageSigns.signposts:
 		for arrow: Array in crossing["arrows"]:
 			pointed.append(str(arrow[0]))
 	for place_id: String in data["places"]:
@@ -85,15 +85,15 @@ func _place_x(place_id: String) -> float:
 
 
 func test_the_read_button_says_the_name_without_the_arrow() -> void:
-	assert_eq(_sign_named("Arrow_bakery_0").text, "%s %s" % [data["places"]["HouseB"], VillageSigns.RIGHT_ARROW])
-	assert_eq(_sign_named("Arrow_bakery_0").read_text(), data["places"]["HouseB"])
-	assert_eq(_sign_named("Street_bakery").read_text(), data["streets"]["bakery"])
+	assert_eq(_sign_named("Arrow_bridge_0").text, "%s %s" % [data["places"]["HouseB"], VillageSigns.RIGHT_ARROW])
+	assert_eq(_sign_named("Arrow_bridge_0").read_text(), data["places"]["HouseB"])
+	assert_eq(_sign_named("Street_bridge").read_text(), data["streets"]["bridge"])
 
 
 func test_a_sign_can_be_read_only_near_the_postman_but_always_stays_on_its_board() -> void:
 	var signs: VillageSigns = round_scene.signs()
-	signs.update_near(_sign_named("Street_bakery").global_position, true)
-	assert_true(_sign_named("Street_bakery").aimable)
+	signs.update_near(_sign_named("Street_bridge").global_position, true)
+	assert_true(_sign_named("Street_bridge").aimable)
 	assert_false(_sign_named("Street_pond").aimable)
 	for sign_text: WorldText in signs.signs():
 		assert_true(sign_text.is_visible_in_tree(), "« %s » : une planche n'est jamais vide" % sign_text.text)
@@ -104,7 +104,7 @@ func test_door_arrow_and_map_say_the_same_name() -> void:
 	for place_id: String in VillageSigns.PLACE_IDS:
 		assert_eq(_sign_named("Place_%s" % place_id).text, data["places"][place_id])
 		assert_eq(map.names[place_id], data["places"][place_id])
-	for crossing: Dictionary in VillageSigns.CROSSINGS:
+	for crossing: Dictionary in VillageSigns.signposts:
 		for i: int in crossing["arrows"].size():
 			var name_text: String = _sign_named("Arrow_%s_%d" % [crossing["street"], i]).spoken_text
 			assert_eq(name_text, data["places"][crossing["arrows"][i][0]])
@@ -154,7 +154,7 @@ func test_the_boards_of_a_post_touch_each_other_without_a_hole() -> void:
 
 
 func test_no_sign_is_read_during_a_card() -> void:
-	var bakery: WorldText = _sign_named("Street_bakery")
+	var bakery: WorldText = _sign_named("Street_bridge")
 	round_scene.postman().global_position = VillageRelief.on_ground(bakery.global_position + Vector3(1.5, 0.0, 1.0))
 	for card_phase: RoundScene.Phase in [RoundScene.Phase.EXERCISE, RoundScene.Phase.RETURN]:
 		round_scene.phase = card_phase

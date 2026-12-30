@@ -58,9 +58,9 @@ Le rendu technique est détaillé dans [04](04-architecture-godot.md#rendu-aquar
 - Village en 3D : bâtiments, pont et fontaine modelés et peints (Meshy), arbres bâtis feuille à feuille (`LeafyTree`), plantes, mobilier, habitants et animaux en volume, habillés de leur aquarelle d'origine (`tools/models/`), collines et ciel peints au loin ; éclairage stylisé (pas de PBR réaliste).
 - Rien ne disparaît pour montrer le facteur : c'est la caméra qui change de place (`GuidedCamera.STANCES`).
 - Un sol en relief (`VillageRelief`) : collines, vallon de l'étang, berges et lit de rivière. L'eau (`VillageWater`) est une surface peinte au-dessus du lit, avec des ronds autour de ce qui y bouge.
-- **Rien ne flotte** : sous chaque bâtiment et chaque muret, le sol est aplani à la forme exacte de son pied (`BuildingPlot`), au niveau de sa porte. Une maison nouvelle donne son emprise dans `VillagePlan.HOUSE_FOOTPRINTS`.
+- **Rien ne flotte** : sous chaque bâtiment et chaque muret, le sol est aplani à la forme exacte de son pied (`BuildingPlot`), au niveau de sa porte. Une maison nouvelle donne son emprise (`footprint`) dans `data/village_map.json`.
 - **Un corps ne s'étire jamais** : ni pour respirer, ni pour parler, ni pour voler. Un habitant sans squelette tourne et hoche la tête, passe d'un pied sur l'autre et respire par la poitrine (`StandingBody`). Un oiseau ouvre de vraies ailes de plumes, les bat, plane, puis les replie en se posant (`BirdWings`). Un tableau d'exercice se peint de bas en haut, il ne s'écrase pas pour changer.
-- Un plan sans angle droit (`VillagePlan`) : place aux bords arrondis, rues courbes, rivière qui serpente, maisons tournées chacune à sa façon.
+- Un plan sans angle droit (`data/village_map.json`, lu par `VillagePlan`) : place aux bords arrondis, rues courbes, rivière qui serpente, maisons tournées chacune à sa façon.
 - Jamais d'image plate debout dans le village. Deux exceptions qui sont plates dans la vraie vie : les fanions de la fête et la peinture posée sur le chevalet des énigmes (`MagicEasel`). Les fleurs des prés sont des touffes de trois plans croisés.
 - Les exercices se jouent devant la vraie maison livrée (`Doorstep`), jamais dans un décor à part.
 - Effet aquarelle en post-traitement **du seul monde 3D** (grain papier, bords mouillés, quantification douce de la palette).

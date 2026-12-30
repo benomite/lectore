@@ -1,12 +1,13 @@
 class_name WalkingWays
 extends RefCounted
 
-const VILLAGE: Rect2i = Rect2i(-52, -32, 108, 78)
 const BODY_RADIUS: float = 0.45
+const SHOULDER: float = 0.35
 const BODY_HEIGHT: float = 1.5
 const LOOK_STEP: float = 0.4
 const NEAREST_FREE_REACH: int = 4
 
+var _village: Rect2i = Rect2i(VillagePlan.edges)
 var _grid: AStarGrid2D = AStarGrid2D.new()
 var _asked_from: Vector2i = Vector2i.MAX
 var _asked_to: Vector2i = Vector2i.MAX
@@ -14,7 +15,7 @@ var _way: Array[Vector2i] = []
 
 
 func _init(world: World3D, walker: CollisionObject3D, is_water: Callable = Callable()) -> void:
-	_grid.region = VILLAGE
+	_grid.region = _village
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_grid.update()
 	var body := PhysicsShapeQueryParameters3D.new()
@@ -24,8 +25,8 @@ func _init(world: World3D, walker: CollisionObject3D, is_water: Callable = Calla
 	body.shape = capsule
 	body.collision_mask = Solids.WALLS | Solids.FURNITURE
 	body.exclude = [walker.get_rid()]
-	for x: int in range(VILLAGE.position.x, VILLAGE.end.x):
-		for z: int in range(VILLAGE.position.y, VILLAGE.end.y):
+	for x: int in range(_village.position.x, _village.end.x):
+		for z: int in range(_village.position.y, _village.end.y):
 			body.transform.origin = Vector3(x, VillageRelief.walk_height_at(Vector2(x, z)) + BODY_HEIGHT * 0.5 + 0.1, z)
 			var wet: bool = is_water.is_valid() and is_water.call(Vector2(x, z))
 			_grid.set_point_solid(Vector2i(x, z), wet or not world.direct_space_state.intersect_shape(body, 1).is_empty())
@@ -56,11 +57,13 @@ func _way_between(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 
 func _sees(from: Vector3, to: Vector3) -> bool:
 	var line: Vector3 = _on_the_ground(to - from)
+	var shoulder: Vector3 = line.normalized().cross(Vector3.UP) * SHOULDER
 	var steps: int = ceili(line.length() / LOOK_STEP)
 	for i: int in steps:
-		var cell: Vector2i = _cell(from + line * i / steps)
-		if cell != _cell(from) and cell != _cell(to) and _is_wall(cell):
-			return false
+		for side: Vector3 in [-shoulder, Vector3.ZERO, shoulder]:
+			var cell: Vector2i = _cell(from + line * i / steps + side)
+			if cell != _cell(from) and cell != _cell(to) and _is_wall(cell):
+				return false
 	return true
 
 
@@ -79,7 +82,7 @@ func _cell_near(point: Vector3) -> Vector2i:
 
 
 func _is_wall(cell: Vector2i) -> bool:
-	return not VILLAGE.has_point(cell) or _grid.is_point_solid(cell)
+	return not _village.has_point(cell) or _grid.is_point_solid(cell)
 
 
 func _cell(point: Vector3) -> Vector2i:

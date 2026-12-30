@@ -4,6 +4,7 @@ extends Node3D
 const WORLD_TEXT: PackedScene = preload("res://scenes/ui/world_text.tscn")
 const LEFT: int = -1
 const RIGHT: int = 1
+const WAYS: Dictionary = {"left": LEFT, "right": RIGHT}
 const LEFT_ARROW: String = "←"
 const RIGHT_ARROW: String = "→"
 const READ_RADIUS: float = 6.5
@@ -17,21 +18,14 @@ const NAILED_BY_HAND: float = 0.022
 const PAPER_FORWARD: float = 0.006
 const POST_TOP_MARGIN: float = 0.5
 
-const CROSSINGS: Array[Dictionary] = [
-	{"at": Vector2(12.6, -2.6), "street": "bakery", "arrows": [["HouseB", RIGHT], ["HouseA", LEFT]]},
-	{"at": Vector2(-12.4, -2.9), "street": "library", "arrows": [["PostOffice", RIGHT], ["HouseF", LEFT]]},
-	{"at": Vector2(24.2, -2.3), "street": "mill", "arrows": [["HouseB", LEFT], ["HouseD", RIGHT]]},
-	{"at": Vector2(35.6, 2.6), "street": "river", "arrows": [["HouseD", LEFT]]},
-	{"at": Vector2(3.0, 18.2), "street": "garden", "arrows": [["HouseE", LEFT], ["HouseC", RIGHT]]},
-	{"at": Vector2(-10.0, 17.2), "street": "farm", "arrows": [["HouseE", LEFT]]},
-	{"at": Vector2(-2.6, 25.4), "street": "pond", "arrows": [["HouseE", LEFT], ["Pond", RIGHT]]},
-]
 const READING: StringName = &"reading"
 const PLACE_IDS: Array[String] = ["PostOffice", "HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
 const PLACE_SIGN: Vector3 = Vector3(1.62, 0.56, 0.05)
 const PLACE_SIGN_HEIGHT: float = 2.6
 const UNDER_A_LOW_ROOF: Dictionary = {"HouseC": 2.27, "HouseE": 2.01}
 const PLACE_RAIL: Vector3 = Vector3(1.72, 0.05, 0.09)
+
+static var signposts: Array[Dictionary] = _read_signposts()
 
 var _signs: Array[WorldText] = []
 var _boards: Array[MeshInstance3D] = []
@@ -41,7 +35,7 @@ var _place_boards: Dictionary = {}
 
 
 func build(streets: Dictionary, places: Dictionary) -> void:
-	for crossing: Dictionary in CROSSINGS:
+	for crossing: Dictionary in signposts:
 		_build_crossing(crossing, streets, places)
 	for place_id: String in PLACE_IDS:
 		_hang_place_sign(place_id, str(places.get(place_id, "")))
@@ -82,6 +76,14 @@ func update_near(postman_ground: Vector3, free_to_read: bool) -> void:
 	for sign_text: WorldText in _signs:
 		var offset: Vector3 = sign_text.global_position - postman_ground
 		sign_text.aimable = free_to_read and Vector2(offset.x, offset.z).length() <= READ_RADIUS
+
+
+static func _read_signposts() -> Array[Dictionary]:
+	var posts: Array[Dictionary] = []
+	for written: Dictionary in VillagePlan.map["signposts"]:
+		var arrows: Array = written["arrows"].map(func(arrow: Array) -> Array: return [arrow[0], WAYS[arrow[1]]])
+		posts.append({"at": Vector2(written["at"][0], written["at"][1]), "street": written["street"], "arrows": arrows})
+	return posts
 
 
 static func written_board(board_name: String, size: Vector3, text: String, spoken_text: String = "", pointing: int = SignPlank.NO_POINT) -> MeshInstance3D:

@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 
-const int MOST_LANES = 96;
+const int MOST_LANES = 128;
 const int SQUARE_PARTS = 5;
 
 uniform sampler2D grass : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -12,9 +12,6 @@ uniform int lane_ways[MOST_LANES];
 uniform int lane_count = 0;
 uniform vec3 square[SQUARE_PARTS];
 uniform float rounded_corners = 1.8;
-uniform vec4 river = vec4(38.0, 1.6, -40.0, 60.0);
-uniform vec4 meander = vec4(2.6, 0.12, 60.0, 0.9);
-uniform vec4 pond = vec4(0.0, 34.0, 7.0, 3.5);
 uniform vec4 paper : source_color = vec4(0.985, 0.965, 0.91, 1.0);
 uniform vec4 water_deep : source_color = vec4(0.45, 0.66, 0.80, 1.0);
 uniform vec4 bank : source_color = vec4(0.62, 0.66, 0.42, 1.0);
@@ -24,9 +21,11 @@ uniform float sun_strength = 1.05;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
+varying float shore_distance;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	shore_distance = UV.x;
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
@@ -75,15 +74,6 @@ float to_paving(vec2 p) {
 	return nearest;
 }
 
-float to_water(vec2 p) {
-	float away_from_the_bridge = p.y * p.y / (p.y * p.y + meander.z);
-	float centre = river.x + sin(p.y * meander.y) * meander.x * away_from_the_bridge;
-	float half_width = river.y + meander.w * away_from_the_bridge;
-	float to_river = max(abs(p.x - centre) - half_width, max(river.z - p.y, p.y - river.w));
-	float to_pond = (length((p - pond.xy) / pond.zw) - 1.0) * min(pond.z, pond.w);
-	return min(to_river, to_pond);
-}
-
 void fragment() {
 	vec2 p = world_pos.xz;
 	float wobble = (vnoise(p * 0.9) - 0.5) * 0.7 + (vnoise(p * 3.7) - 0.5) * 0.22;
@@ -102,7 +92,7 @@ void fragment() {
 	painted = mix(painted, paper.rgb, reserved_white * 0.55);
 	painted *= 1.0 - 0.13 * smoothstep(0.16, 0.0, abs(paving_edge - 0.34));
 
-	float shore = to_water(p) + wobble * 0.45;
+	float shore = shore_distance + wobble * 0.45;
 	float wet = smoothstep(0.05, -0.9, shore);
 	vec3 bed = mix(bank.rgb, water_deep.rgb, 0.35 + 0.45 * wet) * mix(0.86, 1.08, vnoise(p * 2.3));
 	painted = mix(painted, earth.rgb, smoothstep(1.5, 0.3, shore) * 0.5 * smoothstep(-0.05, 0.3, paving_edge));

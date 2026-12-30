@@ -135,6 +135,22 @@ func test_a_completed_delivery_records_its_place() -> void:
 # --- La carte ---
 
 
+func test_the_painted_map_shows_the_river_and_the_streets_where_the_plan_puts_them() -> void:
+	var painting: Image = VillageMap.PAINTING.get_image()
+	painting.decompress()
+	for upstream: Vector2 in [Vector2(28.2, -16.0), Vector2(21.5, 17.0), Vector2(-15.0, 24.4)]:
+		var water: Color = _painted_at(painting, VillagePlan.river.nearest_middle(upstream))
+		assert_gt(water.b, water.r + 0.1, "l'eau en %s : repeindre avec tools/village/draw_map.py" % upstream)
+	for street_name: String in VillagePlan.streets:
+		var paving: Color = _painted_at(painting, VillagePlan.streets[street_name][1])
+		assert_gt(paving.r, paving.b + 0.1, "%s : repeindre avec tools/village/draw_map.py" % street_name)
+
+
+func _painted_at(painting: Image, spot: Vector2) -> Color:
+	var share: Vector2 = (spot - VillagePlan.bounds.position) / VillagePlan.bounds.size
+	return painting.get_pixelv(Vector2i(share * Vector2(painting.get_size())))
+
+
 func test_the_map_shows_labels_only_for_delivered_places_and_marks_the_postman() -> void:
 	await _start_round()
 	var map: VillageMap = round_scene.village_map()

@@ -18,6 +18,7 @@ var water: VillageWater
 func _enter_tree() -> void:
 	_stand_the_houses()
 	_seat_the_path_decor()
+	_fence_the_village()
 
 
 func _ready() -> void:
@@ -33,16 +34,23 @@ func _ready() -> void:
 
 
 func _stand_the_houses() -> void:
-	for house_name: String in VillagePlan.HOUSES:
-		var stand: Vector3 = VillagePlan.HOUSES[house_name]
+	for house_name: String in VillagePlan.houses:
+		var stand: Vector3 = VillagePlan.houses[house_name]
 		var house: Node3D = find_child(house_name) as Node3D
 		house.position = VillageRelief.on_ground(Vector3(stand.x, 0.0, stand.y))
 		house.rotation.y = stand.z
 
 
 func _seat_the_path_decor() -> void:
-	for piece: Node3D in find_children("Lane*", "Node3D") + find_children("VegetableBed") + find_children("Pond", "Node3D") + find_children("Postman"):
+	for piece: Node3D in find_children("Lane*", "Node3D") + find_children("VegetableBed*") + find_children("Pond", "Node3D") + find_children("Postman"):
 		piece.position = VillageRelief.on_ground(Vector3(piece.position.x, 0.0, piece.position.z))
+
+
+func _fence_the_village() -> void:
+	var inside: Rect2 = VillagePlan.edges
+	var middle: Vector2 = inside.get_center()
+	for fence: Array in [["North", middle.x, inside.position.y], ["South", middle.x, inside.end.y], ["West", inside.position.x, middle.y], ["East", inside.end.x, middle.y]]:
+		(get_node("Edges/%s" % fence[0]) as Node3D).position = Vector3(fence[1], 1.0, fence[2])
 
 
 func _paint_ground() -> void:

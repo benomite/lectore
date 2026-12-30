@@ -1,10 +1,6 @@
 class_name VillageRelief
 extends RefCounted
 
-const MOUNDS: Array[Vector4] = [
-	Vector4(-31.0, -9.0, 22.0, 4.6), Vector4(24.0, -13.0, 14.0, 3.0), Vector4(-15.0, 11.0, 11.0, 1.4), Vector4(13.0, 13.0, 13.0, 2.2),
-	Vector4(-39.0, 27.0, 20.0, 4.6), Vector4(-6.0, -30.0, 18.0, 3.0), Vector4(14.0, -29.0, 16.0, 3.0), Vector4(24.0, 31.0, 15.0, 3.2),
-]
 const NORTH_SLOPE_FROM: float = -12.0
 const NORTH_SLOPE_TO: float = -46.0
 const NORTH_SLOPE_HEIGHT: float = 5.5
@@ -32,10 +28,10 @@ const ROADBED_RADIUS: float = 2.3
 const ROADBED_FADES_OVER: float = 4.2
 const VERGE: float = 2.4
 
-const BRIDGE_HALF: Vector2 = Vector2(3.3, 1.75)
-const DECK_TOP: float = 0.36
-const DECK_FALL: float = 0.3
+const LOWEST_MEADOW: float = -0.3
 
+static var _hills: Array[Vector4] = VillagePlan.rows(VillagePlan.map["hills"])
+static var _crossings: Array[RiverCrossing] = VillagePlan.crossings_of_kind(RiverCrossing.BRIDGE) + VillagePlan.crossings_of_kind(RiverCrossing.STONES)
 static var _sculpted: ReliefMesh = null
 
 
@@ -45,14 +41,12 @@ static func height_at(spot: Vector2) -> float:
 
 static func sculpted() -> ReliefMesh:
 	if _sculpted == null:
-		var pond: Rect2 = VillagePlan.POND.grow(BANK_WIDTH)
-		var river: Rect2 = VillagePlan.river_bounds().grow(BANK_WIDTH)
-		_sculpted = ReliefMesh.new(sculpt, VillagePlan.VILLAGE, [Vector2(pond.position.x, pond.end.x), Vector2(river.position.x, river.end.x)], [Vector2(pond.position.y, pond.end.y)])
+		_sculpted = ReliefMesh.new(sculpt, VillagePlan.distance_to_water, VillagePlan.bounds.merge(VillagePlan.river.bounds(BANK_WIDTH)))
 	return _sculpted
 
 
 static func walk_height_at(spot: Vector2) -> float:
-	return maxf(height_at(spot), _deck_height_at(spot))
+	return maxf(height_at(spot), _crossing_height_at(spot))
 
 
 static func on_ground(spot: Vector3) -> Vector3:
@@ -70,8 +64,15 @@ static func all_on_ground(spots: Array[Vector3]) -> Array[Vector3]:
 	return seated
 
 
+static func standing(places: PackedVector2Array) -> Array[Vector3]:
+	var seated: Array[Vector3] = []
+	for place: Vector2 in places:
+		seated.append(Vector3(place.x, height_at(place), place.y))
+	return seated
+
+
 static func water_level_at(spot: Vector2) -> float:
-	return POND_LEVEL if VillagePlan.distance_to_pond(spot) < VillagePlan.distance_to_river(spot) else RIVER_LEVEL
+	return POND_LEVEL if VillagePlan.distance_to_pond(spot) < VillagePlan.river.distance_to(spot) else RIVER_LEVEL
 
 
 static func water_depth_at(spot: Vector2) -> float:
@@ -84,19 +85,19 @@ static func sculpt(spot: Vector2) -> float:
 
 static func _hills_at(spot: Vector2) -> float:
 	var height: float = NORTH_SLOPE_HEIGHT * smoothstep(NORTH_SLOPE_FROM, NORTH_SLOPE_TO, spot.y)
-	for mound: Vector4 in MOUNDS:
+	for mound: Vector4 in _hills:
 		var away: float = spot.distance_squared_to(Vector2(mound.x, mound.y)) / (mound.z * mound.z)
 		if away < 1.0:
 			height += mound.w * (1.0 - away) * (1.0 - away)
 	height += ROLLING * (sin(spot.x * 0.21 + 1.3) * cos(spot.y * 0.17) + 0.6 * sin(spot.x * 0.09 - spot.y * 0.13))
 	height += minf(_outside_the_village(spot) * COUNTRYSIDE_RISE, COUNTRYSIDE_HIGHEST) * (0.75 + 0.25 * sin(spot.x * 0.07 + spot.y * 0.05))
 	height *= smoothstep(FLAT_SQUARE_RADIUS, FLAT_SQUARE_RADIUS + SQUARE_FADES_OVER, spot.length())
-	height *= smoothstep(0.0, VALLEY_FADES_OVER, VillagePlan.distance_to_river(spot))
-	return lerpf(POND_GROUND, height, smoothstep(0.0, POND_VALLEY, VillagePlan.distance_to_pond(spot)))
+	height *= smoothstep(0.0, VALLEY_FADES_OVER, VillagePlan.river.distance_to(spot))
+	return lerpf(POND_GROUND, maxf(height, LOWEST_MEADOW), smoothstep(0.0, POND_VALLEY, VillagePlan.distance_to_pond(spot)))
 
 
 static func _outside_the_village(spot: Vector2) -> float:
-	var village: Rect2 = VillagePlan.VILLAGE
+	var village: Rect2 = VillagePlan.bounds
 	return spot.distance_to(spot.clamp(village.position, village.end))
 
 
@@ -154,7 +155,7 @@ static var _smoothed_streets: Array[PackedVector3Array] = []
 
 static func _roadbeds() -> Array[PackedVector3Array]:
 	if _smoothed_streets.is_empty():
-		for street_name: String in VillagePlan.STREETS:
+		for street_name: String in VillagePlan.streets:
 			_smoothed_streets.append(_roadbed_along(VillagePlan.street(street_name)))
 	return _smoothed_streets
 
@@ -183,8 +184,8 @@ static var _plot_levels: PackedFloat32Array = PackedFloat32Array()
 
 static func _plots() -> Array[BuildingPlot]:
 	if _built_plots.is_empty():
-		for house: String in VillagePlan.HOUSES:
-			_built_plots.append(BuildingPlot.of(VillagePlan.HOUSES[house], VillagePlan.HOUSE_FOOTPRINTS[house]))
+		for house: String in VillagePlan.houses:
+			_built_plots.append(BuildingPlot.of(VillagePlan.houses[house], VillagePlan.house_footprints[house]))
 		_built_plots.append_array(SquareScenery.plots())
 		for plot: BuildingPlot in _built_plots:
 			_plot_levels.append(_height_at_the_door(plot.doorstep()))
@@ -211,9 +212,8 @@ static func _carved_by_the_water(spot: Vector2, ground: float) -> float:
 	return lip - BED_DEPTH * sin(minf(-shore / BED_SLOPE_WIDTH, 1.0) * PI * 0.5)
 
 
-static func _deck_height_at(spot: Vector2) -> float:
-	var from_the_middle: Vector2 = Vector2(spot.x - VillagePlan.RIVER_X, spot.y).abs()
-	if from_the_middle.x > BRIDGE_HALF.x or from_the_middle.y > BRIDGE_HALF.y:
-		return -INF
-	var along: float = from_the_middle.x / BRIDGE_HALF.x
-	return DECK_TOP - DECK_FALL * along * along
+static func _crossing_height_at(spot: Vector2) -> float:
+	var highest: float = -INF
+	for crossing: RiverCrossing in _crossings:
+		highest = maxf(highest, crossing.height_at(spot))
+	return highest
