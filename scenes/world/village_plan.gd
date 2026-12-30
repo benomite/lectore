@@ -11,6 +11,15 @@ const HOUSES: Dictionary = {
 	"HouseE": Vector3(-27.0, 16.4, 0.12),
 	"HouseF": Vector3(-25.4, -3.9, 0.08),
 }
+const HOUSE_FOOTPRINTS: Dictionary = {
+	"PostOffice": Rect2(-5.4, -2.8, 11.3, 4.6),
+	"HouseA": Rect2(-1.7, -2.4, 3.2, 3.0),
+	"HouseB": Rect2(-1.8, -2.9, 3.5, 4.1),
+	"HouseC": Rect2(-2.1, -3.7, 4.2, 4.2),
+	"HouseD": Rect2(-2.6, -4.9, 5.2, 5.5),
+	"HouseE": Rect2(-2.8, -5.0, 5.6, 5.6),
+	"HouseF": Rect2(-2.3, -4.2, 4.6, 4.7),
+}
 const STREET_WIDTH: float = 3.0
 const CURVE_STEPS: int = 3
 const STREETS: Dictionary = {

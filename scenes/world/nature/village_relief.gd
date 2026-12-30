@@ -24,9 +24,9 @@ const POND_GROUND: float = -1.3
 const POND_LEVEL: float = POND_GROUND - 0.4
 const POND_VALLEY: float = 9.0
 
-const PAD_RADIUS: float = 3.1
-const PAD_FADES_OVER: float = 3.4
-const PAD_BEHIND_THE_DOOR: float = 1.8
+const PLOT_MARGIN: float = 1.45
+const PLOT_FADES_OVER: float = 4.0
+const UNDERFOOT: float = 0.05
 
 const ROADBED_RADIUS: float = 2.3
 const ROADBED_FADES_OVER: float = 4.2
@@ -105,29 +105,33 @@ static func _levelled_for_the_people(spot: Vector2) -> float:
 	var total: float = 0.0
 	var level: float = 0.0
 	var strongest: float = 0.0
-	for terrace: Vector2 in _roadbeds_at(spot) + _pads_at(spot):
-		total += terrace.y
-		level += terrace.x * terrace.y
+	for terrace: Vector3 in _roadbeds_at(spot) + _plots_at(spot):
+		var weight: float = terrace.y / pow(terrace.z + UNDERFOOT, 2.0)
+		total += weight
+		level += terrace.x * weight
 		strongest = maxf(strongest, terrace.y)
 	return natural if total <= 0.0 else lerpf(natural, level / total, strongest)
 
 
-static func _pads_at(spot: Vector2) -> Array[Vector2]:
-	var terraces: Array[Vector2] = []
-	for pad: Vector3 in _pads():
-		var weight: float = 1.0 - smoothstep(PAD_RADIUS, PAD_RADIUS + PAD_FADES_OVER, spot.distance_to(Vector2(pad.x, pad.z)))
+static func _plots_at(spot: Vector2) -> Array[Vector3]:
+	var terraces: Array[Vector3] = []
+	var plots: Array[BuildingPlot] = _plots()
+	for i: int in plots.size():
+		var away: float = plots[i].distance_to(spot)
+		var weight: float = 1.0 - smoothstep(PLOT_MARGIN, PLOT_MARGIN + PLOT_FADES_OVER, away)
 		if weight > 0.0:
-			terraces.append(Vector2(pad.y, weight))
+			terraces.append(Vector3(_plot_levels[i], weight, away))
 	return terraces
 
 
-static func _roadbeds_at(spot: Vector2) -> Array[Vector2]:
-	var terraces: Array[Vector2] = []
+static func _roadbeds_at(spot: Vector2) -> Array[Vector3]:
+	var terraces: Array[Vector3] = []
 	for roadbed: PackedVector3Array in _roadbeds():
 		var nearest: Vector3 = _nearest_on(roadbed, spot)
-		var weight: float = 1.0 - smoothstep(ROADBED_RADIUS, ROADBED_RADIUS + ROADBED_FADES_OVER, spot.distance_to(Vector2(nearest.x, nearest.z)))
+		var away: float = spot.distance_to(Vector2(nearest.x, nearest.z))
+		var weight: float = 1.0 - smoothstep(ROADBED_RADIUS, ROADBED_RADIUS + ROADBED_FADES_OVER, away)
 		if weight > 0.0:
-			terraces.append(Vector2(nearest.y, weight))
+			terraces.append(Vector3(nearest.y, weight, maxf(away - VillagePlan.STREET_WIDTH * 0.5, 0.0)))
 	return terraces
 
 
@@ -173,22 +177,24 @@ static func _height_around(spot: Vector2) -> float:
 	return sum / 5.0
 
 
-static var _levelled: Array[Vector3] = []
+static var _built_plots: Array[BuildingPlot] = []
+static var _plot_levels: PackedFloat32Array = PackedFloat32Array()
 
 
-static func _pads() -> Array[Vector3]:
-	if _levelled.is_empty():
-		for house: Vector3 in VillagePlan.HOUSES.values() + SquareScenery.house_stands():
-			var door: Vector2 = Vector2(house.x, house.y)
-			var middle: Vector2 = door - Vector2(sin(house.z), cos(house.z)) * PAD_BEHIND_THE_DOOR
-			_levelled.append(Vector3(middle.x, _height_at_the_door(door), middle.y))
-	return _levelled
+static func _plots() -> Array[BuildingPlot]:
+	if _built_plots.is_empty():
+		for house: String in VillagePlan.HOUSES:
+			_built_plots.append(BuildingPlot.of(VillagePlan.HOUSES[house], VillagePlan.HOUSE_FOOTPRINTS[house]))
+		_built_plots.append_array(SquareScenery.plots())
+		for plot: BuildingPlot in _built_plots:
+			_plot_levels.append(_height_at_the_door(plot.doorstep()))
+	return _built_plots
 
 
 static func _height_at_the_door(door: Vector2) -> float:
 	var level: float = _hills_at(door)
 	var strongest: float = 0.0
-	for terrace: Vector2 in _roadbeds_at(door):
+	for terrace: Vector3 in _roadbeds_at(door):
 		if terrace.y > strongest:
 			strongest = terrace.y
 			level = terrace.x

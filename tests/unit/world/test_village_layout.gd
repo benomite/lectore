@@ -7,6 +7,8 @@ const WET_ENOUGH_TO_SKIP: float = 2.5
 const FACES_ITS_STREET_WITHIN: float = 9.0
 const HEART_OF_THE_VILLAGE: float = 20.0
 const NEIGHBOURHOOD: float = 12.0
+const FOOT_OF_A_WALL: float = 0.08
+const NO_DAYLIGHT_UNDER: float = 0.16
 const STAGE_IN_FRONT_OF_A_DOOR: Rect2 = Rect2(-2.6, 0.0, 6.2, 8.0)
 
 
@@ -77,3 +79,26 @@ func test_the_crown_of_every_tree_is_made_of_leaves_all_around() -> void:
 		assert_gt(minf(bounds.size.x, bounds.size.z) / maxf(bounds.size.x, bounds.size.z), 0.75, "aussi épais que large")
 		assert_almost_eq(bounds.end.y, species["height"], 0.6)
 		assert_eq((tree.surface_get_material(1) as ShaderMaterial).shader, LeafyTree.LEAVES)
+
+
+func _widest_gap_under(building: Node3D) -> float:
+	var widest: float = -INF
+	for mesh: MeshInstance3D in KitModel.meshes(building):
+		var to_building: Transform3D = building.global_transform.affine_inverse() * mesh.global_transform
+		for corner: Vector3 in mesh.mesh.get_faces():
+			var foot: Vector3 = to_building * corner
+			if foot.y < FOOT_OF_A_WALL:
+				var here: Vector3 = building.global_transform * foot
+				widest = maxf(widest, here.y - VillageRelief.height_at(Vector2(here.x, here.z)))
+	return widest
+
+
+func test_no_building_floats_above_the_slope_it_stands_on() -> void:
+	var village: Node = SCENE.instantiate()
+	add_child_autofree(village)
+	var scenery: SquareScenery = village.find_child("Scenery", true, false) as SquareScenery
+	var buildings: Array[Node] = village.find_children("*", "Building", true, false)
+	buildings.append_array(scenery.street_houses + scenery.faraway_houses + [scenery.church] + scenery.garden_walls)
+	assert_gt(buildings.size(), 30)
+	for building: Node in buildings:
+		assert_lt(_widest_gap_under(building as Node3D), NO_DAYLIGHT_UNDER, String(building.name))
