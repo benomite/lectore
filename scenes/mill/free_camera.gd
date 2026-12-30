@@ -16,6 +16,7 @@ const ABOVE_THE_GROUND: float = 0.35
 const SKIN: float = 0.25
 const WALKING: Dictionary = {"distance": 5.6, "fov": 50.0}
 const CONTEMPLATING: Dictionary = {"distance": 8.5, "fov": 46.0}
+const UNDER_BRANCHES: Dictionary = {"distance": 2.7, "fov": 58.0}
 const INDOORS: Dictionary = {"distance": 5.2, "fov": 46.0}
 
 var target: Node3D
@@ -79,7 +80,7 @@ func _place(share: float) -> void:
 
 
 func _free_length(back: Vector3, wanted: float) -> float:
-	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(_focus, _focus + back * (wanted + SKIN), Solids.WALLS)
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(_focus, _focus + back * (wanted + SKIN), Solids.WALLS | Solids.FOLIAGE)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
 	return wanted if hit.is_empty() else maxf(NEAREST, _focus.distance_to(hit["position"]) - SKIN)
 

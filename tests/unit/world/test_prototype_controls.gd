@@ -22,6 +22,7 @@ const PAUSE_READERS: Array[String] = [
 	"res://scenes/main/main.gd",
 	"res://scenes/ui/pause_card.gd",
 ]
+const MILL: String = "res://scenes/mill/"
 const CODE_DIRS: Array[String] = ["res://scenes", "res://scripts"]
 
 
@@ -56,13 +57,15 @@ func _scripts(dir: String) -> Array[String]:
 	return found
 
 
-func test_the_prototype_reads_no_other_button() -> void:
+func test_the_village_reads_no_other_button_while_the_mill_has_its_own() -> void:
 	var extra: Array[String] = []
 	for action: StringName in InputMap.get_actions():
 		if action in PROTOTYPE_ACTIONS or String(action).begins_with("ui_"):
 			continue
 		for dir: String in CODE_DIRS:
 			for path: String in _scripts(dir):
+				if path.begins_with(MILL):
+					continue
 				if path.ends_with("input_hints.gd"):
 					continue  # il nomme tous les boutons, sans en lire aucun
 				var code: String = FileAccess.get_file_as_string(path)

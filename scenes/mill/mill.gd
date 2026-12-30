@@ -3,9 +3,11 @@ extends Control
 
 signal kept
 signal left
+signal pause_requested
 
 const DOOR_FROM_THE_FRONT: Vector2 = Vector2(-1.25, 0.35)
 const OUTSIDE_THE_DOOR: Vector2 = Vector2(-1.25, 1.5)
+const FAR_BELL_SECONDS: float = 5.0
 const FADE_SECONDS: float = 0.28
 const FADE_COLOR: Color = Color("#F7F0E1")
 const BEYOND_THE_BRIDGE: float = 15.5
@@ -38,8 +40,10 @@ func _ready() -> void:
 	_remember()
 	_build_the_place()
 	_welcome_the_postman()
+	bank.cabin.guest = _postman
 	_lay_the_papers()
 	works.pond_filled.connect(story.louise_notices.bind("pond_full"))
+	works.basket_arrived.connect(_hear_the_basket_arrive)
 	works.wheel_started.connect(story.louise_notices.bind("wheel"))
 	story.read_for_the_first_time.connect(func(_text_id: String) -> void: keep())
 	capture_the_mouse()
@@ -54,6 +58,7 @@ func _process(delta: float) -> void:
 	_ducks.position.y = works.pond_level
 	_let_louise_exclaim(walker)
 	_look_at_what_is_at_hand()
+	_frame(Vector2(walker.x, walker.z))
 	_let_the_place_sound(walker)
 	if story.has(&"reply") and walker.z > BEYOND_THE_BRIDGE and not MillIndoors.is_indoors(Vector2(walker.x, walker.z)) and is_free():
 		leave_for_the_village()
@@ -66,6 +71,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		act()
 	elif event.is_action_pressed(&"map"):
 		open_the_notebook()
+	elif event.is_action_pressed(&"cancel"):
+		get_viewport().set_input_as_handled()
+		pause_requested.emit()
 
 
 static func is_click(event: InputEvent) -> bool:
@@ -87,7 +95,6 @@ func act() -> void:
 		_hear_the_end()
 	elif bank.boat.is_boarded():
 		bank.boat.leave()
-		_camera.framing = FreeCamera.WALKING
 	elif bank.swing.rider != null:
 		bank.swing.let_go()
 	elif _postman.seated:
@@ -131,19 +138,19 @@ func board_the_boat(by: Postman) -> void:
 
 
 func go_in() -> void:
-	_cross_to(MillIndoors.KITCHEN_AT + MillKitchen.ENTRANCE, Vector3.FORWARD, FreeCamera.INDOORS)
+	_cross_to(MillIndoors.KITCHEN_AT + MillKitchen.ENTRANCE, Vector3.FORWARD)
 
 
 func go_out() -> void:
-	_cross_to(MillRelief.on_ground(MillPlan.house_front() + OUTSIDE_THE_DOOR), Vector3.BACK, FreeCamera.WALKING)
+	_cross_to(MillRelief.on_ground(MillPlan.house_front() + OUTSIDE_THE_DOOR), Vector3.BACK)
 
 
 func go_up() -> void:
-	_cross_to(MillIndoors.LOFT_AT + MillLoft.BY_THE_HATCH, Vector3.LEFT, FreeCamera.INDOORS)
+	_cross_to(MillIndoors.LOFT_AT + MillLoft.BY_THE_HATCH, Vector3.LEFT)
 
 
 func go_down() -> void:
-	_cross_to(MillIndoors.KITCHEN_AT + MillKitchen.BY_THE_STAIRS, Vector3.BACK, FreeCamera.INDOORS)
+	_cross_to(MillIndoors.KITCHEN_AT + MillKitchen.BY_THE_STAIRS, Vector3.BACK)
 
 
 func leave_for_the_village() -> void:
@@ -153,6 +160,8 @@ func leave_for_the_village() -> void:
 	keep()
 	var dusk: Tween = create_tween()
 	dusk.tween_property(_fade, "color:a", 1.0, 2.5)
+	dusk.tween_callback(sound.bind(&"far_bell"))
+	dusk.tween_interval(FAR_BELL_SECONDS)
 	dusk.tween_callback(left.emit)
 
 
@@ -193,6 +202,7 @@ func _build_the_place() -> void:
 	indoors = MillIndoors.new(works, story)
 	indoors.name = "Indoors"
 	_world.add_child(indoors)
+	_world.add_child(MillDaylight.new(story, $WorldView/World/Sun as DirectionalLight3D, ($WorldView/World/Environment as WorldEnvironment).environment))
 	louise = Louise.new()
 	louise.name = "Louise"
 	louise.speech = Speech
@@ -251,6 +261,11 @@ func _put_the_page_down() -> void:
 	_notebook_tag.visible = true
 
 
+func _hear_the_basket_arrive() -> void:
+	if MillIndoors.is_indoors(Vector2(_postman.global_position.x, _postman.global_position.z)):
+		sound(&"knock")
+
+
 func _hear_the_end() -> void:
 	var next: Callable = _after_her_words
 	_after_her_words = Callable()
@@ -274,6 +289,18 @@ func _look_at_what_is_at_hand() -> void:
 		_postman.character().look_toward(near.global_position)
 
 
+func _frame(spot: Vector2) -> void:
+	indoors.visible = MillIndoors.is_indoors(spot)
+	if MillIndoors.is_indoors(spot):
+		_camera.framing = FreeCamera.INDOORS
+	elif bank.boat.is_boarded() or _postman.seated:
+		_camera.framing = FreeCamera.CONTEMPLATING
+	elif bank.garden.is_under_a_willow(spot):
+		_camera.framing = FreeCamera.UNDER_BRANCHES
+	else:
+		_camera.framing = FreeCamera.WALKING
+
+
 func _let_the_place_sound(walker: Vector3) -> void:
 	var spot: Vector2 = Vector2(walker.x, walker.z)
 	var is_inside: bool = MillIndoors.is_indoors(spot)
@@ -285,7 +312,7 @@ func _let_the_place_sound(walker: Vector3) -> void:
 	Sound.hush_the_music(not story.has(&"last_word"))
 
 
-func _cross_to(where: Vector3, facing: Vector3, framing: Dictionary) -> void:
+func _cross_to(where: Vector3, facing: Vector3) -> void:
 	_is_crossing = true
 	_postman.controlled = false
 	_postman.walk_direction = Vector3.ZERO
@@ -294,8 +321,8 @@ func _cross_to(where: Vector3, facing: Vector3, framing: Dictionary) -> void:
 	passage.tween_callback(func() -> void:
 		_postman.global_position = where
 		_postman.character().face_at_once(facing)
-		_camera.framing = framing
-		_camera.look_from(0.0, 0.42 if framing == FreeCamera.INDOORS else 0.2)
+		_frame(Vector2(where.x, where.z))
+		_camera.look_from(0.0, 0.42 if MillIndoors.is_indoors(Vector2(where.x, where.z)) else 0.2)
 		_camera.arrive())
 	passage.tween_property(_fade, "color:a", 0.0, FADE_SECONDS)
 	passage.tween_callback(func() -> void:

@@ -91,7 +91,8 @@
       "pages": [
         "Mes amours,\n\nSi vous lisez ce mot, c'est que la roue tourne. Alors tout va bien.\n\nJe ne vous ai pas tout dit cet été. Vous l'avez peut-être deviné. Les enfants devinent, et les enfants ne disent rien.",
         "Je voulais vous écrire une grande lettre. Je n'y arrive pas. Alors je vous ai fait un chemin.\n\nLe saule. Le banc. La cabane. L'île. La cloche.\n\nCe sont tous les endroits où j'ai été heureuse. Je voulais que vous y passiez, un par un, sans vous presser.",
-        "C'était un été très court. C'était le plus beau.\n\nVous allez pleurer. Pleurez. Et puis un jour, vous entendrez l'eau, et vous sourirez sans savoir pourquoi. Moi, je saurai.\n\nNe gardez pas la maison pour moi. Gardez l'été.\n\nMaman"
+        "C'était un été très court. C'était le plus beau.\n\nVous allez pleurer. Pleurez. Et puis un jour, vous entendrez l'eau, et vous sourirez sans savoir pourquoi. Moi, je saurai.\n\nNe gardez pas la maison pour moi. Gardez l'été.\n\nMaman",
+        "Une dernière chose.\n\nLaissez tourner la roue, même la nuit, même quand il n'y a plus de blé.\n\nQuelqu'un l'écoute, en bas de la rivière."
       ]
     },
     "hunt_list": {
@@ -103,7 +104,7 @@
     "heights": {
       "hand": "carved",
       "pages": [
-        "Noé, 4 ans\nNoé, 5 ans\nLouise, 8 ans\nNoé, 6 ans, sur la pointe des pieds\nLouise, 10 ans\nMaman, avec ses chaussures\nPapa n'a pas voulu"
+        "C . . . . ,  14 ans\n\nNoé, 4 ans\nNoé, 5 ans\nLouise, 8 ans\nNoé, 6 ans, sur la pointe des pieds\nLouise, 10 ans\nMaman, avec ses chaussures\nPapa n'a pas voulu"
       ]
     },
     "basket": {
@@ -122,8 +123,8 @@
     "notebook": {
       "hand": "aubin",
       "pages": [
-        "4 juin 1961\n\nLa roue chante. Jeanne dit qu'elle chante faux. Noé demande si une roue a une bouche. Louise dit que oui.\n\nDouze sacs de farine.",
-        "2 juillet\n\nJeanne écrit des petits mots et elle les cache. Elle m'a fait jurer de ne rien dire. Je n'ai jamais vu quelqu'un rire autant en écrivant.\n\nJe ne trouve plus la manivelle.",
+        "4 juin 1961\n\nLa roue chante. Jeanne dit qu'elle chante faux. Noé demande si une roue a une bouche. Louise dit que oui.\n\nJ'ai taillé ses vingt dents une par une, tout un hiver. C'est pour ça que je l'entends de partout.",
+        "2 juillet\n\nJeanne écrit des petits mots et elle les cache. Elle m'a fait jurer de ne rien dire. Je n'ai jamais vu quelqu'un rire autant en écrivant.\n\nCe soir, elle a mis cinq bols sur la table. Puis elle en a rangé un.\n\nJe ne trouve plus la manivelle.",
         "9 août\n\nJeanne a dormi dans la cabane avec les petits. Au matin, elle avait de la paille dans les cheveux.\n\nJe voudrais arrêter le temps. Je n'ai qu'une roue.",
         "Les autres pages sont en haut."
       ]
@@ -134,9 +135,9 @@
         "18 juin 1961\n\nLe docteur est venu. Jeanne m'a dit : on ne dit rien aux enfants. On leur fait un été.",
         "3 septembre\n\nElle ne monte plus l'escalier. J'ai posé le sixième mot sous la cloche, à sa place. Elle a mis le dernier dans le panier. Elle m'a dit de laisser tourner la roue.",
         "12 septembre\n\nJ'ai mis le frein.",
-        "Octobre\n\nJ'ai ouvert la petite vanne. L'étang s'est vidé. Je ne pouvais plus voir la barque.",
+        "Octobre\n\nJ'ai ouvert la petite vanne. L'étang s'est vidé. Je ne pouvais plus voir la barque.\n\nJ'ai ôté une dent au grand rouet. Elle est dans le seau du puits. Comme ça, je ne changerai pas d'avis.",
         "Mars 1974\n\nLouise est partie ce matin. Noé est parti l'an dernier.\n\nIls ont cherché le sixième mot, un peu. Puis ils n'ont plus eu envie de jouer.",
-        "Le dernier mot est toujours dans le panier, dans le mur, entre le haut et le bas. Il suffirait de lâcher le frein.\n\nJ'ai mis la main dessus tous les soirs.\n\nJe ne leur ai jamais dit."
+        "Le dernier mot est toujours dans le panier, dans le mur, entre le haut et le bas. Il suffirait de remettre la dent et de lâcher le frein.\n\nJ'ai mis la main dessus tous les soirs.\n\nJe ne leur ai jamais dit."
       ]
     },
     "brake": {
@@ -155,7 +156,13 @@
       "hand": "louise",
       "pages": [
         "Noé,\n\nTu m'as demandé si je me souviens de sa voix.\n\nViens. Elle est ici.\n\nJ'ai une lettre pour nous deux. Elle a mis longtemps, mais elle est arrivée.",
-        "La roue tourne. Elle chante toujours faux.\n\nJe ne vends plus.\n\nLouise"
+        "La roue tourne. Elle chante toujours faux.\n\nJe ne vends plus.\n\nMaman dit que quelqu'un l'écoute, en bas de la rivière. Tu sais qui, toi ? Moi, je ne sais pas.\n\nLouise"
+      ]
+    },
+    "gear": {
+      "hand": "carved",
+      "pages": [
+        "LE GRAND ROUET\n\nVingt dents. Il les faut toutes.\nS'il en manque une, la roue tourne et rien ne monte."
       ]
     }
   },
@@ -174,6 +181,6 @@
     "glasses": "J'ai mes lunettes, vous savez. Je les ai toujours eues.",
     "voice": "Elle écrivait comme elle parlait.",
     "asks": "Vous repassez par le village ? J'ai une lettre pour mon frère.",
-    "stays": "Je reste encore un peu. J'écoute."
+    "stays": "Je la laisse tourner cette nuit. Si quelqu'un écoute, en bas."
   }
 }

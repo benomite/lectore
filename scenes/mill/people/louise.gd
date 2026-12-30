@@ -12,6 +12,7 @@ var looks_at_the_pond: Vector3
 var speech: Node
 
 var _body: PaintedCharacter
+var _still_to_say: PackedStringArray = []
 
 
 func _ready() -> void:
@@ -23,6 +24,8 @@ func _ready() -> void:
 
 
 func live_beside(postman: Vector3, delta: float) -> void:
+	if not _still_to_say.is_empty() and not speech.is_speaking():
+		_say_the_next_line()
 	if is_talking():
 		_body.talk(delta)
 		_body.face(postman - global_position)
@@ -35,12 +38,18 @@ func live_beside(postman: Vector3, delta: float) -> void:
 
 
 func say(lines: PackedStringArray) -> void:
+	_still_to_say = lines.duplicate()
+	_say_the_next_line()
+
+
+func _say_the_next_line() -> void:
 	speech.villager = VOICE
-	speech.speak(" ".join(lines))
+	speech.speak(_still_to_say[0])
+	_still_to_say.remove_at(0)
 
 
 func is_talking() -> bool:
-	return speech != null and speech.villager == VOICE and speech.is_speaking()
+	return not _still_to_say.is_empty() or speech.villager == VOICE and speech.is_speaking()
 
 
 func hears(postman: Vector3) -> bool:

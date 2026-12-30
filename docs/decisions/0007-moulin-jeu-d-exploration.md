@@ -11,11 +11,16 @@ Benoît veut « un tout petit morceau qu'on bosse à fond », un jeu calme et po
 1. Le moulin et sa rive sont un lieu à part (`scenes/mill/`), dense et petit. Le village et ses tournées restent à côté, inchangés.
 2. **Un écrit du monde ne se fait pas lire par une voix.** L'invariant n°2 (audio partout) ne vaut plus que pour le village et l'espace parent. Une parole, elle, sort toujours d'un corps et n'est pas écrite à l'écran.
 3. Le lieu est un système : l'eau a un niveau, elle va où les vannes la laissent passer, la roue tourne si l'eau l'atteint et si le frein est lâché (`MillWorks`). Aucun verrou ne dépend de ce qu'on a lu : ce qui manque au joueur est un savoir.
-4. Ce qu'on a lu se retrouve dans un carnet, dans l'ordre où on l'a lu, sans conseil ni objectif.
-5. Le joueur tourne la caméra (souris ou stick droit). Dans le village, elle reste guidée.
-6. L'histoire complète est dans un document à part, marqué « ne pas lire ».
+4. **On répare, on ne fabrique pas** : le plan se lit dans le lieu, on manipule de vrais objets, sans menu ni recette, et ce qu'on remet en marche continue de tourner.
+5. Ce qu'on a lu se retrouve dans un carnet, dans l'ordre où on l'a lu, sans conseil ni objectif.
+6. Le joueur tourne la caméra (souris ou stick droit). Dans le village, elle reste guidée.
+7. **Le moulin est le premier chapitre** (« ok donc le moulin c'est le tuto ») : il apprend la règle du jeu sans la dire (lire, comprendre, réparer, voir le lieu revivre), sa petite histoire est complète, et il laisse une question ouverte vers la zone suivante.
+8. Le jour avance avec l'histoire (`MillDaylight`), jamais avec une horloge : personne n'est pressé.
+9. L'histoire complète est dans un document à part, marqué « ne pas lire ».
 
 ## Conséquences
 
 - Les textes sont dans `data/mill/texts.json`, le plan dans `data/mill/map.json`.
+- La construction libre n'entre pas au moulin ; elle pourra venir dans une zone suivante.
+- « Aller au moulin » est la première entrée de l'écran titre, « Partir en tournée » la deuxième.
 - Un test joue l'histoire du début à la fin.

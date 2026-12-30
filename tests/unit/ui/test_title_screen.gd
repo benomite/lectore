@@ -30,12 +30,14 @@ static func _action(name: StringName) -> InputEventAction:
 	return event
 
 
-func test_launch_shows_the_title_with_the_big_start_button_focused() -> void:
+func test_launch_shows_the_title_with_the_mill_one_press_away() -> void:
 	var title: TitleScreen = main.title()
 	assert_true(title.visible)
 	assert_null(main.round_scene, "pas de tournée avant l'appui")
 	assert_eq(title.start_button().text, "Partir en tournée")
-	assert_true(title.start_button().has_focus(), "le bouton de départ a le focus : un appui suffit")
+	assert_eq(title.mill_button().text, "Aller au moulin")
+	assert_true(title.mill_button().has_focus(), "le bouton du moulin a le focus : un appui suffit")
+	assert_eq(title.mill_button().find_valid_focus_neighbor(SIDE_BOTTOM), title.start_button())
 	assert_gt(title.start_button().size.y, title.quit_button().size.y)
 
 
@@ -67,12 +69,26 @@ func test_every_button_is_read_aloud_by_the_read_button() -> void:
 	assert_eq(spoken, ["Partir en tournée", "Quitter", "Espace parent"])
 
 
-func test_title_says_its_start_button_when_it_opens() -> void:
+func test_title_says_its_first_button_when_it_opens() -> void:
 	var title: TitleScreen = main.title()
 	title.greet = true
 	title.speaker = func(text: String) -> void: spoken.append(text)
 	title.open()
-	assert_eq(spoken, ["Partir en tournée"])
+	assert_eq(spoken, ["Aller au moulin"])
+
+
+func test_the_mill_opens_pauses_and_gives_the_title_back() -> void:
+	main.title().mill_button().gui_input.emit(_action(&"interact"))
+	assert_not_null(main.mill_scene)
+	assert_false(main.title().visible)
+	main.mill_scene.save_dir = ""
+	main.start_round()
+	assert_null(main.round_scene, "un seul jeu à la fois")
+	main.mill_scene.pause_requested.emit()
+	assert_not_null(main.pause_card)
+	main.back_to_title()
+	assert_null(main.mill_scene)
+	assert_true(main.title().visible)
 
 
 func test_quit_works_with_the_gamepad() -> void:
@@ -96,7 +112,7 @@ func test_parent_entry_is_visible_but_discreet() -> void:
 	var parent_button: WordLabel = title.parent_button()
 	assert_true(parent_button.is_visible_in_tree())
 	assert_ne(parent_button.text, "")
-	assert_lt(parent_button.size.y, title.start_button().size.y / 2.0)
+	assert_lt(parent_button.size.y, title.mill_button().size.y / 2.0)
 	assert_eq(parent_button.modulate, Color.WHITE, "pas grisé : il a l'air disponible")
 	assert_lt(parent_button.font_size(), title.quit_button().font_size())
 	var asked: Array[bool] = [false]

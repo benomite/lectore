@@ -13,6 +13,7 @@ const AUDIO_SETTINGS: PackedScene = preload("res://scenes/parent/audio_settings.
 const PARENT_KEY: Key = KEY_F10
 const PAUSE_CARD: PackedScene = preload("res://scenes/ui/pause_card.tscn")
 const ROUND_SCENE: PackedScene = preload("res://scenes/main/round.tscn")
+const MILL_SCENE: PackedScene = preload("res://scenes/mill/mill.tscn")
 const SUIVI_SCENE: PackedScene = preload("res://scenes/parent/suivi_screen.tscn")
 const VILLAGE_WORLD: PackedScene = preload("res://scenes/world/post_office_square.tscn")
 const PARENT_SPACE_SCENE: PackedScene = preload("res://scenes/parent/parent_space.tscn")
@@ -23,6 +24,7 @@ var autostart_round: bool = true
 var quitter: Callable = _quit_game
 
 var round_scene: RoundScene = null
+var mill_scene: MillScene = null
 ## La carte du village ouverte depuis le titre (créée à la première demande).
 var village_map: VillageMap = null
 ## L'écran parent « Suivi » (créé à la première demande, ouvert depuis l'espace parent).
@@ -43,6 +45,7 @@ var _escape_hold: LongPress = LongPress.new()
 
 
 func _ready() -> void:
+	_title.mill_requested.connect(go_to_the_mill)
 	_title.start_requested.connect(start_round)
 	_title.quit_requested.connect(func() -> void: quitter.call())
 	_title.parent_requested.connect(open_parent_space)
@@ -64,7 +67,7 @@ var game_state: Node = null
 
 ## Ouvre l'album depuis le titre.
 func open_album() -> void:
-	if album != null or round_scene != null:
+	if album != null or is_playing():
 		return
 	var profile: Node = game_state if game_state != null else get_node_or_null(^"/root/GameState")
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(TitleScreen.LINES_PATH))
@@ -85,7 +88,7 @@ var stamp_album: StampAlbum = null
 
 
 func open_stamp_album() -> void:
-	if stamp_album != null or album != null or round_scene != null:
+	if stamp_album != null or album != null or is_playing():
 		return
 	var profile: Node = game_state if game_state != null else get_node_or_null(^"/root/GameState")
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(TitleScreen.LINES_PATH))
@@ -121,7 +124,7 @@ func close_album() -> void:
 
 ## Quitte le titre pour la tournée du jour.
 func start_round() -> void:
-	if round_scene != null:
+	if is_playing():
 		return
 	_title.visible = false
 	round_scene = ROUND_SCENE.instantiate() as RoundScene
@@ -129,10 +132,27 @@ func start_round() -> void:
 	add_child(round_scene)
 
 
+func go_to_the_mill() -> void:
+	if is_playing():
+		return
+	_title.visible = false
+	var reader: Node = get_node_or_null(^"/root/ReadAloud")
+	if reader != null:
+		reader.call(&"set_instruction", "")
+	mill_scene = MILL_SCENE.instantiate() as MillScene
+	mill_scene.pause_requested.connect(open_pause)
+	mill_scene.left.connect(back_to_title)
+	add_child(mill_scene)
+
+
+func is_playing() -> bool:
+	return round_scene != null or mill_scene != null
+
+
 ## « La carte du village », depuis le titre : les lieux livrés, sans flèche de facteur ;
 ## `interact` ou `cancel` ramène au titre.
 func open_map() -> void:
-	if (village_map != null and village_map.is_open()) or round_scene != null or parent_space != null:
+	if (village_map != null and village_map.is_open()) or is_playing() or parent_space != null:
 		return
 	if village_map == null:
 		village_map = _make_map()
@@ -193,15 +213,16 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"pause") and round_scene != null:
+	if event.is_action_pressed(&"pause") and is_playing():
 		get_viewport().set_input_as_handled()
 		open_pause()
 
 
 ## La carte de pause, par-dessus la tournée : le monde s'arrête tant qu'elle est ouverte.
 func open_pause() -> void:
-	if round_scene == null or pause_card != null:
+	if not is_playing() or pause_card != null:
 		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	pause_card = PAUSE_CARD.instantiate() as PauseCard
 	pause_card.continue_requested.connect(close_pause)
 	pause_card.title_requested.connect(back_to_title)
@@ -216,17 +237,29 @@ func close_pause() -> void:
 	remove_child(pause_card)
 	pause_card.queue_free()
 	pause_card = null
+	if mill_scene != null:
+		mill_scene.capture_the_mouse()
 
 
 ## « Retour à l'écran titre » : la tournée est gardée là où elle en est, la prochaine y reprend.
 func back_to_title() -> void:
 	close_pause()
+	if mill_scene != null:
+		_leave_the_mill()
 	if round_scene == null:
 		return
 	round_scene.leave_for_later()
 	remove_child(round_scene)
 	round_scene.queue_free()
 	round_scene = null
+	_title.open()
+
+
+func _leave_the_mill() -> void:
+	mill_scene.keep()
+	remove_child(mill_scene)
+	mill_scene.queue_free()
+	mill_scene = null
 	_title.open()
 
 
@@ -241,7 +274,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## Ouvre l'espace parent depuis le titre ; « Retour » ramène au titre.
 func open_parent_space() -> void:
-	if parent_space != null or round_scene != null:
+	if parent_space != null or is_playing():
 		return
 	parent_requested.emit()
 	_title.visible = false

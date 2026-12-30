@@ -7,6 +7,8 @@ var works: MillWorks
 
 func before_each() -> void:
 	works = MillWorks.new()
+	works.gear_is_whole = true
+	works.basket_is_laden = false
 
 
 func _wait(seconds: float) -> void:
@@ -62,6 +64,18 @@ func test_gates_and_brake_can_be_worked_in_any_order() -> void:
 	works.small_gate_open = false
 	_wait(70.0)
 	assert_true(works.is_turning())
+
+
+func test_the_laden_basket_waits_upstairs_until_somebody_empties_it() -> void:
+	works.basket_is_laden = true
+	works.small_gate_open = false
+	works.big_gate_open = true
+	works.brake_on = false
+	_wait(200.0)
+	assert_true(works.basket_is_upstairs())
+	works.basket_is_laden = false
+	_wait(12.0)
+	assert_false(works.basket_is_upstairs())
 
 
 func test_the_stuck_basket_goes_up_first_once_the_wheel_turns() -> void:

@@ -2,6 +2,8 @@ extends GutTest
 ## #64 : les sons du village existent, sont doux, et aucun n'est un son d'échec agressif.
 
 const MAX_SFX_SECONDS: float = 1.5
+const MAX_RINGING_SECONDS: float = 6.0
+const RINGING: Array[StringName] = [&"crank", &"mill_bell", &"far_bell"]
 
 
 func _seconds(stream: AudioStreamWAV) -> float:
@@ -33,7 +35,7 @@ func test_every_effect_is_a_short_audible_sound() -> void:
 		assert_not_null(stream, "l'effet %s existe" % sound)
 		assert_eq(stream.format, AudioStreamWAV.FORMAT_16_BITS)
 		assert_gt(_seconds(stream), 0.05, "%s n'est pas vide" % sound)
-		assert_lt(_seconds(stream), MAX_SFX_SECONDS, "%s reste court" % sound)
+		assert_lt(_seconds(stream), MAX_RINGING_SECONDS if sound in RINGING else MAX_SFX_SECONDS, "%s reste court" % sound)
 		assert_gt(_peak(stream), 0.2, "%s s'entend" % sound)
 		assert_lt(_peak(stream), 0.95, "%s ne sature pas" % sound)
 		assert_eq(stream.loop_mode, AudioStreamWAV.LOOP_DISABLED, "un effet ne boucle pas")

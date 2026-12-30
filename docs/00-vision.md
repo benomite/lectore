@@ -30,6 +30,10 @@ La lecture est la mécanique principale du jeu : **on ne lit pas pour ouvrir une
 | Moteur | Godot 4 (voir [ADR 0001](decisions/0001-moteur-godot.md)) |
 | Équipe | Benoît : producteur / directeur technique. Le code est écrit par des agents IA (Claude). |
 
+## Le moulin, premier chapitre
+
+Depuis le 2026-12-30, Lectore contient aussi un jeu d'exploration calme et tout public, qui commence au **moulin** : un seul lieu, très travaillé, dont l'histoire ne se découvre qu'en lisant. On lit, on comprend, on répare, et le lieu revit. Il ne porte aucun exercice. Ses règles sont dans l'[ADR 0007](decisions/0007-moulin-jeu-d-exploration.md) ; les principes 1 et 2 ci-dessous ne valent que pour le village et ses tournées.
+
 ## Principes non négociables
 
 1. **L'audio est disponible partout** : tout mot, toute phrase se lit à voix haute d'un bouton.

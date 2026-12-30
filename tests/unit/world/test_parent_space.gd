@@ -76,7 +76,7 @@ func test_title_screen_has_a_discreet_parent_entry() -> void:
 	add_child_autofree(main)
 	await wait_process_frames(2)
 	var title: TitleScreen = main.title()
-	var play: WordLabel = title.start_button()
+	var play: WordLabel = title.mill_button()
 	var entry: WordLabel = title.parent_button()
 	assert_eq(entry.text, "Espace parent")
 	assert_eq(entry.modulate, Color.WHITE, "pas grisée : elle a l'air disponible")

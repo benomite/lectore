@@ -8,6 +8,7 @@ var reach: float = ARM_LENGTH
 var sound: StringName = &""
 var bends_down: bool = false
 var is_open: bool = true
+var reach_up: float = INF
 var gives_way: bool = false
 var is_already_written: bool = false
 var small_talk: SmallTalk = null
@@ -80,7 +81,7 @@ func gap_to(ground: Vector3) -> float:
 
 
 func is_at_hand(ground: Vector3) -> bool:
-	return is_open and is_visible_in_tree() and gap_to(ground) <= 0.0
+	return is_open and is_visible_in_tree() and gap_to(ground) <= 0.0 and absf(global_position.y - ground.y) <= reach_up
 
 
 func touch(postman: Postman) -> String:

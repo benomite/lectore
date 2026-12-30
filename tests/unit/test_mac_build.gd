@@ -48,5 +48,5 @@ func test_the_game_opens_on_main_which_shows_the_title_screen() -> void:
 	add_child_autofree(main)
 	await wait_process_frames(2)
 	assert_true(main.title().visible, "l'écran titre")
-	assert_true(main.title().start_button().has_focus(), "« Partir en tournée » a le focus")
+	assert_true(main.title().mill_button().has_focus(), "« Aller au moulin » a le focus")
 	assert_null(main.round_scene, "aucune tournée ne part seule")

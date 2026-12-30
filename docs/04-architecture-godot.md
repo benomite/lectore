@@ -91,6 +91,21 @@ func start(request: ExerciseRequest) -> void:
 - `read_aloud` : la cible est le `WordLabel` focalisé (UI) ou le `WorldText` visible le plus proche de l'axe de visée du facteur.
 - Un `WordLabel` peut dire plus qu'il ne montre (`spoken_text`) : une consigne fait entendre le mot à recomposer sans l'écrire (`fix_label`).
 
+## Le moulin
+
+`scenes/mill/` est un lieu complet et indépendant du village ; `MillScene` (`mill.gd`) l'assemble.
+
+| Dossier ou fichier | Rôle |
+|---|---|
+| `works/` | la mécanique : `MillWorks` (logique pure de l'eau, de la roue, du rouet et du panier, testée seule), vannes, roue |
+| `land/` | plan, relief, sol et eaux, tirés de `data/mill/map.json` |
+| `outdoors/`, `indoors/` | ce qui se voit et se touche dehors et dedans |
+| `reading/` | les papiers, la page qu'on lit, l'étiquette du carnet |
+| `people/` | l'habitante |
+| `mill_story.gd` | ce qui a été lu et fait, sauvegardé dans `user://save/mill.json` |
+| `mill_curiosities.gd` | la liste de tout ce qui répond quand on le touche |
+| `mill_daylight.gd`, `free_camera.gd` | la lumière qui avance avec l'histoire, la caméra que le joueur tourne |
+
 ## Voix et colis dans le monde
 
 [ADR 0005](decisions/0005-voix-et-colis-dans-le-monde.md).

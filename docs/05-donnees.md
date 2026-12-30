@@ -196,6 +196,11 @@ Dans `res://data/round.json`, `said_by` donne, pour chaque habitant, les phrases
 
 Après un changement, repeindre le plan et la carte du jeu : `python3 tools/village/draw_map.py --font assets/fonts/Andika-Bold.ttf`.
 
+## Le moulin
+
+- `data/mill/map.json` : le plan du lieu, en mètres (x vers l'est, z vers le sud). `tools/mill/draw_map.py` en tire `docs/plans/moulin.png`.
+- `data/mill/texts.json` : `texts` contient chaque écrit (`hand`, la main qui écrit, et `pages`), `louise` les répliques dites à voix haute. Changer une réplique demande de régénérer sa voix (`tools/voices/voice_cache.py`). ⚠️ Ce fichier raconte l'histoire.
+
 ## Croissance du village
 
 `res://data/village_growth.json` (schéma `data/schemas/village_growth.schema.json`, vérifié par `tools/validate_data.py`) : ce que le village gagne au fil des tournées. `{"version": 1, "steps": [...]}`, chaque étape a :

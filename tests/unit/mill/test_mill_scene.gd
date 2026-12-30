@@ -55,6 +55,13 @@ func test_the_whole_story_can_be_played_from_the_first_word_to_the_last_letter()
 	_touch(&"word_6")
 	_touch_twice(&"big_gate")
 	_touch_twice(&"brake")
+	_wait(LONG_ENOUGH)
+	assert_true(_mill.works.is_turning())
+	assert_eq(_mill.works.basket, MillWorks.BASKET_STUCK_AT, "a gear without its tooth carries nothing")
+	_touch(&"well")
+	_mill.bank.well._process(LONG_ENOUGH)
+	_touch(&"well")
+	_touch_twice(&"gear")
 	for i: int in 600:
 		_wait(STEP)
 		if _mill.indoors.loft.lift.is_here():
@@ -67,8 +74,9 @@ func test_the_whole_story_can_be_played_from_the_first_word_to_the_last_letter()
 	assert_has(_mill.story.already_read, "louise_letter")
 	watch_signals(_mill)
 	_mill.postman().global_position = Vector3(-7.0, 0.0, MillScene.BEYOND_THE_BRIDGE + 0.5)
-	await wait_seconds(3.0)
+	await wait_seconds(2.5 + MillScene.FAR_BELL_SECONDS + 0.8)
 	assert_signal_emitted(_mill, "left")
+	assert_has(Sound.played, &"far_bell", "someone far down the river answers")
 
 
 func test_every_written_thing_can_be_read_somewhere() -> void:
@@ -89,6 +97,8 @@ func test_every_page_fits_on_the_screen() -> void:
 
 
 func test_nothing_lies_out_of_the_arms_reach_of_a_walker() -> void:
+	_mill.set_process(false)
+	_mill.indoors.visible = true
 	for thing: Curiosity in _mill.curiosities.all:
 		if thing.kind in [&"tree", &"flowers", &"frogs"]:
 			continue
@@ -144,3 +154,12 @@ func test_what_was_done_is_found_again_after_leaving() -> void:
 	assert_true(again.story.has(&"crank"))
 	assert_eq(again.story.already_read, _mill.story.already_read)
 	DirAccess.remove_absolute("user://test_mill/mill.json")
+
+
+func test_the_day_grows_late_as_the_words_are_found() -> void:
+	var daylight: MillDaylight = _mill.get_node("WorldView/World/Daylight")
+	assert_eq(daylight.hour_of_the_story(), 0.0)
+	_mill.story.read("word_1")
+	assert_between(daylight.hour_of_the_story(), 0.01, MillDaylight.AFTERNOON)
+	_mill.story.note(&"last_word")
+	assert_eq(daylight.hour_of_the_story(), 1.0)

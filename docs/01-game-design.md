@@ -82,11 +82,12 @@ Règles :
 
 - `read_aloud` lit le mot ou la phrase **visé** (sous le curseur, ou l'élément textuel le plus proche de la direction du regard). Sans cible, il relit la dernière consigne.
 - Chaque nouveau bouton est introduit en jeu par un habitant, une seule fois, avec le libellé du bouton lu à voix haute.
+- Au moulin, le joueur tourne aussi la caméra (souris ou stick droit), le clic vaut `interact`, `map` ouvre le carnet et `cancel` la carte de pause ([ADR 0007](decisions/0007-moulin-jeu-d-exploration.md)).
 - Glyphes de boutons adaptés à la manette détectée.
 
 ## Caméra
 
-Guidée, avec des plans cadrés, cohérente avec le rendu aquarelle : l'enfant ne gère que son personnage. Pas de stick droit pour la caméra au départ. Caméra par zones (rails / points de vue fixes avec interpolation) plutôt qu'orbitale libre.
+Au moulin, elle est libre. Dans le village, guidée, avec des plans cadrés, cohérente avec le rendu aquarelle : l'enfant ne gère que son personnage. Pas de stick droit pour la caméra au départ. Caméra par zones (rails / points de vue fixes avec interpolation) plutôt qu'orbitale libre.
 
 ## Récompenses et progression méta
 

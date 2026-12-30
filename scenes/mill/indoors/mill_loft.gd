@@ -15,6 +15,8 @@ const GEAR: Vector3 = Vector3(3.0, 1.25, -0.6)
 const LIFT_AT: float = 1.8
 const BELL_HEIGHT: float = 2.15
 const GEAR_TEETH: int = 20
+const COG_SIZE: Vector3 = Vector3(0.12, 0.09, 0.14)
+const DRUM_TURNS: float = 3.0
 const GEAR_RADIUS: float = 0.85
 const STONE_TURNS: float = 2.4
 const BRAKE_LEAN: float = 0.5
@@ -25,6 +27,8 @@ var lift: BasketLift
 var bell: Node3D
 
 var _gear: Node3D
+var _missing_cog: Node3D
+var _drum: Node3D
 var _stone: Node3D
 var _lever: Node3D
 var _lean: float = BRAKE_LEAN
@@ -53,6 +57,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	_gear.rotation.x = -works.wheel_angle
+	_missing_cog.visible = works.gear_is_whole
+	_drum.rotation.x = works.basket * DRUM_TURNS * TAU
 	_stone.rotation.y = works.wheel_angle * STONE_TURNS
 	_lean = move_toward(_lean, BRAKE_LEAN if works.brake_on else -BRAKE_LEAN, 1.6 * delta)
 	_lever.rotation.x = _lean
@@ -106,7 +112,7 @@ func _hang_the_bell() -> void:
 	word.rotation.y = 0.25
 	stool.add_child(word)
 	stand(stool, Vector3(BELL.x - 0.1, 0.0, BELL.z))
-	hang(MillBank.carved("BellRule", Vector3(1.0, 0.32, 0.04), "LA CLOCHE", 0.13), &"north", BELL.x, 1.4, 0.04)
+	hang(MillBank.carved("BellRule", Vector3(1.0, 0.32, 0.04), "LA CLOCHE", 0.13), &"north", -0.2, 1.35, 0.04)
 
 
 func _set_the_millstones() -> void:
@@ -136,11 +142,16 @@ func _build_the_gears_and_the_brake() -> void:
 		var turn: float = TAU * i / GEAR_TEETH
 		var out: Vector3 = Vector3(0.0, 0.0, 1.0).rotated(Vector3.RIGHT, turn)
 		wood.board(Vector3(0.14, TAU * GEAR_RADIUS / GEAR_TEETH * 1.08, 0.2), out * GEAR_RADIUS, Vector3(turn, 0.0, 0.0))
-		wood.board(Vector3(0.12, 0.09, 0.14), out * (GEAR_RADIUS + 0.15), Vector3(turn, 0.0, 0.0))
+		if i > 0:
+			wood.board(COG_SIZE, out * (GEAR_RADIUS + 0.15), Vector3(turn, 0.0, 0.0))
 		if i % 5 == 0:
 			wood.beam(Vector3.ZERO, out * GEAR_RADIUS, 0.1)
 	_gear.add_child(wood.built("Wood"))
+	_missing_cog = cog()
+	_missing_cog.position.z = GEAR_RADIUS + 0.15
+	_gear.add_child(_missing_cog)
 	stand(_gear, GEAR)
+	_drive_the_basket()
 	block(Vector3(0.8, 2.0, 1.6), Vector3(GEAR.x, 0.0, GEAR.z))
 	_lever = Node3D.new()
 	_lever.name = "BrakeLever"
@@ -149,6 +160,22 @@ func _build_the_gears_and_the_brake() -> void:
 	stand(_lever, BRAKE + Vector3(0.45, 0.0, 0.1))
 	stand(Joinery.of(Joinery.PLASTER, Joinery.IRON).board(Vector3(0.3, 0.14, 0.5), Vector3(0.0, 0.07, 0.0)).built("BrakeFoot"), BRAKE + Vector3(0.45, 0.0, 0.1))
 	hang(MillBank.carved("BrakeName", Vector3(0.8, 0.28, 0.04), "LE FREIN", 0.12), &"east", 0.86, 1.5, 0.04)
+
+
+func _drive_the_basket() -> void:
+	var from: Vector3 = Vector3(GEAR.x, 2.35, GEAR.z)
+	var drum: Joinery = Joinery.of(Joinery.WOOD, Joinery.PALE_WOOD)
+	drum.pole(Vector3(-0.12, 0.0, 0.0), Vector3(0.12, 0.0, 0.0), 0.16)
+	for i: int in 8:
+		drum.board(COG_SIZE, Vector3(0.0, 0.0, 0.2).rotated(Vector3.RIGHT, TAU * i / 8), Vector3(TAU * i / 8, 0.0, 0.0))
+	_drum = drum.built("Drum")
+	stand(_drum, from)
+	stand(Joinery.of(Joinery.PLASTER, Color(0.75, 0.62, 0.45)).pole(from + Vector3(0.0, 0.1, 0.1), Vector3(GEAR.x, 2.75, LIFT_AT), 0.014).built("LiftRope"), Vector3.ZERO)
+	hang(MillBank.carved("GearName", Vector3(1.2, 0.28, 0.04), "LE GRAND ROUET", 0.11), &"north", 2.35, 1.42, 0.04)
+
+
+static func cog() -> Node3D:
+	return Joinery.of(Joinery.WOOD, Color(1.2, 0.9, 0.55)).board(COG_SIZE, Vector3.ZERO).built("Cog")
 
 
 func _open_the_hatch() -> void:

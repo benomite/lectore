@@ -1,7 +1,7 @@
 class_name MillGround
 extends RefCounted
 
-const MUD: Color = Color(0.56, 0.50, 0.40)
+const MUD: Color = Color(0.66, 0.65, 0.46)
 const PEBBLES: Color = Color(0.72, 0.64, 0.48)
 const SQUARE_PARTS: int = 5
 

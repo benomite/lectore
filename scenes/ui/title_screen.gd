@@ -1,10 +1,11 @@
 class_name TitleScreen
 extends Control
 ## L'écran-titre (docs/01 « Contrôles ») : le nom du jeu sur la vraie place du village en aquarelle,
-## un gros bouton « Partir en tournée » et, dessous, « La carte du village », « Mes cartes »,
+## un gros bouton « Aller au moulin », « Partir en tournée » et, dessous, « La carte du village », « Mes cartes »,
 ## « Mes timbres » et « Quitter » d'une même taille. L'entrée de l'espace parent est plus petite, dans le coin.
 ## Chaque texte est un WordLabel : le bouton de lecture le lit.
 
+signal mill_requested
 signal start_requested
 signal quit_requested
 signal parent_requested
@@ -15,7 +16,8 @@ signal stamps_requested
 const VILLAGE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const LINES_PATH: String = "res://data/round.json"
 const NAME_FONT_SIZE: int = 110
-const START_FONT_SIZE: int = 84
+const MILL_FONT_SIZE: int = 84
+const START_FONT_SIZE: int = 60
 const MENU_FONT_SIZE: int = 44
 const PARENT_FONT_SIZE: int = 30
 
@@ -27,6 +29,7 @@ var greet: bool = true
 var _village: Control = null
 
 @onready var _name: WordLabel = %Name
+@onready var _mill: WordLabel = %Mill
 @onready var _start: WordLabel = %Start
 @onready var _quit: WordLabel = %Quit
 @onready var _parent: WordLabel = %Parent
@@ -39,6 +42,7 @@ func _ready() -> void:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(LINES_PATH))
 	var lines: Dictionary = data.get("lines", {}) if data is Dictionary else {}
 	_name.text = str(lines.get("title_name", ""))
+	_mill.text = str(lines.get("title_mill", ""))
 	_start.text = str(lines.get("title_start", ""))
 	_quit.text = str(lines.get("title_quit", ""))
 	_parent.text = str(lines.get("title_parent", ""))
@@ -46,15 +50,17 @@ func _ready() -> void:
 	_album.text = str(lines.get("title_album", ""))
 	_stamps.text = str(lines.get("title_stamps", ""))
 	_name.set_font_size(NAME_FONT_SIZE)
+	_mill.set_font_size(MILL_FONT_SIZE)
 	_start.set_font_size(START_FONT_SIZE)
 	for button: WordLabel in [_quit, _map, _album, _stamps]:
 		button.set_font_size(MENU_FONT_SIZE)
 	_parent.set_font_size(PARENT_FONT_SIZE)
-	for button: WordLabel in [_name, _start, _quit, _parent, _album, _map, _stamps]:
+	for button: WordLabel in [_name, _mill, _start, _quit, _parent, _album, _map, _stamps]:
 		button.focus_mode = Control.FOCUS_ALL
 		button.mouse_filter = Control.MOUSE_FILTER_STOP
 	_album.gui_input.connect(_on_button_input.bind(album_requested))
 	_stamps.gui_input.connect(_on_button_input.bind(stamps_requested))
+	_mill.gui_input.connect(_on_button_input.bind(mill_requested))
 	_start.gui_input.connect(_on_button_input.bind(start_requested))
 	_quit.gui_input.connect(_on_button_input.bind(quit_requested))
 	_parent.gui_input.connect(_on_button_input.bind(parent_requested))
@@ -65,8 +71,10 @@ func _ready() -> void:
 
 
 func _link_focus() -> void:
-	_name.focus_neighbor_bottom = _name.get_path_to(_start)
-	_start.focus_neighbor_top = _start.get_path_to(_name)
+	_name.focus_neighbor_bottom = _name.get_path_to(_mill)
+	_mill.focus_neighbor_top = _mill.get_path_to(_name)
+	_mill.focus_neighbor_bottom = _mill.get_path_to(_start)
+	_start.focus_neighbor_top = _start.get_path_to(_mill)
 	_start.focus_neighbor_bottom = _start.get_path_to(_map)
 	_map.focus_neighbor_top = _map.get_path_to(_start)
 	_album.focus_neighbor_top = _album.get_path_to(_start)
@@ -107,20 +115,24 @@ func village() -> Control:
 	return _village
 
 
-## Montre l'écran : le bouton de départ a le focus, et le bouton de lecture le relit.
+## Montre l'écran : le bouton du moulin a le focus, et le bouton de lecture le relit.
 func open() -> void:
 	visible = true
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")
 	if reader != null:
-		reader.call(&"set_instruction", _start.text)
+		reader.call(&"set_instruction", _mill.text)
 	if is_inside_tree():
-		_start.grab_focus()
+		_mill.grab_focus()
 	if greet:
-		speaker.call(_start.text)
+		speaker.call(_mill.text)
 
 
 func name_label() -> WordLabel:
 	return _name
+
+
+func mill_button() -> WordLabel:
+	return _mill
 
 
 func start_button() -> WordLabel:

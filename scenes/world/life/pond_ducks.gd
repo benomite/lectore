@@ -3,7 +3,7 @@ extends Node3D
 
 const MODEL: PackedScene = preload("res://assets/models/meshy/animaux/canard.glb")
 const HEIGHT: float = 0.8
-const LEGS_UNDER_WATER: float = 0.2
+const LEGS_UNDER_WATER: float = 0.26
 const COUNT: int = 4
 const SWIM_SPEED: float = 0.35
 const LARGEST_ROUND: Vector2 = Vector2(5.4, 2.0)
@@ -22,8 +22,8 @@ func _ready() -> void:
 	for i: int in COUNT:
 		var duck: Critter = Critter.winged(MODEL, HEIGHT, BirdWings.DUCK)
 		duck.name = "Duck%d" % i
-		duck.set_process(false)
 		add_child(duck)
+		duck.set_process(false)
 		ducks.append(duck)
 	_place()
 

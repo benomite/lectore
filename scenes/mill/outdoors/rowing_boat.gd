@@ -5,6 +5,8 @@ const LENGTH: float = 2.7
 const BEAM: float = 1.15
 const DEPTH: float = 0.42
 const RIBS: int = 14
+const FLOOR: float = 0.19
+const FLOOR_PLANKS: int = 13
 const FLOATS_FROM: float = 0.85
 const DRAUGHT: float = 0.12
 const LEANS_LEFT: float = 0.075
@@ -35,8 +37,9 @@ func _init(mill_works: MillWorks) -> void:
 
 func _ready() -> void:
 	add_child(_hull())
+	add_child(_floor())
 	add_child(Joinery.of(Joinery.WOOD, Joinery.PALE_WOOD).board(Vector3(BEAM * 0.86, 0.05, 0.3), Vector3(0.0, 0.26, -0.25)) \
-			.board(Vector3(BEAM * 0.6, 0.05, 0.26), Vector3(0.0, 0.26, 0.75)).board(Vector3(0.5, 0.04, 1.5), Vector3(0.0, 0.05, 0.1)).built("Benches"))
+			.board(Vector3(BEAM * 0.6, 0.05, 0.26), Vector3(0.0, 0.26, 0.75)).built("Benches"))
 	for side: float in [-1.0, 1.0]:
 		var oar: Node3D = Node3D.new()
 		oar.position = Vector3(side * BEAM * 0.47, DEPTH + 0.05, 0.05)
@@ -158,6 +161,15 @@ static func _hull() -> MeshInstance3D:
 	hull.name = "Hull"
 	hull.mesh = skin.commit()
 	return hull
+
+
+static func _floor() -> MeshInstance3D:
+	var planks: Joinery = Joinery.of(Joinery.WOOD, Joinery.OAK)
+	for i: int in FLOOR_PLANKS:
+		var along: float = lerpf(0.05, 0.95, (float(i) + 0.5) / FLOOR_PLANKS)
+		var edge: Vector3 = _on_the_hull(along, 0.8, 0.9)
+		planks.board(Vector3(edge.x * 2.0, 0.03, LENGTH * 0.9 / FLOOR_PLANKS * 0.97), Vector3(0.0, FLOOR, edge.z))
+	return planks.built("Floor")
 
 
 static func _on_the_hull(along: float, around: float, shell: float) -> Vector3:

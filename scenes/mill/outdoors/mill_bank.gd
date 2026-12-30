@@ -19,6 +19,7 @@ var big_gate: Sluice
 var boat: RowingBoat
 var swing: TreeSwing
 var washing: WashingLine
+var well: DrawWell
 var smoke: ChimneySmoke
 var lamp: LanternGlow
 var for_sale: Node3D
@@ -140,7 +141,7 @@ func _build_the_gates() -> void:
 	stone.board(Vector3(1.4, 1.2, 0.5), Vector3(gate.x, 1.35, gate.y - 0.1))
 	stone.board(Vector3(1.4, 0.3, 1.6), Vector3(gate.x, -0.1, gate.y + 0.2))
 	add_child(stone.built("SluiceHouse"))
-	add_child(Joinery.of(Joinery.PLASTER, Color(0.2, 0.18, 0.22)).board(Vector3(1.35, 0.75, 0.1), Vector3(gate.x, 0.42, gate.y + 0.18)).built("Culvert"))
+	add_child(Joinery.of(Joinery.PLASTER, Color(0.5, 0.44, 0.42)).board(Vector3(1.35, 0.75, 0.1), Vector3(gate.x, 0.42, gate.y + 0.18)).built("Culvert"))
 
 
 func _stand_on_its_deck(sluice: Sluice, spot_name: String) -> void:
@@ -212,7 +213,7 @@ func _build_the_childrens_corners() -> void:
 	bottle.add_child(Joinery.of(Joinery.PLASTER, Color(0.5, 0.78, 0.62)).pole(Vector3.ZERO, Vector3(0.0, 0.22, 0.0), 0.075).pole(Vector3(0.0, 0.22, 0.0), Vector3(0.0, 0.36, 0.0), 0.07, 0.03).built("Glass"))
 	bottle.add_child(Joinery.of(Joinery.PLASTER, Color(0.75, 0.62, 0.45)).pole(Vector3(0.0, 0.36, 0.0), Vector3(0.0, 0.95, 0.0), 0.01).built("String"))
 	var tree: Vector2 = MillPlan.spot("apple_tree")
-	bottle.position = MillRelief.on_ground(tree + Vector2(-0.75, 0.55), 1.05)
+	bottle.position = MillRelief.on_ground(tree + Vector2(0.8, 0.75), 1.05)
 	add_child(bottle)
 
 
@@ -222,8 +223,8 @@ func _furnish_the_bank() -> void:
 	var letter_box: Node3D = _place(PaintedModel.of(LETTER_BOX, 1.15), "mailbox")
 	Solids.furniture(letter_box, [Solids.post(0.28)])
 	washing = _place(WashingLine.new(), "washing_line") as WashingLine
-	_place(_well(), "well")
-	for_sale = _place(_board_on_two_posts("ForSale", Vector3(1.9, 0.9, 0.06), "À VENDRE\nMoulin avec étang", 0.2), "for_sale")
+	well = _place(DrawWell.new(story), "well") as DrawWell
+	for_sale = _place(_board_on_two_posts("ForSale", Vector3(2.0, 0.85, 0.06), "À VENDRE\nMoulin avec étang", 0.17), "for_sale")
 	_place(_board_on_two_posts("MailboxNames", Vector3(1.35, 0.62, 0.05), "Jeanne et Aubin\nLouise et Noé", 0.15, 0.75), "mailbox").position += Vector3(-1.2, 0.0, 0.0)
 	_nail(self, carved("SmallGateName", Vector3(1.75, 0.36, 0.05), "PETITE VANNE", 0.16), small_gate.position + Vector3(0.0, 1.55, 0.02))
 	_nail(self, carved("BigGateName", Vector3(1.75, 0.36, 0.05), "GRANDE VANNE", 0.16), big_gate.position + Vector3(0.0, 1.55, 0.02))
@@ -253,28 +254,6 @@ static func _board_on_two_posts(board_name: String, size: Vector3, text: String,
 	_nail(stand, carved(board_name, size, text, letters), Vector3(0.0, height, 0.0))
 	Solids.furniture(stand, [Solids.box(Vector3(size.x, 1.6, 0.2))])
 	return stand
-
-
-static func _well() -> Node3D:
-	var well: Node3D = Node3D.new()
-	well.name = "Well"
-	var stone: Joinery = Joinery.of(Joinery.STONE, Joinery.CREAM, 1.8)
-	for i: int in 12:
-		var out: Vector3 = Vector3(0.0, 0.0, 0.72).rotated(Vector3.UP, TAU * i / 12)
-		stone.board(Vector3(0.42, 0.85, 0.22), out + Vector3.UP * 0.4, Vector3(0.0, TAU * i / 12, 0.0))
-	well.add_child(stone.built("Curb"))
-	var wood: Joinery = Joinery.of(Joinery.WOOD, Joinery.DARK_OAK)
-	for side: float in [-0.75, 0.75]:
-		wood.pole(Vector3(side, 0.0, 0.0), Vector3(side, 2.0, 0.0), 0.06)
-	wood.pole(Vector3(-0.85, 1.6, 0.0), Vector3(0.85, 1.6, 0.0), 0.09)
-	well.add_child(wood.built("Posts"))
-	var roof: Joinery = Joinery.of(Joinery.SHINGLES, Joinery.CREAM, 1.2)
-	for side: float in [-1.0, 1.0]:
-		roof.board(Vector3(2.0, 0.06, 0.85), Vector3(0.0, 2.15, side * 0.34), Vector3(side * 0.6, 0.0, 0.0))
-	well.add_child(roof.built("Roof"))
-	well.add_child(Joinery.of(Joinery.PLASTER, Color(0.16, 0.2, 0.28)).pole(Vector3(0.0, 0.5, 0.0), Vector3(0.0, 0.55, 0.0), 0.66).built("DarkWater"))
-	Solids.furniture(well, [Solids.post(0.95)])
-	return well
 
 
 func _build_the_faraway_village() -> void:

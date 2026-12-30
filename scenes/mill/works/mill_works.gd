@@ -22,6 +22,8 @@ const ARRIVED: float = 0.001
 var small_gate_open: bool = true
 var big_gate_open: bool = false
 var brake_on: bool = true
+var gear_is_whole: bool = false
+var basket_is_laden: bool = true
 
 var pond_level: float = POND_EMPTY
 var small_gate: float = 1.0
@@ -69,7 +71,7 @@ func basket_is_downstairs() -> bool:
 
 func to_dict() -> Dictionary:
 	return {
-		"small_gate_open": small_gate_open, "big_gate_open": big_gate_open, "brake_on": brake_on,
+		"small_gate_open": small_gate_open, "big_gate_open": big_gate_open, "brake_on": brake_on, "gear_is_whole": gear_is_whole, "basket_is_laden": basket_is_laden,
 		"pond_level": pond_level, "flood": flood, "basket": basket,
 	}
 
@@ -78,6 +80,8 @@ func from_dict(saved: Dictionary) -> void:
 	small_gate_open = saved.get("small_gate_open", small_gate_open)
 	big_gate_open = saved.get("big_gate_open", big_gate_open)
 	brake_on = saved.get("brake_on", brake_on)
+	gear_is_whole = saved.get("gear_is_whole", gear_is_whole)
+	basket_is_laden = saved.get("basket_is_laden", basket_is_laden)
 	pond_level = saved.get("pond_level", pond_level)
 	flood = saved.get("flood", flood)
 	basket = saved.get("basket", basket)
@@ -108,7 +112,9 @@ func _turn_the_wheel(seconds: float) -> void:
 
 
 func _carry_the_basket(seconds: float) -> void:
-	if wheel_speed <= 0.0:
+	if wheel_speed <= 0.0 or not gear_is_whole:
+		return
+	if basket_is_laden and basket_is_upstairs():
 		return
 	if _basket_waits > 0.0:
 		_basket_waits -= seconds

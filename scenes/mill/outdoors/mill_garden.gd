@@ -7,6 +7,7 @@ const GRASS_COUNT: int = 5200
 const REEDS_COUNT: int = 150
 const WHEAT_COUNT: int = 700
 const FARAWAY_COUNT: int = 90
+const UNDER_A_WILLOW: float = 2.8
 const CLEAR_OF_PATHS: float = 0.45
 const PATCH_SIZE: float = 0.13
 const TREES: Array[String] = ["Willows", "Lindens", "Poplars", "AppleTrees"]
@@ -36,6 +37,14 @@ func _ready() -> void:
 	_plant_the_countryside()
 
 
+func is_under_a_willow(spot: Vector2) -> bool:
+	for kind: String in ["Willows", "OldWillow"]:
+		for stand: Vector3 in (trees[kind] as PaintedGroup).spots:
+			if spot.distance_to(Vector2(stand.x, stand.z)) < UNDER_A_WILLOW:
+				return true
+	return false
+
+
 func _plant_trees(kind: String, spots: PackedVector2Array, group_name: String = "") -> void:
 	var planting: Dictionary = VillageGarden.TREES[kind]
 	var stands: Array[Vector3] = []
@@ -44,6 +53,8 @@ func _plant_trees(kind: String, spots: PackedVector2Array, group_name: String = 
 	var trees_name: String = group_name if group_name != "" else kind
 	var group: PaintedGroup = _show(trees_name, PaintedGroup.leafy(planting["species"], planting["height"], stands, planting["wind"], _chance))
 	group.stop_the_postman(Solids.post(planting["trunk"]))
+	if kind != "Willows":
+		group.hide_what_is_behind(planting["crown"], planting["height"] * planting["branches_from"], planting["height"])
 	trees[trees_name] = group
 
 

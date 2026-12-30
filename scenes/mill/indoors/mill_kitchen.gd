@@ -47,16 +47,19 @@ func _ready() -> void:
 	pin_a_paper(&"west", HUNT_LIST.z, 1.1, Vector2(0.42, 0.55), Palette.RIVER_BLUE)
 	open_a_window(&"west", 1.95, 1.65, Vector2(0.9, 1.0))
 	open_a_window(&"south", 1.5, 1.65, Vector2(1.2, 1.1))
-	var beams: Joinery = Joinery.of(Joinery.WOOD, Joinery.DARK_OAK)
-	for x: float in [-2.4, 0.0, 2.4]:
-		beams.board(Vector3(0.2, 0.22, SIZE.y), Vector3(x, WALL_HEIGHT, 0.0))
-	add_child(beams.built("Beams"))
+	_edge_the_walls()
 	light_from(Vector3(0.6, 2.2, 0.8), 1.3, 7.0)
 
 
 func _process(delta: float) -> void:
 	super(delta)
 	_fire.visible = story.has(&"last_word_given")
+
+
+func _edge_the_walls() -> void:
+	for side: StringName in SIDES:
+		var wide: float = SIZE.x if (SIDES[side] as Vector2).x == 0.0 else SIZE.y
+		hang(Joinery.of(Joinery.WOOD, Joinery.DARK_OAK).board(Vector3(wide, 0.2, 0.12), Vector3.ZERO).board(Vector3(wide, 0.14, 0.04), Vector3(0.0, 0.17 - WALL_HEIGHT, 0.0)).built("Edge"), side, 0.0, WALL_HEIGHT - 0.1, 0.03)
 
 
 func _build_the_hearth() -> void:
@@ -79,6 +82,7 @@ func _build_the_hearth() -> void:
 	for i: int in 3:
 		jars.pole(Vector3(-0.8 + i * 0.27, 1.49, 0.5), Vector3(-0.8 + i * 0.27, 1.74 - i * 0.04, 0.5), 0.1, 0.07)
 	hang(jars.built("Jars"), &"north", MANTEL.x, 0.0, 0.0)
+	hang(_bowls([Vector3(0.85, 1.49, 0.5)]).built("FifthBowl"), &"north", MANTEL.x, 0.0, 0.0)
 	_fire = Node3D.new()
 	var flames: MeshInstance3D = MeshInstance3D.new()
 	var flame: CylinderMesh = CylinderMesh.new()
@@ -146,15 +150,19 @@ func _lay_the_table() -> void:
 	notebook.position = Vector3(-0.45, 0.82, 0.12)
 	notebook.rotation.y = 0.2
 	table.add_child(notebook)
-	var bowls: Joinery = Joinery.of(Joinery.PLASTER, Color(1.05, 0.72, 0.6))
-	for spot: Vector2 in [Vector2(0.35, -0.25), Vector2(0.7, 0.2), Vector2(0.15, 0.25), Vector2(-0.1, -0.28)]:
-		bowls.pole(Vector3(spot.x, 0.815, spot.y), Vector3(spot.x, 0.9, spot.y), 0.06, 0.11)
-	table.add_child(bowls.built("Bowls"))
+	table.add_child(_bowls([Vector3(0.35, 0.815, -0.25), Vector3(0.7, 0.815, 0.2), Vector3(0.15, 0.815, 0.25), Vector3(-0.1, 0.815, -0.28)]).built("Bowls"))
 	stand(table, TABLE)
 	block(Vector3(1.9, 1.0, 1.0), TABLE)
 	for place: Vector3 in [Vector3(-0.4, -0.85, 0.0), Vector3(0.5, -0.85, 0.0), Vector3(-0.4, 0.88, PI), Vector3(0.5, 0.9, PI)]:
 		var chair: Node3D = _chair()
 		chairs.append(stand(chair, TABLE + Vector3(place.x, 0.0, place.y), place.z + 0.08 * chairs.size()))
+
+
+static func _bowls(spots: Array[Vector3]) -> Joinery:
+	var bowls: Joinery = Joinery.of(Joinery.PLASTER, Color(1.05, 0.72, 0.6))
+	for spot: Vector3 in spots:
+		bowls.pole(spot, spot + Vector3.UP * 0.085, 0.06, 0.11)
+	return bowls
 
 
 static func _chair() -> Node3D:
