@@ -531,6 +531,28 @@ func test_finding_the_last_postcard_removes_the_riddle() -> void:
 	assert_eq(round_scene.hidden_postcard_id(), "")
 
 
+func test_whoever_receives_the_last_parcel_says_goodbye() -> void:
+	var spoken: Array[String] = []
+	round_scene.speaker = func(text: String) -> void: spoken.append(text)
+	var bubbles: Array[String] = []
+	round_scene.start(5)
+	for delivery: int in 3:
+		if delivery == 2:
+			round_scene.fade_seconds = 0.05
+			round_scene.wait_for_speech = true
+		await _go_to(round_scene.target)
+		await wait_seconds(1.0)
+		var id: String = ContextPicker.character_of(round_scene.target, round_scene.characters)
+		await _fail_everything(round_scene.exercise)
+		if delivery == 2:
+			for tick: int in 60:
+				await wait_seconds(0.05)
+				bubbles.append(round_scene.bubble_text())
+			assert_has(spoken, round_scene.characters[id]["farewell"])
+			assert_has(bubbles, round_scene.characters[id]["farewell"], "écrit au-dessus de sa tête")
+	assert_true(round_scene.postman().parcels().is_empty())
+
+
 func test_the_bird_tells_the_riddle_to_who_comes_near_the_board() -> void:
 	state.postcards_found.append(str((state.postcards()[0] as Dictionary)["id"]))
 	await _reach_free()
