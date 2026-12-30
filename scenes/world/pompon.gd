@@ -46,7 +46,7 @@ func trot_toward(goal: Vector3, keep: float, delta: float) -> void:
 		_wait()
 		return
 	var heading: Vector3 = gap.normalized()
-	global_position += heading * minf(TROT_SPEED * delta, gap.length() - keep)
+	global_position = VillageRelief.on_walkway(global_position + heading * minf(TROT_SPEED * delta, gap.length() - keep))
 	_trot(heading, TROT_SPEED)
 
 
@@ -59,7 +59,7 @@ func rub_against(postman: Vector3, delta: float) -> void:
 	var distance: float = move_toward(from_him.length(), RUB_RADIUS, RUB_SPEED * delta)
 	var closer: Vector3 = Vector3(postman.x, global_position.y, postman.z) + around * distance
 	_trot(closer - global_position, RUB_SPEED)
-	global_position = closer
+	global_position = VillageRelief.on_walkway(closer)
 	trotting = false
 
 

@@ -58,7 +58,7 @@ func test_each_building_stands_on_the_ground_at_a_believable_size() -> void:
 	var office: float = _world_bounds(_hero("PostOffice")).size.y
 	for path: String in MODELS:
 		var bounds: AABB = _world_bounds(_hero(path))
-		assert_almost_eq(bounds.position.y, 0.0, GROUND_TOLERANCE, "%s : ni flottant ni enfoncé" % path)
+		assert_almost_eq(bounds.position.y, VillageRelief.height_at(Vector2(_hero(path).global_position.x, _hero(path).global_position.z)), GROUND_TOLERANCE, "%s : ni flottant ni enfoncé" % path)
 		assert_between(bounds.size.y, postman * MIN_HEIGHT_IN_POSTMEN, postman * MAX_HEIGHT_IN_POSTMEN, "%s : à la taille du facteur" % path)
 		if path != "PostOffice":
 			assert_gt(office, bounds.size.y, "la poste domine %s" % path)
@@ -106,11 +106,6 @@ func test_the_models_keep_their_own_painting_lit_like_the_kit_houses() -> void:
 				assert_true(material.get_shader_parameter(&"painted_in_uv"), "%s : sa peinture suit ses UV" % path)
 				assert_string_contains((material.get_shader_parameter(&"painting") as Texture2D).resource_path, str(MODELS[path]).get_file().get_basename(), "%s : sa propre peinture" % path)
 				assert_eq(float(material.get_shader_parameter(&"palette_mix")), 0.0, "%s : sans la palette du kit" % path)
-
-
-func test_no_text_is_drawn_in_the_buildings() -> void:
-	for path: String in MODELS:
-		assert_eq(_hero(path).find_children("*", "Label3D", true, false).size(), 0, "%s : les mots restent sur leurs étiquettes" % path)
 
 
 func test_every_model_is_closed_all_around() -> void:

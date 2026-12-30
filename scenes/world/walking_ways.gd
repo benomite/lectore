@@ -26,7 +26,7 @@ func _init(world: World3D, walker: CollisionObject3D, is_water: Callable = Calla
 	body.exclude = [walker.get_rid()]
 	for x: int in range(VILLAGE.position.x, VILLAGE.end.x):
 		for z: int in range(VILLAGE.position.y, VILLAGE.end.y):
-			body.transform.origin = Vector3(x, BODY_HEIGHT * 0.5 + 0.1, z)
+			body.transform.origin = Vector3(x, VillageRelief.walk_height_at(Vector2(x, z)) + BODY_HEIGHT * 0.5 + 0.1, z)
 			var wet: bool = is_water.is_valid() and is_water.call(Vector2(x, z))
 			_grid.set_point_solid(Vector2i(x, z), wet or not world.direct_space_state.intersect_shape(body, 1).is_empty())
 

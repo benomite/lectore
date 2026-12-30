@@ -5,8 +5,6 @@ const CARD_SHADER: Shader = preload("res://shaders/painted_card.gdshader")
 const SMALLEST: float = 0.82
 const TALLEST: float = 1.15
 const BLADES_PER_TUFT: int = 3
-const WASHED_OUT_FROM: float = 7.0
-const WASHED_OUT_AT: float = 4.5
 
 var spots: Array[Vector3] = []
 
@@ -43,17 +41,18 @@ static func card(painting: Texture2D, height: float, wind_reach: float = 0.0) ->
 	return quad
 
 
-static func wash_out_near_the_camera(material: ShaderMaterial) -> void:
-	material.set_shader_parameter(&"washed_out_from", WASHED_OUT_FROM)
-	material.set_shader_parameter(&"washed_out_at", WASHED_OUT_AT)
-
-
 func stop_the_postman(shape: CollisionShape3D) -> StaticBody3D:
 	return Solids.furniture(self, _one_for_each(shape))
 
 
-func hide_what_is_behind(crown: CollisionShape3D) -> StaticBody3D:
-	return Solids.foliage(self, _one_for_each(crown))
+func hide_what_is_behind(radius: float, from: float, to: float) -> StaticBody3D:
+	var crowns: Array[CollisionShape3D] = []
+	for stand: Transform3D in _stands:
+		var grown_by: float = stand.basis.get_scale().x
+		var crown: CollisionShape3D = Solids.crown(radius * grown_by, from * grown_by, to * grown_by)
+		crown.position += stand.origin
+		crowns.append(crown)
+	return Solids.foliage(self, crowns)
 
 
 func _one_for_each(shape: CollisionShape3D) -> Array[CollisionShape3D]:
@@ -85,7 +84,6 @@ static func _single_mesh(model: PackedScene, height: float, wind_reach: float) -
 	var mesh: Mesh = painted.mesh.duplicate() as Mesh
 	var bounds: AABB = mesh.get_aabb()
 	var material: ShaderMaterial = painted.get_active_material(0).duplicate() as ShaderMaterial
-	wash_out_near_the_camera(material)
 	material.set_shader_parameter(&"strength", wind_reach)
 	material.set_shader_parameter(&"anchor_y", bounds.position.y)
 	material.set_shader_parameter(&"reach", bounds.size.y)

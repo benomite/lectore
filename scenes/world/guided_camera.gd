@@ -3,7 +3,8 @@ extends Camera3D
 ## Caméra guidée (docs/01, docs/04) : elle prend le plan de la dernière `CameraZone` où le facteur
 ## est entré et glisse vers lui en douceur. Trois garanties, dans cet ordre :
 ## 1. le plan change sans à-coup (glissement amorti, borné en vitesse et en rotation) ;
-## 2. un bâtiment qui cacherait le facteur fait monter la caméra, qui redescend quand la voie est libre ;
+## 2. rien ne disparaît du décor : quand une maison, un arbre ou une colline cacherait le facteur, la caméra
+##    change de place (plus près, plus bas sous un arbre, ou plus haut) et revient quand la voie est libre ;
 ##    levée, elle resserre son champ et le facteur garde sa taille à l'écran ;
 ## 3. le facteur reste dans le cadre sûr de l'écran : si le plan glissant l'en laisse sortir, la caméra
 ##    se décale du strict nécessaire.
@@ -21,11 +22,30 @@ extends Camera3D
 ## Hauteurs (au-dessus des pieds) des points du facteur qui doivent rester dans le cadre sûr.
 @export var feet_height: float = 0.1
 @export var head_height: float = 1.6
-## Couches physiques des bâtiments qui peuvent cacher le facteur.
-@export_flags_3d_physics var occluder_mask: int = 1
-## Hauteur maximale de la caméra levée pour voir par-dessus un bâtiment (m), et sa vitesse (m/s).
-@export var max_lift: float = 16.0
-@export var lift_speed: float = 9.0
+## Couches physiques des bâtiments et des arbres qui peuvent cacher le facteur.
+@export_flags_3d_physics var occluder_mask: int = Solids.WALLS | Solids.FOLIAGE
+## Vitesse à laquelle la caméra monte ou descend (m/s) s'approche ou recule (part de sa distance par
+## seconde) et tourne autour du facteur (rad/s).
+@export var lift_speed: float = 5.0
+@export var approach_speed: float = 0.6
+@export var side_speed: float = 0.7
+
+## Les places de la caméra, de la préférée à la dernière : part de sa distance (x), hauteur ajoutée (y, en m)
+## et pas de côté autour du facteur (z, en rad).
+const STANCES: Array[Vector3] = [
+	Vector3(1.0, 0.0, 0.0), Vector3(0.8, 0.0, 0.0), Vector3(0.62, 0.0, 0.0), Vector3(1.0, 1.5, 0.0),
+	Vector3(0.9, 0.0, 0.35), Vector3(0.9, 0.0, -0.35), Vector3(0.62, -2.0, 0.0), Vector3(1.0, 3.0, 0.0),
+	Vector3(0.75, 0.0, 0.6), Vector3(0.75, 0.0, -0.6), Vector3(0.6, -2.0, 0.6), Vector3(0.6, -2.0, -0.6),
+	Vector3(0.45, 0.8, 0.0), Vector3(0.45, 2.2, 0.0), Vector3(0.45, 1.5, 0.7), Vector3(0.45, 1.5, -0.7),
+	Vector3(0.45, 3.6, 0.0), Vector3(1.0, 4.5, 0.0), Vector3(0.9, 3.0, 0.5), Vector3(0.9, 3.0, -0.5), Vector3(1.0, 6.0, 0.0), Vector3(0.6, -1.0, 0.95), Vector3(0.6, -1.0, -0.95),
+	Vector3(0.45, 5.5, 0.0), Vector3(1.0, 8.0, 0.0), Vector3(0.45, 8.0, 0.0),
+]
+const SECONDS_BEFORE_COMING_BACK: float = 0.8
+const ROOM_AROUND_THE_EYE: float = 0.7
+const SHOULDER: float = 0.45
+const ABOVE_THE_GROUND: float = 0.7
+const GROUND_LOOKS: int = 8
+const WIDEST: float = 1.3
 
 ## Délai maximal (s) et écart toléré (m) pour rejoindre le plan après un décor, le facteur continuant de marcher.
 const REJOIN_TIME: float = 5.0
@@ -41,6 +61,10 @@ var _framed: bool = false
 var _eased: Transform3D
 var _eased_fov: float = 40.0
 var _lift: float = 0.0
+var _closeness: float = 1.0
+var _aside: float = 0.0
+var _stance: int = 0
+var _better_for: float = 0.0
 var _in_set: bool = false
 ## Vrai juste après la sortie d'un décor : la caméra rejoint son plan à vitesse bornée, cadre sûr compris.
 var _rejoining: bool = false
@@ -61,6 +85,9 @@ func leave_set() -> void:
 		_eased = global_transform
 		_eased_fov = fov
 		_lift = 0.0
+		_closeness = 1.0
+		_aside = 0.0
+		_stance = 0
 		_rejoining = true
 		_rejoin_left = REJOIN_TIME
 	_in_set = false
@@ -121,9 +148,9 @@ func _physics_process(delta: float) -> void:
 		var weight: float = 1.0 - exp(-smoothing * delta)
 		_eased = _glide(_eased, shot, weight, delta, max_speed)
 		_eased_fov = lerpf(_eased_fov, current.fov, weight)
-	_update_lift(focus, delta)
-	RenderingServer.global_shader_parameter_set(&"postman_chest", _postman_chest())
-	var lifted: Transform3D = _lifted(_eased, focus, _lift)
+	var looked_at: Vector3 = _eased.origin - _eased.basis.z * shot.origin.distance_to(focus)
+	_change_place(looked_at, delta)
+	var lifted: Transform3D = _placed(looked_at, Vector3(_closeness, _lift, _aside))
 	fov = _lifted_fov(_eased, lifted, _eased_fov)
 	var wanted: Vector3 = lifted.origin + _safe_shift(lifted)
 	if _rejoining:
@@ -149,12 +176,10 @@ func _glide(from: Transform3D, to: Transform3D, weight: float, delta: float, spe
 	return Transform3D(turn, from.origin + step)
 
 
-## Le plan `base` avec la caméra levée de `height`, toujours braquée sur `focus`.
-func _lifted(base: Transform3D, focus: Vector3, height: float) -> Transform3D:
-	if height <= 0.0:
-		return base
-	var eye: Vector3 = base.origin + Vector3.UP * height
-	return Transform3D(Basis.looking_at(focus - eye, Vector3.UP), eye)
+## Le plan amorti vu depuis une place `stance` (voir `STANCES`), toujours braqué sur `looked_at`.
+func _placed(looked_at: Vector3, stance: Vector3) -> Transform3D:
+	var eye: Vector3 = looked_at + (_eased.origin - looked_at).rotated(Vector3.UP, stance.z) * stance.x + Vector3.UP * stance.y
+	return Transform3D(Basis.looking_at(looked_at - eye, Vector3.UP), eye)
 
 
 func _postman_chest() -> Vector3:
@@ -164,29 +189,62 @@ func _postman_chest() -> Vector3:
 func _lifted_fov(base: Transform3D, lifted: Transform3D, base_fov: float) -> float:
 	var postman_chest: Vector3 = _postman_chest()
 	var closeness: float = base.origin.distance_to(postman_chest) / lifted.origin.distance_to(postman_chest)
-	return rad_to_deg(2.0 * atan(tan(deg_to_rad(base_fov) * 0.5) * minf(closeness, 1.0)))
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(base_fov) * 0.5) * minf(closeness, WIDEST)))
 
 
-## Vrai si un bâtiment se trouve entre `eye` et la tête du facteur.
-func _blocked(eye: Vector3) -> bool:
-	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+func _change_place(looked_at: Vector3, delta: float) -> void:
+	var best: int = _first_clear_stance(looked_at)
+	_better_for = _better_for + delta if best < _stance else 0.0
+	if best > _stance or _better_for > SECONDS_BEFORE_COMING_BACK:
+		_stance = best
+		_better_for = 0.0
+	_closeness = _drift(_closeness, STANCES[_stance].x, approach_speed, delta)
+	_lift = _drift(_lift, STANCES[_stance].y, lift_speed, delta)
+	_aside = _drift(_aside, STANCES[_stance].z, side_speed, delta)
+
+
+func _drift(from: float, to: float, speed: float, delta: float) -> float:
+	return move_toward(from, lerpf(from, to, 1.0 - exp(-smoothing * delta)), speed * delta)
+
+
+func _first_clear_stance(looked_at: Vector3) -> int:
+	for i: int in STANCES.size():
+		if _sees_the_postman_from(_placed(looked_at, STANCES[i])):
+			return i
+	return STANCES.size() - 1
+
+
+func _sees_the_postman_from(view: Transform3D) -> bool:
 	var head: Vector3 = target.global_position + Vector3.UP * head_height
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, head, occluder_mask)
+	var shoulders: Vector3 = _postman_chest()
+	return _has_room_at(view.origin) and _is_above_the_ground(view.origin, head) and _is_clear(view.origin, head) \
+			and _is_clear(view.origin, shoulders + view.basis.x * SHOULDER) and _is_clear(view.origin, shoulders - view.basis.x * SHOULDER)
+
+
+func _has_room_at(eye: Vector3) -> bool:
+	var bubble: SphereShape3D = SphereShape3D.new()
+	bubble.radius = ROOM_AROUND_THE_EYE
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = bubble
+	query.transform.origin = eye
+	query.collision_mask = occluder_mask
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func _is_above_the_ground(eye: Vector3, head: Vector3) -> bool:
+	for look: int in GROUND_LOOKS:
+		var point: Vector3 = eye.lerp(head, float(look) / GROUND_LOOKS)
+		if point.y < VillageRelief.height_at(Vector2(point.x, point.z)) + ABOVE_THE_GROUND:
+			return false
+	return true
+
+
+func _is_clear(eye: Vector3, seen: Vector3) -> bool:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, seen, occluder_mask)
 	var body: CollisionObject3D = target as CollisionObject3D
 	if body != null:
 		query.exclude = [body.get_rid()]
-	return not space.intersect_ray(query).is_empty()
-
-
-## Lève la caméra tant qu'un bâtiment cache le facteur ; la redescend quand même plus bas la voie resterait libre.
-func _update_lift(focus: Vector3, delta: float) -> void:
-	if _blocked(_lifted(_eased, focus, _lift).origin):
-		_lift = minf(_lift + lift_speed * delta, max_lift)
-	elif _lift > 0.0:
-		var lower: float = maxf(_lift - lift_speed * 0.4 * delta, 0.0)
-		var margin: float = maxf(lower - 0.5, 0.0)
-		if not _blocked(_lifted(_eased, focus, lower).origin) and not _blocked(_lifted(_eased, focus, margin).origin):
-			_lift = lower
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 ## Décalage de la caméra (repère monde, dans son plan image) qui remet le facteur dans le cadre sûr ;

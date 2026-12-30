@@ -52,12 +52,15 @@ func test_post_office_is_the_tallest_building_and_keeps_its_props() -> void:
 	assert_true(office.get_node("Postbox") is PaintedModel and office.get_node("Parcel") is PaintedModel, "elle garde sa boîte et son colis")
 
 
+const PAINTED_BY_THEIR_SHADER: Array[StringName] = [&"Ground", &"InkLines", &"River", &"PondWater", &"Paper"]
+
+
 func test_no_flat_colored_placeholder_is_drawn() -> void:
 	var meshes: Array[MeshInstance3D] = []
 	_visible_meshes(world, meshes)
 	assert_gt(meshes.size(), 6,"le village montre des choses")
 	for mesh: MeshInstance3D in meshes:
-		if mesh.name in [&"Ground", &"InkLines"]:
+		if mesh.name in PAINTED_BY_THEIR_SHADER:
 			continue
 		var material: Material = mesh.get_surface_override_material(0) if mesh.mesh.get_surface_count() > 0 else null
 		if material == null:

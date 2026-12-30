@@ -2,9 +2,10 @@ class_name Postman
 extends CharacterBody3D
 ## Le facteur : le stick gauche (ou ZQSD / flèches) le fait marcher, dans le sens de l'écran.
 ## Xbox, Switch Pro et DualSense : voir InputHints. À pied il court, à vélo il pédale assis, dans
-## l'eau il nage ; il s'assoit sur un banc et se lève dès qu'on repart.
+## l'eau il patauge puis nage ; il s'assoit sur un banc et se lève dès qu'on repart.
 
 signal splashed
+signal rippled(spot: Vector3)
 
 const STRIDE: float = 1.1
 const BIKE_SPEED_FACTOR: float = 2.0
@@ -12,9 +13,14 @@ const SWIM_SPEED_FACTOR: float = 0.65
 const RIDER_LIFT: float = 0.42
 const SEAT_LIFT: float = 0.25
 const RUN_CLIP_SPEED: float = 3.2
-const SWIMMING_DEPTH: float = 0.14
-const FLOATING_DEPTH: float = 0.78
-const SINKING_SPEED: float = 3.0
+const WADE_SPEED_FACTOR: float = 0.8
+const SWIMS_FROM_DEPTH: float = 0.75
+const STANDS_UP_AT_DEPTH: float = 0.6
+const SWIMMING_SINK: float = 0.46
+const FLOATING_SINK: float = 1.02
+const SINKING_SPEED: float = 2.4
+const RIPPLES_EVERY: float = 0.32
+const LAZY_RIPPLES_EVERY: float = 1.3
 const BEND_START: float = 0.6
 const BEND_SECONDS: float = 1.9
 const RISE_FROM_SEAT_PUSH: float = 0.4
@@ -25,7 +31,8 @@ const RISE_FROM_SEAT_PUSH: float = 0.4
 
 ## Direction de marche au sol (longueur ≤ 1).
 var walk_direction: Vector3 = Vector3.ZERO
-var is_water: Callable = Callable()
+var walk_height: Callable = Callable()
+var water_depth: Callable = Callable()
 
 ## Monté sur son vélo : plus vite, avec la sonnette. Il en descend devant une porte pour livrer.
 var on_bike: bool = false:
@@ -35,12 +42,14 @@ var on_bike: bool = false:
 
 var swimming: bool = false
 var seated: bool = false
+var wading: bool = false
 
 var _walked: float = 0.0
 var _bike: Bike
 var _standing_height: float
 var _stood_at: Vector3
 var _bending_left: float = 0.0
+var _next_ripple: float = 0.0
 
 @onready var _character: PaintedCharacter = $Model as PaintedCharacter
 
@@ -67,6 +76,8 @@ func is_riding() -> bool:
 func current_speed() -> float:
 	if swimming:
 		return speed * SWIM_SPEED_FACTOR
+	if wading:
+		return speed * WADE_SPEED_FACTOR
 	return speed * (BIKE_SPEED_FACTOR if is_riding() else 1.0)
 
 
@@ -82,7 +93,7 @@ func sit_on(seat: Transform3D) -> void:
 	_stood_at = global_position
 	seated = true
 	velocity = Vector3.ZERO
-	global_position = Vector3(seat.origin.x, 0.0, seat.origin.z)
+	global_position = seat.origin
 	_character.face_at_once(seat.basis.z)
 	_settle_figure()
 
@@ -121,7 +132,7 @@ func _physics_process(delta: float) -> void:
 	_bending_left = 0.0 if moving else maxf(0.0, _bending_left - delta)
 	velocity = direction * current_speed()
 	move_and_slide()
-	_feel_the_water(delta, moving)
+	_follow_the_ground(delta, moving)
 	_take_pose(moving)
 	if moving:
 		_character.face(direction)
@@ -138,17 +149,39 @@ func _count_steps(travelled: float) -> void:
 		_play_sfx(&"stroke" if swimming else &"step")
 
 
-func _feel_the_water(delta: float, moving: bool) -> void:
-	var wet: bool = is_water.is_valid() and is_water.call(Vector2(global_position.x, global_position.z))
-	if wet != swimming:
-		swimming = wet
-		_settle_figure()
-		if wet:
-			_play_sfx(&"splash")
-			splashed.emit()
+func _follow_the_ground(delta: float, moving: bool) -> void:
+	if not walk_height.is_valid():
+		return
+	var spot: Vector2 = Vector2(global_position.x, global_position.z)
+	var ground: float = walk_height.call(spot)
+	var depth: float = water_depth.call(spot)
+	_get_wet(depth)
 	if swimming:
-		var depth: float = SWIMMING_DEPTH if moving else FLOATING_DEPTH
-		_character.figure.position.y = move_toward(_character.figure.position.y, _standing_height - depth, SINKING_SPEED * delta)
+		var sink: float = SWIMMING_SINK if moving else FLOATING_SINK
+		global_position.y = move_toward(global_position.y, ground + depth - sink, SINKING_SPEED * delta)
+	else:
+		global_position.y = ground
+	if swimming or wading:
+		_ripple_the_water(delta, ground + depth, moving)
+
+
+func _get_wet(depth: float) -> void:
+	var was_dry: bool = not swimming and not wading
+	var swims: bool = depth > (STANDS_UP_AT_DEPTH if swimming else SWIMS_FROM_DEPTH)
+	wading = depth > 0.0 and not swims
+	if swims != swimming:
+		swimming = swims
+		_settle_figure()
+	if was_dry and (swimming or wading):
+		_play_sfx(&"splash")
+		splashed.emit()
+
+
+func _ripple_the_water(delta: float, surface: float, moving: bool) -> void:
+	_next_ripple -= delta
+	if _next_ripple <= 0.0:
+		_next_ripple = RIPPLES_EVERY if moving else LAZY_RIPPLES_EVERY
+		rippled.emit(Vector3(global_position.x, surface, global_position.z))
 
 
 func _settle_figure() -> void:

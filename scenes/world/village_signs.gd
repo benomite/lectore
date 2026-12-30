@@ -6,22 +6,19 @@ const LEFT: int = -1
 const RIGHT: int = 1
 const LEFT_ARROW: String = "←"
 const RIGHT_ARROW: String = "→"
-const SHOW_RADIUS: float = 14.0
 const READ_RADIUS: float = 6.5
-const SIGN_FONT_SIZE: int = 30
 const POST_THICKNESS: float = 0.14
-const BOARD: Vector3 = Vector3(2.3, 0.68, 0.08)
+const BOARD: Vector3 = Vector3(2.4, 0.68, 0.08)
 const BOARD_HEIGHTS: Array[float] = [0.95, 1.7, 2.45]
 const PLANKS: Texture2D = preload("res://assets/art/faces/wall_wood_v1.png")
-const STREET_BLUE: Color = Color(0.62, 0.76, 0.95)
 const HONEY_WOOD: Color = Color(1.0, 0.86, 0.66)
-const PAPER_ON_BOARD: float = 0.92
-const STREET_BOARD: int = 2
+const WOOD_AROUND_THE_PAPER: float = 0.12
+const PAPER_FORWARD: float = 0.006
 const POST_TOP_MARGIN: float = 0.5
 
 const CROSSINGS: Array[Dictionary] = [
 	{"at": Vector2(-12.0, -3.7), "street": "bakery", "arrows": [["PostOffice", RIGHT], ["HouseA", LEFT]]},
-	{"at": Vector2(-20.6, -1.8), "street": "library", "arrows": [["HouseA", RIGHT], ["HouseF", LEFT]]},
+	{"at": Vector2(-21.3, -1.4), "street": "library", "arrows": [["HouseA", RIGHT], ["HouseF", LEFT]]},
 	{"at": Vector2(35.2, -2.7), "street": "river", "arrows": [["HouseB", LEFT], ["HouseD", LEFT]]},
 	{"at": Vector2(22.7, -2.2), "street": "mill", "arrows": [["HouseD", RIGHT]]},
 	{"at": Vector2(-3.3, 14.4), "street": "garden", "arrows": [["HouseC", LEFT], ["HouseE", RIGHT]]},
@@ -30,10 +27,9 @@ const CROSSINGS: Array[Dictionary] = [
 ]
 const READING: StringName = &"reading"
 const PLACE_IDS: Array[String] = ["PostOffice", "HouseA", "HouseB", "HouseC", "HouseD", "HouseE", "HouseF"]
-const PLACE_SIGN: Vector3 = Vector3(1.7, 0.5, 0.05)
+const PLACE_SIGN: Vector3 = Vector3(1.62, 0.56, 0.05)
 const PLACE_SIGN_HEIGHT: float = 2.6
-const PLACE_RAIL: Vector3 = Vector3(1.8, 0.05, 0.09)
-const PLACE_TEXT_FORWARD: float = 0.06
+const PLACE_RAIL: Vector3 = Vector3(1.72, 0.05, 0.09)
 
 var _signs: Array[WorldText] = []
 var _boards: Array[MeshInstance3D] = []
@@ -68,25 +64,40 @@ func perch_over(place_id: String) -> Vector3:
 	return _perches[place_id]
 
 
-func update_near(postman_ground: Vector3, shown: bool) -> void:
+func update_near(postman_ground: Vector3, free_to_read: bool) -> void:
 	for sign_text: WorldText in _signs:
 		var offset: Vector3 = sign_text.global_position - postman_ground
-		var away: float = Vector2(offset.x, offset.z).length()
-		sign_text.visible = shown and away <= SHOW_RADIUS
-		sign_text.aimable = away <= READ_RADIUS
+		sign_text.aimable = free_to_read and Vector2(offset.x, offset.z).length() <= READ_RADIUS
+
+
+## Une planche du village et sa feuille : le même bois, le même papier et la même écriture partout.
+static func written_board(board_name: String, size: Vector3, text: String, spoken_text: String = "") -> MeshInstance3D:
+	var board: MeshInstance3D = NoticeBoard.part("Board_%s" % board_name, size, HONEY_WOOD)
+	var planks: ShaderMaterial = PaintedFace.material(PaintedFace.WALL, PLANKS)
+	planks.set_shader_parameter(&"tint", HONEY_WOOD)
+	board.set_surface_override_material(0, planks)
+	var words: WorldText = WORLD_TEXT.instantiate() as WorldText
+	words.name = board_name
+	words.text = text
+	words.spoken_text = spoken_text
+	words.sheet = Vector2(size.x, size.y) - Vector2.ONE * WOOD_AROUND_THE_PAPER
+	words.position.z = size.z * 0.5 + PAPER_FORWARD
+	board.add_child(words)
+	return board
 
 
 func _build_crossing(crossing: Dictionary, streets: Dictionary, places: Dictionary) -> void:
 	var street_id: String = str(crossing["street"])
 	var spot: Vector2 = crossing["at"]
-	var root: Node3D = _add_post("Crossing_%s" % street_id, Vector3(spot.x, 0.0, spot.y), BOARD_HEIGHTS[STREET_BOARD])
-	_add_board(root, "Street_%s" % street_id, BOARD_HEIGHTS[STREET_BOARD], STREET_BLUE, str(streets.get(street_id, "")), "")
 	var arrows: Array = crossing["arrows"]
+	var top_board: float = BOARD_HEIGHTS[arrows.size()]
+	var root: Node3D = _add_post("Crossing_%s" % street_id, VillageRelief.on_ground(Vector3(spot.x, 0.0, spot.y)), top_board)
+	_add_board(root, "Street_%s" % street_id, top_board, str(streets.get(street_id, "")), "")
 	var names: Array = [str(streets.get(street_id, ""))]
 	for i: int in arrows.size():
 		var place_name: String = str(places.get(str(arrows[i][0]), ""))
 		var arrow_text: String = "%s %s" % [LEFT_ARROW, place_name] if arrows[i][1] == LEFT else "%s %s" % [place_name, RIGHT_ARROW]
-		_add_board(root, "Arrow_%s_%d" % [street_id, i], BOARD_HEIGHTS[i], HONEY_WOOD, arrow_text, place_name)
+		_add_board(root, "Arrow_%s_%d" % [street_id, i], BOARD_HEIGHTS[i], arrow_text, place_name)
 		names.append(place_name)
 	root.set_meta(READING, ". ".join(names) + ".")
 	_crossings.append(root)
@@ -95,23 +106,15 @@ func _build_crossing(crossing: Dictionary, streets: Dictionary, places: Dictiona
 func _hang_place_sign(place_id: String, text: String) -> void:
 	var building: HeroBuilding = get_parent().find_child(place_id, true, false) as HeroBuilding
 	var door_x: float = building.door().position.x
-	var wall_z: float = building.facade_z_at(door_x, PLACE_SIGN_HEIGHT)
-	var board: MeshInstance3D = NoticeBoard.part("Board_Place_%s" % place_id, PLACE_SIGN, NoticeBoard.WOOD)
+	var wall_z: float = building.front_of(Rect2(Vector2(door_x, PLACE_SIGN_HEIGHT) - Vector2(PLACE_SIGN.x, PLACE_SIGN.y) * 0.5, Vector2(PLACE_SIGN.x, PLACE_SIGN.y)))
+	var board: MeshInstance3D = written_board("Place_%s" % place_id, PLACE_SIGN, text)
 	board.position = Vector3(door_x, PLACE_SIGN_HEIGHT, wall_z + PLACE_SIGN.z * 0.5)
 	building.add_child(board)
-	_boards.append(board)
+	_remember(board)
 	var rail: MeshInstance3D = NoticeBoard.part("Rail_Place_%s" % place_id, PLACE_RAIL, NoticeBoard.DARK_WOOD)
 	rail.position = Vector3(door_x, PLACE_SIGN_HEIGHT + (PLACE_SIGN.y + PLACE_RAIL.y) * 0.5, wall_z + PLACE_RAIL.z * 0.5)
 	building.add_child(rail)
 	_perches[place_id] = rail.global_transform * (Vector3.UP * PLACE_RAIL.y * 0.5)
-	var sign_text: WorldText = WORLD_TEXT.instantiate() as WorldText
-	sign_text.name = "Place_%s" % place_id
-	sign_text.font_size = SIGN_FONT_SIZE
-	sign_text.board = Vector2(PLACE_SIGN.x, PLACE_SIGN.y)
-	sign_text.position = board.position + Vector3(0.0, 0.0, PLACE_TEXT_FORWARD)
-	sign_text.text = text
-	building.add_child(sign_text)
-	_signs.append(sign_text)
 
 
 func _add_post(post_name: String, at: Vector3, top_board_height: float) -> Node3D:
@@ -127,20 +130,13 @@ func _add_post(post_name: String, at: Vector3, top_board_height: float) -> Node3
 	return root
 
 
-func _add_board(root: Node3D, board_name: String, height: float, tint: Color, text: String, spoken_text: String) -> void:
-	var board: MeshInstance3D = NoticeBoard.part("Board_%s" % board_name, BOARD, tint)
-	var planks: ShaderMaterial = PaintedFace.material(PaintedFace.WALL, PLANKS)
-	planks.set_shader_parameter(&"tint", tint)
-	board.set_surface_override_material(0, planks)
+func _add_board(root: Node3D, board_name: String, height: float, text: String, spoken_text: String) -> void:
+	var board: MeshInstance3D = written_board(board_name, BOARD, text, spoken_text)
 	board.position = Vector3(0.0, height, 0.0)
 	root.add_child(board)
+	_remember(board)
+
+
+func _remember(board: MeshInstance3D) -> void:
 	_boards.append(board)
-	var sign_text: WorldText = WORLD_TEXT.instantiate() as WorldText
-	sign_text.name = board_name
-	sign_text.font_size = SIGN_FONT_SIZE
-	sign_text.board = Vector2(BOARD.x, BOARD.y) * PAPER_ON_BOARD
-	sign_text.position = root.position + board.position + Vector3.BACK * BOARD.z
-	sign_text.text = text
-	sign_text.spoken_text = spoken_text
-	add_child(sign_text)
-	_signs.append(sign_text)
+	_signs.append(board.get_child(0) as WorldText)

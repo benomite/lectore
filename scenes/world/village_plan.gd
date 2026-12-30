@@ -1,6 +1,16 @@
 class_name VillagePlan
 extends RefCounted
 
+const VILLAGE: Rect2 = Rect2(-52.0, -34.0, 108.0, 80.0)
+const HOUSES: Dictionary = {
+	"PostOffice": Vector3(0.0, -10.0, 0.0),
+	"HouseA": Vector3(-16.8, -6.6, 0.3),
+	"HouseB": Vector3(15.4, -7.2, -0.26),
+	"HouseC": Vector3(-13.4, 13.8, 0.2),
+	"HouseD": Vector3(28.0, -7.4, 0.16),
+	"HouseE": Vector3(14.4, 14.4, -0.24),
+	"HouseF": Vector3(-29.4, -3.4, 0.32),
+}
 const STREET_WIDTH: float = 3.0
 const CURVE_STEPS: int = 3
 const STREETS: Dictionary = {
@@ -42,6 +52,11 @@ static func street(street_name: String) -> PackedVector2Array:
 
 static func river_x_at(z: float) -> float:
 	return RIVER_X + sin(z * RIVER_BEND) * RIVER_SWING * _away_from_the_bridge(z)
+
+
+static func river_bounds() -> Rect2:
+	var reach: float = RIVER_SWING + RIVER_HALF_WIDTH + RIVER_WIDENING
+	return Rect2(RIVER_X - reach, RIVER_REACH.x, reach * 2.0, RIVER_REACH.y - RIVER_REACH.x)
 
 
 static func river_half_width_at(z: float) -> float:

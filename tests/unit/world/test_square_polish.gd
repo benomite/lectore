@@ -41,7 +41,7 @@ func test_the_vegetable_bed_is_a_raised_bed_with_vegetables_in_it() -> void:
 			assert_gt(top, bed.soil_top() + 0.15, "%s dépasse de la terre" % vegetable.name)
 			assert_not_null(_material(vegetable), "%s est peint" % vegetable.name)
 		assert_not_null(_material(bed), "la terre est peinte")
-		assert_almost_eq(bed.global_position.y, VegetableBed.HEIGHT * 0.5, 0.01, "le bac est posé sur le sol")
+		assert_almost_eq(bed.global_position.y, VillageRelief.height_at(Vector2(bed.global_position.x, bed.global_position.z)) + VegetableBed.HEIGHT * 0.5, 0.01, "le bac est posé sur le sol")
 		assert_eq(bed.find_children("*", "StaticBody3D", true, false).size(), 1, "le facteur ne marche pas dans les légumes")
 
 
@@ -77,7 +77,3 @@ func test_villager_birds_and_light_live_on_the_square() -> void:
 	var start: float = dressing.villager.offset
 	dressing.villager.step(2.0)
 	assert_ne(dressing.villager.offset, start, "le villageois avance")
-
-
-func test_no_word_is_ever_drawn_in_the_filtered_3d_world() -> void:
-	assert_eq(world.find_children("*", "Label3D", true, false).size(), 0)

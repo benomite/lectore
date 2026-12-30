@@ -201,18 +201,18 @@ func test_walking_back_and_forth_never_makes_the_camera_jump() -> void:
 	assert_lt(state["turn"], MAX_CAMERA_TURN * step_time, "la caméra ne saute pas (rotation par pas)")
 
 
-func test_a_building_between_camera_and_postman_lifts_the_camera_until_he_is_visible() -> void:
+func test_a_building_between_camera_and_postman_moves_the_camera_until_he_is_visible() -> void:
 	await wait_physics_frames(60)
 	var head: Vector3 = postman.global_position + Vector3.UP * camera.head_height
 	var wall: StaticBody3D = await _building(Vector3(3.0, 3.0, 0.5), camera.global_position.lerp(head, 0.5))
 	assert_true(_blocked(), "le mur cache le facteur")
 	await wait_physics_frames(120)
-	assert_gt(camera.lift(), 0.0, "la caméra s'est levée")
+	assert_ne(camera.lift(), 0.0, "la caméra a changé de place")
 	assert_false(_blocked(), "le facteur est de nouveau visible")
 	assert_true(_postman_in_safe_frame(), "et toujours dans le cadre")
 	wall.queue_free()
 	await wait_physics_frames(240)
-	assert_almost_eq(camera.lift(), 0.0, 0.01, "la voie libre, la caméra redescend")
+	assert_almost_eq(camera.lift(), 0.0, 0.01, "la voie libre, la caméra revient")
 
 
 func _blocked() -> bool:
@@ -220,6 +220,19 @@ func _blocked() -> bool:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(camera.global_position, head, camera.occluder_mask)
 	query.exclude = [postman.get_rid()]
 	return not world.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func test_everywhere_on_the_paths_the_postman_is_seen_and_nothing_fades_away_for_it() -> void:
+	var hidden: Array[String] = []
+	for street: String in VillagePlan.STREETS:
+		for spot: Vector2 in VillagePlan.STREETS[street]:
+			postman.global_position = VillageRelief.on_walkway(Vector3(spot.x, 0.0, spot.y))
+			await wait_physics_frames(110)
+			if _blocked():
+				hidden.append("%s en %s" % [street, spot])
+	assert_eq(hidden, [] as Array[String])
+	for path: String in ["res://shaders/kit_watercolor.gdshader", "res://shaders/painted_card.gdshader"]:
+		assert_false((load(path) as Shader).code.contains("FRAGCOORD"), "%s : aucun objet en pointillés" % path)
 
 
 func test_leaving_a_delivery_set_glides_from_the_set_without_jumping() -> void:

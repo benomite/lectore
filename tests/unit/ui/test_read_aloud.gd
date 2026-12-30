@@ -51,21 +51,26 @@ func test_every_word_label_in_the_scene_is_a_read_aloud_target() -> void:
 	var texts: Array[String] = []
 	for node: Node in targets:
 		if root.is_ancestor_of(node):
-			texts.append((node as WordLabel).text)
+			texts.append(str(node.get(&"text")))
 	texts.sort()
 	assert_eq(texts, ["Boulangerie", "facteur"] as Array[String])
 
 
+func _hang_a_second_sign(root: Control) -> WorldText:
+	var first: WorldText = root.find_child("Sign", true, false) as WorldText
+	var second := WorldText.new()
+	second.text = "École"
+	first.get_parent().add_child(second)
+	second.position = first.position + Vector3.RIGHT * 6.0
+	await wait_physics_frames(2)
+	return second
+
+
 func test_world_text_nearest_to_the_aim_is_read() -> void:
 	var root: Control = await _scene()
-	var layer: Control = root.get_node("TextLayer/WorldTexts") as Control
-	var far: WordLabel = WORD_LABEL.instantiate() as WordLabel
-	far.text = "École"
-	far.world_anchored = true
-	layer.add_child(far)
-	await wait_process_frames(1)
-	far.position = Vector2(layer.size.x - far.size.x - 10, 10)
-	reader.aim_point = far.get_rect().get_center()
+	var far: WorldText = await _hang_a_second_sign(root)
+	var view: Viewport = far.get_viewport()
+	reader.aim_from_center = view.get_camera_3d().unproject_position(far.global_position) - view.get_visible_rect().size * 0.5
 	_press_read_aloud()
 	assert_eq(spoken, ["École"] as Array[String])
 
@@ -85,10 +90,7 @@ func test_without_target_nor_instruction_nothing_is_read() -> void:
 
 func test_hidden_world_text_is_not_a_target() -> void:
 	var root: Control = await _scene()
-	var sign_label: WordLabel = root.get_node("TextLayer/WorldTexts").get_child(0) as WordLabel
-	sign_label.set_process(false)
-	(root.find_child("Sign", true, false) as Node).set_process(false)
-	sign_label.visible = false
+	(root.find_child("Sign", true, false) as WorldText).visible = false
 	reader.set_instruction("Porte la lettre.")
 	_press_read_aloud()
 	assert_eq(spoken, ["Porte la lettre."] as Array[String])

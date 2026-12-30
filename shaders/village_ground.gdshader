@@ -17,15 +17,17 @@ uniform vec4 meander = vec4(2.6, 0.12, 60.0, 0.9);
 uniform vec4 pond = vec4(0.0, 34.0, 7.0, 3.5);
 uniform vec4 paper : source_color = vec4(0.985, 0.965, 0.91, 1.0);
 uniform vec4 water_deep : source_color = vec4(0.45, 0.66, 0.80, 1.0);
-uniform vec4 water_light : source_color = vec4(0.80, 0.90, 0.93, 1.0);
 uniform vec4 bank : source_color = vec4(0.62, 0.66, 0.42, 1.0);
+uniform vec4 earth : source_color = vec4(0.72, 0.62, 0.42, 1.0);
 uniform vec4 shadow_color : source_color = vec4(0.74, 0.71, 0.86, 1.0);
 uniform float sun_strength = 1.05;
 
 varying vec3 world_pos;
+varying vec3 world_normal;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
 float hash(vec2 p) {
@@ -101,21 +103,20 @@ void fragment() {
 	painted *= 1.0 - 0.13 * smoothstep(0.16, 0.0, abs(paving_edge - 0.34));
 
 	float shore = to_water(p) + wobble * 0.45;
-	float drift = TIME * 0.12;
-	float ripples = vnoise(vec2(p.x * 1.3 + sin(p.y * 0.7) * 0.4, p.y * 0.55 - drift * 3.0));
-	float glints = smoothstep(0.70, 0.76, vnoise(vec2(p.x * 0.9 + drift, p.y * 4.5 - drift * 2.0)));
-	vec3 water = mix(water_deep.rgb, water_light.rgb, smoothstep(0.25, 0.8, ripples));
-	water = mix(water, paper.rgb, glints * 0.75);
-	water = mix(water, water_deep.rgb * 0.86, smoothstep(-0.55, -0.02, shore) * 0.6);
-	painted = mix(painted, bank.rgb, smoothstep(0.55, 0.12, shore) * 0.55);
-	painted = mix(painted, paper.rgb, smoothstep(0.13, 0.04, abs(shore - 0.05)) * 0.7);
-	float bridged = smoothstep(0.05, -0.05, paving_edge);
-	ALBEDO = mix(mix(painted, water, smoothstep(0.05, -0.03, shore)), stones, bridged);
+	float wet = smoothstep(0.05, -0.9, shore);
+	vec3 bed = mix(bank.rgb, water_deep.rgb, 0.35 + 0.45 * wet) * mix(0.86, 1.08, vnoise(p * 2.3));
+	painted = mix(painted, earth.rgb, smoothstep(1.5, 0.3, shore) * 0.5 * smoothstep(-0.05, 0.3, paving_edge));
+	painted = mix(painted, painted * vec3(1.10, 1.04, 0.88), smoothstep(0.4, 3.0, world_pos.y) * 0.5);
+	painted = mix(painted, painted * vec3(0.88, 0.96, 0.98), smoothstep(-0.1, -1.4, world_pos.y) * 0.6);
+	float steep = smoothstep(0.965, 0.90, world_normal.y) * smoothstep(0.1, 0.5, paving_edge);
+	float strokes = vnoise(vec2(p.x * 0.7 + p.y * 0.4, world_pos.y * 5.0));
+	painted = mix(painted, painted * vec3(0.80, 0.86, 0.80), steep * smoothstep(0.35, 0.7, strokes) * 0.7);
+	ALBEDO = mix(painted, bed, smoothstep(0.08, -0.08, shore));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }
 
 void light() {
-	float lit = smoothstep(0.1, 0.9, clamp(dot(NORMAL, LIGHT) * 2.0, 0.0, 1.0) * ATTENUATION);
+	float lit = smoothstep(0.1, 0.9, clamp(dot(NORMAL, LIGHT) * 1.3, 0.0, 1.0) * ATTENUATION);
 	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT, mix(shadow_color.rgb, LIGHT_COLOR / PI * sun_strength, lit));
 }

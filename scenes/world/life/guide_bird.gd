@@ -46,7 +46,7 @@ func lead(postman: Vector3, way: Vector3) -> void:
 	_come_from(postman)
 	perched = false
 	_watched = postman + way * AHEAD * 2.0
-	_goal = postman + way * AHEAD + Vector3.UP * FLIGHT_HEIGHT
+	_goal = VillageRelief.on_walkway(postman + way * AHEAD) + Vector3.UP * FLIGHT_HEIGHT
 
 
 func perch(spot: Vector3, postman: Vector3) -> void:

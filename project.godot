@@ -99,13 +99,6 @@ pause={
 ]
 }
 
-[shader_globals]
-
-postman_chest={
-"type": "vec3",
-"value": Vector3(0, -100, 0)
-}
-
 [rendering]
 
 renderer/rendering_method="forward_plus"

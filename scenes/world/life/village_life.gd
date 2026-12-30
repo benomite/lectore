@@ -20,10 +20,10 @@ func _ready() -> void:
 	for node: Node in get_parent().find_children("*", "", true, false):
 		if node is HeroBuilding:
 			_light_chimney(node as HeroBuilding)
-	washing_line = _place(WashingLine.new(), "WashingLine", WASHING_LINE_POSITION) as WashingLine
+	washing_line = _place(WashingLine.new(), "WashingLine", VillageRelief.on_ground(WASHING_LINE_POSITION)) as WashingLine
 	var pond: Vector2 = VillagePlan.POND.get_center()
-	ducks = _place(PondDucks.new(), "Ducks", Vector3(pond.x, 0.0, pond.y)) as PondDucks
-	bell_post = _place(BellPost.new(), "BellPost", BELL_POSITION) as BellPost
+	ducks = _place(PondDucks.new(), "Ducks", Vector3(pond.x, VillageRelief.POND_LEVEL, pond.y)) as PondDucks
+	bell_post = _place(BellPost.new(), "BellPost", VillageRelief.on_ground(BELL_POSITION)) as BellPost
 	splash = _place(SplashDroplets.new(), "Splash", SquareScenery.FOUNTAIN_POSITION + Vector3.UP * SPLASH_HEIGHT) as SplashDroplets
 
 

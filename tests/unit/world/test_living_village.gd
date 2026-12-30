@@ -237,6 +237,22 @@ func test_the_postman_sits_on_a_bench_and_the_same_button_gets_him_up() -> void:
 	assert_false(postman.seated)
 
 
+func test_a_swimmer_has_his_body_in_the_water_and_leaves_rings_behind_him() -> void:
+	var pond: Vector2 = VillagePlan.POND.get_center()
+	postman.controlled = false
+	postman.global_position = Vector3(pond.x, VillageRelief.POND_LEVEL, pond.y)
+	var rings: Array[Vector3] = []
+	postman.rippled.connect(func(spot: Vector3) -> void: rings.append(spot))
+	postman.walk_direction = Vector3.RIGHT
+	await wait_physics_frames(40)
+	assert_true(postman.swimming)
+	assert_lt(postman.global_position.y, VillageRelief.POND_LEVEL - 0.3, "il nage dans l'eau, pas dessus")
+	assert_gt(rings.size(), 0)
+	postman.walk_direction = Vector3.ZERO
+	await wait_physics_frames(60)
+	assert_lt(postman.global_position.y, VillageRelief.POND_LEVEL - 0.8, "à l'arrêt, seules la tête et les épaules dépassent")
+
+
 func test_the_postman_swims_in_the_river_and_walks_out_on_the_bank() -> void:
 	postman.global_position = Vector3(VillagePlan.river_x_at(12.0), 0.0, 12.0)
 	await wait_physics_frames(3)

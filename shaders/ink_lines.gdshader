@@ -9,6 +9,9 @@ uniform float line_width_px = 1.4;
 uniform float hand_tremble_px = 1.2;
 uniform float faded_from = 14.0;
 uniform float faded_at = 60.0;
+uniform vec4 river_bounds;
+uniform vec4 pond_bounds;
+uniform vec2 water_levels = vec2(-1000.0);
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -34,6 +37,16 @@ float distance_at(vec2 uv, mat4 inverse_projection) {
 
 bool is_already_drawn_in_ink(vec2 uv, float seen_from) {
 	return seen_from < 399.0 && abs(texture(normal_texture, uv).w - 0.5) > 0.3;
+}
+
+bool is_in(vec4 bounds, vec2 spot) {
+	return all(greaterThan(spot, bounds.xy)) && all(lessThan(spot, bounds.zw));
+}
+
+bool is_under_water(vec2 uv, mat4 inverse_projection, mat4 inverse_view) {
+	vec4 view = inverse_projection * vec4(uv * 2.0 - 1.0, texture(depth_texture, uv).r, 1.0);
+	vec3 seen = (inverse_view * vec4(view.xyz / view.w, 1.0)).xyz;
+	return (is_in(river_bounds, seen.xz) && seen.y < water_levels.x) || (is_in(pond_bounds, seen.xz) && seen.y < water_levels.y);
 }
 
 vec3 normal_at(vec2 uv) {
@@ -62,5 +75,5 @@ void fragment() {
 	bool drawn = is_already_drawn_in_ink(uv, here) || is_already_drawn_in_ink(uv - dx, left) || is_already_drawn_in_ink(uv + dx, right)
 			|| is_already_drawn_in_ink(uv - dy, up) || is_already_drawn_in_ink(uv + dy, down);
 	ALBEDO = ink_color.rgb;
-	ALPHA = clamp(max(silhouette, crease) * pen_pressure, 0.0, 1.0) * ink_opacity * far * (drawn ? 0.0 : 1.0);
+	ALPHA = clamp(max(silhouette, crease) * pen_pressure, 0.0, 1.0) * ink_opacity * far * (drawn || is_under_water(uv, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX) ? 0.0 : 1.0);
 }

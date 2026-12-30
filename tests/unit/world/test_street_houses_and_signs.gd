@@ -84,7 +84,7 @@ func test_a_place_name_is_on_a_small_sign_above_the_door_that_leaves_the_front_v
 		assert_lte(size.y, WIDEST_SIGN, "%s : un petit panneau" % place_id)
 		assert_almost_eq(board.position.x, building.door().position.x, 0.01, "%s : accroché au-dessus de la porte" % place_id)
 		assert_gt(board.position.y, 2.0, "%s : au-dessus de la porte, hors de portée du facteur" % place_id)
-		var wall: float = building.facade_z_at(board.position.x, board.position.y)
+		var wall: float = building.front_of(Rect2(Vector2(board.position.x, board.position.y) - Vector2(size.x, size.y) * 0.5, Vector2(size.x, size.y)))
 		assert_almost_eq(board.position.z - size.z * 0.5, wall, WALL_TOUCH, "%s : le panneau est contre le mur" % place_id)
 
 

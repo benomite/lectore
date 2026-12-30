@@ -24,10 +24,6 @@ uniform float shadow_weight : hint_range(0.0, 1.0) = 1.0;
 uniform vec4 wash_color : source_color = vec4(0.969, 0.941, 0.882, 1.0);
 uniform float wash : hint_range(0.0, 1.0) = 0.0;
 
-global uniform vec3 postman_chest;
-
-uniform float washed_out_from = 0.0;
-uniform float washed_out_at = 0.0;
 uniform float strength = 0.0;
 uniform float flutter = 0.0;
 uniform float speed = 1.2;
@@ -37,22 +33,8 @@ uniform float reach = 1.0;
 uniform float breath = 0.0;
 uniform float breaths_per_second = 0.35;
 
-const float WINDOW_INNER = 0.95;
-const float WINDOW_OUTER = 2.1;
-
 varying vec3 world_pos;
 varying vec3 world_normal;
-
-float paper_grain(vec2 at) {
-	return fract(sin(dot(floor(at / 3.0), vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float hides_the_postman(vec3 point, vec3 eye) {
-	vec3 sight = postman_chest - eye;
-	float along = dot(point - eye, sight) / max(dot(sight, sight), 0.001);
-	float aside = distance(point, eye + sight * along);
-	return along > 0.0 && along < 0.97 ? 1.0 - smoothstep(WINDOW_INNER, WINDOW_OUTER, aside / max(along, 0.001)) : 0.0;
-}
 
 void vertex() {
 	// La peinture se pose sur le modèle au repos : elle ne glisse pas quand le feuillage se balance.
@@ -82,13 +64,6 @@ vec3 triplanar(vec3 p, vec3 n) {
 }
 
 void fragment() {
-	if (!IN_SHADOW_PASS && washed_out_from > 0.0) {
-		float washed = smoothstep(washed_out_at, washed_out_from, distance(world_pos, CAMERA_POSITION_WORLD));
-		washed *= 1.0 - hides_the_postman(world_pos, CAMERA_POSITION_WORLD);
-		if (washed < 1.0 && paper_grain(FRAGCOORD.xy) >= washed) {
-			discard;
-		}
-	}
 	vec3 paint = (painted_in_uv ? texture(painting, UV).rgb : triplanar(world_pos, normalize(world_normal))) * tint.rgb;
 	vec3 kit = texture(kit_palette, UV).rgb;
 	paint = mix(paint, clamp(paint * kit * 1.6, 0.0, 1.0), palette_mix);

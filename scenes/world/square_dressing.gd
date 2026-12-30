@@ -12,10 +12,17 @@ var flock: BirdFlock
 var light: MovingLight
 var garden: VillageGarden
 var ground: VillageGround
+var water: VillageWater
+
+
+func _enter_tree() -> void:
+	_stand_the_houses()
+	_seat_the_path_decor()
 
 
 func _ready() -> void:
 	_paint_ground()
+	_fill_the_water()
 	KitModel.paint_scene_models(self)
 	_plant_garden()
 	if with_life:
@@ -25,12 +32,35 @@ func _ready() -> void:
 		_add_life()
 
 
+func _stand_the_houses() -> void:
+	for house_name: String in VillagePlan.HOUSES:
+		var stand: Vector3 = VillagePlan.HOUSES[house_name]
+		var house: Node3D = find_child(house_name) as Node3D
+		house.position = VillageRelief.on_ground(Vector3(stand.x, 0.0, stand.y))
+		house.rotation.y = stand.z
+
+
+func _seat_the_path_decor() -> void:
+	for piece: Node3D in find_children("Lane*", "Node3D") + find_children("VegetableBed") + find_children("Pond", "Node3D") + find_children("Postman"):
+		piece.position = VillageRelief.on_ground(Vector3(piece.position.x, 0.0, piece.position.z))
+
+
 func _paint_ground() -> void:
 	var doors: Array[Vector3] = []
 	for building: Building in _buildings():
 		doors.append(building.door().global_position)
 	ground = VillageGround.new(doors)
-	(get_node(^"Ground") as MeshInstance3D).set_surface_override_material(0, ground.material())
+	var land: MeshInstance3D = get_node(^"Ground") as MeshInstance3D
+	land.mesh = VillageRelief.sculpted().mesh
+	land.material_override = ground.material()
+
+
+func _fill_the_water() -> void:
+	water = VillageWater.new()
+	water.name = "Water"
+	add_child(water)
+	var ink: ShaderMaterial = (get_node(^"Camera/InkLines") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+	water.keep_the_ink_above(ink)
 
 
 func _buildings() -> Array[Building]:
@@ -46,7 +76,10 @@ func _plant_garden() -> void:
 	garden.name = "Garden"
 	add_child(garden)
 	garden.grow(ground, taken)
-	(get_node(^"Postman") as Postman).is_water = ground.is_water
+	var postman: Postman = get_node(^"Postman") as Postman
+	postman.walk_height = VillageRelief.walk_height_at
+	postman.water_depth = VillageRelief.water_depth_at
+	postman.rippled.connect(water.ripple_from)
 
 
 func _add_villager() -> void:
@@ -78,7 +111,7 @@ func _add_birds() -> void:
 	flock.add_child(perches)
 	for spot: Vector3 in PERCHES:
 		var marker: Node3D = Node3D.new()
-		marker.position = spot
+		marker.position = VillageRelief.on_ground(spot)
 		perches.add_child(marker)
 	add_child(flock)
 

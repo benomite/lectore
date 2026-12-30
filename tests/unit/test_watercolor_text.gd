@@ -1,5 +1,5 @@
 extends GutTest
-## P0-03 : les mots restent nets. Aucun texte ne passe dans le pipeline aquarelle (invariant n°3).
+## P0-03 : les mots restent nets. Le filtre aquarelle ne touche aucune lettre (invariant n°3).
 
 const SCENE: PackedScene = preload("res://scenes/world/watercolor_test.tscn")
 
@@ -43,15 +43,35 @@ func test_screen_word_label_is_crisp() -> void:
 	assert_gt(layer.layer, 0, "au-dessus du rendu 3D")
 
 
-func test_world_text_shows_its_word_in_the_ui_layer() -> void:
-	var sign: WorldText = root.find_child("Sign", true, false) as WorldText
-	assert_eq(sign.text, "Boulangerie")
-	var layer: Control = root.get_node("TextLayer/WorldTexts") as Control
-	assert_eq(layer.get_child_count(), 1, "un WordLabel par WorldText, dans la couche UI")
-	var label: WordLabel = layer.get_child(0) as WordLabel
-	assert_eq(label.get_node("Text").text, "Boulangerie")
-	_assert_clean_path(label, "WorldText")
-	assert_true(label.visible, "l'enseigne est dans le champ de la caméra")
+func _sign() -> WorldText:
+	return root.find_child("Sign", true, false) as WorldText
+
+
+func test_a_sign_is_written_in_the_village_on_opaque_paper() -> void:
+	var letters: Label3D = _sign().get_node("Letters") as Label3D
+	assert_eq(letters.text, "Boulangerie")
+	assert_eq(letters.modulate, Palette.TEXT)
+	assert_null(letters.material_override, "aucun shader sur les lettres")
+	var paper: ShaderMaterial = (_sign().get_node("Paper") as MeshInstance3D).material_override as ShaderMaterial
+	assert_eq(paper.get_shader_parameter(&"paper_color"), Palette.LABEL_BG)
+	assert_false(paper.shader.code.contains("ALPHA"), "le papier est opaque")
+
+
+func test_the_filter_is_told_where_every_sheet_is_so_that_it_leaves_the_words_alone() -> void:
+	var view: CrispWords = root.get_node("WorldView") as CrispWords
+	var sheets: Array[PackedVector2Array] = view.sheets_on_screen()
+	assert_eq(sheets.size(), 1)
+	var camera: Camera3D = _sign().get_viewport().get_camera_3d()
+	assert_true(Geometry2D.is_point_in_polygon(camera.unproject_position(_sign().global_position), sheets[0]))
+	assert_eq((view.material as ShaderMaterial).get_shader_parameter(&"sheet_count"), 1)
+
+
+func test_the_filter_knows_the_colours_of_the_paper_and_the_ink() -> void:
+	var code: String = ((root.get_node("WorldView") as CrispWords).material as ShaderMaterial).shader.code
+	for named: Array in [["sheet_paper", Palette.LABEL_BG], ["sheet_ink", Palette.TEXT]]:
+		var found: RegExMatch = RegEx.create_from_string("uniform vec4 %s : source_color = vec4\\(([0-9.]+), ([0-9.]+), ([0-9.]+)" % named[0]).search(code)
+		var told := Color(found.get_string(1).to_float(), found.get_string(2).to_float(), found.get_string(3).to_float())
+		assert_true(told.is_equal_approx(named[1]) or Vector3(told.r - named[1].r, told.g - named[1].g, told.b - named[1].b).length() < 0.005, named[0])
 
 
 ## #171 : chaque couche du filtre (grain, bords humides, flaques de pigment, palette) est un uniform réglable.
@@ -137,12 +157,6 @@ func test_word_label_stays_outside_the_stronger_filter() -> void:
 	assert_null(label.material)
 
 
-func test_world_has_no_label3d() -> void:
-	# Un Label3D serait rendu par le pipeline 3D, donc flouté par le filtre : interdit pour du texte à lire.
-	var world: Node = root.get_node("WorldView/World")
-	assert_eq(world.find_children("*", "Label3D", true, false).size(), 0)
-
-
 func test_word_label_colors_are_reserved_game_colors() -> void:
 	var label: WordLabel = root.get_node("TextLayer/ScreenWord") as WordLabel
 	var bg: StyleBoxFlat = label.get_theme_stylebox("panel") as StyleBoxFlat
@@ -177,12 +191,7 @@ func test_what_the_village_says_is_written_on_torn_opaque_paper() -> void:
 		assert_gt(paper.content_margin_left, paper.content_margin_top)
 
 
-func test_a_sign_and_an_inhabitant_name_wear_their_own_paper_shape() -> void:
-	var sign: WorldText = root.find_child("Sign", true, false) as WorldText
-	var layer: Control = root.get_node("TextLayer/WorldTexts") as Control
-	var label: WordLabel = layer.get_child(0) as WordLabel
-	assert_not_null(sign)
-	assert_eq(label.shape, PaperLabel.Shape.SIGN)
+func test_an_inhabitant_name_wears_the_bubble_paper() -> void:
 	var card: InhabitantCard = (load("res://scenes/ui/inhabitant_card.tscn") as PackedScene).instantiate() as InhabitantCard
 	add_child_autofree(card)
 	assert_eq((card.get_node("Name") as WordLabel).shape, PaperLabel.Shape.BUBBLE)

@@ -15,8 +15,8 @@ const SETTLE_FRAMES: int = 240
 ## Où le facteur se tient devant une porte : à cette distance, du côté de la façade.
 const DOOR_STAND: float = 0.5
 const LETTER_BOXES: Array[String] = ["PostOffice/Postbox", "PostOffice/Parcel", "PathDecor/ToHouseA/LaneMailbox"]
-## Ce qui vit sur la place passe devant la caméra sans être un objet posé : le villageois, les oiseaux, Pompon.
-const LIVING: Array[String] = ["Villager", "Flock", "Pompon", "Life", "Camera", "Curiosities", "GuideBird"]
+## Le sol et l'eau se vérifient à part, à leur vraie hauteur. Ce qui vit sur la place passe devant la caméra sans être un objet posé : le villageois, les oiseaux, Pompon.
+const LIVING: Array[String] = ["Ground", "Water", "Villager", "Flock", "Pompon", "Life", "Camera", "Curiosities", "GuideBird"]
 ## La scène que filme la zone : le sol devant la façade du bâtiment (marge de chaque côté, profondeur
 ## depuis la ligne des portes), à hauteur des pieds et de la tête du facteur.
 const SEEN_LETTER_BOX: float = 9.0
@@ -26,6 +26,7 @@ const STAGE_HEIGHTS: Array[float] = [0.2, 1.6]
 const STAGE_STEP: float = 0.4
 ## Une pièce plus basse que ça est posée à plat sur le sol (la rivière, le pont) : elle ne cache rien.
 const FLAT: float = 0.06
+const GROUND_STEPS: int = 20
 ## Part maximale du cadre sûr qu'un objet du premier plan (plus près de la caméra que le facteur) couvre.
 const MAX_FOREGROUND_SHARE: float = 0.05
 ## Un bac est adossé quand son dos est à moins de ça du mur (ou du perron) du bâtiment, sur toute sa largeur.
@@ -102,7 +103,7 @@ func _stage_points(building: HeroBuilding) -> Array[Vector3]:
 	while x <= bounds.end.x + STAGE_MARGIN:
 		for depth: float in STAGE_DEPTHS:
 			for y: float in STAGE_HEIGHTS:
-				points.append(Vector3(x, y, building.global_position.z + front * depth))
+				points.append(VillageRelief.on_ground(Vector3(x, y, building.global_position.z + front * depth)))
 		x += STAGE_STEP
 	return points
 
@@ -124,6 +125,14 @@ func _filmed(building_name: String) -> Dictionary:
 	return points
 
 
+func _ground_hides(eye: Vector3, point: Vector3) -> bool:
+	for step: int in GROUND_STEPS:
+		var seen: Vector3 = eye.lerp(point, float(step) / GROUND_STEPS)
+		if seen.y < VillageRelief.height_at(Vector2(seen.x, seen.z)):
+			return true
+	return false
+
+
 func test_nothing_stands_between_the_camera_and_what_the_zone_films() -> void:
 	for zone_name: String in BUILDINGS:
 		var building: Building = world.get_node(BUILDINGS[zone_name]) as Building
@@ -135,6 +144,8 @@ func test_nothing_stands_between_the_camera_and_what_the_zone_films() -> void:
 				filmed.append(world.get_node(path))
 			var volumes: Dictionary = _volumes(filmed)
 			var points: Dictionary = _filmed(zone_name)
+			for point: Vector3 in points:
+				assert_false(_ground_hides(eye, point), "%s (facteur en %s) : une butte cache %s" % [zone_name, stand, points[point]])
 			for visual: VisualInstance3D in volumes:
 				var box: AABB = volumes[visual]
 				for point: Vector3 in points:
@@ -225,7 +236,7 @@ func _first_wall_hit(from: Vector3, to: Vector3) -> Variant:
 func test_the_vegetable_bed_lies_along_a_wall_not_in_the_middle_of_the_square() -> void:
 	for node: Node in world.find_children("*", "VegetableBed", true, false):
 		var bed: VegetableBed = node as VegetableBed
-		var center: Vector3 = Vector3(bed.global_position.x, WALL_PROBE_HEIGHT, bed.global_position.z)
+		var center: Vector3 = bed.global_position + Vector3.UP * (WALL_PROBE_HEIGHT - VegetableBed.HEIGHT * 0.5)
 		var leans: bool = false
 		for back: Vector3 in [bed.global_basis.z, -bed.global_basis.z]:
 			var hit: Variant = _first_wall_hit(center, center + back * (bed.size.y * 0.5 + 1.0))

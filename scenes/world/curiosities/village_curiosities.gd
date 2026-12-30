@@ -6,7 +6,7 @@ const SNAIL: PackedScene = preload("res://assets/models/meshy/animaux/escargot.g
 const FROGS: PackedScene = preload("res://assets/models/meshy/animaux/grenouilles.glb")
 const HEN_SPOTS: Array[Vector2] = [Vector2(17.6, 17.4), Vector2(18.8, 18.2), Vector2(10.0, 21.4)]
 const SNAIL_SPOTS: Array[Vector2] = [Vector2(-16.4, 17.4), Vector2(10.8, -6.4)]
-const FROG_SPOTS: Array[Vector3] = [Vector3(3.4, 0.0, 32.2), Vector3(36.0, 0.0, 9.6)]
+const FROG_SPOTS: Array[Vector2] = [Vector2(3.4, 32.2), Vector2(36.0, 9.6)]
 const HEN_HEIGHT: float = 0.75
 const SNAIL_HEIGHT: float = 0.42
 const FROGS_HEIGHT: float = 0.6
@@ -90,7 +90,7 @@ func _let_the_garden_answer(garden: VillageGarden) -> void:
 				add(Curiosity.of(&"flowers", size).low().reacting(_shake.bind(growth, i, 0.8, PETAL_BLUE)), self, growth.spots[i])
 	for corner: Vector2 in LAVENDER_CORNERS:
 		var spot: Vector2 = VillageGarden.LAVENDER_FIELD.position + VillageGarden.LAVENDER_FIELD.size * corner
-		add(Curiosity.of(&"lavender", 0.6).low().reacting(_brush.bind(garden.lavender)), self, Vector3(spot.x, 0.0, spot.y))
+		add(Curiosity.of(&"lavender", 0.6).low().reacting(_brush.bind(garden.lavender)), self, VillageRelief.on_ground(Vector3(spot.x, 0.0, spot.y)))
 
 
 func _shake(_postman: Postman, growth: PaintedGroup, index: int, crown: float, falling: Color) -> void:
@@ -182,11 +182,11 @@ func _let_village_life_answer(life: VillageLife) -> void:
 
 func _bring_the_animals() -> void:
 	for spot: Vector2 in HEN_SPOTS:
-		_bring(&"hen", Critter.of(HEN, HEN_HEIGHT, 1.6, 0.5), Vector3(spot.x, 0.0, spot.y), &"cluck", &"hop")
+		_bring(&"hen", Critter.of(HEN, HEN_HEIGHT, 1.6, 0.5), VillageRelief.on_ground(Vector3(spot.x, 0.0, spot.y)), &"cluck", &"hop")
 	for spot: Vector2 in SNAIL_SPOTS:
-		_bring(&"snail", Critter.of(SNAIL, SNAIL_HEIGHT, 0.7, 0.05), Vector3(spot.x, 0.0, spot.y), &"", &"tuck_in")
-	for spot: Vector3 in FROG_SPOTS:
-		_bring(&"frogs", Critter.of(FROGS, FROGS_HEIGHT), spot + Vector3.DOWN * LILY_PAD_SINK, &"croak", &"hop")
+		_bring(&"snail", Critter.of(SNAIL, SNAIL_HEIGHT, 0.7, 0.05), VillageRelief.on_ground(Vector3(spot.x, 0.0, spot.y)), &"", &"tuck_in")
+	for spot: Vector2 in FROG_SPOTS:
+		_bring(&"frogs", Critter.of(FROGS, FROGS_HEIGHT), Vector3(spot.x, VillageRelief.water_level_at(spot) - LILY_PAD_SINK, spot.y), &"croak", &"hop")
 
 
 func _bring(kind: StringName, critter: Critter, at: Vector3, voice: StringName, gesture: StringName) -> void:

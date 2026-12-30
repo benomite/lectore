@@ -1,6 +1,5 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/test/sol_chemin_v1.png" id="1_ground"]
 [ext_resource type="PackedScene" path="res://scenes/world/hero_building.tscn" id="2_building"]
 [ext_resource type="PackedScene" path="res://assets/models/meshy/bureau_de_poste.glb" id="16_post_office"]
 [ext_resource type="PackedScene" path="res://assets/models/meshy/boulangerie_mme_farine.glb" id="17_bakery"]
@@ -51,24 +50,14 @@ fog_light_color = Color(0.93, 0.93, 0.9, 1)
 fog_density = 0.01
 fog_sky_affect = 0.0
 
-[sub_resource type="StandardMaterial3D" id="Mat_ground"]
-albedo_texture = ExtResource("1_ground")
-roughness = 1.0
-metallic_specular = 0.0
-uv1_scale = Vector3(6, 4, 1)
-texture_filter = 5
-
-[sub_resource type="PlaneMesh" id="Mesh_ground"]
-size = Vector2(240, 180)
-
 [sub_resource type="BoxShape3D" id="Shape_long_edge"]
-size = Vector3(88, 2, 1)
+size = Vector3(88, 30, 1)
 
 [sub_resource type="BoxShape3D" id="Shape_short_edge"]
-size = Vector3(1, 2, 64)
+size = Vector3(1, 30, 64)
 
 [sub_resource type="BoxShape3D" id="Shape_village_zone"]
-size = Vector3(140, 6, 100)
+size = Vector3(140, 40, 100)
 
 [node name="PostOfficeSquare" type="Node3D"]
 script = ExtResource("12_dressing")
@@ -84,11 +73,9 @@ shadow_enabled = true
 shadow_blur = 2.5
 
 [node name="Ground" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0, -5)
-mesh = SubResource("Mesh_ground")
-surface_material_override/0 = SubResource("Mat_ground")
 
 [node name="Edges" type="StaticBody3D" parent="."]
+collision_layer = 4
 
 [node name="North" type="CollisionShape3D" parent="Edges"]
 position = Vector3(3, 1, -22.5)
@@ -107,7 +94,6 @@ position = Vector3(46.5, 1, 8)
 shape = SubResource("Shape_short_edge")
 
 [node name="PostOffice" parent="." instance=ExtResource("2_building")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -10)
 model = ExtResource("16_post_office")
 height = 5.0
 model_facade_z = 0.48
@@ -130,21 +116,18 @@ solid_radius = 0.32
 [node name="Houses" type="Node3D" parent="."]
 
 [node name="HouseA" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(0.95534, 0, 0.29552, 0, 1, 0, -0.29552, 0, 0.95534, -16.8, 0, -6.6)
 model = ExtResource("17_bakery")
 height = 4.4
 model_facade_z = 0.44
 model_door_x = -0.37
 
 [node name="HouseB" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(0.96639, 0, -0.25708, 0, 1, 0, 0.25708, 0, 0.96639, 15.4, 0, -7.2)
 model = ExtResource("18_workshop")
 height = 4.0
 model_facade_z = 0.43
 model_door_x = 0.12
 
 [node name="HouseC" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(0.98007, 0, 0.19867, 0, 1, 0, -0.19867, 0, 0.98007, -13.4, 0, 13.8)
 model = ExtResource("19_gardener")
 height = 4.4
 yaw_degrees = -90.0
@@ -152,21 +135,18 @@ model_facade_z = 0.72
 model_door_x = 0.3
 
 [node name="HouseD" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(0.98723, 0, 0.15932, 0, 1, 0, -0.15932, 0, 0.98723, 28.0, 0, -7.4)
 model = ExtResource("20_mill")
 height = 4.0
 model_facade_z = 0.75
 model_door_x = 0.0
 
 [node name="HouseE" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(0.97134, 0, -0.2377, 0, 1, 0, 0.2377, 0, 0.97134, 14.4, 0, 14.4)
 model = ExtResource("21_farm")
 height = 4.0
 model_facade_z = 0.75
 model_door_x = 0.0
 
 [node name="HouseF" parent="Houses" instance=ExtResource("2_building")]
-transform = Transform3D(0.94924, 0, 0.31457, 0, 1, 0, -0.31457, 0, 0.94924, -29.4, 0, -3.4)
 model = ExtResource("22_library")
 height = 4.2
 model_facade_z = 0.75
@@ -248,8 +228,8 @@ script = ExtResource("4_zone")
 view_offset = Vector3(0, 2.6, 9)
 look_height = 1.9
 fov = 46.0
-follow_min = Vector3(-100, 0, -100)
-follow_max = Vector3(100, 0, 100)
+follow_min = Vector3(-100, -10, -100)
+follow_max = Vector3(100, 20, 100)
 
 [node name="Shape" type="CollisionShape3D" parent="CameraZones/VillageZone"]
 position = Vector3(0, 2, 0)

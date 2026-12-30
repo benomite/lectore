@@ -14,4 +14,4 @@ func _ready() -> void:
 	add_child(village)
 	var postman: Postman = village.get_node("WorldView/World/PostOfficeSquare/Postman") as Postman
 	postman.controlled = false
-	postman.global_position = Vector3(spot.x, 0.0, spot.y)
+	postman.global_position = VillageRelief.on_walkway(Vector3(spot.x, 0.0, spot.y))

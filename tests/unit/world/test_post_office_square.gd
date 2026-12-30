@@ -158,7 +158,8 @@ func test_one_zone_covers_the_whole_village_and_looks_from_a_little_above_so_the
 
 
 func test_the_camera_follows_the_postman_around_the_village_and_sees_all_around_him() -> void:
-	for spot: Vector3 in FRAMING_SPOTS:
+	for place: Vector3 in FRAMING_SPOTS:
+		var spot: Vector3 = VillageRelief.on_walkway(place)
 		await _stand_at(spot)
 		assert_eq(camera.zone(), world.get_node("CameraZones/VillageZone"), "%s : le plan est pris" % spot)
 		var pitch: float = rad_to_deg(-camera.global_basis.get_euler().x)
@@ -214,5 +215,6 @@ func test_post_office_spots_still_sit_around_the_post_office() -> void:
 			assert_gt(hill.global_position.distance_to(world_spot), 20.0)
 
 
-func test_no_label3d_in_the_square() -> void:
-	assert_eq(world.find_children("*", "Label3D", true, false).size(), 0, "les mots restent hors du monde 3D")
+func test_every_word_of_the_village_is_on_a_sheet_the_filter_leaves_alone() -> void:
+	for letters: Node in world.find_children("*", "Label3D", true, false):
+		assert_true(letters.get_parent() is WorldText, str(letters.get_path()))

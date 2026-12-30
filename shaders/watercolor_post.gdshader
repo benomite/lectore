@@ -1,7 +1,7 @@
 shader_type canvas_item;
 // Post-traitement aquarelle du SEUL monde 3D (ADR 0002).
-// Posé sur le SubViewportContainer qui affiche le SubViewport 3D. Les textes vivent dans un
-// CanvasLayer au-dessus : ils ne passent jamais ici (invariant n°3).
+// Posé sur le SubViewportContainer qui affiche le SubViewport 3D. Les mots écrits sur les feuilles du
+// village (`sheet_corners`, voir CrispWords) en ressortent intacts, au pixel près (invariant n°3).
 // Une seule passe. Coût : 9 lectures de texture (1 + 8 Sobel, réutilisées pour la bavure et l'effacement du détail),
 // 6 fbm de 3 octaves (bavure x2, lavis, nappes, flaques, papier) = 18 vnoise ; la palette ajoute 4 distances.
 
@@ -35,6 +35,36 @@ uniform float grain_scale = 0.9;
 uniform float pigment_strength = 1.22;
 uniform vec4 pigment_pivot : source_color = vec4(0.95, 0.94, 0.90, 1.0);
 uniform float grain_pigment = 0.6;     // le pigment se loge dans le creux du grain (0 = grain uniforme)
+
+uniform int sheet_count = 0;
+uniform vec2 sheet_corners[128];
+uniform vec4 sheet_paper : source_color = vec4(1.0, 0.984, 0.941, 1.0);
+uniform vec4 sheet_ink : source_color = vec4(0.141, 0.110, 0.090, 1.0);
+
+bool is_on_a_sheet(vec2 at) {
+	for (int sheet = 0; sheet < sheet_count; sheet++) {
+		vec2 last = sheet_corners[sheet * 4 + 3];
+		int right_turns = 0;
+		for (int i = 0; i < 4; i++) {
+			vec2 next = sheet_corners[sheet * 4 + i];
+			vec2 side = next - last;
+			vec2 to_here = at - last;
+			right_turns += side.x * to_here.y - side.y * to_here.x > 0.0 ? 1 : 0;
+			last = next;
+		}
+		if (right_turns == 4 || right_turns == 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
+bool is_ink_or_paper(vec3 color) {
+	vec3 from_ink = color - sheet_ink.rgb;
+	vec3 to_paper = sheet_paper.rgb - sheet_ink.rgb;
+	float along = clamp(dot(from_ink, to_paper) / dot(to_paper, to_paper), 0.0, 1.0);
+	return distance(from_ink, to_paper * along) < 0.05;
+}
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -143,4 +173,8 @@ void fragment() {
 
 	c = pigment_pivot.rgb + (c - pigment_pivot.rgb) * pigment_strength;
 	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
+	vec3 untouched = texture(TEXTURE, UV).rgb;
+	if (is_on_a_sheet(p) && is_ink_or_paper(untouched)) {
+		COLOR.rgb = untouched;
+	}
 }

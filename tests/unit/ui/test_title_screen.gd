@@ -124,24 +124,20 @@ func test_the_title_village_exists_only_while_the_title_is_shown() -> void:
 	assert_not_null(title.village())
 	title.visible = false
 	assert_null(title.village())
-	assert_eq(get_tree().get_nodes_in_group(&"world_text_layer").size(), 0)
+	assert_eq(get_tree().get_nodes_in_group(WorldText.SHEETS).size(), 0)
 	title.visible = true
 	assert_not_null(title.village())
 
 
-func test_a_round_has_a_single_village_and_its_pond_sign_is_in_the_rounds_text_layer() -> void:
+func test_a_round_has_a_single_village_with_its_pond_sign() -> void:
 	main.start_round()
 	await wait_process_frames(2)
 	var title: TitleScreen = main.title()
 	assert_null(title.village(), "le village du titre est parti avec le titre")
-	var layers: Array[Node] = get_tree().get_nodes_in_group(&"world_text_layer")
-	assert_eq(layers.size(), 1)
-	assert_true(main.round_scene.is_ancestor_of(layers[0]))
-	var sign_text: String = (main.round_scene.get_node("Village/WorldView/World/PostOfficeSquare/Pond") as VillagePlace).sign_text()
-	var texts: Array[String] = []
-	for label: Node in layers[0].get_children():
-		texts.append((label as WordLabel).text)
-	assert_true(texts.has(sign_text), "l'enseigne de l'étang est dans la couche de la tournée")
+	var written: Array[Node] = get_tree().get_nodes_in_group(WorldText.SHEETS)
+	assert_true(written.all(func(words: Node) -> bool: return main.round_scene.is_ancestor_of(words)))
+	var pond_sign: String = (main.round_scene.get_node("Village/WorldView/World/PostOfficeSquare/Pond") as VillagePlace).sign_text()
+	assert_eq(written.filter(func(words: Node) -> bool: return (words as WorldText).text == pond_sign).size(), 1)
 	assert_eq(get_tree().root.find_children("*", "DirectionalLight3D", true, false).size(), 1)
 
 

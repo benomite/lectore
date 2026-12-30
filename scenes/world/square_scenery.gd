@@ -15,7 +15,7 @@ const CHURCH_YAW: float = 0.45
 
 const BRIDGE_MODEL: PackedScene = preload("res://assets/models/meshy/pont_pierre.glb")
 const BRIDGE_HEIGHT: float = 2.6
-const BRIDGE_DECK_SINK: float = 1.9
+const BRIDGE_DECK_SINK: float = 1.51
 
 const WALL_MODEL: PackedScene = preload("res://assets/models/meshy/muret_rosier.glb")
 const WALL_HEIGHT: float = 1.5
@@ -96,6 +96,13 @@ func _ready() -> void:
 	_build_street_furniture()
 
 
+static func house_stands() -> Array[Vector3]:
+	var stands: Array[Vector3] = [Vector3(CHURCH_SPOT.x, CHURCH_SPOT.z, CHURCH_YAW)]
+	for house: Vector4 in ROADSIDE_HOUSES + FARAWAY_HOUSES:
+		stands.append(Vector3(house.x, house.y, house.z))
+	return stands
+
+
 static func footprints(place: Node3D) -> Array[Rect2]:
 	var taken: Array[Rect2] = []
 	for solid: Node in place.find_children("*", "StaticBody3D", true, false):
@@ -123,7 +130,7 @@ func _build_houses(group_name: String, specs: Array[Vector4], enlarged: float) -
 		var spec: Vector4 = specs[i]
 		var house: Node3D = _make_street_house(int(spec.w), STREET_HOUSE_SCALES[i % STREET_HOUSE_SCALES.size()] * enlarged)
 		house.name = "%s%d" % [group_name.trim_suffix("s"), i]
-		house.position = Vector3(spec.x, 0.0, spec.y)
+		house.position = VillageRelief.on_ground(Vector3(spec.x, 0.0, spec.y))
 		house.rotation.y = spec.z
 		group.add_child(house)
 		houses.append(house)
@@ -155,7 +162,7 @@ func _build_landmarks() -> void:
 	var group: Node3D = _group("Landmarks")
 	church = Node3D.new()
 	church.name = "Church"
-	church.position = CHURCH_SPOT
+	church.position = VillageRelief.on_ground(CHURCH_SPOT)
 	church.rotation.y = CHURCH_YAW
 	church.add_child(PaintedModel.standing(CHURCH_MODEL, CHURCH_HEIGHT))
 	group.add_child(church)
@@ -193,7 +200,7 @@ func _build_garden_walls() -> void:
 		var size: Vector3 = (model.transform * HeroBuilding.mesh_bounds(model)).size
 		wall.add_child(model)
 		wall.add_child(_box_shape(size, Vector3.UP * size.y * 0.5))
-		wall.position = Vector3(spec.x, 0.0, spec.z)
+		wall.position = VillageRelief.on_ground(Vector3(spec.x, 0.0, spec.z))
 		wall.rotation.y = spec.y
 		group.add_child(wall)
 		garden_walls.append(wall)
@@ -224,17 +231,17 @@ func _build_hills() -> void:
 
 func _build_street_furniture() -> void:
 	var group: Node3D = _group("StreetFurniture")
-	benches = PaintedGroup.built(BENCH_MODEL, BENCH_HEIGHT, BENCH_SPOTS, BENCH_TURNS)
+	benches = PaintedGroup.built(BENCH_MODEL, BENCH_HEIGHT, VillageRelief.all_on_ground(BENCH_SPOTS), BENCH_TURNS)
 	benches.name = "Benches"
 	benches.stop_the_postman(Solids.box(BENCH_BODY))
 	group.add_child(benches)
-	lanterns = PaintedGroup.built(LANTERN_MODEL, LANTERN_HEIGHT, LANTERN_SPOTS + ROAD_LANTERN_SPOTS)
+	lanterns = PaintedGroup.built(LANTERN_MODEL, LANTERN_HEIGHT, VillageRelief.all_on_ground(LANTERN_SPOTS + ROAD_LANTERN_SPOTS))
 	lanterns.name = "Lanterns"
 	lanterns.stop_the_postman(Solids.post(LANTERN_POST))
 	group.add_child(lanterns)
 	stall = StaticBody3D.new()
 	stall.name = "Stall"
-	stall.position = STALL_SPOT
+	stall.position = VillageRelief.on_ground(STALL_SPOT)
 	stall.rotation.y = STALL_TURN
 	stall.add_child(PaintedModel.standing(STALL_MODEL, STALL_HEIGHT))
 	stall.add_child(_box_shape(STALL_BODY, Vector3.UP * STALL_BODY.y * 0.5))

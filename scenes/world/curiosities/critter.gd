@@ -55,7 +55,7 @@ func advance(seconds: float) -> void:
 	_shape_the_body(seconds)
 	if _resting > 0.0:
 		_resting -= seconds
-	elif position.distance_to(_goal) < 0.05:
+	elif Vector2(position.x - _goal.x, position.z - _goal.z).length() < 0.05:
 		_choose_where_to_go()
 	else:
 		_walk(seconds)
@@ -101,6 +101,6 @@ func _choose_where_to_go() -> void:
 func _walk(seconds: float) -> void:
 	var way: Vector3 = _goal - position
 	rotation.y = lerp_angle(rotation.y, atan2(way.x, way.z), minf(1.0, TURN_RATE * seconds))
-	position = position.move_toward(_goal, pace * seconds)
+	position = VillageRelief.on_walkway(position.move_toward(_goal, pace * seconds))
 	_walked += pace * seconds
 	_model.position.y += absf(sin(_walked * STEPS_PER_METRE)) * STEP_BOB

@@ -62,8 +62,6 @@ func _painting_foot() -> Vector3:
 func _painted_card(painting: Texture2D) -> QuadMesh:
 	var card: QuadMesh = PaintedGroup.card(painting, _easel.largest_height(painting))
 	var material: ShaderMaterial = card.material as ShaderMaterial
-	material.set_shader_parameter(&"washed_out_from", 0.2)
-	material.set_shader_parameter(&"washed_out_at", 0.1)
 	material.set_shader_parameter(&"sunlight", 0.95)
 	return card
 

@@ -23,10 +23,11 @@ static func post(radius: float) -> CollisionShape3D:
 	return _standing(shape, FURNITURE_HEIGHT)
 
 
-static func crown(radius: float, middle: float) -> CollisionShape3D:
-	var shape: SphereShape3D = SphereShape3D.new()
+static func crown(radius: float, from: float, to: float) -> CollisionShape3D:
+	var shape: CapsuleShape3D = CapsuleShape3D.new()
 	shape.radius = radius
-	return _standing(shape, middle * 2.0)
+	shape.height = to - from
+	return _standing(shape, from + to)
 
 
 static func foliage(owner: Node3D, shapes: Array[CollisionShape3D]) -> StaticBody3D:

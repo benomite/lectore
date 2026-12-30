@@ -2,16 +2,15 @@ class_name VillagePlace
 extends Node3D
 ## Un lieu du village qui s'ouvre au fil des tournées (#193, docs/01 « Jeu libre », data/village_growth.json,
 ## étape de sorte `place`). Fermé, il est entouré d'une clôture et sa barrière (`Barrier`) barre le portail ;
-## un panneau net (WorldText, jamais peint : invariant n°3) dit « Fermé… pour l'instant ! ». Une fois
+## un panneau net (WorldText : invariant n°3) dit « Fermé… pour l'instant ! ». Une fois
 ## l'étape débloquée, la barrière disparaît, on entre, et le panneau porte le nom du lieu. Les deux
 ## textes viennent de data/round.json (`closed_sign`, `places`) : ils sont lus par `read_aloud` et
 ## passent par le pipeline de voix. Le lieu est une étape de croissance : il ne se referme pas.
 ##
-## Le décor est un étang clôturé, posé dans le coin libre du village : jamais sur un trajet de livraison
+## Le décor est un petit enclos au bord de l'étang, posé dans le coin libre du village : jamais sur un trajet de livraison
 ## (la clôture reste à plus de deux mètres des lignes poste → maison, qui longent la façade des maisons),
 ## jamais au premier plan d'une caméra (#249). Le portail est du côté -z du lieu.
 
-const WORLD_TEXT: PackedScene = preload("res://scenes/ui/world_text.tscn")
 ## Demi-dimensions de l'enclos (x, z) et largeur du portail, en mètres.
 const HALF: Vector2 = Vector2(1.3, 1.1)
 const GATE_WIDTH: float = 1.6
@@ -21,10 +20,9 @@ const PICKET_GAP: float = 0.2
 const RAIL_HEIGHTS: Array[float] = [0.22, 0.55]
 const WHITE_WOOD: Color = Color(1.0, 0.97, 0.9)
 const FENCE_THICKNESS: float = 0.14
-const SIGN_HEIGHT: float = 1.35
-const SIGN_BOARD: Vector3 = Vector3(1.9, 0.42, 0.06)
-const SIGN_FONT: int = 30
-## Distance (au sol) au portail à laquelle le panneau se montre.
+const SIGN_HEIGHT: float = 1.45
+const SIGN_BOARD: Vector3 = Vector3(2.2, 0.98, 0.06)
+## Distance (au sol) au portail à laquelle le panneau se lit.
 const SIGN_RADIUS: float = 6.0
 
 ## Le nom du nœud du lieu dans les données (`target` de l'étape de croissance).
@@ -38,16 +36,8 @@ var _open: bool = false
 
 
 func _ready() -> void:
-	_build_pond()
 	_build_fence()
-	_sign = WORLD_TEXT.instantiate() as WorldText
-	_sign.name = "Sign"
-	_sign.position = Vector3(0, SIGN_HEIGHT, HALF.y + SIGN_BOARD.z)
-	_sign.board = Vector2(SIGN_BOARD.x, SIGN_BOARD.y)
-	_sign.font_size = SIGN_FONT
 	_build_sign_board()
-	_sign.visible = false  # le panneau se montre quand on s'approche (`update_near`)
-	add_child(_sign)
 	_apply()
 
 
@@ -72,7 +62,7 @@ func update_near(postman_ground: Vector3) -> void:
 	if _sign == null:
 		return
 	var to_gate: Vector3 = _sign.global_position - postman_ground
-	_sign.visible = Vector2(to_gate.x, to_gate.z).length() <= SIGN_RADIUS
+	_sign.aimable = Vector2(to_gate.x, to_gate.z).length() <= SIGN_RADIUS
 
 
 func is_open() -> bool:
@@ -104,27 +94,14 @@ func _apply() -> void:
 
 
 func _build_sign_board() -> void:
-	var board: MeshInstance3D = NoticeBoard.part("SignBoard", SIGN_BOARD, NoticeBoard.WOOD)
+	var board: MeshInstance3D = VillageSigns.written_board("Sign", SIGN_BOARD, "")
+	_sign = board.get_child(0) as WorldText
 	board.position = Vector3(0.0, SIGN_HEIGHT, HALF.y)
 	add_child(board)
 	for side: float in [-0.5, 0.5]:
 		var post: MeshInstance3D = NoticeBoard.part("SignPost", Vector3(NoticeBoard.POST, SIGN_HEIGHT, NoticeBoard.POST), NoticeBoard.DARK_WOOD)
 		post.position = Vector3(SIGN_BOARD.x * side * 0.9, SIGN_HEIGHT * 0.5, HALF.y - NoticeBoard.POST)
 		add_child(post, true)
-
-
-func _build_pond() -> void:
-	var water := MeshInstance3D.new()
-	water.name = "Water"
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.9
-	mesh.bottom_radius = 0.9
-	mesh.height = 0.04
-	water.mesh = mesh
-	water.set_surface_override_material(0, _material(PaintedFace.GROUND, Palette.RIVER_BLUE))
-	water.scale = Vector3(1.1, 1.0, 0.8)
-	water.position = Vector3(0, 0.03, 0.1)
-	add_child(water)
 
 
 func _build_fence() -> void:
@@ -179,10 +156,3 @@ func _plank(piece: Node3D, size: Vector3, at: Vector3, along_x: bool, color: Col
 	plank.position = at
 	plank.rotation.y = 0.0 if along_x else PI * 0.5
 	piece.add_child(plank, true)
-
-
-## Une face peinte (jamais un aplat : invariant n°3), teintée à la couleur du décor.
-func _material(kind: StringName, tint: Color) -> ShaderMaterial:
-	var material: ShaderMaterial = PaintedFace.material(kind)
-	material.set_shader_parameter(&"tint", tint)
-	return material

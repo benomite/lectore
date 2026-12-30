@@ -8,6 +8,7 @@ extends Building
 @export var model_door_x: float = 0.0
 
 const FACADE_PROBE_REACH: float = 4.0
+const FACADE_LOOKS: Vector2i = Vector2i(6, 3)
 
 var _model: Node3D
 
@@ -58,6 +59,15 @@ func facade_z_at(local_x: float, height: float) -> float:
 		if not hit.is_empty():
 			front = maxf(front, (to_building * (hit["position"] as Vector3)).z)
 	return 0.0 if is_inf(front) else front
+
+
+func front_of(opening: Rect2) -> float:
+	var front: float = -INF
+	for across: int in FACADE_LOOKS.x + 1:
+		for up: int in FACADE_LOOKS.y + 1:
+			var spot: Vector2 = opening.position + opening.size * Vector2(float(across) / FACADE_LOOKS.x, float(up) / FACADE_LOOKS.y)
+			front = maxf(front, facade_z_at(spot.x, spot.y))
+	return front
 
 
 static func mesh_bounds(root: Node3D) -> AABB:

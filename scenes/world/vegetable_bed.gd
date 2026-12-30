@@ -22,7 +22,7 @@ var vegetables: Array[MeshInstance3D] = []
 func _ready() -> void:
 	# Le nœud se pose au sol dans la scène (y = 0) ; il se remonte au centre du bac, ses parties sont
 	# placées autour de ce centre.
-	position.y = HEIGHT * 0.5
+	position.y += HEIGHT * 0.5
 	var soil: BoxMesh = BoxMesh.new()
 	soil.size = Vector3(size.x - BOARD, HEIGHT - 0.04, size.y - BOARD)
 	mesh = soil

@@ -56,7 +56,7 @@ const RESERVE_MARGIN: float = 8.0
 		reserved_lines = value
 		_refresh()
 
-## Vrai pour l'étiquette d'un WorldText : visée par la direction du regard, pas par le curseur.
+## Vrai pour l'étiquette d'un lieu de la carte : visée par la direction du regard, pas par le curseur.
 var world_anchored: bool = false
 
 @onready var _label: Label = $Text

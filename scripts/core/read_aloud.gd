@@ -10,9 +10,8 @@ const ACTION: StringName = &"read_aloud"
 var speaker: Callable = _speak_with_speech
 ## Dernière consigne donnée (voir `set_instruction`), relue quand rien n'est visé.
 var last_instruction: String = ""
-## Point de visée, en coordonnées de la couche des WorldText. `Vector2.INF` : centre de la couche
-## (en attendant le facteur, P1-05, la visée suit la caméra).
-var aim_point: Vector2 = Vector2.INF
+## Écart entre le point visé et le centre de l'écran, en pixels.
+var aim_from_center: Vector2 = Vector2.ZERO
 
 
 ## Mémorise une consigne, pour que le bouton de lecture la relise quand rien n'est visé.
@@ -32,16 +31,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Lit la cible, ou la dernière consigne. Renvoie le texte lu ("" si rien à lire).
 func read_aloud() -> String:
-	var target: WordLabel = pick_target()
-	var text: String = target.read_text() if target != null else last_instruction
+	var target: Node = pick_target()
+	var text: String = str(target.call(&"read_text")) if target != null else last_instruction
 	if text.strip_edges().is_empty():
 		return ""
 	speaker.call(text)
 	return text
 
 
-## Le WordLabel visé, ou null.
-func pick_target() -> WordLabel:
+## Le WordLabel ou le WorldText visé, ou null.
+func pick_target() -> Node:
 	var labels: Array[WordLabel] = _labels()
 	for label: WordLabel in labels:
 		if label.has_focus():
@@ -52,7 +51,7 @@ func pick_target() -> WordLabel:
 	for label: WordLabel in labels:
 		if not label.world_anchored and label.get_global_rect().has_point(label.get_global_mouse_position()):
 			return label
-	var best: WordLabel = null
+	var best: Node = null
 	var best_distance: float = INF
 	for label: WordLabel in labels:
 		if not label.world_anchored:
@@ -60,12 +59,25 @@ func pick_target() -> WordLabel:
 		var layer: Control = label.get_parent() as Control
 		if layer == null or not Rect2(Vector2.ZERO, layer.size).intersects(label.get_rect()):
 			continue  # hors de l'écran : pas visible, pas visé
-		var aim: Vector2 = layer.size / 2.0 if aim_point == Vector2.INF else aim_point
-		var distance: float = label.get_rect().get_center().distance_to(aim)
+		var distance: float = label.get_rect().get_center().distance_to(layer.size * 0.5 + aim_from_center)
 		if distance < best_distance:
 			best = label
 			best_distance = distance
+	for words: WorldText in _readable_signs():
+		var distance: float = words.gap_to_the_aim(aim_from_center)
+		if distance < best_distance:
+			best = words
+			best_distance = distance
 	return best
+
+
+func _readable_signs() -> Array[WorldText]:
+	var signs: Array[WorldText] = []
+	for node: Node in get_tree().get_nodes_in_group(WordLabel.TARGET_GROUP):
+		var words: WorldText = node as WorldText
+		if words != null and words.is_readable():
+			signs.append(words)
+	return signs
 
 
 func _labels() -> Array[WordLabel]:

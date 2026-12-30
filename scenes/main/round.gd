@@ -733,7 +733,7 @@ func _has_moved_in(data: Dictionary) -> bool:
 
 func _settle(id: String, data: Dictionary) -> void:
 	var spot: Array = data["spot"]
-	var resident: PaintedCharacter = _make_villager(data, Vector3(float(spot[0]), 0.0, float(spot[1])))
+	var resident: PaintedCharacter = _make_villager(data, VillageRelief.on_ground(Vector3(float(spot[0]), 0.0, float(spot[1]))))
 	_world.add_child(resident)
 	Solids.passer_by(resident, RESIDENT_BODY_RADIUS)
 	_villagers[id] = resident
@@ -1337,7 +1337,7 @@ func _show_next_postcard() -> void:
 	var at: Array = card.get("position", [0, 0])
 	_postcard = _make_postcard()
 	_world.add_child(_postcard)
-	_postcard.global_position = Vector3(float(at[0]), 0.35, float(at[1]))
+	_postcard.global_position = VillageRelief.on_ground(Vector3(float(at[0]), 0.35, float(at[1])))
 	var intro: String = _free_time_line()
 	_instruction.text = intro
 	_instruction.visible = intro != ""

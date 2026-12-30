@@ -24,7 +24,7 @@ func test_every_door_is_reached_by_paving_so_the_child_sees_where_to_walk() -> v
 
 
 func test_the_painted_ground_receives_every_lane_of_the_village() -> void:
-	var painted: ShaderMaterial = (world.get_node("Ground") as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+	var painted: ShaderMaterial = (world.get_node("Ground") as MeshInstance3D).get_active_material(0) as ShaderMaterial
 	assert_eq(painted.shader, VillageGround.SHADER)
 	assert_eq(int(painted.get_shader_parameter(&"lane_count")), world.ground.lanes.size())
 	assert_lte(world.ground.lanes.size(), VillageGround.MOST_LANES, "le shader ne connaît pas plus de chemins")

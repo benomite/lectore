@@ -30,14 +30,15 @@ func _world_aabb(mesh: MeshInstance3D) -> AABB:
 
 
 func _assert_stands_on_the_ground(board: Node3D, label: String) -> void:
-	assert_almost_eq(board.global_position.y, 0.0, 0.01, "%s : son pied est au sol" % label)
+	var ground: float = VillageRelief.height_at(Vector2(board.global_position.x, board.global_position.z))
+	assert_almost_eq(board.global_position.y, ground, 0.01, "%s : son pied est au sol" % label)
 	var posts: int = 0
 	for child: Node in board.get_children():
 		if not String(child.name).begins_with("Post"):
 			continue
 		posts += 1
 		var box: AABB = _world_aabb(child as MeshInstance3D)
-		assert_almost_eq(box.position.y, 0.0, 0.01, "%s/%s est planté dans le sol" % [label, child.name])
+		assert_almost_eq(box.position.y, ground, 0.01, "%s/%s est planté dans le sol" % [label, child.name])
 	assert_eq(posts, 2, "%s : deux poteaux" % label)
 	var backing: AABB = _world_aabb(board.get_node("Backing") as MeshInstance3D)
 	var post_top: float = _world_aabb(board.get_node("Post0") as MeshInstance3D).end.y

@@ -24,7 +24,7 @@ var lanterns: Array[Node3D] = []
 ## Les lampadaires de la place, du plus à l'ouest au plus à l'est : deux voisins portent une guirlande.
 static func lamp_posts() -> Array[Vector3]:
 	var posts: Array[Vector3] = []
-	posts.assign(SquareScenery.LANTERN_SPOTS)
+	posts.assign(VillageRelief.all_on_ground(SquareScenery.LANTERN_SPOTS))
 	posts.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
 	return posts
 
@@ -34,7 +34,7 @@ static func guest_spots(count: int) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for i: int in count:
 		var across: float = (float(i) + 0.5) / float(count) * 2.0 - 1.0
-		out.append(Vector3(GUESTS_CENTER.x + across * GUESTS_SPREAD, 0.0, GUESTS_CENTER.y - (1.0 - across * across) * GUESTS_ARC_DEPTH))
+		out.append(VillageRelief.on_ground(Vector3(GUESTS_CENTER.x + across * GUESTS_SPREAD, 0.0, GUESTS_CENTER.y - (1.0 - across * across) * GUESTS_ARC_DEPTH)))
 	return out
 
 
@@ -61,8 +61,6 @@ func _hang_lantern(post: Vector3, index: int) -> Node3D:
 	lantern.name = "PartyLantern%d" % index
 	lantern.position = post + Vector3(LANTERN_REACH, LANTERN_HEIGHT, 0.0)
 	add_child(lantern)
-	for mesh: MeshInstance3D in KitModel.meshes(lantern):
-		PaintedGroup.wash_out_near_the_camera(mesh.get_active_material(0) as ShaderMaterial)
 	var light: OmniLight3D = OmniLight3D.new()
 	light.name = "Light"
 	light.light_color = LANTERN_LIGHT_COLOR

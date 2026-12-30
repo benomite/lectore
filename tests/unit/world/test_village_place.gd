@@ -154,7 +154,7 @@ func test_the_map_lists_the_place_once_it_is_open() -> void:
 	assert_eq(map.names[PLACE], lines["places"][PLACE])
 
 
-func test_the_closed_sign_and_the_name_are_clean_labels_read_aloud() -> void:
+func test_the_closed_sign_and_the_name_are_written_on_the_board_and_read_aloud() -> void:
 	var root: Control = VILLAGE.instantiate() as Control
 	add_child_autofree(root)
 	var world: Node3D = root.get_node("WorldView/World/PostOfficeSquare") as Node3D
@@ -162,18 +162,15 @@ func test_the_closed_sign_and_the_name_are_clean_labels_read_aloud() -> void:
 	var postman: Node3D = world.get_node("Postman") as Node3D
 	place.configure(lines["closed_sign"], lines["places"][PLACE])
 	await wait_process_frames(2)
-	var layer: Control = root.get_node("TextLayer/WorldTexts") as Control
-	var label: WordLabel = layer.get_child(0) as WordLabel
-	assert_not_null(label, "un WordLabel net dans la couche UI, au-dessus du filtre")
-	assert_true(label.is_in_group(WordLabel.TARGET_GROUP), "cible du bouton de lecture")
-	assert_true(label.world_anchored)
-	assert_eq(label.read_text(), "Fermé… pour l'instant !")
+	var words: WorldText = place.find_child("Sign", true, false) as WorldText
+	assert_true(words.is_in_group(WordLabel.TARGET_GROUP), "cible du bouton de lecture")
+	assert_eq(words.read_text(), "Fermé… pour l'instant !")
+	assert_lte(words.letters_size().y, words.sheet.y, "le texte tient sur sa planche")
+	assert_lte(words.letters_size().x, words.sheet.x)
 	place.update_near(postman.global_position)
-	await wait_process_frames(2)
-	assert_false(label.visible, "de loin, le panneau ne vole pas le bouton de lecture")
+	assert_false(words.aimable, "de loin, le panneau ne vole pas le bouton de lecture")
 	place.refresh([PLACE] as Array[String])
-	assert_eq(label.read_text(), "L'Étang")
-	assert_true(label.is_in_group(WordLabel.TARGET_GROUP))
+	assert_eq(words.read_text(), "L'Étang")
 
 
 func test_the_sign_texts_are_in_the_voice_pipeline() -> void:
