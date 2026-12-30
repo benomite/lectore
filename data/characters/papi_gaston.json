@@ -13,6 +13,7 @@
   },
   "color": "#A7C47A",
   "party": "Avec {word}, tu as été patient comme une graine.",
+  "farewell": "Tu as tout livré, mon petit ! Rentre à la Poste.",
   "speech": {
     "greeting": "Bonjour, mon petit. Je suis Papi Gaston.",
     "request": "J'ai un mot dans mon jardin. Il dit : tomate.",

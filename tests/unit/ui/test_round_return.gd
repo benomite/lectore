@@ -1,19 +1,20 @@
 extends GutTest
 ## P1-14 : le retour au bureau est une récompense. Le tampon se pose avec un petit carillon, la
-## récompense est montrée en grand sur une étiquette nette et lue à voix haute.
+## récompense est montrée en grand sur une étiquette nette, et le bouton de lecture la lit : l'écran ne parle pas tout seul.
 
 const SCENE: PackedScene = preload("res://scenes/ui/round_return.tscn")
 
 var screen: RoundReturn
-var spoken: Array[String] = []
 
 
 func before_each() -> void:
-	spoken.clear()
 	screen = SCENE.instantiate() as RoundReturn
-	screen.speaker = func(text: String) -> void: spoken.append(text)
 	add_child_autofree(screen)
 	await wait_process_frames(1)
+
+
+func _offered() -> String:
+	return str(get_node(^"/root/ReadAloud").get(&"last_instruction"))
 
 
 func _lines() -> Dictionary:
@@ -32,8 +33,7 @@ func test_the_reward_is_shown_big_with_its_name_and_read_aloud() -> void:
 	assert_eq(name_label.get_node("Text").get_theme_font_size(&"font_size"), RoundReturn.REWARD_NAME_FONT_SIZE, "en grand")
 	assert_gt(RoundReturn.REWARD_NAME_FONT_SIZE, 48, "plus grand que les autres étiquettes")
 	assert_true(name_label.is_in_group(WordLabel.TARGET_GROUP), "le bouton de lecture la lit")
-	assert_eq(spoken.size(), 1)
-	assert_string_contains(spoken[0], "un timbre du moulin")
+	assert_string_contains(_offered(), "un timbre du moulin")
 	var icon: TextureRect = screen.get_node("%Icon") as TextureRect
 	var quarter_of_screen: float = ProjectSettings.get_setting("display/window/size/viewport_height") / 4.0
 	assert_gte(icon.custom_minimum_size.y, quarter_of_screen, "environ le quart de la hauteur de l'écran")
@@ -110,14 +110,13 @@ func _growth_steps(ids: Array) -> Array:
 func test_a_round_that_unlocks_nothing_shows_the_screen_as_before() -> void:
 	var reward: Dictionary = {"id": "timbre_moulin", "kind": "stamp", "text": "un timbre du moulin"}
 	screen.open(_make_summary(reward), _lines())
-	var plain: String = spoken[0]
-	spoken.clear()
+	var plain: String = _offered()
 	var with_empty: Dictionary = _make_summary(reward)
 	with_empty["growth"] = []
 	screen.open(with_empty, _lines())
 	assert_eq(screen.growth_texts(), PackedStringArray())
 	assert_false((screen.get_node("%Growth") as Control).visible)
-	assert_eq(spoken[0], plain, "la lecture est inchangée")
+	assert_eq(_offered(), plain, "la lecture est inchangée")
 
 
 func test_each_unlocked_step_gets_its_announcement_line_and_only_those() -> void:
@@ -132,9 +131,9 @@ func test_each_unlocked_step_gets_its_announcement_line_and_only_those() -> void
 	for label: Node in box.get_children():
 		assert_true(label is WordLabel)
 		assert_true(label.is_in_group(WordLabel.TARGET_GROUP), "le bouton de lecture la lit")
-	assert_string_contains(spoken[0], steps[0]["text"])
-	assert_string_contains(spoken[0], steps[1]["text"])
-	assert_false("Le jardin" in spoken[0], "pas d'étape non débloquée")
+	assert_string_contains(_offered(), steps[0]["text"])
+	assert_string_contains(_offered(), steps[1]["text"])
+	assert_false("Le jardin" in _offered(), "pas d'étape non débloquée")
 
 
 func test_the_lines_are_replaced_when_the_screen_opens_again() -> void:
@@ -185,7 +184,7 @@ func test_a_letter_page_follows_the_stamp_page_and_is_read_aloud() -> void:
 	assert_signal_not_emitted(screen, "closed")
 	assert_eq(screen.letter_text(), "Cher facteur, une fête arrive au village !")
 	assert_eq(screen.letter_author_text(), "Madame Farine")
-	assert_eq(spoken[-1], "Cher facteur, une fête arrive au village !", "la lettre est dite à voix haute")
+	assert_eq(_offered(), "Cher facteur, une fête arrive au village !", "le bouton de lecture lit la lettre")
 	var labels: Array[WordLabel] = screen.letter_word_labels()
 	assert_eq(labels.size(), 1)
 	assert_eq(labels[0].syllables, PackedStringArray(["fê", "te"]), "le mot difficile avec ses syllabes")

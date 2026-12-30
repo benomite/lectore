@@ -12,7 +12,7 @@ Un village d'été au bord d'une rivière, dans le style carnet aquarelle façon
 
 ## Les mots dans le monde
 
-Étiquettes de colis, noms sur les boîtes aux lettres, panneaux de rue, enseignes, lettres et cartes postales. Tous sont nets, sur fond blanc, et se lisent à voix haute d'un bouton. Voir le rendu dans [la DA](03-direction-artistique.md#les-mots).
+Étiquettes de colis, noms sur les boîtes aux lettres, panneaux de rue, enseignes, lettres et cartes postales. L'adresse de la prochaine livraison est sur le colis que le facteur porte : il n'y a pas de consigne écrite à l'écran pendant la marche. Tous sont nets, sur fond blanc, et se lisent à voix haute d'un bouton. Voir le rendu dans [la DA](03-direction-artistique.md#les-mots).
 
 ## Boucle de jeu : la tournée
 
@@ -21,7 +21,7 @@ Une session est une **tournée** : un tri, trois livraisons, un retour au bureau
 | Étape | Durée | Contenu |
 |---|---|---|
 | 1. Le tri du matin | ~2 min | Au bureau de poste, ranger colis et lettres dans les bons casiers. Échauffement : on découvre ou revoit les mots du jour. |
-| 2. La tournée | 3 livraisons × 2 à 4 min | Pour chaque livraison : trouver la bonne maison en lisant les adresses, puis vivre une petite scène chez l'habitant, avec un exercice au cœur de la scène. |
+| 2. La tournée | 3 livraisons × 2 à 4 min | Le facteur prend sa pile de colis devant la Poste et la porte dans ses bras. Pour chaque livraison : trouver la bonne maison en lisant les adresses, puis vivre une petite scène chez l'habitant, avec un exercice au cœur de la scène. Le colis passe des bras du facteur à ceux de l'habitant. |
 | 3. Le retour | ~1 min | Tampon sur la carte de tournée, récompense (timbre, objet de déco, pièce pour le vélo), parfois une nouvelle lettre qui annonce la suite d'une histoire. |
 | 4. Le temps libre | optionnel | Se balader, explorer, chercher des cartes postales cachées. Illimité pour l'instant, plafond réglable prévu plus tard. |
 
@@ -54,8 +54,9 @@ Le jeu libre est ce qui donne envie de revenir : un beau village où l'on se rep
 - **Des lieux qui ouvrent** : certains lieux sont fermés au départ (clôture, barrière, panneau « Fermé… pour l'instant ! ») et s'ouvrent au fil des tournées, comme l'étang du coin sud-ouest du village ; une fois ouvert, son nom se lit sur un panneau et il paraît sur la carte. Un lieu fermé n'est jamais sur un trajet de livraison.
 - **Tout se touche** : ce que l'enfant voit répond au bouton d'action. Aucune aide de bouton à l'écran : le facteur tourne la tête vers ce qu'il peut toucher. On peut s'asseoir sur les bancs, frapper aux portes, secouer les arbres, sentir les fleurs, allumer les lampadaires, sonner la cloche, caresser Pompon, les poules, les canards, les escargots et les grenouilles, lire les panneaux, parler à chaque habitant.
 - **Montrer plutôt que dire** : chaque chose répond par un geste et au plus un bruit, jamais par un commentaire. Pompon ronronne et fait le dos rond, un lampadaire s'allume en silence. La voix ne parle que pour l'histoire, les exercices, une personne à qui l'on parle ou un panneau que l'enfant demande à entendre.
+- **Une voix a toujours un corps** : chaque habitant parle avec sa voix, depuis l'endroit où il se tient, et sa bulle est au-dessus de sa tête. Tout ce qu'un habitant ne dit pas (un mot, une consigne, une adresse) est lu par l'oiseau bleu, qui sait lire et se pose sur la casquette du facteur. Aucune phrase ne vient de nulle part ([ADR 0005](decisions/0005-voix-et-colis-dans-le-monde.md)).
 - **Un vrai lieu** : on se cogne aux objets, aux arbres et aux gens au lieu de les traverser ; dans la rivière et dans l'étang, le facteur patauge puis nage, le corps dans l'eau. Le village monte et descend : la bibliothèque est en haut d'une côte, l'étang au creux d'un vallon.
-- **Un guide discret** : pendant une livraison, un oiseau bleu vole devant le facteur par le bon chemin, puis se pose sur l'enseigne de la bonne maison. Le nom de la maison reste écrit : c'est lui que l'enfant doit lire.
+- **Un guide discret** : pendant une livraison, un oiseau bleu vole devant le facteur par le bon chemin, puis se pose sur l'enseigne de la bonne maison. Le nom de la maison reste écrit, sur le colis et sur l'enseigne : c'est lui que l'enfant doit lire. En temps libre, l'oiseau raconte sa devinette sur le tableau des cartes à qui s'approche.
 - **Collectionner** : timbres, cartes postales cachées dans le décor (chacune avec une phrase courte à lire), pièces pour le vélo et la sacoche.
 - **Décorer** : le bureau de poste se remplit des récompenses gagnées.
 - **Le vélo** : débloqué après quelques tournées. Le plaisir de manette : vitesse, sonnette, petits sauts sur les bosses.

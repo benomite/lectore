@@ -1,7 +1,7 @@
 extends GutTest
 ## #339 : un vrai début. Le premier jour, l'habitant accueille le facteur devant le bureau de poste, dit son
-## métier, puis fait essayer marcher, agir et se faire lire, un contrôle à la fois, avant le premier exercice ;
-## chaque écran dit aussi pourquoi. À partir de la deuxième tournée : une phrase, plus de leçon.
+## métier, puis fait essayer marcher, agir et se faire lire, un contrôle à la fois ; ensuite les colis attendent
+## devant la porte. À partir de la deuxième tournée : une phrase, plus de leçon.
 
 const SCENE: PackedScene = preload("res://scenes/main/round.tscn")
 const DIRECTOR := preload("res://scripts/core/session_director.gd")
@@ -77,8 +77,7 @@ func test_the_first_round_opens_with_an_inhabitant_who_greets_and_tells_the_job(
 	assert_eq(round_scene.phase, RoundScene.Phase.WELCOME)
 	assert_eq(stages.slice(0, 2), [&"greeting", &"job"])
 	assert_eq(spoken.slice(0, 2), [lines["welcome_greeting"], lines["welcome_job"]], "dit à voix haute, en texte et en voix")
-	assert_eq(round_scene.inhabitant().name_text(), "Madame Farine")
-	assert_not_null(round_scene.get_node("Village/WorldView/World/PostOfficeSquare/Villager_mme_farine"), "elle se tient devant le bureau de poste")
+	assert_almost_eq(round_scene.voices().speaker().global_position, round_scene.door_of("PostOffice") + RoundScene.WELCOMER_OFFSET, Vector3.ONE * 0.1, "elle se tient devant le bureau de poste, et c'est elle qui parle")
 	assert_true(str(lines["welcome_job"]).contains("lire"), "livrer = lire")
 
 
@@ -106,7 +105,7 @@ func test_each_control_is_shown_named_and_tried_once_before_going_on() -> void:
 	_press(&"read_aloud")
 	await wait_physics_frames(3)
 	assert_true(state.welcome_done)
-	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "les trois essayés : la tournée commence")
+	assert_eq(round_scene.phase, RoundScene.Phase.LOADING, "les trois essayés : les colis attendent")
 
 
 func _hold_voice_on_controls() -> void:
@@ -139,21 +138,20 @@ func test_a_control_pressed_while_its_line_is_still_read_counts_and_bravo_follow
 	assert_true(state.welcome_done, "un seul appui sur R pendant sa phrase suffit")
 
 
-func test_the_first_round_screens_say_why()-> void:
+func test_the_postman_picks_his_parcels_up_before_the_walk_begins() -> void:
+	state.mark_welcome_done()
 	await _round()
 	round_scene.begin(5)
-	await wait_physics_frames(2)
-	await _walk_a_little()
-	await wait_physics_frames(2)
-	_press(&"interact")
-	await wait_physics_frames(2)
-	_press(&"read_aloud")
-	await wait_physics_frames(4)
-	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "les trois essayés : la marche vers la première livraison commence")
-	var reason: String = lines["first_walk"]["delivery"][round_scene.target]
-	assert_true(reason.contains("attend son colis"), "la marche dit pour qui est le colis : %s" % reason)
-	assert_true(round_scene.instruction_text().ends_with(reason), round_scene.instruction_text())
-	assert_has(spoken, round_scene.instruction_text(), "et le dit à voix haute")
+	await wait_physics_frames(3)
+	assert_true(round_scene.postman().parcels().is_empty(), "il n'a encore rien dans les bras")
+	assert_eq(round_scene.waiting_parcels().parcels().size(), 3, "un colis par livraison, devant la Poste")
+	assert_true(round_scene.guide().perched, "l'oiseau bleu les montre")
+	round_scene.postman().global_position = round_scene.waiting_parcels().global_position + Vector3(0.0, 0.0, 0.9)
+	await wait_physics_frames(3)
+	assert_eq(round_scene.phase, RoundScene.Phase.WALK)
+	assert_null(round_scene.waiting_parcels(), "il les a pris")
+	assert_eq(round_scene.postman().parcels().parcels().size(), 3)
+	assert_eq(spoken, [lines["short_greeting"]] as Array[String], "l'adresse se lit sur le colis, personne ne la dit")
 
 
 func test_from_the_second_round_the_opening_is_one_line_and_no_lesson() -> void:
@@ -167,6 +165,4 @@ func test_from_the_second_round_the_opening_is_one_line_and_no_lesson() -> void:
 	assert_eq(stages, [&"short"], str(stages))
 	assert_eq(spoken[0], lines["short_greeting"])
 	assert_null(round_scene.controls(), "pas de leçon des contrôles la deuxième fois")
-	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "la marche vers la première livraison commence aussitôt")
-	for reason: String in lines["first_walk"]["delivery"].values():
-		assert_false(round_scene.instruction_text().contains(reason), round_scene.instruction_text())
+	assert_eq(round_scene.phase, RoundScene.Phase.LOADING, "les colis attendent aussitôt")

@@ -395,6 +395,9 @@ def riddle_texts(rule):
     return texts
 
 
+TEACHER = "mila_bibliothecaire"
+
+
 def lesson_texts(rule):
     """Les textes de la leçon d'une règle : miroir de `RuleLesson.texts` (leçon complète, puis rappel)."""
     lesson = rule.get("lesson")
@@ -418,8 +421,8 @@ def lesson_texts(rule):
     return [text for text in out if text != ""]
 
 
-def round_texts(root, week):
-    """Tous les clips qu'une tournée sur `week` peut faire dire (docs/07), sans doublon.
+def reader_texts(root, week):
+    """Ce que lit l'oiseau bleu pendant une tournée sur `week` (docs/07), un clip par phrase, sans doublon.
 
     Sources : mots de la semaine, répliques de data/round.json (nombres de tampons et
     récompenses), répliques des contextes (avec chaque mot), phrases des règles
@@ -429,22 +432,13 @@ def round_texts(root, week):
     words = list(spoken)
     spoken += presentation_texts(week)
 
-    round_lines = load_data(root / "data/round.json")["lines"]
-    rewards_data = json.loads((root / "data/rewards.json").read_text())
-    rewards = [r["text"] for r in rewards_data["rewards"]]
-    notables = [r["text"] for r in rewards_data.get("notable", [])]
-    for line in _lines_of(round_lines):
-        if "{n}" in line:
-            spoken += [line.replace("{n}", str(n)) for n in range(2, MAX_STAMPS + 1)]
-        elif "{reward}" in line:
-            spoken += [line.replace("{reward}", r) for r in rewards]
-        elif "{notable}" in line:
-            spoken += [line.replace("{notable}", r) for r in notables]
-        elif _button_action_of(line):
-            action = _button_action_of(line)
-            spoken += [line.replace("{%s}" % action, b) for b in action_buttons(root, action)]
-        else:
-            spoken.append(line)
+    round_data = load_data(root / "data/round.json")
+    rewards, notables = _reward_names(root)
+    villager_lines = {line_id for ids in round_data["said_by"].values() for line_id in ids}
+    for line_id, lines in round_data["lines"].items():
+        if line_id not in villager_lines:
+            for line in _lines_of(lines):
+                spoken += _spoken_variants(root, line, rewards, notables)
 
     # L'étiquette de la récompense, seule : le bouton de lecture la dit sans la phrase autour.
     spoken += rewards
@@ -458,7 +452,6 @@ def round_texts(root, week):
     spoken += sorted({ch for w in week["words"] for ch in w["text"].lower() if ch.isalpha()} | set("abcdefghijklmnopqrstuvwxyz"))
     spoken += sort_mail_labels(root, week)
 
-    phrases = []
     for rule_path in sorted((root / "data/rules").glob("*.json")):
         rule = load_data(rule_path)
         if "parcel_count" not in rule.get("templates", []):
@@ -471,14 +464,13 @@ def round_texts(root, week):
             for count in range(1, MAX_COUNT + 1):
                 number = singular[0] if count == 1 and len(singular) > 1 else str(count)
                 answer = noun_s if count == 1 else noun_p
-                phrases.append("%s %s" % (number, answer))
                 spoken.append(sentence.format(nombre=number, nom=answer))
                 spoken.append(sentence.format(nombre=number, nom="___"))  # phrase à trou
                 # Étiquettes de choix (PluralChoice.build) : la bonne forme et ses intrus.
                 near = noun_p if count == 1 else _swapped_plural(noun_p)
                 far = _swapped_plural(noun_p) if count == 1 else noun_s
                 spoken += [answer, near, far]
-        spoken += phrases
+        spoken += _phrases_of(rule)
 
     # wet_letter (ConjugationChoice) : la consigne « Le verbe finir, avec nous. », et chaque forme
     # (bonne ou intruse) avec son pronom ; la bonne sert aussi à l'indice « Écoute bien : … ».
@@ -491,7 +483,6 @@ def round_texts(root, week):
             pronoun = item["pronoun"]
             spoken.append("Le verbe %s, avec %s." % (item["infinitive"], pronoun))
             answer = "%s %s" % (pronoun, item["form"])
-            phrases.append(answer)
             spoken.append(answer)
             spoken.append(lesson_line(item))
             spoken += ["%s %s" % (pronoun, d) for d in item["distractors"]]
@@ -520,12 +511,11 @@ def round_texts(root, week):
     for rule_path in sorted((root / "data/rules").glob("*.json")):
         spoken += lesson_texts(load_data(rule_path))
 
-    for ctx_path in sorted((root / "data/contexts").glob("*.json")):
-        for line in _lines_of(load_data(ctx_path).get("lines", {})):
-            if "{word}" in line:
-                spoken += [line.replace("{word}", w) for w in words + phrases]
-            else:
-                spoken.append(line)
+    phrases = _rule_phrases(root)
+    villagers = _characters(root)
+    for ctx in _contexts(root):
+        if ctx.get("character") not in villagers:
+            spoken += _context_texts(ctx, words + phrases)
 
     spoken += letter_texts(root, week)
     spoken += story_texts(root, week)
@@ -533,17 +523,11 @@ def round_texts(root, week):
     spoken += _fixed_lines_of_typewriter(root)
     spoken += _fixed_lines_of_syllable_typewriter(root, week)
 
-    # Le nom de chaque habitant, sur son étiquette (cible du bouton de lecture).
-    for char_path in sorted((root / "data/characters").glob("*.json")):
-        character = load_data(char_path)
+    # Le nom de chaque habitant et le mot de sa demande, sur leurs étiquettes.
+    for character in villagers.values():
         spoken.append(character["name"])
-        # Ce qu'un habitant du village dit à l'enfant qui s'approche (bonjour, puis sa demande).
-        speech = character.get("speech")
-        if speech:
-            spoken += [speech["greeting"], speech["request"], speech["word"]["text"], *speech.get("chat", [])]
-        # Sa phrase à la fête de fin de semaine : un mot de la semaine à la place de `{word}`.
-        if character.get("party"):
-            spoken += [character["party"].replace("{word}", w) for w in words]
+        if "speech" in character:
+            spoken.append(character["speech"]["word"]["text"])
 
     # L'album des cartes postales : la devinette et la phrase de chaque carte, sur leurs étiquettes.
     for card in json.loads((root / "data/postcards.json").read_text()).get("postcards", []):
@@ -556,8 +540,101 @@ def round_texts(root, week):
             # L'annonce, puis la consigne du temps libre qui y mène.
             spoken += [s.get("text", ""), s.get("go", "")]
 
+    return unique_clips(spoken)
+
+
+def villager_texts(root, week):
+    """Ce que dit chaque habitant avec sa propre voix : { id: [clips] }."""
+    root = Path(root)
+    words = week_texts(week)
+    phrases = _rule_phrases(root)
+    round_data = load_data(root / "data/round.json")
+    rewards, notables = _reward_names(root)
+    spoken = {}
+    for who, character in _characters(root).items():
+        speech = character.get("speech", {})
+        spoken[who] = [speech.get("greeting", ""), speech.get("request", ""), *speech.get("chat", []), character.get("farewell", "")]
+        spoken[who] += [character["party"].replace("{word}", w) for w in words] if character.get("party") else []
+    for rule_path in sorted((root / "data/rules").glob("*.json")):
+        spoken.setdefault(TEACHER, []).extend(lesson_texts(load_data(rule_path)))
+    for ctx in _contexts(root):
+        if ctx.get("character") in spoken:
+            spoken[ctx["character"]] += _context_texts(ctx, words + phrases)
+    for who, line_ids in round_data["said_by"].items():
+        for line_id in line_ids:
+            for line in _lines_of(round_data["lines"][line_id]):
+                spoken.setdefault(who, []).extend(_spoken_variants(root, line, rewards, notables))
+    return {who: unique_clips(texts) for who, texts in spoken.items()}
+
+
+def round_texts(root, week):
+    """Tous les clips d'une tournée, quelle que soit la voix."""
+    spoken = reader_texts(root, week)
+    for texts in villager_texts(root, week).values():
+        spoken += texts
+    return unique_clips(spoken)
+
+
+def _phrases_of(rule):
+    """Les bonnes réponses d'une règle, telles qu'un habitant les glisse à la place de `{word}`."""
+    templates = rule.get("templates", [])
+    if "parcel_count" in templates:
+        phrases = []
+        for item in rule.get("items", []):
+            singular, plural = item["singular"].split(None, 1), item["plural"].split(None, 1)
+            for count in range(1, MAX_COUNT + 1):
+                number = singular[0] if count == 1 and len(singular) > 1 else str(count)
+                phrases.append("%s %s" % (number, singular[-1] if count == 1 else plural[-1]))
+        return phrases
+    if "wet_letter" in templates:
+        return ["%s %s" % (item["pronoun"], item["form"]) for item in rule.get("items", [])]
+    return []
+
+
+def _rule_phrases(root):
+    return [p for path in sorted((root / "data/rules").glob("*.json")) for p in _phrases_of(load_data(path))]
+
+
+def voice_of(cfg, who):
+    return dict(cfg, voice_id=cfg.get("villager_voices", {}).get(who, cfg["voice_id"]))
+
+
+def _characters(root):
+    return {c["id"]: c for c in (load_data(p) for p in sorted((root / "data/characters").glob("*.json")))}
+
+
+def _contexts(root):
+    return [load_data(p) for p in sorted((root / "data/contexts").glob("*.json"))]
+
+
+def _context_texts(ctx, words):
+    texts = []
+    for line in _lines_of(ctx.get("lines", {})):
+        texts += [line.replace("{word}", w) for w in words] if "{word}" in line else [line]
+    return texts
+
+
+def _reward_names(root):
+    data = json.loads((root / "data/rewards.json").read_text())
+    return [r["text"] for r in data["rewards"]], [r["text"] for r in data.get("notable", [])]
+
+
+def _spoken_variants(root, line, rewards, notables):
+    if "{n}" in line:
+        return [line.replace("{n}", str(n)) for n in range(2, MAX_STAMPS + 1)]
+    if "{reward}" in line:
+        return [line.replace("{reward}", r) for r in rewards]
+    if "{notable}" in line:
+        return [line.replace("{notable}", r) for r in notables]
+    action = _button_action_of(line)
+    if action:
+        return [line.replace("{%s}" % action, b) for b in action_buttons(root, action)]
+    return [line]
+
+
+def unique_clips(texts):
     seen, out = set(), []
-    for text in spoken:
+    for text in texts:
         for clip in split_clips(text):
             if normalize(clip) not in seen:
                 seen.add(normalize(clip))
@@ -644,10 +721,16 @@ def main(argv=None):
     a = p.parse_args(argv)
     cfg = json.loads(Path(a.config).read_text())
     root = Path(__file__).resolve().parent.parent.parent
-    texts = round_texts(root, json.loads(Path(a.week).read_text()))
+    week = json.loads(Path(a.week).read_text())
+    spoken = [(cfg, reader_texts(root, week))]
+    spoken += [(voice_of(cfg, who), texts) for who, texts in villager_texts(root, week).items()]
     cache_dir = a.cache_dir or default_cache_dir()
     try:
-        missing, cached = generate(texts, cfg, cache_dir, a.dry_run, key=read_key())
+        missing, cached = [], []
+        for voice, texts in spoken:
+            written, ready = generate(texts, voice, cache_dir, a.dry_run, key=read_key())
+            missing += written
+            cached += ready
     except RuntimeError as e:
         print("Erreur : %s" % e, file=sys.stderr)
         return 1

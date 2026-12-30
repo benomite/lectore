@@ -27,8 +27,6 @@ var sfx_volume: float = AudioMix.DEFAULT_SFX
 var week_offset: int = 0
 ## Lieux déjà livrés (`HouseA`…) : la carte du village s'en remplit. Le bureau de poste est connu d'emblée.
 var places: Array[String] = []
-## Vrai une fois que la carte a été présentée à l'enfant (son bouton, nommé et lu à voix haute).
-var map_introduced: bool = false
 ## Vrai une fois que l'enfant a fait son premier accueil au village : les trois contrôles essayés.
 var welcome_done: bool = false
 var first_name: String = ""
@@ -66,7 +64,6 @@ func load_all() -> void:
 		for place: Variant in saved_places:
 			if str(place) != "" and str(place) != POST_OFFICE and not places.has(str(place)):
 				places.append(str(place))
-	map_introduced = bool(profile.get("map_introduced", false))
 	bike_given = bool(profile.get("bike_given", false))
 	welcome_done = bool(profile.get("welcome_done", false))
 	first_name = str(profile.get("first_name", "")).strip_edges()
@@ -86,7 +83,7 @@ func load_all() -> void:
 
 
 func save_all() -> bool:
-	var profile: Dictionary = {"version": 1, "rewards": rewards, "postcards_found": postcards_found, "week_offset": week_offset, "places": places, "map_introduced": map_introduced, "bike_given": bike_given, "welcome_done": welcome_done, "first_name": first_name, "audio": {"music": music_volume, "sfx": sfx_volume}}
+	var profile: Dictionary = {"version": 1, "rewards": rewards, "postcards_found": postcards_found, "week_offset": week_offset, "places": places, "bike_given": bike_given, "welcome_done": welcome_done, "first_name": first_name, "audio": {"music": music_volume, "sfx": sfx_volume}}
 	var ok: bool = SaveStore.write_json(save_dir, SaveStore.PROFILE_FILE, profile)
 	var prog: Node = _progress()
 	if prog != null:
@@ -147,13 +144,6 @@ func record_place(place: String) -> void:
 		return
 	places.append(place)
 	save_all()
-
-
-## L'enfant a vu la présentation du bouton de la carte : on ne la redit plus.
-func mark_map_introduced() -> void:
-	if not map_introduced:
-		map_introduced = true
-		save_all()
 
 
 ## L'accueil du village est fait (les contrôles sont essayés) : on ne le refait plus.

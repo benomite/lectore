@@ -11,7 +11,6 @@ const REWARD_ID: String = "plante_guichet"
 func _ready() -> void:
 	var view: RoundReturn = (load("res://scenes/ui/round_return.tscn") as PackedScene).instantiate() as RoundReturn
 	view.set_anchors_preset(Control.PRESET_FULL_RECT)
-	view.speaker = func(_text: String) -> void: pass
 	add_child(view)
 	var lines: Dictionary = _read(LINES_PATH).get("lines", {})
 	var reward: Dictionary = {}

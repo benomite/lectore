@@ -67,6 +67,9 @@ var _aside: float = 0.0
 var _stance: int = 0
 var _better_for: float = 0.0
 var _in_set: bool = false
+var _looking_closely: bool = false
+var _close_view: Transform3D
+var _close_fov: float
 ## Vrai juste après la sortie d'un décor : la caméra rejoint son plan à vitesse bornée, cadre sûr compris.
 var _rejoining: bool = false
 ## Temps (s) qu'il reste à la caméra pour rejoindre son plan : passé ce délai, le cadre sûr reprend la main.
@@ -75,6 +78,7 @@ var _rejoin_left: float = 0.0
 
 func enter_set(shot: Transform3D, shot_fov: float) -> void:
 	_in_set = true
+	_looking_closely = false
 	global_transform = shot
 	fov = shot_fov
 
@@ -82,16 +86,36 @@ func enter_set(shot: Transform3D, shot_fov: float) -> void:
 ## La caméra revient au plan de la zone où se tient le facteur : elle y glisse depuis le décor.
 func leave_set() -> void:
 	if _in_set:
-		# L'état amorti repart de là où la caméra se trouve dans le décor, sinon elle sauterait vers l'ancien plan.
-		_eased = global_transform
-		_eased_fov = fov
-		_lift = 0.0
-		_closeness = 1.0
-		_aside = 0.0
-		_stance = 0
-		_rejoining = true
-		_rejoin_left = REJOIN_TIME
+		_rejoin_from_here()
 	_in_set = false
+
+
+func look_closely(view: Transform3D, view_fov: float) -> void:
+	_looking_closely = true
+	_close_view = view
+	_close_fov = view_fov
+
+
+func look_away() -> void:
+	if _looking_closely:
+		_rejoin_from_here()
+	_looking_closely = false
+
+
+func is_looking_closely() -> bool:
+	return _looking_closely
+
+
+func _rejoin_from_here() -> void:
+	# L'état amorti repart de là où la caméra se trouve dans le décor, sinon elle sauterait vers l'ancien plan.
+	_eased = global_transform
+	_eased_fov = fov
+	_lift = 0.0
+	_closeness = 1.0
+	_aside = 0.0
+	_stance = 0
+	_rejoining = true
+	_rejoin_left = REJOIN_TIME
 
 
 func in_set() -> bool:
@@ -134,6 +158,11 @@ func _on_target_exited(exited: CameraZone, body: Node3D) -> void:
 
 func _physics_process(delta: float) -> void:
 	if _in_set:
+		return
+	if _looking_closely:
+		var share: float = 1.0 - exp(-smoothing * delta)
+		global_transform = _glide(global_transform, _close_view, share, delta, max_speed)
+		fov = lerpf(fov, _close_fov, share)
 		return
 	var current: CameraZone = zone()
 	if current == null or target == null:

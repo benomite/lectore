@@ -13,6 +13,7 @@
   },
   "color": "#E9B96E",
   "party": "Cette semaine, tu as bien lu le mot {word} !",
+  "farewell": "C'était ton dernier colis ! Rentre vite à la Poste.",
   "speech": {
     "greeting": "Bonjour ! Je suis Madame Farine.",
     "request": "J'ai un mot sur mon sac. Il dit : farine.",

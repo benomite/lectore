@@ -119,11 +119,9 @@ func test_all_owned_gives_no_notable() -> void:
 func test_return_screen_announces_and_reads_the_notable() -> void:
 	var screen: RoundReturn = RETURN_SCENE.instantiate()
 	add_child_autofree(screen)
-	var spoken: Array[String] = []
-	screen.speaker = func(text: String) -> void: spoken.append(text)
 	var lines: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://data/round.json")) as Dictionary)["lines"]
 	screen.open({"stamps": 1, "reward": {"id": "timbre_moulin", "text": "un timbre"}, "notable": notable[0]}, lines)
 	assert_string_contains(screen.notable_line_text(), str(notable[0]["text"]))
-	assert_string_contains(spoken[0], str(notable[0]["text"]))
+	assert_string_contains(str(get_node(^"/root/ReadAloud").get(&"last_instruction")), str(notable[0]["text"]))
 	screen.open({"stamps": 1, "reward": {"id": "timbre_moulin", "text": "un timbre"}, "notable": {}}, lines)
 	assert_eq(screen.notable_line_text(), "", "pas de ligne notable sans objet notable")

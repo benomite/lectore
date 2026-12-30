@@ -156,6 +156,10 @@ func current_step() -> Dictionary:
 	return steps[current] if current >= 0 and current < steps.size() else {}
 
 
+func steps_left() -> Array[Dictionary]:
+	return steps.slice(maxi(current, 0))
+
+
 func is_running() -> bool:
 	return not current_step().is_empty()
 

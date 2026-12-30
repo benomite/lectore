@@ -13,6 +13,7 @@
   },
   "color": "#9C8BC4",
   "party": "Chut, le mot {word} est dans mon livre !",
+  "farewell": "C'était le dernier ! On t'attend à la Poste.",
   "speech": {
     "greeting": "Bonjour ! Je suis Mila.",
     "request": "J'ai un mot sur mon livre. Il dit : histoire.",

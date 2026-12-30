@@ -13,6 +13,7 @@ const KEY_ENV: String = "ELEVENLABS_API_KEY"
 const KEY_FILE: String = ".config/lectore/elevenlabs.key"
 const URL: String = "https://api.elevenlabs.io/v1/text-to-speech/%s?output_format=mp3_44100_128"
 const TIMEOUT_SECONDS: float = 60.0
+const READY: String = "Les voix sont prêtes (%d nouveaux clips)."
 
 ## Le moteur de voix (clé de cache, dossier du cache) : l'autoload Speech, ou celui d'un test.
 var speech: Node = null
@@ -38,25 +39,41 @@ static func read_key(home: String = "") -> String:
 	return FileAccess.get_file_as_string(path).strip_edges() if FileAccess.file_exists(path) else ""
 
 
-## Les textes de `texts` qui ne sont pas encore dans le cache.
-func missing(texts: PackedStringArray) -> PackedStringArray:
+## Prépare la voix de lecture puis celle de chaque habitant ; s'arrête au premier échec.
+func generate_round(week: Dictionary, rule_dirs: PackedStringArray) -> Dictionary:
+	var report: Dictionary = await generate(RoundTexts.reader_texts(week, rule_dirs))
+	var by_villager: Dictionary = RoundTexts.villager_texts(week, rule_dirs)
+	for who: String in by_villager:
+		if int(report["failed"]) > 0:
+			return report
+		var one: Dictionary = await generate(by_villager[who], who)
+		for count: String in ["requested", "cached", "written", "failed"]:
+			report[count] = int(report[count]) + int(one[count])
+		if int(one["requested"]) > 0:
+			report["message"] = one["message"] if int(one["failed"]) > 0 else READY % int(report["written"])
+	return report
+
+
+## Les textes de `texts` qui ne sont pas encore dans le cache, dits par `who`.
+func missing(texts: PackedStringArray, who: String = "") -> PackedStringArray:
 	var out := PackedStringArray()
 	for text: String in texts:
-		if not _speech().call(&"has_cached", text):
+		if not _speech().call(&"has_cached", text, who):
 			out.append(text)
 	return out
 
 
 ## Génère ce qui manque pour `texts`, un clip après l'autre. Renvoie un compte rendu :
 ## { requested, cached, written, failed, message } ; `message` est du texte simple pour le parent.
-func generate(texts: PackedStringArray) -> Dictionary:
-	var todo: PackedStringArray = missing(texts)
+func generate(texts: PackedStringArray, who: String = "") -> Dictionary:
+	var todo: PackedStringArray = missing(texts, who)
 	var report: Dictionary = {"requested": todo.size(), "cached": texts.size() - todo.size(), "written": 0, "failed": 0, "message": ""}
 	if todo.is_empty():
 		report["message"] = "Toutes les voix sont déjà prêtes."
 		return report
 	var api_key: String = key if key != "" else read_key(key_home)
-	var cfg: Dictionary = _speech().get(&"config")
+	var cfg: Dictionary = (_speech().get(&"config") as Dictionary).duplicate()
+	cfg["voice_id"] = _speech().call(&"voice_id_of", who)
 	if api_key == "" and not fetcher.is_valid():
 		report["failed"] = todo.size()
 		report["message"] = "Pas de clé ElevenLabs sur cet ordinateur : le jeu lira avec la voix du système."
@@ -69,19 +86,19 @@ func generate(texts: PackedStringArray) -> Dictionary:
 	for index: int in todo.size():
 		progress.emit("Voix : %d sur %d…" % [index + 1, todo.size()])
 		var result: Dictionary = await _fetch(todo[index], cfg, api_key)
-		if not bool(result.get("ok", false)) or not _write(todo[index], result.get("bytes", PackedByteArray())):
+		if not bool(result.get("ok", false)) or not _write(todo[index], who, result.get("bytes", PackedByteArray())):
 			report["failed"] = todo.size() - index
 			report["message"] = "Les voix n'ont pas toutes pu être préparées (%s) : %d clips lus avec la voix du système, le reste est prêt." % [str(result.get("error", "écriture impossible")), todo.size() - index]
 			return report
 		report["written"] = int(report["written"]) + 1
-	report["message"] = "Les voix sont prêtes (%d nouveaux clips)." % todo.size()
+	report["message"] = READY % todo.size()
 	return report
 
 
-func _write(text: String, bytes: PackedByteArray) -> bool:
+func _write(text: String, who: String, bytes: PackedByteArray) -> bool:
 	if bytes.is_empty():
 		return false
-	var f: FileAccess = FileAccess.open(str(_speech().call(&"cache_path", text)), FileAccess.WRITE)
+	var f: FileAccess = FileAccess.open(str(_speech().call(&"cache_path", text, who)), FileAccess.WRITE)
 	if f == null:
 		return false
 	f.store_buffer(bytes)

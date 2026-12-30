@@ -15,12 +15,15 @@ const SETTLED: float = 0.12
 const HOP_EVERY: float = 2.6
 const HOP_SECONDS: float = 0.35
 const HOP_HEIGHT: float = 0.16
+const TALK_RATE: float = 13.0
+const TALK_NOD: float = 0.32
 const CALLING_SECONDS: float = 2.4
 const CALLING_RADIUS: float = 1.1
 const CALLING_HEIGHT: float = 1.5
 const CALLING_TURN: float = 4.2
 
 var perched: bool = false
+var talking: bool = false
 
 var _goal: Vector3
 var _watched: Vector3
@@ -77,6 +80,7 @@ func advance(seconds: float) -> void:
 	global_position = global_position.lerp(_goal, 1.0 - exp(-CATCH_UP * seconds))
 	var way: Vector3 = _watched - global_position
 	rotation.y = lerp_angle(rotation.y, atan2(way.x, way.z), minf(1.0, CATCH_UP * seconds))
+	_model.rotation.x = sin(_clock * TALK_RATE) * TALK_NOD if talking else 0.0
 	if is_settled():
 		var hop: float = minf(fmod(_clock, HOP_EVERY) / HOP_SECONDS, 1.0)
 		_model.position.y = sin(PI * hop) * HOP_HEIGHT

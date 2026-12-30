@@ -109,7 +109,8 @@ class RoundVoicesTest(unittest.TestCase):
 
     def test_round_texts_match_the_shared_fixture_round_texts_gd_is_tested_on(self):
         fixture = json.loads((ROOT / "tests/fixtures/round_texts.json").read_text())
-        self.assertEqual(vc.round_texts(ROOT, fixture["week"]), fixture["texts"],
+        self.assertEqual({"texts": vc.reader_texts(ROOT, fixture["week"]), "villagers": vc.villager_texts(ROOT, fixture["week"])},
+                         {"texts": fixture["texts"], "villagers": fixture["villagers"]},
                          "relancer python3 tools/voices/round_texts_fixture.py")
 
     def test_every_round_line_is_covered_with_every_stamp_count_and_reward(self):
@@ -210,7 +211,6 @@ class RoundVoicesTest(unittest.TestCase):
             for template in templates:
                 for w in kind_words:
                     self.assertSpoken(template.replace("{word}", w["text"]))
-        self.assertSpoken("Un habitant va te dicter une grande lettre. Va à la boulangerie.")
 
     def test_parcel_count_choice_labels_and_blank_sentence_are_covered(self):
         for text in ("bateau", "bateaux", "bateaus", "chat", "chats", "chatx", "cadeaus"):
@@ -298,8 +298,11 @@ class OneCommandTest(unittest.TestCase):
             code = vc.main(self.args)
         return code, out.getvalue(), fetch.call_count
 
+    def clips_of_every_voice(self):
+        return len(vc.reader_texts(ROOT, WEEK)) + sum(len(texts) for texts in vc.villager_texts(ROOT, WEEK).values())
+
     def test_first_run_generates_everything_and_says_how_many(self):
-        total = len(vc.round_texts(ROOT, WEEK))
+        total = self.clips_of_every_voice()
         code, out, calls = self.run_main()
         self.assertEqual(code, 0)
         self.assertEqual(calls, total)
@@ -307,7 +310,7 @@ class OneCommandTest(unittest.TestCase):
         self.assertIn("0 venus du cache", out)
 
     def test_second_run_generates_nothing(self):
-        total = len(vc.round_texts(ROOT, WEEK))
+        total = self.clips_of_every_voice()
         self.run_main()
         code, out, calls = self.run_main()
         self.assertEqual(code, 0)

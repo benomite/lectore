@@ -129,26 +129,9 @@ func test_an_inhabitant_does_not_replay_a_context_within_three_rounds_when_there
 			recent.push_front(ids)
 
 
-func test_instructions_and_map_labels_name_the_place_not_a_colour() -> void:
-	var expected: Dictionary = {
-		"HouseA": "boulangerie",
-		"HouseB": "rivière",
-		"HouseC": "jardin de Papi Gaston",
-		"HouseD": "moulin de Basile",
-		"HouseE": "ferme de Rose",
-		"HouseF": "bibliothèque de Mila",
-	}
-	for house: String in expected:
-		for key: String in ["go_delivery", "go_big"]:
-			var line: String = str((lines[key] as Dictionary)[house])
-			assert_string_contains(line, expected[house], "%s %s" % [key, house])
-			for sentence: String in line.split("."):
-				assert_true(ContextPicker.word_count(sentence) <= 10, "%s : « %s » reste court" % [house, sentence])
-		var label: String = str((lines["places"] as Dictionary)[house])
-		assert_true(ContextPicker.word_count(label) <= 4, "%s : une étiquette courte" % house)
-		for text: String in [str((lines["go_delivery"] as Dictionary)[house]), str((lines["go_big"] as Dictionary)[house]), label]:
-			for colour: String in COLOURS:
-				assert_false(text.to_lower().split(" ").has(colour), "%s : « %s » ne nomme pas une couleur" % [house, text])
-	assert_eq((lines["go_delivery"] as Dictionary)["HouseA"], "Livre le colis à la boulangerie.")
-	assert_eq((lines["go_delivery"] as Dictionary)["HouseB"], "Livre le colis à l'atelier au bord de la rivière.")
-	assert_eq((lines["go_delivery"] as Dictionary)["HouseC"], "Livre le colis au jardin de Papi Gaston.")
+func test_every_house_is_named_in_a_few_words_on_its_parcels_and_its_sign() -> void:
+	for house: String in SessionDirector.HOUSES:
+		var label: String = str(lines["places"][house])
+		assert_between(ContextPicker.word_count(label), 1, 2, "%s : une étiquette courte" % house)
+		for colour: String in COLOURS:
+			assert_false(label.to_lower().split(" ").has(colour), "%s : « %s » ne nomme pas une couleur" % [house, label])

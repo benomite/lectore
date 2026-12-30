@@ -1,50 +1,16 @@
 {
   "version": 1,
   "lines": {
-    "go_delivery": {
-      "HouseA": "Livre le colis à la boulangerie.",
-      "HouseB": "Livre le colis à l'atelier au bord de la rivière.",
-      "HouseC": "Livre le colis au jardin de Papi Gaston.",
-      "HouseD": "Livre le colis au moulin de Basile.",
-      "HouseE": "Livre le colis à la ferme de Rose.",
-      "HouseF": "Livre le colis à la bibliothèque de Mila."
-    },
-    "go_big": {
-      "HouseA": "Un habitant va te dicter une grande lettre. Va à la boulangerie.",
-      "HouseB": "Un habitant va te dicter une grande lettre. Va à l'atelier au bord de la rivière.",
-      "HouseC": "Un habitant va te dicter une grande lettre. Va au jardin de Papi Gaston.",
-      "HouseD": "Un habitant va te dicter une grande lettre. Va au moulin de Basile.",
-      "HouseE": "Un habitant va te dicter une grande lettre. Va à la ferme de Rose.",
-      "HouseF": "Un habitant va te dicter une grande lettre. Va à la bibliothèque de Mila."
-    },
     "welcome_greeting": "Bonjour ! Je suis Madame Farine, la boulangère. Bienvenue à la Poste !",
     "welcome_job": "Tu es le facteur du village : tu portes le courrier à tout le monde. Pour le livrer, il faut le lire !",
     "welcome_move": "D'abord, marche un peu. Utilise {move}.",
     "welcome_move_ok": "Bravo, tu sais marcher !",
     "welcome_interact": "Maintenant, appuie sur {interact}. C'est le bouton pour agir.",
     "welcome_interact_ok": "Bien joué !",
-    "welcome_read_aloud": "Si un mot est trop dur, appuie sur {read_aloud} : le jeu le lit à voix haute.",
+    "welcome_read_aloud": "Si un mot est trop dur, appuie sur {read_aloud} : l'oiseau bleu te le lit.",
     "welcome_read_aloud_ok": "Super ! Tu peux le faire quand tu veux.",
-    "welcome_go": "Tu sais tout ! Allons livrer le courrier.",
-    "short_greeting": "Re-bonjour, facteur ! Du courrier t'attend.",
-    "first_walk": {
-      "sort": "Les colis se rangent d'abord : ainsi, chaque courrier ira chez le bon habitant.",
-      "delivery": {
-        "HouseA": "Madame Farine attend son colis : suis l'oiseau bleu et va le lui porter !",
-        "HouseB": "Zoé attend son colis : suis l'oiseau bleu et va le lui porter !",
-        "HouseC": "Papi Gaston attend son colis : suis l'oiseau bleu et va le lui porter !",
-        "HouseD": "Basile attend son colis : suis l'oiseau bleu et va le lui porter !",
-        "HouseE": "Rose attend son colis : suis l'oiseau bleu et va le lui porter !",
-        "HouseF": "Mila attend son colis : suis l'oiseau bleu et va le lui porter !"
-      },
-      "big": "Suis l'oiseau bleu : l'habitant a besoin de toi pour écrire sa lettre.",
-      "return": "Au bureau de poste, tu auras ton tampon pour ta tournée."
-    },
-    "first_exercise": {
-      "delivery": "Lis bien : tes réponses aident l'habitant à recevoir son colis.",
-      "big": "Écoute la lettre et écris-la : l'habitant pourra la lire."
-    },
-    "go_return": "Bravo ! Rentre au bureau de poste.",
+    "welcome_go": "Tu sais tout ! Tes colis sont là. Lis l'étiquette : elle dit chez qui aller.",
+    "short_greeting": "Re-bonjour, facteur ! Tes colis sont prêts.",
     "return_title": "Tournée finie !",
     "stamp_one": "Un tampon sur ta carte !",
     "stamp_many": "{n} tampons sur ta carte !",
@@ -56,7 +22,6 @@
     "party_notable": "Pour te dire merci, le village te donne {notable} !",
     "party_go": "Parle aux habitants. Quand tu veux, appuie sur {interact} pour finir la fête.",
     "bike_gift": "{prenom}, j'ai un cadeau pour toi : un vélo ! Appuie sur {bell} pour faire sonner sa sonnette.",
-    "map_intro": "Va au tableau de la carte, près du bureau de poste, et appuie sur {interact}.",
     "places": {
       "PostOffice": "La Poste",
       "HouseA": "Le Pain",
@@ -96,6 +61,29 @@
       "Bonjour ! Il fait beau, je suis contente.",
       "Tu es notre facteur ? Quelle chance !",
       "J'ai des amis dans toutes les rues."
+    ]
+  },
+  "said_by": {
+    "mme_farine": [
+      "welcome_greeting",
+      "welcome_job",
+      "welcome_move",
+      "welcome_move_ok",
+      "welcome_interact",
+      "welcome_interact_ok",
+      "welcome_read_aloud",
+      "welcome_read_aloud_ok",
+      "welcome_go",
+      "short_greeting",
+      "party_title",
+      "party_notable",
+      "party_go"
+    ],
+    "leon_pecheur": [
+      "bike_gift"
+    ],
+    "passer_by": [
+      "passer_by"
     ]
   }
 }

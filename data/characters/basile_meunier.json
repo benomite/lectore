@@ -13,6 +13,7 @@
   },
   "color": "#C9B28A",
   "party": "Le mot {word} ? Je l'ai moulu pour toi !",
+  "farewell": "Tes bras sont vides ! Rentre à la Poste.",
   "speech": {
     "greeting": "Bonjour ! Je suis Basile, le meunier.",
     "request": "J'ai un mot sur ma porte. Il dit : moulin.",

@@ -13,6 +13,7 @@
   },
   "color": "#7FA7C9",
   "party": "Tu as écrit {word} : je le peins en grand !",
+  "farewell": "Plus un seul colis ! Tu peux rentrer à la Poste.",
   "speech": {
     "greeting": "Salut ! Je suis Zoé, la peintre.",
     "request": "J'ai un mot sur ma toile. Il dit : couleur.",

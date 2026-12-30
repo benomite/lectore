@@ -133,7 +133,7 @@ Outil : **ElevenLabs** (Benoît fournit une clé, à utiliser **avec parcimonie*
 
 ### Une voix française
 
-La voix est celle d'une conteuse française (Mélanie), avec le modèle `eleven_v4` et `language: "fr"`, qui interdit au modèle de deviner la langue d'un mot seul. Une voix étrangère, même avec un modèle multilingue, garde son accent : ne choisir qu'une voix dont le français est la langue d'origine.
+L'oiseau bleu, qui lit les mots, les consignes et les adresses, a la voix d'une conteuse française (Mélanie). Chaque habitant a la sienne, d'origine française aussi (`villager_voices` dans `data/voice.json`), générée seulement pour ses propres phrases (`villager_texts`). Toutes utilisent le modèle `eleven_v4` et `language: "fr"`, qui interdit au modèle de deviner la langue d'un mot seul. Une voix étrangère, même avec un modèle multilingue, garde son accent : ne choisir qu'une voix dont le français est la langue d'origine.
 
 Un son ou une lettre seule est souvent mal lu (« t » devient « top ») : `spoken_as`, dans `data/voice.json`, donne ce qu'il faut faire dire à la voix (« t » : « té »). La clé de cache garde le texte du jeu.
 
@@ -170,7 +170,6 @@ Fournisseur LLM de la construction de semaine (ADR [0003](decisions/0003-llm-esp
 
 - Prononciation des mots isolés (homographes, liaisons) : le parent écoute chaque mot à la validation et peut régénérer.
 - Lecture syllabe par syllabe : à étudier (générer chaque syllabe ou utiliser les timestamps d'alignement ElevenLabs).
-- Une voix par habitant : plus tard.
 - Steam : les voix générées par IA relèvent aussi de la divulgation IA.
 
 ## Sons et musique

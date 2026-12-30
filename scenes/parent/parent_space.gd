@@ -200,7 +200,7 @@ func _prepare_voices(week: Dictionary) -> void:
 	var rule_dirs := PackedStringArray([RuleCatalog.DIR])
 	if DirAccess.dir_exists_absolute(rules_dir):
 		rule_dirs.append(rules_dir)
-	var report: Dictionary = await voice_generator.generate(RoundTexts.round_texts(week, rule_dirs))
+	var report: Dictionary = await voice_generator.generate_round(week, rule_dirs)
 	_on_voice_progress(str(report["message"]))
 	voices_finished.emit(voice_message)
 

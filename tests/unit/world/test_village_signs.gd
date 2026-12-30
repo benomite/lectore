@@ -202,3 +202,16 @@ func test_every_tree_crown_can_hide_a_sign_and_never_stops_the_postman() -> void
 		assert_eq(crowns.size(), 1, kind)
 		assert_eq(crowns[0].get_child_count(), plants.spots.size(), kind)
 	assert_eq(round_scene.postman().collision_mask & Solids.FOLIAGE, 0)
+
+
+func test_no_other_board_stands_behind_the_words_of_an_exercise() -> void:
+	var signs_node: VillageSigns = round_scene.signs()
+	var building: Building = signs_node.get_parent().find_child("HouseA", true, false) as Building
+	var doorstep: Doorstep = Doorstep.of(building)
+	add_child_autofree(doorstep)
+	signs_node.make_room_for(doorstep, "HouseA")
+	var hidden: Array = signs_node.boards().filter(func(board: MeshInstance3D) -> bool: return not board.is_visible_in_tree())
+	assert_gt(hidden.size(), 1, "son enseigne et le carrefour voisin")
+	signs_node.bring_back()
+	for board: MeshInstance3D in signs_node.boards():
+		assert_true(board.is_visible_in_tree(), board.name)

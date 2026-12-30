@@ -113,7 +113,6 @@ func test_an_old_profile_loads_with_only_the_post_office() -> void:
 	state.load_all()
 	assert_eq(state.known_places(), ["PostOffice"] as Array[String])
 	assert_eq(state.rewards, ["casquette"] as Array[String], "le reste du profil est intact")
-	assert_false(state.map_introduced)
 
 
 # --- Une livraison enregistre son lieu ---
@@ -232,59 +231,6 @@ func _press(action: StringName) -> void:
 		round_scene.village_map()._unhandled_input(event)
 	else:
 		round_scene._unhandled_input(event)
-
-
-# --- La première fois, on présente le bouton ---
-
-
-func test_the_map_button_is_introduced_once_written_and_read_aloud() -> void:
-	await _start_round()
-	var spoken: Array[String] = []
-	round_scene.speaker = func(text: String) -> void: spoken.append(text)
-	await _play_to_free()
-	var intro: String = round_scene.map_intro_line()
-	assert_string_contains(intro, InputHints.glyph(&"interact"), "le nom du bouton, donné par InputHints")
-	assert_string_contains(round_scene.instruction_text(), intro, "écrite")
-	assert_true(spoken.any(func(text: String) -> bool: return text.contains(intro)), "lue à voix haute")
-	assert_true(state.map_introduced, "gardé dans le profil")
-	# Une deuxième tournée : plus de présentation.
-	spoken.clear()
-	round_scene._on_return_closed()
-	assert_false(round_scene.instruction_text().contains(intro), "dite une seule fois")
-
-
-func test_the_map_line_names_the_button_of_the_controller_picked_up_while_it_is_shown() -> void:
-	var hints: Node = get_node(^"/root/InputHints")
-	hints.call(&"_switch_to", InputHints.KEYBOARD, -1)
-	await _start_round()
-	await _play_to_free()
-	var on_keyboard: String = round_scene.map_intro_line()
-	assert_string_contains(round_scene.instruction_text(), on_keyboard, "au clavier, la phrase nomme sa touche")
-	hints.call(&"_switch_to", InputHints.DUALSENSE, 0)
-	var on_pad: String = round_scene.map_intro_line()
-	assert_string_contains(on_pad, "Croix", "le nom du bouton de la manette")
-	assert_string_contains(round_scene.instruction_text(), on_pad, "la manette prise en main : son bouton")
-	assert_false(round_scene.instruction_text().contains(on_keyboard), "plus de touche du clavier")
-	assert_string_contains(str(get_node(^"/root/ReadAloud").get(&"last_instruction")), on_pad, "relue avec le bon bouton")
-	hints.call(&"_switch_to", InputHints.KEYBOARD, -1)
-
-
-func test_every_device_has_an_intro_line_naming_its_own_button() -> void:
-	await _start_round()
-	var hints: Node = get_node(^"/root/InputHints")
-	for device: StringName in [InputHints.KEYBOARD, InputHints.XBOX, InputHints.SWITCH_PRO, InputHints.DUALSENSE, InputHints.GENERIC]:
-		hints.call(&"_switch_to", device, -1)
-		assert_string_contains(round_scene.map_intro_line(), InputHints.glyph_for(device, &"interact"), String(device))
-		assert_false(round_scene.map_intro_line().contains("{"), "aucun repère laissé : %s" % device)
-	hints.call(&"_switch_to", InputHints.KEYBOARD, -1)
-
-
-func test_entering_free_time_only_says_where_the_map_is() -> void:
-	await _start_round()
-	await _play_to_free()
-	var text: String = round_scene.instruction_text()
-	assert_string_contains(text, "tableau de la carte")
-	assert_false(text.contains("Promène-toi"), "le reste se découvre")
 
 
 func test_the_first_postcard_is_hidden_near_the_post_office() -> void:

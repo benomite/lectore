@@ -9,6 +9,7 @@ extends RefCounted
 ## la leçon complète arrive à chaque étape, les précédentes de sa page restent affichées ; le rappel tient
 ## en une seule étape. `say` est ce que le bouton de lecture dit de la ligne, ou de l'étape.
 
+const TEACHER: String = "mila_bibliothecaire"
 const FULL: String = "full"
 const REMINDER: String = "reminder"
 ## Débit de la voix, et durée au-delà de laquelle la leçon complète n'est plus « courte ».

@@ -2,7 +2,7 @@ class_name RoundReturn
 extends Control
 ## Le retour au bureau de poste (docs/01 « Boucle de jeu ») : un tampon de plus sur la carte de
 ## tournée et une récompense, toujours, quel que soit le nombre d'erreurs. Tout est écrit sur
-## des WordLabel (lus par le bouton de lecture) et dit à voix haute à l'ouverture.
+## des WordLabel, que l'oiseau bleu lit quand on le lui demande (bouton de lecture).
 
 signal closed
 ## Le tampon vient de se poser sur la carte (le carillon part à ce moment).
@@ -15,8 +15,6 @@ const CARD_SLOTS: int = 10
 const STAMP_SIZE: Vector2 = Vector2(64, 64)
 const WORD_LABEL: PackedScene = preload("res://scenes/ui/word_label.tscn")
 
-## Lit un texte à voix haute. Par défaut `Speech.speak` ; les tests le remplacent.
-var speaker: Callable = _speak_with_speech
 ## Délai avant que `Continuer` réponde : un appui de trop ne ferme pas l'écran sans qu'on l'ait vu.
 var min_show_s: float = 1.5
 ## Tampons sur la carte (la tournée qui finit comprise).
@@ -100,7 +98,7 @@ func open(summary: Dictionary, lines: Dictionary) -> void:
 	_fill_card()
 	visible = true
 	_opened_ms = Time.get_ticks_msec()
-	_say(" ".join(PackedStringArray([_title.text, _stamp_line.text, _reward_line.text if _reward_line.visible else "", _notable_line.text if _notable_line.visible else "", " ".join(announcements)])).strip_edges())
+	_offer_to_read(" ".join(PackedStringArray([_title.text, _stamp_line.text, _reward_line.text if _reward_line.visible else "", _notable_line.text if _notable_line.visible else "", " ".join(announcements)])).strip_edges())
 	if is_inside_tree():
 		_continue.grab_focus()
 
@@ -109,11 +107,10 @@ func is_envelope_open() -> bool:
 	return _envelope.is_open()
 
 
-func _say(spoken: String) -> void:
+func _offer_to_read(spoken: String) -> void:
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")
 	if reader != null:
 		reader.call(&"set_instruction", spoken)
-	speaker.call(spoken)
 
 
 ## Vrai quand la page de la lettre d'histoire est à l'écran.
@@ -154,7 +151,7 @@ func _show_letter() -> void:
 		label.colored_syllables = true
 	_opened_ms = Time.get_ticks_msec()
 	_envelope.open_up()
-	_say(_letter_text.text)
+	_offer_to_read(_letter_text.text)
 
 
 ## Tampons pleins sur la carte en cours.
@@ -289,9 +286,3 @@ func _on_continue_input(event: InputEvent) -> void:
 	if clicked or event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
 		_continue.accept_event()
 		close()
-
-
-func _speak_with_speech(text: String) -> void:
-	var speech: Node = get_node_or_null(^"/root/Speech")
-	if speech != null:
-		speech.call(&"speak", text)

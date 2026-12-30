@@ -13,6 +13,7 @@
   },
   "color": "#D9A0A0",
   "party": "Tu as semé le mot {word}, il a bien poussé !",
+  "farewell": "Tu as fini ta tournée ! Rentre à la Poste.",
   "speech": {
     "greeting": "Bonjour ! Je suis Rose, la fermière.",
     "request": "J'ai un mot sur mon panier. Il dit : panier.",

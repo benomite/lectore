@@ -1,7 +1,7 @@
 extends GutTest
 ## P1-11 : une tournée jouée de bout en bout dans le village, avec les vrais gabarits. Même en
-## ratant toutes les réponses, l'enfant n'est jamais bloqué : chaque trajet a sa consigne et sa
-## flèche, chaque exercice finit, et le retour montre un tampon et une récompense.
+## ratant toutes les réponses, l'enfant n'est jamais bloqué : chaque trajet a son colis adressé et
+## son oiseau, chaque exercice finit, et le retour montre un tampon et une récompense.
 
 const SCENE: PackedScene = preload("res://scenes/main/round.tscn")
 const DIRECTOR := preload("res://scripts/core/session_director.gd")
@@ -103,12 +103,19 @@ func _fail_everything(exercise: Exercise) -> void:
 	await wait_process_frames(3)
 
 
+func _address_of(place: String) -> PackedStringArray:
+	var lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/round.json"))["lines"]
+	var who: Dictionary = round_scene.characters[ContextPicker.character_of(place, round_scene.characters)]
+	return PackedStringArray([who["name"], lines["places"][place]])
+
+
 func test_all_wrong_round_reaches_the_return_with_stamp_and_reward() -> void:
 	round_scene.start(5)
 	for action in MAX_ACTIONS:
 		match round_scene.phase:
 			RoundScene.Phase.WALK:
-				assert_ne(round_scene.instruction_text(), "", "une consigne écrite pour chaque trajet")
+				if director.current_step()["kind"] != RoundBuilder.KIND_RETURN:
+					assert_eq(round_scene.postman().parcels().top().address, _address_of(round_scene.target), "l'adresse est écrite sur le colis qu'il porte")
 				_assert_the_bird_shows_the_way_to_the_door()
 				await _go_to(round_scene.target)
 			RoundScene.Phase.EXERCISE:
@@ -130,7 +137,7 @@ func test_all_wrong_round_reaches_the_return_with_stamp_and_reward() -> void:
 	assert_eq(round_scene.phase, RoundScene.Phase.FREE, "puis le temps libre")
 	assert_true(round_scene.postman().controlled, "le facteur marche de nouveau")
 	await wait_physics_frames(2)
-	assert_false(round_scene.guide().visible, "l'oiseau bleu ne guide personne en temps libre")
+	assert_true(round_scene.postman().parcels().is_empty(), "tout est livré")
 
 
 func test_the_round_starts_with_the_walk_to_the_first_house() -> void:
@@ -163,7 +170,7 @@ func test_the_blue_bird_leads_every_walk_and_turns_as_the_postman_walks() -> voi
 		if round_scene.phase == RoundScene.Phase.RETURN:
 			break
 		if round_scene.phase == RoundScene.Phase.EXERCISE:
-			assert_false(round_scene.guide().visible, "pas d'oiseau pendant un exercice")
+			assert_true(round_scene.guide().perched, "l'oiseau qui sait lire est posé près de lui pendant un exercice")
 			await _fail_everything(round_scene.exercise)
 		elif round_scene.phase == RoundScene.Phase.WALK:
 			_assert_the_bird_shows_the_way_to_the_door()
@@ -171,7 +178,7 @@ func test_the_blue_bird_leads_every_walk_and_turns_as_the_postman_walks() -> voi
 			await wait_physics_frames(2)
 			_assert_the_bird_shows_the_way_to_the_door()
 			await _go_to(round_scene.target)
-	assert_false(round_scene.guide().visible, "pas d'oiseau au retour")
+	assert_true(round_scene.guide().perched, "et au retour")
 
 
 func test_the_blue_bird_waits_on_the_sign_of_the_right_house_near_its_door() -> void:
@@ -235,7 +242,7 @@ func test_at_a_wrong_door_the_bird_comes_to_fetch_the_postman_without_a_word() -
 	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "une mauvaise porte n'ouvre rien")
 	assert_true(round_scene.guide().is_calling(), "l'oiseau tourne autour de lui")
 	assert_eq(round_scene.bubble_text(), "", "sans reproche écrit")
-	assert_eq(spoken.filter(func(text: String) -> bool: return text != round_scene.instruction_text()), [], "ni dit")
+	assert_eq(spoken, [] as Array[String], "ni dit")
 	await _walk_along([_door_front(round_scene.target)])
 	await wait_physics_frames(3)
 	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE, "la bonne porte ouvre la livraison")
@@ -287,7 +294,7 @@ func test_each_house_has_an_inhabitant_who_greets_laughs_kindly_and_thanks() -> 
 	round_scene.speaker = record
 	round_scene.exercise_opened.connect(func(exercise: Exercise) -> void: exercise.set(&"speaker", record))
 	round_scene.start(5)
-	assert_false(round_scene.inhabitant().visible, "personne ne salue au bureau de poste")
+	assert_null(round_scene.doorstep(), "personne ne salue au bureau de poste")
 	var houses: int = 0
 	for action in MAX_ACTIONS:
 		if round_scene.phase == RoundScene.Phase.RETURN:
@@ -305,20 +312,17 @@ func test_each_house_has_an_inhabitant_who_greets_laughs_kindly_and_thanks() -> 
 		spoken.clear()
 		await _go_to(round_scene.target)
 		houses += 1
-		var card: InhabitantCard = round_scene.inhabitant()
 		assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
-		assert_true(card.visible, "un habitant à la porte de %s" % step["place"])
-		assert_eq(card.name_text(), character["name"], "son nom sur une étiquette")
+		var resident: PaintedCharacter = round_scene.doorstep().resident
+		assert_eq(resident.model, InhabitantLook.model(character), "un habitant à la porte de %s" % step["place"])
+		assert_eq(round_scene.voices().speaker(), resident, "c'est lui qui parle")
 		assert_true(ContextPicker.word_count(lines["greeting"]) <= 10, "un salut de 10 mots au plus")
 		assert_eq(spoken[0], lines["greeting"], "il salue le facteur, lu à voix haute, avant l'exercice")
 		var exercise: Exercise = round_scene.exercise
-		var items: int = exercise.request.item_ids().size()
 		await _fail_everything(exercise)
-		assert_eq(card.puzzled_count, items * (RetryFlow.DEFAULT_MAX_ATTEMPTS), "il réagit à chaque erreur")
-		assert_eq(card.happy_count, items, "et se réjouit à chaque mot fini : la scène finit sur un succès")
 		assert_true(Array(lines["error"]).any(func(line: String) -> bool: return _says(spoken, line)), "une réplique drôle (%s, %s)" % [step["template"], spoken])
 		assert_true(Array(lines["success"]).any(func(line: String) -> bool: return _says(spoken, line)), "un merci (%s)" % step["template"])
-		assert_false(card.visible, "il referme sa porte quand la livraison est finie")
+		assert_null(round_scene.doorstep(), "il referme sa porte quand la livraison est finie")
 	assert_eq(houses, 3, "un habitant à chacune des trois maisons")
 
 
@@ -349,22 +353,19 @@ func test_delivery_is_played_on_the_doorstep_of_the_house() -> void:
 	assert_false(backdrop.visible, "plus de fond opaque plein écran dans un décor")
 
 
-## #260 : à la livraison, l'habitant de la maison est peint à côté de l'exercice et réagit : ravi à une
-## bonne réponse, perplexe et drôle à une erreur, avec la même peinture que sur la place.
-func test_the_inhabitant_beside_the_exercise_reacts_with_painted_faces() -> void:
-	var house: String = await _arrive_at_first_house()
-	var character: Dictionary = round_scene.characters[ContextPicker.character_of(house, round_scene.characters)]
-	var card: InhabitantCard = round_scene.inhabitant()
-	assert_true(card.has_portrait_art(), "%s est peint, pas un rond de couleur" % character["name"])
-	assert_eq(card.face_texture(), InhabitantLook.face(character, InhabitantLook.NEUTRAL))
+## #260 : à la livraison, l'habitant de la maison se tient devant sa porte et réagit de tout son corps.
+func test_the_inhabitant_at_his_door_reacts_to_each_answer() -> void:
+	await _arrive_at_first_house()
+	var resident: PaintedCharacter = round_scene.doorstep().resident
 	var exercise: Exercise = round_scene.exercise
 	var ids: Array = exercise.request.item_ids()
+	assert_false(resident.is_moved())
 	await exercise.answer(str(ids[0]), false)
-	assert_eq(card.expression, InhabitantLook.PUZZLED, "une erreur : sa tête perplexe")
-	assert_eq(card.face_texture(), InhabitantLook.face(character, InhabitantLook.PUZZLED))
+	assert_true(resident.is_moved(), "une erreur le fait vaciller")
+	await wait_seconds(PaintedCharacter.WOBBLE_SECONDS * 6.0)
+	assert_false(resident.is_moved())
 	await exercise.answer(str(ids[0]), true)
-	assert_eq(card.expression, InhabitantLook.HAPPY, "une bonne réponse : son visage ravi")
-	assert_eq(card.face_texture(), InhabitantLook.face(character, InhabitantLook.HAPPY))
+	assert_true(resident.is_moved(), "une bonne réponse le fait sauter de joie")
 
 
 ## #385 : entre la rue et le décor, la caméra ne traverse jamais le village (haies, pavés) : elle coupe sous un rideau
@@ -374,13 +375,16 @@ func test_the_camera_never_crosses_the_village_between_the_street_and_the_place(
 	var camera: GuidedCamera = round_scene.postman().get_parent().get_node("Camera") as GuidedCamera
 	var curtain: ColorRect = round_scene.find_child("Curtain", true, false) as ColorRect
 	camera_watch = CameraWatch.new(camera, round_scene.postman(), curtain)
-	get_tree().physics_frame.connect(camera_watch.sample)
 	round_scene.start(5)
+	camera.look_away()
+	while camera.rejoining():
+		await wait_physics_frames(5)
+	get_tree().physics_frame.connect(camera_watch.sample)
 	await _go_to(round_scene.target)
 	await wait_physics_frames(60)
 	assert_true(camera.in_set(), "la caméra est entrée dans le décor")
 	await _fail_everything(round_scene.exercise)
-	await wait_physics_frames(60)
+	await wait_seconds(AddressedParcel.FLIGHT_SECONDS + PaintedCharacter.HOP_SECONDS * 6.0 + 1.0)
 	get_tree().physics_frame.disconnect(camera_watch.sample)
 	assert_false(camera.in_set(), "et elle en est sortie")
 	assert_eq(camera_watch.crossing, [] as Array[Vector3], "jamais loin du facteur")
@@ -493,13 +497,12 @@ func test_free_play_riddle_then_collecting_the_postcard_moves_to_the_next() -> v
 	round_scene.speaker = func(text: String) -> void: spoken.append(text)
 	var cards: Array = state.postcards()
 	var first: Dictionary = cards[0]
-	assert_eq(round_scene.riddle_text(), str(first["riddle"]), "la devinette de la première carte")
+	assert_string_ends_with(round_scene.riddle_text(), str(first["riddle"]), "la devinette de la première carte")
 	assert_eq(round_scene.hidden_postcard_id(), str(first["id"]), "la carte est posée dans le village")
 	round_scene.postman().global_position = _hide_place(first)
 	await wait_physics_frames(3)
 	assert_true(state.postcards_found.has(str(first["id"])), "la trouvaille est notée")
 	assert_true(spoken.has(str(first["text"])), "la phrase de la carte est dite")
-	assert_eq(round_scene.bubble_text(), "", "la bulle se tait quand la devinette suivante paraît")
 	assert_eq(round_scene.postcard_reveal().found_id, str(first["id"]), "la carte se retourne en grand")
 	assert_eq(round_scene.riddle_text(), str((cards[1] as Dictionary)["riddle"]), "la devinette suivante")
 	assert_eq(round_scene.hidden_postcard_id(), str((cards[1] as Dictionary)["id"]))
@@ -510,7 +513,7 @@ func test_free_play_with_every_postcard_found_shows_no_riddle_and_places_nothing
 		state.postcards_found.append(str((card as Dictionary)["id"]))
 	await _reach_free()
 	assert_eq(round_scene.phase, RoundScene.Phase.FREE)
-	assert_eq(round_scene.riddle_text(), "")
+	assert_false(round_scene.riddle_text().contains("Je "), "plus de devinette : %s" % round_scene.riddle_text())
 	assert_eq(round_scene.hidden_postcard_id(), "")
 
 
@@ -520,7 +523,7 @@ func test_finding_the_last_postcard_removes_the_riddle() -> void:
 		state.postcards_found.append(str((card as Dictionary)["id"]))
 	await _reach_free()
 	var last: Dictionary = cards[cards.size() - 1]
-	assert_eq(round_scene.riddle_text(), str(last["riddle"]))
+	assert_string_ends_with(round_scene.riddle_text(), str(last["riddle"]))
 	round_scene.postman().global_position = _hide_place(last)
 	await wait_physics_frames(3)
 	assert_eq(state.next_postcard(), {} as Dictionary)
@@ -528,30 +531,20 @@ func test_finding_the_last_postcard_removes_the_riddle() -> void:
 	assert_eq(round_scene.hidden_postcard_id(), "")
 
 
-func test_free_time_shows_one_bubble_at_a_time_beside_the_postman() -> void:
+func test_the_bird_tells_the_riddle_to_who_comes_near_the_board() -> void:
+	state.postcards_found.append(str((state.postcards()[0] as Dictionary)["id"]))
 	await _reach_free()
-	assert_ne(round_scene.riddle_text(), "", "la devinette seule au départ")
-	round_scene.call(&"_say", "Ronron !")
-	await wait_physics_frames(2)
-	assert_eq(round_scene.bubble_text(), "Ronron !", "une bulle parle")
-	assert_eq(round_scene.riddle_text(), "", "la devinette s'efface pendant ce temps")
+	var spoken: Array[String] = []
+	round_scene.speaker = func(text: String) -> void: spoken.append(text)
+	round_scene.postman().global_position = Vector3(0.0, 0.0, 12.0)
+	await wait_physics_frames(3)
+	spoken.clear()
+	assert_eq(round_scene.bubble_text(), "", "loin du tableau, rien ne parle")
+	round_scene.postman().global_position = round_scene.board().global_position + Vector3(0.0, 0.0, 1.5)
+	await wait_physics_frames(3)
+	assert_eq(round_scene.bubble_text(), round_scene.riddle_text())
+	assert_eq(spoken, [round_scene.riddle_text()] as Array[String], "dite une seule fois")
+	assert_eq(round_scene.voices().speaker(), round_scene.guide(), "par l'oiseau bleu")
 	var bubble: Control = round_scene.get_node("%Bubble") as Control
 	var screen: Vector2 = round_scene.get_viewport().get_visible_rect().size
 	assert_true(Rect2(Vector2.ZERO, screen).encloses(Rect2(bubble.position, bubble.get_combined_minimum_size())), "dans l'écran")
-	bubble.visible = false
-	await wait_physics_frames(2)
-	assert_ne(round_scene.riddle_text(), "", "la devinette revient quand la bulle se tait")
-
-
-func test_no_empty_instruction_label_before_any_instruction() -> void:
-	var label: Control = round_scene.get_node("%Instruction")
-	assert_false(label.visible, "pas de pastille blanche vide sans consigne")
-
-
-func test_instruction_label_shows_when_text_and_hides_when_empty() -> void:
-	var label: Control = round_scene.get_node("%Instruction")
-	round_scene.call(&"_show_instruction", "Va au bureau de poste.")
-	assert_true(label.visible)
-	assert_eq(round_scene.instruction_text(), "Va au bureau de poste.")
-	round_scene.call(&"_show_instruction", "")
-	assert_false(label.visible)

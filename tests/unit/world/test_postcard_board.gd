@@ -47,6 +47,7 @@ func _round_scene() -> RoundScene:
 	add_child_autofree(scene)
 	await wait_physics_frames(2)
 	scene.start(5)
+	scene.postman().parcels().fill([] as Array[PackedStringArray])
 	spoken.clear()
 	return scene
 

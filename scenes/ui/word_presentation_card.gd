@@ -10,7 +10,7 @@ const WORD_LABEL: PackedScene = preload("res://scenes/ui/word_label.tscn")
 const PICTURE_SIZE: Vector2 = Vector2(420.0, 420.0)
 const WORD_FONT_SIZE: int = 72
 const TEXT_FONT_SIZE: int = 36
-const TEXT_MAX_WIDTH: float = 1300.0
+const TEXT_MAX_WIDTH: float = 1150.0
 const SEPARATION: int = 18
 ## Délai avant que `Continuer` réponde : un appui de trop ne ferme pas la carte sans qu'on l'ait vue.
 var min_show_s: float = 1.0
@@ -30,12 +30,12 @@ func _ready() -> void:
 	backdrop.name = "Backdrop"
 	backdrop.color = Color(Palette.PAPER, 0.97)
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.offset_left = InhabitantCard.PORTRAIT_ZONE_WIDTH
+	backdrop.anchor_left = Doorstep.EXERCISE_FRAME.position.x
 	add_child(backdrop)
 	var column := VBoxContainer.new()
 	column.name = "Column"
 	column.set_anchors_preset(Control.PRESET_FULL_RECT)
-	column.offset_left = InhabitantCard.PORTRAIT_ZONE_WIDTH
+	column.anchor_left = Doorstep.EXERCISE_FRAME.position.x
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override(&"separation", SEPARATION)
 	add_child(column)
@@ -91,7 +91,7 @@ func close() -> void:
 	closed.emit()
 
 
-## Le rectangle (en pixels d'écran) où la carte se pose : toujours le même, à droite de l'habitant.
+## Le rectangle (en pixels d'écran) où la carte se pose : toujours le même, à droite de l'habitant et du facteur.
 func card_rect() -> Rect2:
 	return (get_node("Backdrop") as Control).get_global_rect()
 

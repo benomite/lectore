@@ -1,6 +1,16 @@
 {
   "version": 1,
   "voice_id": "GoEy5CmodqJy0T9AxjLk",
+  "villager_voices": {
+    "mme_farine": "d3AXX0BlgJHYFCuH9X88",
+    "papi_gaston": "aQROLel5sQbj1vuIVi6B",
+    "zoe_peintre": "O31r762Gb3WFygrEOGh0",
+    "basile_meunier": "papd083UqIoSWdSkh3fG",
+    "rose_fermiere": "KSyQzmsYhFbuOhqj1Xxv",
+    "mila_bibliothecaire": "YxrwjAKoUKULGd0g8K9Y",
+    "leon_pecheur": "AfbuxQ9DVtS4azaxN1W7",
+    "passer_by": "b6nVfb3l2zshrLZTvqbs"
+  },
   "model": "eleven_v4",
   "language": "fr",
   "stability": 0.5,

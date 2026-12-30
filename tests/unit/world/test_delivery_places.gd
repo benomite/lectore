@@ -1,6 +1,6 @@
 extends GutTest
 ## Dans une vraie tournée, chaque livraison se joue devant la vraie maison du village, et l'exercice tient dans
-## son cadre, à côté de l'habitant peint sur sa carte (#260).
+## son cadre, à côté de l'habitant et du facteur debout devant la porte (#260).
 
 const SCENE: PackedScene = preload("res://scenes/main/round.tscn")
 const DIRECTOR := preload("res://scripts/core/session_director.gd")
@@ -106,9 +106,11 @@ func _check_the_exercise_sits_beside_the_inhabitant(doorstep: Doorstep) -> void:
 		if control.is_visible_in_tree() and rect.has_area() and not frame_px.encloses(rect):
 			spilled.append("%s %s" % [exercise.get_path_to(control), rect])
 	assert_eq(spilled, [] as Array[String], "%s : l'exercice (%s) et son fond tiennent dans le cadre" % [doorstep.name, exercise.request.template_id])
+	if str(director.current_step()["kind"]) == RoundBuilder.KIND_DELIVERY and not doorstep.is_a_stage:
+		for actor: Node3D in [doorstep.resident, round_scene.postman()]:
+			var head: Vector2 = _camera().unproject_position(actor.global_position + Vector3.UP * RoundScene.INHABITANT_HEIGHT)
+			assert_between(head.x, 0.0, frame_px.position.x, "%s : %s se voit à gauche du cadre" % [doorstep.name, actor.name])
 	var card: InhabitantCard = round_scene.inhabitant()
-	if str(director.current_step()["kind"]) == RoundBuilder.KIND_DELIVERY:
-		assert_true(card.has_portrait_art(), "%s : l'habitant est peint sur sa carte, pas un rond de couleur" % doorstep.name)
 	if not card.visible:
 		return
 	var portrait: Rect2 = (card.get_node("Frame") as Control).get_global_rect()

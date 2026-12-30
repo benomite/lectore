@@ -30,6 +30,6 @@ func test_each_preview_shows_its_moment_by_the_frame_the_capture_is_taken() -> v
 		assert_eq(round_scene.phase, MOMENTS[moment], "%s : phase" % moment)
 		if moment in ["greeting", "move", "interact", "read_aloud", "short"]:
 			assert_eq(round_scene.opening_stage, StringName(moment), "%s : phrase dite" % moment)
-		assert_ne(round_scene.bubble_text() + round_scene.instruction_text(), "", "%s : un texte à l'écran" % moment)
+		assert_ne(round_scene.bubble_text() + str(round_scene.postman().parcels().top()), "", "%s : un texte ou un colis à l'écran" % moment)
 		preview.queue_free()
 		await wait_physics_frames(2)

@@ -37,38 +37,26 @@ static func week_texts(week: Dictionary) -> PackedStringArray:
 	return out
 
 
-## Les clips d'une tournée sur `week`, sans doublon. `rule_dirs` : les dossiers de règles
+## Ce que lit l'oiseau bleu pendant une tournée sur `week`, un clip par phrase, sans doublon. `rule_dirs` : les dossiers de règles
 ## (celui du jeu, plus ceux que le parent aurait sur sa machine).
-static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedStringArray([RuleCatalog.DIR]), data_root: String = DATA_ROOT) -> PackedStringArray:
+static func reader_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedStringArray([RuleCatalog.DIR]), data_root: String = DATA_ROOT) -> PackedStringArray:
 	var words: Array = week.get("words", [])
 	var spoken := PackedStringArray()
 	spoken.append_array(week_texts(week))
 	var week_words: PackedStringArray = spoken.duplicate()
 	spoken.append_array(WordPresentation.spoken_texts(week))
 
-	var rewards_data: Dictionary = _json(data_root.path_join("rewards.json"))
-	var rewards: Array = []
-	for r: Variant in rewards_data.get("rewards", []):
-		rewards.append(str((r as Dictionary)["text"]))
-	var notables: Array = []
-	for r: Variant in rewards_data.get("notable", []):
-		notables.append(str((r as Dictionary)["text"]))
-	for line: String in _lines_of(_json(data_root.path_join("round.json")).get("lines", {})):
-		if "{n}" in line:
-			for n: int in range(2, MAX_STAMPS + 1):
-				spoken.append(line.replace("{n}", str(n)))
-		elif "{reward}" in line:
-			for r: String in rewards:
-				spoken.append(line.replace("{reward}", r))
-		elif "{notable}" in line:
-			for r: String in notables:
-				spoken.append(line.replace("{notable}", r))
-		elif _button_action_of(line) != &"":
-			var action: StringName = _button_action_of(line)
-			for profile: StringName in InputHints.GLYPHS:
-				spoken.append(line.replace("{%s}" % action, InputHints.glyph_for(profile, action)))
-		else:
-			spoken.append(line)
+	var round_data: Dictionary = _json(data_root.path_join("round.json"))
+	var rewards: PackedStringArray = _reward_names(data_root, "rewards")
+	var notables: PackedStringArray = _reward_names(data_root, "notable")
+	var villager_lines: Array = []
+	for line_ids: Array in (round_data.get("said_by", {}) as Dictionary).values():
+		villager_lines.append_array(line_ids)
+	var round_lines: Dictionary = round_data.get("lines", {})
+	for line_id: String in round_lines:
+		if not villager_lines.has(line_id):
+			for line: String in _lines_of(round_lines[line_id]):
+				spoken.append_array(_spoken_variants(line, rewards, notables))
 
 	# L'étiquette de la récompense, seule : le bouton de lecture la dit sans la phrase autour.
 	for r: String in rewards:
@@ -94,7 +82,6 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 	spoken.append_array(PackedStringArray(sorted_letters))
 	spoken.append_array(_sort_mail_labels(words))
 
-	var phrases := PackedStringArray()
 	for rule: Dictionary in _rules(rule_dirs):
 		if not (rule.get("templates", []) as Array).has("parcel_count"):
 			continue
@@ -111,14 +98,13 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 			for count: int in range(1, MAX_COUNT + 1):
 				var number: String = singular[0] if count == 1 and singular.size() > 1 else str(count)
 				var answer: String = noun_s if count == 1 else noun_p
-				phrases.append("%s %s" % [number, answer])
 				spoken.append(_fill(sentence, number, answer))
 				spoken.append(_fill(sentence, number, "___"))  # phrase à trou
 				# Étiquettes de choix (PluralChoice.build) : la bonne forme et ses intrus.
 				var near: String = noun_p if count == 1 else _swapped_plural(noun_p)
 				var far: String = _swapped_plural(noun_p) if count == 1 else noun_s
 				spoken.append_array(PackedStringArray([answer, near, far]))
-		spoken.append_array(phrases)
+		spoken.append_array(_phrases_of(rule))
 
 	# wet_letter (ConjugationChoice) : la consigne « Le verbe finir, avec nous. », et chaque forme
 	# (bonne ou intruse) avec son pronom ; la bonne sert aussi à l'indice « Écoute bien : … ».
@@ -130,7 +116,6 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 			var pronoun: String = str(item["pronoun"])
 			spoken.append("Le verbe %s, avec %s." % [item["infinitive"], pronoun])
 			var form: String = ConjugationChoice.phrase(item)
-			phrases.append(form)
 			spoken.append(form)
 			spoken.append(ConjugationChoice.lesson_line(item))
 			for decoy: Variant in item.get("distractors", []):
@@ -160,15 +145,11 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 	for rule: Dictionary in _rules(rule_dirs):
 		spoken.append_array(RuleLesson.texts(rule))
 
-	var with_phrases: PackedStringArray = week_words.duplicate()
-	with_phrases.append_array(phrases)
+	var villagers: Dictionary = _characters(data_root)
+	var slipped_in: PackedStringArray = _words_and_phrases(week_words, rule_dirs)
 	for ctx: Dictionary in _json_files(data_root.path_join("contexts")):
-		for line: String in _lines_of(ctx.get("lines", {})):
-			if "{word}" in line:
-				for w: String in with_phrases:
-					spoken.append(line.replace("{word}", w))
-			else:
-				spoken.append(line)
+		if not villagers.has(ctx.get("character", "")):
+			spoken.append_array(_context_texts(ctx, slipped_in))
 
 	spoken.append_array(_letter_texts(words, data_root))
 	spoken.append_array(StoryLetter.spoken_texts(StoryLetter.load_data(data_root.path_join("story.json")), words))
@@ -176,21 +157,11 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 	spoken.append_array(_fixed_lines_of_typewriter())
 	spoken.append_array(_fixed_lines_of_syllable_typewriter(words))
 
-	# Le nom de chaque habitant, sur son étiquette (cible du bouton de lecture).
-	for character: Dictionary in _json_files(data_root.path_join("characters")):
+	# Le nom de chaque habitant et le mot de sa demande, sur leurs étiquettes.
+	for character: Dictionary in villagers.values():
 		spoken.append(str(character["name"]))
-		# Ce qu'un habitant du village dit à l'enfant qui s'approche (bonjour, puis sa demande).
-		var speech: Dictionary = character.get("speech", {})
-		if not speech.is_empty():
-			spoken.append(str(speech["greeting"]))
-			spoken.append(str(speech["request"]))
-			spoken.append(str((speech["word"] as Dictionary)["text"]))
-			spoken.append_array(PackedStringArray(speech.get("chat", [])))
-		# Sa phrase à la fête de fin de semaine : un mot de la semaine à la place de `{word}`.
-		var party: String = str(character.get("party", ""))
-		if party != "":
-			for w: String in week_words:
-				spoken.append(party.replace("{word}", w))
+		if character.has("speech"):
+			spoken.append(str(character["speech"]["word"]["text"]))
 
 	# L'album des cartes postales : la devinette et la phrase de chaque carte, sur leurs étiquettes.
 	for card: Variant in _json(data_root.path_join("postcards.json")).get("postcards", []):
@@ -203,14 +174,133 @@ static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedS
 		# Puis la consigne du temps libre qui y mène (« Va voir la boulangerie ! »).
 		spoken.append(str((step as Dictionary).get("go", "")))
 
+	return unique_clips(spoken)
+
+
+## Ce que dit chaque habitant avec sa propre voix : { id: clips }.
+static func villager_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedStringArray([RuleCatalog.DIR]), data_root: String = DATA_ROOT) -> Dictionary:
+	var week_words: PackedStringArray = week_texts(week)
+	var slipped_in: PackedStringArray = _words_and_phrases(week_words, rule_dirs)
+	var round_data: Dictionary = _json(data_root.path_join("round.json"))
+	var rewards: PackedStringArray = _reward_names(data_root, "rewards")
+	var notables: PackedStringArray = _reward_names(data_root, "notable")
+	var spoken: Dictionary = {}
+	var villagers: Dictionary = _characters(data_root)
+	for who: String in villagers:
+		spoken[who] = _own_texts(villagers[who], week_words)
+	for rule: Dictionary in _rules(rule_dirs):
+		spoken[RuleLesson.TEACHER] = spoken.get(RuleLesson.TEACHER, PackedStringArray()) + RuleLesson.texts(rule)
+	for ctx: Dictionary in _json_files(data_root.path_join("contexts")):
+		var who: String = str(ctx.get("character", ""))
+		if spoken.has(who):
+			spoken[who] = spoken[who] + _context_texts(ctx, slipped_in)
+	var said_by: Dictionary = round_data.get("said_by", {})
+	for who: String in said_by:
+		for line_id: String in said_by[who]:
+			for line: String in _lines_of(round_data["lines"][line_id]):
+				spoken[who] = spoken.get(who, PackedStringArray()) + _spoken_variants(line, rewards, notables)
+	for who: String in spoken:
+		spoken[who] = unique_clips(spoken[who])
+	return spoken
+
+
+## Tous les clips d'une tournée, quelle que soit la voix.
+static func round_texts(week: Dictionary, rule_dirs: PackedStringArray = PackedStringArray([RuleCatalog.DIR]), data_root: String = DATA_ROOT) -> PackedStringArray:
+	var spoken: PackedStringArray = reader_texts(week, rule_dirs, data_root)
+	for texts: PackedStringArray in villager_texts(week, rule_dirs, data_root).values():
+		spoken.append_array(texts)
+	return unique_clips(spoken)
+
+
+static func unique_clips(texts: PackedStringArray) -> PackedStringArray:
 	var seen: Dictionary = {}
 	var out := PackedStringArray()
-	for text: String in spoken:
+	for text: String in texts:
 		for clip: String in Speech.split_clips(text):
 			var key: String = Speech.normalize(clip)
 			if not seen.has(key):
 				seen[key] = true
 				out.append(clip)
+	return out
+
+
+static func _own_texts(character: Dictionary, week_words: PackedStringArray) -> PackedStringArray:
+	var speech: Dictionary = character.get("speech", {})
+	var out := PackedStringArray([str(speech.get("greeting", "")), str(speech.get("request", ""))])
+	out.append_array(PackedStringArray(speech.get("chat", [])))
+	out.append(str(character.get("farewell", "")))
+	if character.has("party"):
+		for word: String in week_words:
+			out.append(str(character["party"]).replace("{word}", word))
+	return out
+
+
+static func _characters(data_root: String) -> Dictionary:
+	var out: Dictionary = {}
+	for character: Dictionary in _json_files(data_root.path_join("characters")):
+		out[str(character["id"])] = character
+	return out
+
+
+static func _context_texts(ctx: Dictionary, words: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for line: String in _lines_of(ctx.get("lines", {})):
+		if "{word}" in line:
+			for word: String in words:
+				out.append(line.replace("{word}", word))
+		else:
+			out.append(line)
+	return out
+
+
+static func _reward_names(data_root: String, kind: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for reward: Dictionary in _json(data_root.path_join("rewards.json")).get(kind, []):
+		out.append(str(reward["text"]))
+	return out
+
+
+static func _spoken_variants(line: String, rewards: PackedStringArray, notables: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	var action: StringName = _button_action_of(line)
+	if "{n}" in line:
+		for n: int in range(2, MAX_STAMPS + 1):
+			out.append(line.replace("{n}", str(n)))
+	elif "{reward}" in line:
+		for reward: String in rewards:
+			out.append(line.replace("{reward}", reward))
+	elif "{notable}" in line:
+		for notable: String in notables:
+			out.append(line.replace("{notable}", notable))
+	elif action != &"":
+		for profile: StringName in InputHints.GLYPHS:
+			out.append(line.replace("{%s}" % action, InputHints.glyph_for(profile, action)))
+	else:
+		out.append(line)
+	return out
+
+
+static func _words_and_phrases(week_words: PackedStringArray, rule_dirs: PackedStringArray) -> PackedStringArray:
+	var out: PackedStringArray = week_words.duplicate()
+	for rule: Dictionary in _rules(rule_dirs):
+		out.append_array(_phrases_of(rule))
+	return out
+
+
+## Les bonnes réponses d'une règle, telles qu'un habitant les glisse à la place de `{word}`.
+static func _phrases_of(rule: Dictionary) -> PackedStringArray:
+	var templates: Array = rule.get("templates", [])
+	var out := PackedStringArray()
+	if templates.has("parcel_count"):
+		for item: Dictionary in rule.get("items", []):
+			var singular: PackedStringArray = _split_first(str(item["singular"]))
+			var plural: PackedStringArray = _split_first(str(item["plural"]))
+			for count: int in range(1, MAX_COUNT + 1):
+				var number: String = singular[0] if count == 1 and singular.size() > 1 else str(count)
+				out.append("%s %s" % [number, singular[singular.size() - 1] if count == 1 else plural[plural.size() - 1]])
+	elif templates.has("wet_letter"):
+		for item: Dictionary in rule.get("items", []):
+			out.append(ConjugationChoice.phrase(item))
 	return out
 
 

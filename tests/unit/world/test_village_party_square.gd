@@ -126,7 +126,7 @@ func test_the_notable_object_is_given_during_the_party_and_announced_aloud() -> 
 	await _start_the_party()
 	var given: String = str(director.summary["notable"]["text"])
 	assert_ne(given, "")
-	assert_string_contains(round_scene.instruction_text(), given)
+	assert_string_contains(round_scene.party_instruction(), given)
 	assert_true(spoken.any(func(text: String) -> bool: return text.contains(given)))
 	assert_eq(round_scene.return_screen().notable_line_text(), "", "pas annoncé deux fois")
 
@@ -148,7 +148,6 @@ func test_the_party_lasts_until_the_child_ends_it_and_then_free_time_begins() ->
 	assert_null(round_scene.party_decor(), "la place redevient la place normale")
 	assert_eq(round_scene.party_guest_ids().size(), 0)
 	assert_true(round_scene.postman().controlled)
-	assert_ne(round_scene.instruction_text(), "", "le temps libre a sa phrase")
 
 
 func test_the_next_week_starts_with_the_normal_square() -> void:

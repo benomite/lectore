@@ -3,15 +3,15 @@ extends Control
 ## Une tournée jouée dans le village (P1-11, docs/01 « Boucle de jeu ») : trois livraisons, le retour au bureau (tampon et récompense), puis le temps libre.
 ## SessionDirector compose la tournée ; cette scène guide le facteur et ouvre les exercices.
 ##
-## L'enfant ne peut pas rester bloqué : la consigne est écrite, lue et relue par le bouton de
-## lecture ; un oiseau bleu vole devant lui et se pose sur la bonne porte ; arriver devant la porte suffit
+## L'enfant ne peut pas rester bloqué : l'adresse est écrite sur le colis qu'il porte, et le bouton de
+## lecture la fait lire ; un oiseau bleu vole devant lui et se pose sur la bonne porte ; arriver devant la porte suffit
 ## (pas de bouton à deviner) ; devant une mauvaise porte, l'oiseau vient le chercher ; un exercice finit
 ## toujours (RetryFlow) ; un gabarit introuvable est sauté au lieu de bloquer la tournée.
 
 signal exercise_opened(exercise: Exercise)
 signal phase_changed(phase: Phase)
 
-enum Phase { IDLE, WALK, EXERCISE, RETURN, FREE, PARTY, LESSON, WELCOME }
+enum Phase { IDLE, WALK, EXERCISE, RETURN, FREE, PARTY, LESSON, WELCOME, LOADING }
 
 const LINES_PATH: String = "res://data/round.json"
 ## Distance (au sol) à une porte pour y être arrivé.
@@ -53,10 +53,18 @@ const POMPON_HOME: Vector3 = Vector3(-1.4, 0.0, -7.4)
 ## Combien de pas derrière le facteur il trotte, et à quelle distance de la porte il s'arrête.
 const POMPON_FOLLOW_DISTANCE: float = 1.8
 const POMPON_DOOR_DISTANCE: float = 1.0
-const NOTE_FONT: int = 30
-const NOTE_WIDTH: float = 620.0
-const BUBBLE_FONT: int = 40
-const BUBBLE_WIDTH: float = 1180.0
+const BUBBLE_FONT: int = 34
+const BUBBLE_WIDTH: float = 640.0
+const PARCELS_AT_THE_POST: Vector3 = Vector3(1.2, 0.0, 3.0)
+const REACH_OF_THE_PARCELS: float = 1.3
+const SECONDS_TO_PICK_UP: float = 0.7
+const ADDRESS_DISTANCE: float = 1.7
+const ADDRESS_FOV: float = 40.0
+const ADDRESS_FROM_ABOVE: float = 0.3
+const SIGN_WITHIN_REACH: float = 6.0
+const LISTENING_RADIUS: float = 4.0
+const ON_THE_CAP: float = 1.4
+const ON_TOP_OF_THE_BOARD: float = 2.1
 const ANSWER_SECONDS: float = 9.0
 const STEP_BACK: float = 1.0
 ## L'habitant qui accueille le facteur devant le bureau de poste, et où il se tient (par rapport à la porte).
@@ -83,7 +91,7 @@ var lines: Dictionary = {}
 ## Les habitants du village (data/characters/), par id.
 var characters: Dictionary = {}
 var phase: Phase = Phase.IDLE
-## Attend la fin d'une phrase de l'accueil (`stage` : `greeting`, `job`, `move`, `move_ok`, `short`, `why_exercise`…).
+## Attend la fin d'une phrase de l'accueil (`stage` : `greeting`, `job`, `move`, `move_ok`, `short`…).
 ## Par défaut la fin de sa lecture ; les tests et les aperçus le remplacent (un aperçu s'y arrête).
 var opening_pace: Callable = _pace_by_speech
 ## La phrase de l'accueil dite en ce moment, `&""` hors accueil.
@@ -97,16 +105,15 @@ var _controls: ControlsLesson = null
 ## Le contrôle que l'habitant attend en ce moment : un bouton pressé avant qu'on le demande ne compte pas.
 var _curtain: ColorRect
 var _awaited_control: StringName = &""
-## Vrai tant que l'enfant n'a fini aucune tournée : chaque écran dit aussi pourquoi.
-var _guided: bool = false
 var _doors_already_here: Array[String] = []
 var _last_postman_position: Vector3 = Vector3.ZERO
 var _standing_still_s: float = 0.0
-## « Va voir la boulangerie ! » : la consigne du temps libre qui mène à la nouveauté du village.
 var _growth_go: String = ""
-## La phrase du bouton de la carte telle qu'elle est écrite, "" quand elle n'a pas été donnée.
-var _map_intro_shown: String = ""
 var _guide: GuideBird
+var _voices: VillageVoices
+var _parcels_wait_at_the_post: bool = false
+var _waiting_parcels: ParcelLoad = null
+var _host_at_the_post: PaintedCharacter = null
 var _curiosities: VillageCuriosities
 var _ways: WalkingWays = null
 var _signs: VillageSigns
@@ -115,8 +122,8 @@ var _map_board: Node3D
 var _album: PostcardAlbum
 var _presentation: WordPresentationCard
 var _reveal: PostcardReveal
-## La devinette de la carte cachée est due à l'écran (elle ne s'affiche que si aucune autre bulle ne parle).
-var _riddle_wanted: bool = false
+var _bird_story: String = ""
+var _bird_is_telling: bool = false
 var _postcard: Node3D
 var _postcard_id: String = ""
 ## Les habitants du village déjà arrivés, par id, et ce que chacun a à dire.
@@ -139,10 +146,7 @@ var _lesson_then: Callable = Callable()
 
 @onready var _world: Node3D = $Village/WorldView/World/PostOfficeSquare
 @onready var _postman: Postman = _world.get_node("Postman") as Postman
-@onready var _instruction: WordLabel = %Instruction
 @onready var _bubble: WordLabel = %Bubble
-@onready var _riddle: WordLabel = %Riddle
-@onready var _speaking: HBoxContainer = %Speaking
 @onready var _backdrop: ColorRect = %ExerciseBackdrop
 @onready var _host: Control = %ExerciseHost
 @onready var _return: RoundReturn = %Return
@@ -159,7 +163,9 @@ func _ready() -> void:
 	characters = ContextPicker.load_characters()
 	_backdrop.color = Color(Palette.PAPER, Palette.EXERCISE_VEIL_ALPHA)
 	_backdrop.visible = false
-	_size_the_papers()
+	_bubble.visible = false
+	_bubble.set_font_size(BUBBLE_FONT)
+	_bubble.max_width = BUBBLE_WIDTH
 	_return.visible = false
 	_return.closed.connect(_on_return_closed)
 	_lesson = LessonCard.new()
@@ -204,13 +210,15 @@ func _ready() -> void:
 	_guide = GuideBird.new()
 	_guide.name = "GuideBird"
 	_world.add_child(_guide)
+	_voices = VillageVoices.new()
+	_voices.name = "Voices"
+	_voices.bird = _guide
+	_voices.bubble = _bubble
+	add_child(_voices)
 	_make_curiosities()
 	refresh_villagers()
 	_postman.splashed.connect(_on_postman_splashed)
 	refresh_growth()
-	var hints: Node = get_node_or_null(^"/root/InputHints")
-	if hints != null:
-		hints.connect(&"device_changed", _rename_map_button)
 	var sound: Node = get_node_or_null(^"/root/Sound")
 	if sound != null:
 		sound.call(&"start_ambience")  # oiseaux, et la rivière quand on s'en approche
@@ -227,7 +235,7 @@ func _exit_tree() -> void:
 ## Lance une tournée telle que le jeu la donne : l'accueil au village d'abord, puis la tournée.
 func begin(seed: int = -1) -> void:
 	_prepare()
-	await _welcome()
+	_parcels_wait_at_the_post = await _welcome()
 	director.call(&"start_round", seed)
 
 
@@ -242,7 +250,6 @@ func _prepare() -> void:
 		director = get_node(^"/root/SessionDirector")
 	if not director.is_connected(&"step_started", _on_step_started):
 		director.connect(&"step_started", _on_step_started)
-	_return.speaker = speaker
 	_poster.visible = not (director.call(&"lesson_rule") as Dictionary).is_empty()
 	_watch_growth()
 	# Les décorations gagnées aux tournées d'avant remplissent le bureau (celle d'aujourd'hui, demain).
@@ -303,11 +310,6 @@ func _postman_ground() -> Vector2:
 	return Vector2(_postman.global_position.x, _postman.global_position.z)
 
 
-## La phrase qui présente le bouton de la carte, avec son nom pour l'appareil actif.
-func map_intro_line() -> String:
-	return _line_naming_button("map_intro", &"interact")
-
-
 ## La phrase du cadeau de l'habitant : le vélo, et le nom du bouton de sa sonnette pour l'appareil actif.
 func bike_gift_line() -> String:
 	return _line_naming_button("bike_gift", &"bell")
@@ -345,17 +347,17 @@ func door_of(place: String) -> Vector3:
 	return building.door().global_position if building != null else Vector3.ZERO
 
 
-func instruction_text() -> String:
-	return _instruction.text if _instruction.visible else ""
-
-
 func bubble_text() -> String:
 	return _bubble.text if _bubble.visible else ""
 
 
-## La devinette affichée en temps libre, "" quand il n'y en a pas.
+## Ce que l'oiseau bleu raconte en temps libre, perché sur le tableau ; "" quand il n'a rien à dire.
 func riddle_text() -> String:
-	return _riddle.text if _riddle.visible else ""
+	return _bird_story
+
+
+func voices() -> VillageVoices:
+	return _voices
 
 
 ## L'id de la carte postale cachée en ce moment, "" quand il n'y en a pas.
@@ -432,13 +434,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"interact"):
 		answered = touch_at_hand()
 	elif event.is_action_pressed(&"read_aloud"):
-		answered = _repeat_the_answer() or read_board() != ""
+		answered = _repeat_the_answer() or read_board() != "" or _read_the_address()
 	if answered:
 		get_viewport().set_input_as_handled()
 
 
 func is_strolling() -> bool:
-	return phase in [Phase.WALK, Phase.FREE]
+	return phase in [Phase.WALK, Phase.FREE, Phase.LOADING]
 
 
 func at_hand() -> Curiosity:
@@ -467,6 +469,8 @@ func touch_at_hand() -> bool:
 func _keep_answer(text: String, from: Curiosity) -> void:
 	if text == "":
 		return
+	if from != null and from.kind == &"passer_by":
+		_voices.belong_to("passer_by", from)
 	_answer = PostmanName.fill(text)
 	_answering = from
 	_answer_age = 0.0
@@ -477,7 +481,7 @@ func _forget_the_answer() -> void:
 	if _answer != "" and _bubble.text == _answer:
 		_bubble.visible = false
 	if _answer != "":
-		_inhabitant.hide_card()
+		_voices.fall_silent()
 	_bubble.wash = Palette.OCHRE
 	_answer = ""
 	_answering = null
@@ -498,7 +502,8 @@ func _repeat_the_answer() -> bool:
 
 
 func _look_at_what_is_at_hand() -> void:
-	var near: Curiosity = at_hand() if _postman.controlled and not _postman.seated else null
+	var shows_the_address: bool = _camera() != null and _camera().is_looking_closely()
+	var near: Curiosity = at_hand() if _postman.controlled and not _postman.seated and not shows_the_address else null
 	if near == null:
 		_postman.character().look_ahead()
 	else:
@@ -575,26 +580,16 @@ func open_lesson() -> bool:
 	return true
 
 
-## L'habitant qui donne la leçon : celui de la première livraison de la tournée, sinon le premier du village.
-func _teacher() -> Dictionary:
-	for step: Dictionary in director.get(&"steps"):
-		if str(step.get("kind", "")) == RoundBuilder.KIND_DELIVERY:
-			return characters.get(ContextPicker.character_of(str(step["place"]), characters), {})
-	var ids: Array = characters.keys()
-	ids.sort()
-	return characters[ids[0]] if not ids.is_empty() else {}
-
-
 func _show_lesson(mode: String, then: Callable) -> void:
 	_lesson_from = phase
 	_lesson_then = then
 	_set_phase(Phase.LESSON)
 	_postman.controlled = false
 	_postman.walk_direction = Vector3.ZERO
-	_instruction.visible = false
 	_forget_the_answer()
 	_bubble.visible = false
-	_inhabitant.show_inhabitant(_teacher())
+	_inhabitant.show_inhabitant(characters.get(RuleLesson.TEACHER, {}))
+	_voices.belong_to(RuleLesson.TEACHER, null)
 	_backdrop.visible = true
 	ExerciseFrame.anchor_to(_host, ExerciseFrame.LETTER_PAGE)
 	_lesson.open(RuleLesson.steps(director.call(&"lesson_rule"), mode), _line_naming_button("lesson_next", &"interact"))
@@ -607,10 +602,7 @@ func _on_lesson_closed() -> void:
 	_inhabitant.hide_card()
 	_set_phase(_lesson_from)
 	_postman.controlled = _lesson_from in [Phase.WALK, Phase.FREE]
-	_instruction.visible = _instruction.text != ""
-	var reader: Node = get_node_or_null(^"/root/ReadAloud")
-	if reader != null and _instruction.visible:
-		reader.call(&"set_instruction", _instruction.text)
+	_voices.fall_silent()
 	var then: Callable = _lesson_then
 	_lesson_then = Callable()
 	if then.is_valid():
@@ -629,10 +621,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			_map.close()  # s'éloigner du tableau referme la carte
 	_update_guide()
-	_show_one_bubble()
 	_check_answer(delta)
 	_look_at_what_is_at_hand()
-	_leave_room_for_the_portrait()
 	var sound: Node = get_node_or_null(^"/root/Sound")
 	if sound != null:
 		sound.call(&"set_river_gain", AudioMix.river_gain(_postman.global_position))
@@ -642,9 +632,13 @@ func _physics_process(delta: float) -> void:
 	_greet_the_postman()
 	_move_pompon(delta)
 	if phase == Phase.WALK:
+		_look_away_when_he_walks()
 		_track_standing_still(delta)
 		_check_arrival()
+	elif phase == Phase.LOADING:
+		_check_the_waiting_parcels()
 	elif phase == Phase.FREE:
+		_listen_to_the_bird()
 		_check_postcard()  # sans attendre : la lecture de la phrase se fait dans la coroutine
 	elif phase == Phase.PARTY:
 		_party_age += delta
@@ -695,6 +689,7 @@ func read_board() -> String:
 	if _album.is_open() or not near_board():
 		return ""
 	var text: String = _board.reading()
+	_voices.belong_to_the_bird()
 	_say(text)
 	return text
 
@@ -774,9 +769,9 @@ func villager_line(id: String) -> String:
 
 
 ## Ce qu'il répond au facteur qui lui parle : son bonjour, puis une phrase nouvelle à chaque fois ; la première
-## rencontre avec le pêcheur donne le vélo. Son portrait accompagne sa phrase.
+## rencontre avec le pêcheur donne le vélo.
 func talk_to(id: String) -> String:
-	_inhabitant.show_inhabitant(characters.get(id, {}))
+	_voices.belong_to(id, villager(id))
 	_bubble.wash = Color(str((characters.get(id, {}) as Dictionary).get("color", Palette.OCHRE.to_html())))
 	var profile: Node = state()
 	if profile != null and profile.call(&"bike_due", id):
@@ -809,23 +804,24 @@ func _face_postman(inhabitant: PaintedCharacter) -> void:
 
 ## L'accueil du village, avant la première étape : au tout début, l'habitant se présente, dit le métier du
 ## facteur puis fait essayer chaque contrôle une fois ; ensuite, une seule phrase de bienvenue. Une tournée
-## reprise n'a pas d'accueil. Sans profil, il n'y en a pas non plus.
-func _welcome() -> void:
+## reprise n'a pas d'accueil. Sans profil, il n'y en a pas non plus. Rend vrai si l'accueil a eu lieu.
+func _welcome() -> bool:
 	var profile: Node = state()
 	if profile == null:
-		return
-	_guided = (profile.call(&"history") as Array).is_empty()
+		return false
 	if not (profile.call(&"round_resume") as Dictionary).is_empty():
-		return
+		return false
 	_set_phase(Phase.WELCOME)
 	_postman.controlled = false
 	var host: Dictionary = characters.get(WELCOMER, {})
-	_inhabitant.show_inhabitant(host)
 	_show_resident(WELCOMER, false)
+	_say_goodbye_to_the_host()
 	var neighbour: PaintedCharacter = _make_villager(host, door_of("PostOffice") + WELCOMER_OFFSET) if not host.is_empty() else null
 	if neighbour != null:
 		_world.add_child(neighbour)
 		neighbour.face_at_once(_postman.global_position - neighbour.global_position)
+	_host_at_the_post = neighbour
+	_voices.belong_to(WELCOMER, neighbour)
 	if bool(profile.get(&"welcome_done")):
 		await _tell(&"short", "short_greeting")
 	else:
@@ -834,12 +830,16 @@ func _welcome() -> void:
 		await _teach_controls()
 		profile.call(&"mark_welcome_done")
 		await _tell(&"go", "welcome_go")
-	if neighbour != null:
-		neighbour.queue_free()
-	_show_resident(WELCOMER, true)
-	_inhabitant.hide_card()
 	_bubble.visible = false
+	_voices.fall_silent()
 	opening_stage = &""
+	return true
+
+
+func _say_goodbye_to_the_host() -> void:
+	if _host_at_the_post != null:
+		_host_at_the_post.queue_free()
+		_host_at_the_post = null
 
 
 ## Chaque contrôle à son tour : la phrase qui le nomme (avec le bouton de l'appareil), puis un bravo. Le
@@ -864,9 +864,7 @@ func _teach_controls() -> void:
 func _tell(stage: StringName, line_id: String, button: StringName = &"") -> void:
 	opening_stage = stage
 	var text: String = _line_naming_button(line_id, button) if button != &"" else PostmanName.fill(str(lines.get(line_id, "")))
-	var reader: Node = get_node_or_null(^"/root/ReadAloud")
-	if reader != null:
-		reader.call(&"set_instruction", text)
+	_offer_to_read(text)
 	_say(text)
 	await opening_pace.call(stage)
 
@@ -889,27 +887,6 @@ func controls() -> ControlsLesson:
 	return _controls
 
 
-## Le premier jour : ce que dit l'écran, et pourquoi, jusqu'à la première tournée finie.
-func _with_why(text: String, kind: String) -> String:
-	if not _guided:
-		return text
-	var why: Variant = (lines.get("first_walk", {}) as Dictionary).get(kind, "")
-	if why is Dictionary:
-		why = (why as Dictionary).get(target, "")
-	return (text + " " + str(why)).strip_edges()
-
-
-## Avant son exercice, le premier jour : l'habitant dit à quoi il sert.
-func _explain_exercise(kind: String) -> void:
-	var why: String = str((lines.get("first_exercise", {}) as Dictionary).get(kind, ""))
-	if not _guided or why == "":
-		return
-	opening_stage = StringName("why_%s" % kind)
-	_say(why)
-	await opening_pace.call(opening_stage)
-	opening_stage = &""
-
-
 # --- Étapes ---
 
 
@@ -925,6 +902,66 @@ func _on_step_started(step: Dictionary) -> void:
 
 func _begin_step(step: Dictionary) -> void:
 	target = str(step["place"])
+	_forget_the_answer()
+	_bubble.visible = false
+	_inhabitant.hide_card()
+	if _parcels_wait_at_the_post:
+		_parcels_wait_at_the_post = false
+		_let_the_parcels_wait()
+	else:
+		_set_out(step)
+
+
+func _let_the_parcels_wait() -> void:
+	_waiting_parcels = ParcelLoad.new()
+	_waiting_parcels.name = "WaitingParcels"
+	_world.add_child(_waiting_parcels)
+	_waiting_parcels.global_position = VillageRelief.on_ground(door_of("PostOffice") + PARCELS_AT_THE_POST)
+	_waiting_parcels.fill(_addresses_left())
+	_postman.controlled = true
+	_set_phase(Phase.LOADING)
+	_update_guide()
+
+
+func waiting_parcels() -> ParcelLoad:
+	return _waiting_parcels
+
+
+func _check_the_waiting_parcels() -> void:
+	if _waiting_parcels != null and _flat_distance(_waiting_parcels.global_position) <= REACH_OF_THE_PARCELS:
+		_pick_up_the_parcels()
+
+
+func _pick_up_the_parcels() -> void:
+	var pile: ParcelLoad = _waiting_parcels
+	_waiting_parcels = null
+	_postman.controlled = false
+	_postman.walk_direction = Vector3.ZERO
+	_postman.turn_to(pile.global_position)
+	_postman.bend_down()
+	_play_sfx(&"pickup")
+	if fade_seconds > 0.0:
+		await get_tree().create_timer(SECONDS_TO_PICK_UP).timeout
+	pile.queue_free()
+	_set_out(director.call(&"current_step"))
+
+
+func _addresses_left() -> Array[PackedStringArray]:
+	var addresses: Array[PackedStringArray] = []
+	for step: Dictionary in director.call(&"steps_left"):
+		if step["kind"] != RoundBuilder.KIND_RETURN:
+			addresses.append(_address_of(str(step["place"])))
+	return addresses
+
+
+func _address_of(place: String) -> PackedStringArray:
+	var who: Dictionary = characters.get(ContextPicker.character_of(place, characters), {})
+	var place_name: String = str((lines.get("places", {}) as Dictionary).get(place, place))
+	return PackedStringArray([place_name]) if who.is_empty() else PackedStringArray([str(who["name"]), place_name])
+
+
+func _set_out(step: Dictionary) -> void:
+	_postman.parcels().fill(_addresses_left())
 	_set_phase(Phase.WALK)
 	_postman.controlled = true
 	_refresh_bike()
@@ -933,31 +970,99 @@ func _begin_step(step: Dictionary) -> void:
 	_doors_already_here = doors_near_postman()
 	_last_postman_position = _postman.global_position
 	_standing_still_s = 0.0
-	_forget_the_answer()
-	_bubble.visible = false
-	_inhabitant.hide_card()
-	match str(step["kind"]):
-		RoundBuilder.KIND_DELIVERY:
-			_show_instruction(_with_why(str((lines.get("go_delivery", {}) as Dictionary).get(target, "")), "delivery"))
-		RoundBuilder.KIND_BIG:
-			_show_instruction(_with_why(str((lines.get("go_big", {}) as Dictionary).get(target, "")), "big"))
-		_:
-			_show_instruction(_with_why(str(lines.get("go_return", "")), "return"))
+	if step["kind"] != RoundBuilder.KIND_RETURN:
+		_offer_to_read(_postman.parcels().top().spoken_address())
+		_show_the_address()
 	_check_arrival()
 
 
-## En marche, un petit oiseau bleu vole à quelques pas devant le facteur, par le bon chemin ; près de la
-## bonne porte, il s'y pose et l'attend, sur l'enseigne.
-func _update_guide() -> void:
-	if phase != Phase.WALK or target == "":
-		_guide.visible = false
+func _show_the_address() -> void:
+	var camera: GuidedCamera = _camera()
+	var parcel: AddressedParcel = _postman.parcels().top()
+	if fade_seconds <= 0.0 or camera == null or parcel == null or _postman.swimming:
 		return
+	_postman.on_bike = false
+	var toward_us: Vector3 = (camera.global_position - _postman.global_position) * Vector3(1.0, 0.0, 1.0)
+	toward_us = toward_us.normalized()
+	_postman.character().face(toward_us)
+	var tag: Vector3 = _postman.global_position + toward_us * ParcelLoad.IN_THE_ARMS.z \
+			+ Vector3.UP * (ParcelLoad.CHIN - parcel.height * 0.5)
+	var eye: Vector3 = tag + toward_us * ADDRESS_DISTANCE + Vector3.UP * ADDRESS_FROM_ABOVE
+	camera.look_closely(Transform3D(Basis.looking_at(tag - eye), eye), ADDRESS_FOV)
+
+
+func _look_away_when_he_walks() -> void:
+	var camera: GuidedCamera = _camera()
+	if camera != null and camera.is_looking_closely() and _postman.walk_direction != Vector3.ZERO:
+		camera.look_away()
+		_refresh_bike()
+
+
+func _read_the_address() -> bool:
+	var parcel: AddressedParcel = _postman.parcels().top()
+	if parcel == null or _is_reading_a_sign_close_by():
+		return false
+	_show_the_address()
+	speaker.call(parcel.spoken_address())
+	return true
+
+
+func _is_reading_a_sign_close_by() -> bool:
+	var camera: GuidedCamera = _camera()
+	var reader: Node = get_node_or_null(^"/root/ReadAloud")
+	if reader == null or (camera != null and camera.is_looking_closely()):
+		return false
+	var aimed: Node3D = reader.call(&"pick_target") as Node3D
+	return aimed != null and _flat_distance(aimed.global_position) < SIGN_WITHIN_REACH
+
+
+func _camera() -> GuidedCamera:
+	return _world.get_node_or_null(^"Camera") as GuidedCamera
+
+
+func _flat_distance(spot: Vector3) -> float:
+	return Vector2(spot.x - _postman.global_position.x, spot.z - _postman.global_position.z).length()
+
+
+## L'oiseau bleu sait lire et connaît le chemin. En marche, il vole à quelques pas devant le facteur, puis se
+## pose sur l'enseigne de la bonne porte ; à la Poste il attend sur les colis ; en temps libre il raconte sa
+## devinette, posé sur le tableau ; dès qu'on lui demande de lire, il est sur la casquette du facteur.
+func _update_guide() -> void:
 	var here: Vector3 = _postman.global_position
-	var to_door: Vector3 = door_of(target) - here
-	if Vector2(to_door.x, to_door.z).length() <= PERCH_DISTANCE:
-		_guide.perch(_signs.perch_over(target), here)
+	if phase == Phase.WALK and target != "":
+		if _flat_distance(door_of(target)) <= PERCH_DISTANCE:
+			_guide.perch(_signs.perch_over(target), here)
+		else:
+			_guide.lead(here, _ways.heading(here, door_of(target)))
+	elif phase == Phase.LOADING and _waiting_parcels != null:
+		var top: AddressedParcel = _waiting_parcels.top()
+		_guide.perch(top.global_position + Vector3.UP * top.height, here)
+	elif _doorstep != null and _doorstep.is_a_stage:
+		_guide.perch(_doorstep.to_global(Doorstep.TOP_OF_THE_EASEL), _camera().global_position)
+	elif phase in [Phase.EXERCISE, Phase.RETURN, Phase.LESSON] or _voices.is_the_bird_reading() and not _bird_is_telling:
+		_guide.perch(here + Vector3.UP * ON_THE_CAP, _camera().global_position)
+	elif phase == Phase.FREE and _bird_story != "":
+		_guide.perch(_bird_stage(), here)
 	else:
-		_guide.lead(here, _ways.heading(here, door_of(target)))
+		_guide.visible = false
+
+
+func _bird_stage() -> Vector3:
+	return _board.global_position + Vector3.UP * ON_TOP_OF_THE_BOARD
+
+
+func _listen_to_the_bird() -> void:
+	var earshot: float = LISTENING_RADIUS + (STEP_BACK if _bird_is_telling else 0.0)
+	var is_close: bool = _bird_story != "" and not _map.is_open() and _flat_distance(_bird_stage()) < earshot
+	if is_close == _bird_is_telling:
+		return
+	_bird_is_telling = is_close
+	if is_close:
+		_forget_the_answer()
+		_voices.belong_to_the_bird()
+		_say(_bird_story)
+	elif _bubble.text == _bird_story:
+		_bubble.visible = false
 
 
 func _track_standing_still(delta: float) -> void:
@@ -991,13 +1096,13 @@ func _arrive() -> void:
 	_postman.controlled = false
 	_postman.walk_direction = Vector3.ZERO
 	_postman.stand_up()
-	_guide.visible = false
+	if _camera() != null:
+		_camera().look_away()
 	_forget_the_answer()
 	_bubble.visible = false
 	var step: Dictionary = director.call(&"current_step")
 	if step["kind"] == RoundBuilder.KIND_RETURN:
 		_set_phase(Phase.RETURN)
-		_instruction.visible = false
 		var summary: Dictionary = director.call(&"finish_round")
 		_party_toasts.assign(summary.get("party", []))
 		_party_notable_text = str((summary.get("notable", {}) as Dictionary).get("text", ""))
@@ -1017,10 +1122,8 @@ func _open_exercise(step: Dictionary) -> void:
 		# Gabarit introuvable : on saute l'étape plutôt que de bloquer la tournée.
 		director.call(&"complete_step", [])
 		return
-	_instruction.visible = false
 	await _enter_place(str(step["place"]))
-	await _greet(step.get("context", {}), str(step["place"]))
-	await _explain_exercise(str(step["kind"]))
+	await _greet(step.get("context", {}))
 	_bubble.visible = false
 	await _present_words(step)
 	# Le fond papier sert à un exercice sans décor et à la lettre dictée, dont la
@@ -1028,16 +1131,14 @@ func _open_exercise(step: Dictionary) -> void:
 	var letter_page: bool = step["kind"] == RoundBuilder.KIND_BIG
 	_backdrop.visible = _doorstep == null or letter_page
 	if letter_page:
+		_inhabitant.show_inhabitant(characters.get(ContextPicker.character_of(str(step["place"]), characters), {}))
 		ExerciseFrame.anchor_to(_host, ExerciseFrame.LETTER_PAGE)
 	_host.add_child(exercise)
 	if _doorstep != null:
 		ExerciseFrame.fit_layers(exercise, ExerciseFrame.frame_of(str(step["kind"]), exercise))
-		if exercise.performs_on(_doorstep):
-			_inhabitant.hide_card()
-	exercise.item_missed.connect(func(_item_id: String) -> void:
-		_inhabitant.wobble()
-		_pompon.tilt_head())
-	exercise.item_succeeded.connect(func(_item_id: String) -> void: _inhabitant.celebrate())
+		_doorstep.become_a_stage(exercise.performs_on(_doorstep))
+	exercise.item_missed.connect(func(_item_id: String) -> void: _react_to_a_miss())
+	exercise.item_succeeded.connect(func(_item_id: String) -> void: _react_to_a_success())
 	exercise.finished.connect(_on_exercise_finished, CONNECT_ONE_SHOT)
 	exercise_opened.emit(exercise)
 	exercise.start(step["request"])
@@ -1045,14 +1146,25 @@ func _open_exercise(step: Dictionary) -> void:
 		ExerciseFrame.fit_page(exercise, _host)
 
 
+func _react_to_a_miss() -> void:
+	_pompon.tilt_head()
+	_inhabitant.wobble()
+	if _doorstep != null:
+		_doorstep.resident.wobble()
+
+
+func _react_to_a_success() -> void:
+	_inhabitant.celebrate()
+	if _doorstep != null:
+		_doorstep.resident.hop()
+
+
 ## Chaque mot que l'étape fait paraître pour la première fois de la semaine est présenté (#344) : sa carte
 ## est lue à voix haute, et l'enfant la ferme quand il a fini de la lire.
 func _present_words(step: Dictionary) -> void:
 	for presentation: Dictionary in director.call(&"presentations_due", step):
 		var spoken: String = WordPresentation.spoken(presentation)
-		var reader: Node = get_node_or_null(^"/root/ReadAloud")
-		if reader != null:
-			reader.call(&"set_instruction", spoken)
+		_offer_to_read(spoken)
 		_presentation.show_word(presentation, str(lines.get("continue", "")))
 		speaker.call(spoken)
 		await _presentation.closed
@@ -1074,9 +1186,15 @@ func _enter_place(building_id: String) -> void:
 	await _fade_curtain(1.0)
 	_doorstep = Doorstep.of(_world.find_child(building_id, true, false) as Building)
 	_world.add_child(_doorstep)
-	_show_resident(ContextPicker.character_of(building_id, characters), false)
+	var id: String = ContextPicker.character_of(building_id, characters)
+	_say_goodbye_to_the_host()
+	_show_resident(WELCOMER, true)
+	_show_resident(id, false)
+	_doorstep.welcome(_make_villager(characters[id], Vector3.ZERO), _postman)
+	_voices.belong_to(id, _doorstep.resident)
+	_signs.make_room_for(_doorstep, building_id)
 	ExerciseFrame.anchor_to(_host, Doorstep.EXERCISE_FRAME)
-	var camera: GuidedCamera = _world.get_node_or_null("Camera") as GuidedCamera
+	var camera: GuidedCamera = _camera()
 	if camera != null:
 		camera.enter_set(_doorstep.shot(), Doorstep.FOV)
 	await _fade_curtain(0.0)
@@ -1095,12 +1213,15 @@ func _fade_curtain(opacity: float) -> void:
 func _leave_place() -> void:
 	_backdrop.visible = false
 	ExerciseFrame.anchor_to(_host, Rect2(0, 0, 1, 1))
-	var camera: GuidedCamera = _world.get_node_or_null("Camera") as GuidedCamera
+	var camera: GuidedCamera = _camera()
 	if camera != null:
 		camera.leave_set()
+	_voices.fall_silent()
 	if _doorstep != null:
 		for id: String in characters:
 			_show_resident(id, true)
+		_doorstep.say_goodbye()
+		_signs.bring_back()
 		_doorstep.queue_free()
 		_doorstep = null
 
@@ -1110,20 +1231,13 @@ func _on_exercise_finished(results: Array[ExerciseResult]) -> void:
 	_close_exercise.call_deferred(results)
 
 
-## L'habitant ouvre la porte et salue le facteur (une phrase de 10 mots au plus, lue à voix haute)
-## avant que l'exercice ne commence. Sans contexte, l'habitant de la maison livrée est là sans saluer
-## (#260 : il réagit aux réponses) ; au bureau de poste (le tri), personne.
-func _greet(context: Dictionary, building: String) -> void:
-	var id: String = str(context.get("character", ""))
-	if id == "":
-		id = ContextPicker.character_of(building, characters)
-	_inhabitant.show_inhabitant(characters.get(id, {}))
+## L'habitant ouvre la porte et salue le facteur (une phrase de 10 mots au plus, dite de sa voix) avant que
+## l'exercice ne commence. Sans contexte, il est là sans saluer ; au bureau de poste (le tri), personne.
+func _greet(context: Dictionary) -> void:
 	var greeting: String = str((context.get("lines", {}) as Dictionary).get("greeting", ""))
 	if greeting == "":
 		return
-	var reader: Node = get_node_or_null(^"/root/ReadAloud")
-	if reader != null:
-		reader.call(&"set_instruction", greeting)
+	_offer_to_read(greeting)
 	_say(greeting)
 	if wait_for_speech:
 		await _wait_speech()
@@ -1131,27 +1245,55 @@ func _greet(context: Dictionary, building: String) -> void:
 
 func _close_exercise(results: Array[ExerciseResult]) -> void:
 	await _wait_speech()
-	var in_place: bool = _doorstep != null
-	if in_place:
-		await _fade_curtain(1.0)
 	_inhabitant.hide_card()
+	_backdrop.visible = false
 	if exercise != null:
 		exercise.queue_free()
 		exercise = null
+	await _hand_over_the_parcel()
+	var in_place: bool = _doorstep != null
+	if in_place:
+		await _fade_curtain(1.0)
 	_leave_place()
 	if in_place:
 		await _fade_curtain(0.0)
-	_instruction.visible = _instruction.text != ""
 	if results.any(func(result: ExerciseResult) -> bool: return result.success):
 		_pompon.purr()
 	var step: Dictionary = director.call(&"current_step")
-	if step.get("kind", "") == RoundBuilder.KIND_DELIVERY:
-		_play_sfx(&"delivered")
 	if step.get("kind", "") in [RoundBuilder.KIND_DELIVERY, RoundBuilder.KIND_BIG]:
 		var profile: Node = state()
 		if profile != null:
 			profile.call(&"record_place", str(step.get("place", "")))
 	director.call(&"complete_step", results)
+
+
+func _hand_over_the_parcel() -> void:
+	var carried: ParcelLoad = _postman.parcels()
+	if carried.is_empty():
+		return
+	_play_sfx(&"delivered")
+	if _doorstep == null or fade_seconds <= 0.0:
+		carried.drop_the_top()
+		return
+	if _doorstep.is_a_stage:
+		await _fade_curtain(1.0)
+		_doorstep.gather_beside_the_easel()
+		await _fade_curtain(0.0)
+	await carried.hand_over(_doorstep.resident, Doorstep.RECEIVED)
+	_doorstep.resident.hop()
+	if carried.is_empty():
+		await _hear_the_farewell()
+	else:
+		await get_tree().create_timer(PaintedCharacter.HOP_SECONDS * 6.0).timeout
+
+
+func _hear_the_farewell() -> void:
+	var id: String = ContextPicker.character_of(target, characters)
+	var farewell: String = str((characters.get(id, {}) as Dictionary).get("farewell", ""))
+	_offer_to_read(farewell)
+	_say(farewell)
+	await _pace_by_speech(&"farewell")
+	_bubble.visible = false
 
 
 func _on_return_closed() -> void:
@@ -1183,7 +1325,9 @@ func begin_party() -> void:
 	var sound: Node = get_node_or_null(^"/root/Sound")
 	if sound != null:
 		sound.call(&"start_party_music")
-	_show_instruction(party_instruction())
+	_voices.belong_to(WELCOMER, party_guest(WELCOMER))
+	_offer_to_read(party_instruction())
+	_keep_answer(party_instruction(), null)
 
 
 ## Ce que dit la fête à l'arrivée : son titre, l'objet notable donné, puis comment la finir.
@@ -1207,6 +1351,8 @@ func end_party() -> void:
 	_party_toasts.clear()
 	_party_notable_text = ""
 	_party_talking_to = ""
+	_forget_the_answer()
+	_voices.fall_silent()
 	_bubble.visible = false
 	for id: Variant in _villagers:
 		_show_resident(str(id), true)
@@ -1264,12 +1410,12 @@ func _check_party_guests() -> void:
 	if near == "":
 		_bubble.visible = false
 		return
+	_voices.belong_to(near, party_guest(near))
 	_say(party_line(near))
 
 
 func _begin_free_time() -> void:
 	_set_phase(Phase.FREE)
-	_instruction.visible = _instruction.text != ""
 	_postman.controlled = true
 	_refresh_bike()
 	_show_next_postcard()
@@ -1281,76 +1427,28 @@ func _refresh_bike() -> void:
 	_postman.on_bike = profile != null and bool(profile.get(&"bike_given")) and phase != Phase.EXERCISE and phase != Phase.RETURN
 
 
-## La consigne qui mène à la nouveauté du village, dite une seule fois ; "" sans nouveauté.
-func _take_growth_go() -> String:
-	var go: String = _growth_go
-	_growth_go = ""
-	return go
-
-
-## En temps libre, le village se découvre sans mode d'emploi : seules la consigne qui mène à sa nouveauté et la
-## phrase du bouton de la carte sont à dire, une fois.
-func _free_time_line() -> String:
-	return (_take_growth_go() + " " + _take_map_intro()).strip_edges()
-
-
-## Le bouton de la carte est présenté une seule fois : sa phrase, ou "" si elle a déjà été dite.
-func _take_map_intro() -> String:
-	var profile: Node = state()
-	if profile == null or bool(profile.get(&"map_introduced")):
-		return ""
-	var intro: String = map_intro_line()
-	if intro != "":
-		profile.call(&"mark_map_introduced")
-	_map_intro_shown = intro
-	return intro
-
-
-## L'enfant change d'appareil pendant que la phrase du bouton de la carte est écrite : elle nomme
-## désormais le bouton de l'appareil qu'il tient.
-func _rename_map_button(_profile: StringName) -> void:
-	if _map_intro_shown == "" or not _instruction.text.contains(_map_intro_shown):
-		return
-	var intro: String = map_intro_line()
-	_instruction.text = _instruction.text.replace(_map_intro_shown, intro)
-	var reader: Node = get_node_or_null(^"/root/ReadAloud")
-	if reader != null:
-		reader.call(&"set_instruction", str(reader.get(&"last_instruction")).replace(_map_intro_shown, intro))
-	_map_intro_shown = intro
-
-
 # --- Jeu libre : la carte postale cachée ---
 
 
-## Montre la devinette de la prochaine carte et la pose dans le village ; sans carte à chercher,
-## ni devinette ni objet : seule la phrase du temps libre reste.
+## Pose la prochaine carte dans le village ; l'oiseau bleu en connaît la devinette, et la nouveauté du village
+## s'il y en a une. Sans carte ni nouveauté, il n'a rien à raconter.
 func _show_next_postcard() -> void:
 	_clear_postcard()
 	var profile: Node = state()
 	var card: Dictionary = profile.call(&"next_postcard") if profile != null else {}
-	if card.is_empty():
-		_riddle_wanted = false
-		_show_one_bubble()
-		_show_instruction(_free_time_line())
-		return
-	_postcard_id = str(card.get("id", ""))
-	var at: Array = card.get("position", [0, 0])
-	_postcard = _make_postcard()
-	_world.add_child(_postcard)
-	_postcard.global_position = VillageRelief.on_ground(Vector3(float(at[0]), 0.35, float(at[1])))
-	var intro: String = _free_time_line()
-	_instruction.text = intro
-	_instruction.visible = intro != ""
-	_bubble.visible = false
-	var riddle: String = str(card.get("riddle", ""))
-	_riddle.text = riddle
-	_riddle_wanted = true
-	_show_one_bubble()
-	var spoken: String = (riddle + " " + intro).strip_edges()
-	var reader: Node = get_node_or_null(^"/root/ReadAloud")
-	if reader != null:
-		reader.call(&"set_instruction", spoken)
-	speaker.call(spoken)
+	if not card.is_empty():
+		_postcard_id = str(card.get("id", ""))
+		var at: Array = card.get("position", [0, 0])
+		_postcard = _make_postcard()
+		_world.add_child(_postcard)
+		_postcard.global_position = VillageRelief.on_ground(Vector3(float(at[0]), 0.35, float(at[1])))
+	_bird_story = (_growth_go + " " + str(card.get("riddle", ""))).strip_edges()
+	_growth_go = ""
+	_bird_is_telling = false
+	_offer_to_read(_bird_story)
+	_update_guide()
+	if _bird_story != "":
+		_guide.call_back(_postman.global_position)
 
 
 func _clear_postcard() -> void:
@@ -1370,8 +1468,8 @@ func _check_postcard() -> void:
 	var card: Dictionary = profile.call(&"next_postcard")
 	profile.call(&"record_postcard_found", _postcard_id)
 	_clear_postcard()
-	_riddle_wanted = false
-	_show_one_bubble()
+	_bird_story = ""
+	_voices.belong_to_the_bird()
 	_play_sfx(&"pickup")
 	_reveal.show_card(card)
 	_say(str(card.get("text", "")))
@@ -1400,14 +1498,10 @@ func _buildings() -> Array[Building]:
 	return out
 
 
-func _show_instruction(text: String) -> void:
-	_instruction.text = text
-	_instruction.visible = text != ""
+func _offer_to_read(text: String) -> void:
 	var reader: Node = get_node_or_null(^"/root/ReadAloud")
 	if reader != null:
 		reader.call(&"set_instruction", text)
-	if text != "":
-		speaker.call(text)
 
 
 func _say(text: String) -> void:
@@ -1415,28 +1509,7 @@ func _say(text: String) -> void:
 		return
 	_bubble.text = text
 	_bubble.visible = true
-	_show_one_bubble()
 	speaker.call(text)
-
-
-## Une seule bulle à la fois : la devinette de la carte cachée s'efface tant qu'une autre bulle parle.
-func _show_one_bubble() -> void:
-	_riddle.visible = _riddle_wanted and not _bubble.visible
-
-
-func _size_the_papers() -> void:
-	_bubble.visible = false
-	_riddle.visible = false
-	for note: WordLabel in [_instruction, _riddle]:
-		note.set_font_size(NOTE_FONT)
-		note.max_width = NOTE_WIDTH
-	_bubble.set_font_size(BUBBLE_FONT)
-	_bubble.max_width = BUBBLE_WIDTH
-	_riddle.wash = Palette.LINDEN
-
-
-func _leave_room_for_the_portrait() -> void:
-	_speaking.offset_left = InhabitantCard.PORTRAIT_ZONE_WIDTH if _inhabitant.visible else WordLabel.SCREEN_MARGIN
 
 
 func _wait_speech() -> void:

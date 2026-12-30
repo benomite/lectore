@@ -44,6 +44,7 @@ var llm_stub: StubLlm
 var fetched: Array[String] = []
 var keys_used: Dictionary = {}
 var spoken: Array[String] = []
+var silent: PackedStringArray = []
 
 
 func before_each() -> void:
@@ -51,6 +52,7 @@ func before_each() -> void:
 	fetched.clear()
 	keys_used.clear()
 	spoken.clear()
+	silent.clear()
 	speech = autofree(SPEECH.new())
 	speech.cache_dir = root_dir.path_join("voice")
 	add_child(speech)
@@ -108,6 +110,9 @@ func _elevenlabs(text: String, api_key: String) -> Dictionary:
 
 func _record(text: String) -> void:
 	spoken.append(text)
+	speech.villager = get_node(^"/root/Speech").villager
+	if speech.clip_paths(text).is_empty() and not silent.has(text):
+		silent.append(text)
 
 
 ## Ce que le jeu du parent garde sur sa machine : listes, sauvegarde, progrès (rouvert à chaque appel).
@@ -206,7 +211,12 @@ func _templates(steps: Array[Dictionary]) -> Array[String]:
 
 func _week_texts(bank: Node) -> PackedStringArray:
 	var week: Dictionary = {"week": bank.week, "rule_id": bank.rule_id, "words": bank.words}
-	return RoundTexts.round_texts(week, PackedStringArray([RuleCatalog.DIR]))
+	return RoundTexts.reader_texts(week, PackedStringArray([RuleCatalog.DIR]))
+
+
+func _villager_texts(bank: Node) -> Dictionary:
+	var week: Dictionary = {"week": bank.week, "rule_id": bank.rule_id, "words": bank.words}
+	return RoundTexts.villager_texts(week, PackedStringArray([RuleCatalog.DIR]))
 
 
 func _voices_from_the_key_file() -> bool:
@@ -216,10 +226,10 @@ func _voices_from_the_key_file() -> bool:
 	return true
 
 
-func _missing_voices(texts: PackedStringArray) -> PackedStringArray:
+func _missing_voices(texts: PackedStringArray, who: String = "") -> PackedStringArray:
 	var generator: VoiceGenerator = autofree(VoiceGenerator.new())
 	generator.speech = speech
-	return generator.missing(texts)
+	return generator.missing(texts, who)
 
 
 func test_the_parent_enters_the_week_by_the_conversation_in_three_inputs_and_the_voices_are_made_once() -> void:
@@ -234,7 +244,12 @@ func test_the_parent_enters_the_week_by_the_conversation_in_three_inputs_and_the
 	assert_eq(bank.words.size(), 10)
 	assert_eq(keys_used.keys(), [PARENT_KEY], "la clé du fichier de la machine du parent")
 	var texts: PackedStringArray = _week_texts(bank)
-	assert_eq(fetched.size(), texts.size(), "une demande par texte de la semaine")
+	var requests: int = texts.size()
+	var by_villager: Dictionary = _villager_texts(bank)
+	for who: String in by_villager:
+		requests += by_villager[who].size()
+		assert_eq(_missing_voices(by_villager[who], who), PackedStringArray(), "%s a sa voix pour chacune de ses phrases" % who)
+	assert_eq(fetched.size(), requests, "une demande par texte et par voix")
 	assert_eq(_missing_voices(texts), PackedStringArray(), "chaque texte de la semaine a sa voix")
 	var count: int = fetched.size()
 	await main.parent_space.voice_generator.generate(texts)
@@ -250,10 +265,6 @@ func test_the_child_then_plays_a_round_from_the_title_to_the_return_with_a_voice
 	await _child_plays_a_round(machine)
 	assert_eq(fetched.size(), count, "la tournée ne demande aucune voix")
 	assert_gt(spoken.size(), 0)
-	var silent: PackedStringArray = []
-	for text: String in spoken:
-		if speech.clip_paths(text).is_empty() and not silent.has(text):
-			silent.append(text)
 	assert_eq(silent, PackedStringArray(), "textes lus sans voix")
 	assert_eq((machine["state"] as Node).history().size(), 1, "la tournée compte pour la semaine")
 

@@ -35,6 +35,7 @@ var _signs: Array[WorldText] = []
 var _boards: Array[MeshInstance3D] = []
 var _crossings: Array[Node3D] = []
 var _perches: Dictionary = {}
+var _place_boards: Dictionary = {}
 
 
 func build(streets: Dictionary, places: Dictionary) -> void:
@@ -54,6 +55,17 @@ func boards() -> Array[MeshInstance3D]:
 
 func crossings() -> Array[Node3D]:
 	return _crossings
+
+
+func make_room_for(doorstep: Doorstep, place_id: String) -> void:
+	for crossing: Node3D in _crossings:
+		crossing.visible = not doorstep.is_hidden_by(crossing)
+	(_place_boards[place_id] as Node3D).visible = false
+
+
+func bring_back() -> void:
+	for hidden: Node3D in _crossings + _place_boards.values():
+		hidden.visible = true
 
 
 func reading_of(crossing: Node3D) -> String:
@@ -111,6 +123,7 @@ func _hang_place_sign(place_id: String, text: String) -> void:
 	board.position = Vector3(door_x, PLACE_SIGN_HEIGHT, wall_z + PLACE_SIGN.z * 0.5)
 	building.add_child(board)
 	_remember(board)
+	_place_boards[place_id] = board
 	var rail: MeshInstance3D = NoticeBoard.part("Rail_Place_%s" % place_id, PLACE_RAIL, NoticeBoard.DARK_WOOD)
 	rail.position = Vector3(door_x, PLACE_SIGN_HEIGHT + (PLACE_SIGN.y + PLACE_RAIL.y) * 0.5, wall_z + PLACE_RAIL.z * 0.5)
 	building.add_child(rail)

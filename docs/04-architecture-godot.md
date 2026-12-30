@@ -58,8 +58,8 @@ Les données **utilisateur** (liste hebdo saisie, progression, sauvegarde, cache
 | `WordBank` | Charge la liste hebdo active, les listes passées, le catalogue de règles. Expose des `WordItem` / `RuleItem`. |
 | `Progress` | Fiches de progression par mot (étape, boîte, aide, historique). Logique dans `scripts/learning/`. |
 | `SessionDirector` | Déroule une tournée : demande un `SessionPlan` au planner, enchaîne tri → livraisons → retour, collecte les résultats. |
-| `Speech` | Point d'entrée unique de l'audio parlé : `speak(text_or_id)`. Résout cache → fichier → TTS système en secours. |
-| `ReadAloud` | Action `read_aloud` : lit le `WordLabel` visé (focalisé, sous le curseur, ou `WorldText` le plus proche de la visée) ; sans cible, relit la dernière consigne (`set_instruction`). |
+| `Speech` | Point d'entrée unique de l'audio parlé : `speak(text_or_id)`. Choisit la voix de l'habitant présent quand la phrase est la sienne, sinon celle de l'oiseau (`who_says`), et annonce qui parle (`voiced`). Résout cache → fichier → TTS système en secours. |
+| `ReadAloud` | Action `read_aloud` : lit le `WordLabel` visé (focalisé, sous le curseur, ou `WorldText` le plus proche de la visée) ; sans cible, relit le dernier texte offert à la lecture (`set_instruction`) ; en marchant, l'adresse du colis. |
 | `Sound` | Musique, ambiances et effets du village ; baisse la musique pendant la lecture ; volumes réglés par le parent (voir [07](07-pipeline-assets-voix.md#sons-et-musique)). |
 | `InputHints` | Détecte la manette, fournit les glyphes de boutons, gère l'introduction progressive des actions. |
 | `Events` | Bus de signaux globaux (`word_read`, `exercise_finished`, `delivery_done`…). |
@@ -90,6 +90,15 @@ func start(request: ExerciseRequest) -> void:
 - Les textes « dans le monde » (panneaux, enseignes) sont des `WorldText` (Node3D) : une feuille et ses lettres, posées dans la scène 3D. `CrispWords`, sur le conteneur du monde, donne au filtre aquarelle la place de chaque feuille à l'écran, et le filtre en laisse les mots intacts (invariant n°3, [ADR 0004](decisions/0004-mots-poses-dans-le-decor.md)). Pas de `Label3D` en dehors de `WorldText`.
 - `read_aloud` : la cible est le `WordLabel` focalisé (UI) ou le `WorldText` visible le plus proche de l'axe de visée du facteur.
 - Un `WordLabel` peut dire plus qu'il ne montre (`spoken_text`) : une consigne fait entendre le mot à recomposer sans l'écrire (`fix_label`).
+
+## Voix et colis dans le monde
+
+[ADR 0005](decisions/0005-voix-et-colis-dans-le-monde.md).
+
+- `VillageVoices` (`scenes/world/voices/`) relie `Speech` aux corps : la bulle suit la tête de celui qui parle, il bouge en parlant, et le son vient de sa place à l'écran.
+- `Doorstep.welcome` place l'habitant et le facteur face à face devant la porte. `become_a_stage` les cache quand un exercice joue sa propre scène.
+- `ParcelLoad` (`scenes/player/carrying/`) est la pile de colis : devant la Poste, dans les bras, à l'arrière du vélo ou sur la tête dans l'eau. Un `AddressedParcel` porte son étiquette (`WorldText`) ; seule celle du dessus se voit. `CarryingArms` avance les bras.
+- `GuidedCamera.look_closely` montre l'étiquette de près au départ et quand l'enfant demande à la lire.
 
 ## Rendu aquarelle
 

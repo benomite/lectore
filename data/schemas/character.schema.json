@@ -29,6 +29,7 @@
         "chat": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
       }
     },
+    "farewell": { "type": "string", "minLength": 1, "description": "Ce qu'il dit au facteur qui vient de lui remettre le dernier colis de la tournée." },
     "party": { "type": "string", "pattern": "\\{word\\}", "description": "Sa phrase à la fête de fin de semaine : elle dit un mot de la semaine, à la place de `{word}`." },
     "personality": { "type": "string", "minLength": 1 },
     "portrait": { "type": "string", "pattern": "^res://assets/art/perso/[a-z0-9_]+\\.png$" },

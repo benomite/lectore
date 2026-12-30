@@ -8,7 +8,7 @@ import json
 import sys
 from pathlib import Path
 
-from voice_cache import round_texts
+from voice_cache import reader_texts, villager_texts
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 FIXTURE = ROOT / "tests/fixtures/round_texts.json"
@@ -29,7 +29,7 @@ WEEK = {"version": 1, "week": "2026-W52", "words": [
 
 
 def build():
-    return {"week": WEEK, "texts": round_texts(ROOT, WEEK)}
+    return {"week": WEEK, "texts": reader_texts(ROOT, WEEK), "villagers": villager_texts(ROOT, WEEK)}
 
 
 if __name__ == "__main__":

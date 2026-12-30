@@ -47,9 +47,8 @@ func _lines_of(label: WordLabel) -> int:
 	return (label.get_node(^"Text") as Label).get_line_count()
 
 
-func test_the_free_play_line_wraps_inside_its_label() -> void:
-	var lines: Dictionary = _lines()
-	var free_play: String = "Va voir la boulangerie ! %s" % [lines["map_intro"].replace("{interact}", "Espace")]
+func test_a_long_line_wraps_inside_its_label() -> void:
+	var welcome: String = " ".join([_lines()["welcome_greeting"], _lines()["welcome_job"]])
 	for window: Vector2i in WINDOWS:
 		var hud := VBoxContainer.new()
 		hud.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -57,9 +56,9 @@ func test_the_free_play_line_wraps_inside_its_label() -> void:
 		var instruction: WordLabel = WORD_LABEL.instantiate() as WordLabel
 		instruction.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		hud.add_child(instruction)
-		instruction.text = free_play
+		instruction.text = welcome
 		await _use_window(window)
-		_assert_on_screen(instruction, "la consigne du temps libre en %s" % window)
+		_assert_on_screen(instruction, "l'accueil en %s" % window)
 		assert_gt(_lines_of(instruction), 1, "elle passe à la ligne en %s" % window)
 		assert_true(instruction.get_global_rect().encloses((instruction.get_node(^"Text") as Control).get_global_rect()), "dans son étiquette blanche")
 
@@ -76,7 +75,6 @@ func test_a_short_line_keeps_its_width_on_one_line() -> void:
 func test_the_return_screen_after_the_big_delivery_fits_the_screen() -> void:
 	for window: Vector2i in WINDOWS:
 		var screen: RoundReturn = ROUND_RETURN.instantiate() as RoundReturn
-		screen.speaker = func(_text: String) -> void: pass
 		add_child_autofree(screen)
 		var summary: Dictionary = {
 			"stamps": 3, "errors": 0,

@@ -1,7 +1,7 @@
 extends Control
 ## Aperçu d'une livraison telle qu'en tournée (#158, #259) : le village (`test_village.tscn`, filtre
 ## aquarelle compris), la caméra du village sur le pas de porte de `building`, un vrai exercice (sa démo) dans son cadre, comme `round.gd` l'y pose, et
-## l'habitant de la maison peint sur sa carte, à gauche du cadre, à la place que lui donne la tournée (#260).
+## l'habitant de la maison et le facteur debout devant la porte, à gauche du cadre, comme en tournée (#260).
 ## L'outil `capture` rend toutes les scènes de `scenes/` : chaque aperçu donne la capture d'un lieu.
 
 const VILLAGE: PackedScene = preload("res://scenes/world/test_village.tscn")
@@ -48,13 +48,14 @@ func _ready() -> void:
 	ExerciseFrame.anchor_to(host, frame)
 	host.add_child(exercise)
 	ExerciseFrame.fit_layers(exercise, frame)
+	var characters: Dictionary = ContextPicker.load_characters()
+	var who: Dictionary = characters[ContextPicker.character_of(building, characters)]
+	doorstep.welcome(PaintedCharacter.named(InhabitantLook.model(who), RoundScene.INHABITANT_HEIGHT), world.get_node("Postman") as Postman)
+	doorstep.become_a_stage(exercise.performs_on(doorstep))
 	card = CARD.instantiate() as InhabitantCard
 	layer.add_child(card)
-	if exercise.performs_on(doorstep):
-		_start_demo.call_deferred()
-		return
-	var characters: Dictionary = ContextPicker.load_characters()
-	card.show_inhabitant(characters.get(ContextPicker.character_of(building, characters), {}))
+	if letter_page:
+		card.show_inhabitant(who)
 	_start_demo.call_deferred()
 
 

@@ -18,7 +18,6 @@ const FOREVER_SECONDS: float = 3600.0
 @export var moment: StringName = &"greeting"
 
 var _round: RoundScene
-var _finished_the_sort: bool = false
 
 
 func _ready() -> void:
@@ -43,6 +42,7 @@ func _ready() -> void:
 		state.finish_round(SessionPlan.new(), "preview", [], 600.0, 0.0)
 	_round = ROUND.instantiate() as RoundScene
 	_round.autostart = false
+	_round.fade_seconds = 0.0
 	_round.director = director
 	_round.speaker = func(_text: String) -> void: pass
 	_round.wait_for_speech = false
@@ -65,9 +65,5 @@ func _process(_delta: float) -> void:
 				lesson.observe_position(FAR_AWAY)
 			else:
 				lesson.press(lesson.current())
-	if moment != &"first_walk" or _round == null:
-		return
-	_round.word_presentation().close()
-	if not _finished_the_sort and _round.exercise != null and _round.exercise.is_inside_tree():
-		_finished_the_sort = true
-		_round.exercise.finished.emit([] as Array[ExerciseResult])
+	if moment == &"first_walk" and _round.waiting_parcels() != null:
+		_round.postman().global_position = _round.waiting_parcels().global_position
