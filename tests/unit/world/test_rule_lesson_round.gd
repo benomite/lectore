@@ -119,7 +119,6 @@ func test_the_poster_at_the_post_office_reopens_the_full_lesson_and_gives_the_wa
 	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "le facteur n'est pas devant une porte : il marche")
 	await wait_physics_frames(2)
 	assert_eq(round_scene.at_hand().kind, &"lesson")
-	assert_string_contains(round_scene.prompt_text(), "Lire", "devant l'affiche, un mot dit de la lire")
 	_press_interact()
 	assert_eq(round_scene.phase, RoundScene.Phase.LESSON, "`interact` devant l'affiche rouvre la leçon")
 	assert_eq(round_scene.lesson().step_count(), 12, "la leçon complète, pas le rappel")

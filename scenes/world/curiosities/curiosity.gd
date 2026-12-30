@@ -3,27 +3,31 @@ extends Node3D
 
 const ARM_LENGTH: float = 1.5
 
-var verb: StringName = &"touch"
 var kind: StringName = &""
 var reach: float = ARM_LENGTH
-var sayings: Array[String] = []
 var sound: StringName = &""
 var bends_down: bool = false
 var is_open: bool = true
 var gives_way: bool = false
+var is_already_written: bool = false
+var small_talk: SmallTalk = null
 
 var _reaction: Callable = Callable()
-var _answer: Callable = next_saying
-var _said: int = -1
+var _answer: Callable = Callable()
 
 
-static func of(what: StringName, action: StringName, size: float = 0.0) -> Curiosity:
+static func of(what: StringName, size: float = 0.0) -> Curiosity:
 	var curiosity: Curiosity = Curiosity.new()
 	curiosity.name = "Curiosity_%s" % what
 	curiosity.kind = what
-	curiosity.verb = action
 	curiosity.reach = ARM_LENGTH + size
 	return curiosity
+
+
+static func sign_to_read(what: StringName, size: float, reading: Callable) -> Curiosity:
+	var board: Curiosity = Curiosity.of(what, size).answering(reading)
+	board.is_already_written = true
+	return board
 
 
 func heard(noise: StringName) -> Curiosity:
@@ -46,14 +50,14 @@ func reacting(reaction: Callable) -> Curiosity:
 	return self
 
 
-func saying(lines: Array) -> Curiosity:
-	sayings.assign(lines)
-	return self
-
-
 func answering(answer: Callable) -> Curiosity:
 	_answer = answer
 	return self
+
+
+func chatting(lines: Array) -> Curiosity:
+	small_talk = SmallTalk.new(lines)
+	return answering(small_talk.next_line)
 
 
 func gap_to(ground: Vector3) -> float:
@@ -74,11 +78,4 @@ func touch(postman: Postman) -> String:
 		player.call(&"play_sfx", sound)
 	if _reaction.is_valid():
 		_reaction.call(postman)
-	return _answer.call()
-
-
-func next_saying() -> String:
-	if sayings.is_empty():
-		return ""
-	_said = (_said + 1) % sayings.size()
-	return sayings[_said]
+	return _answer.call() if _answer.is_valid() else ""

@@ -222,7 +222,7 @@ func _another_house(avoided: String) -> String:
 	return "HouseA" if avoided != "HouseA" else "HouseB"
 
 
-func test_wrong_door_gets_a_gentle_line_once_when_the_postman_stops_there() -> void:
+func test_at_a_wrong_door_the_bird_comes_to_fetch_the_postman_without_a_word() -> void:
 	var spoken: Array[String] = []
 	round_scene.speaker = func(text: String) -> void: spoken.append(text)
 	round_scene.start(5)
@@ -232,11 +232,10 @@ func test_wrong_door_gets_a_gentle_line_once_when_the_postman_stops_there() -> v
 	var wrong: String = _another_house(round_scene.target)
 	await _walk_along(_street_route_to(wrong))
 	await wait_physics_frames(30)
-	var scold: String = str(round_scene.lines["wrong_door"])
 	assert_eq(round_scene.phase, RoundScene.Phase.WALK, "une mauvaise porte n'ouvre rien")
-	assert_eq(round_scene.bubble_text(), scold)
-	await wait_physics_frames(30)
-	assert_eq(spoken.count(scold), 1, "la phrase est dite une seule fois")
+	assert_true(round_scene.guide().is_calling(), "l'oiseau tourne autour de lui")
+	assert_eq(round_scene.bubble_text(), "", "sans reproche écrit")
+	assert_eq(spoken.filter(func(text: String) -> bool: return text != round_scene.instruction_text()), [], "ni dit")
 	await _walk_along([_door_front(round_scene.target)])
 	await wait_physics_frames(3)
 	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE, "la bonne porte ouvre la livraison")
@@ -244,7 +243,6 @@ func test_wrong_door_gets_a_gentle_line_once_when_the_postman_stops_there() -> v
 
 func test_walking_past_a_wrong_door_without_stopping_never_scolds() -> void:
 	round_scene.start(5)
-	var scold: String = str(round_scene.lines["wrong_door"])
 	var wrong: String = _another_house(round_scene.target)
 	var crossed_wrong_door: bool = false
 	var route: Array[Vector3] = _street_route_to(wrong)
@@ -255,14 +253,13 @@ func test_walking_past_a_wrong_door_without_stopping_never_scolds() -> void:
 			postman.global_position += (waypoint - postman.global_position).limit_length(0.05)
 			await wait_physics_frames(1)
 			crossed_wrong_door = crossed_wrong_door or round_scene.doors_near_postman().has(wrong)
-			assert_ne(round_scene.bubble_text(), scold, "traverser la zone d'une porte sans s'arrêter ne gronde pas")
+			assert_false(round_scene.guide().is_calling(), "traverser la zone d'une porte sans s'arrêter n'appelle pas l'oiseau")
 	assert_true(crossed_wrong_door, "le trajet traverse bien la porte de %s" % wrong)
 	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE, "puis il arrive à la bonne porte")
 
 
 func test_a_full_round_walked_to_each_door_never_scolds() -> void:
 	round_scene.start(5)
-	var scold: String = str(round_scene.lines["wrong_door"])
 	var postman: Postman = _a_postman_moved_by_hand()
 	for action in MAX_ACTIONS:
 		if round_scene.phase == RoundScene.Phase.RETURN:
@@ -274,7 +271,7 @@ func test_a_full_round_walked_to_each_door_never_scolds() -> void:
 			while round_scene.phase == RoundScene.Phase.WALK:
 				postman.global_position += (goal - postman.global_position).limit_length(0.05)
 				await wait_physics_frames(1)
-				assert_ne(round_scene.bubble_text(), scold, "aucune mauvaise porte visitée : aucun reproche")
+				assert_false(round_scene.guide().is_calling(), "aucune mauvaise porte visitée : l'oiseau montre seulement le chemin")
 		else:
 			await wait_physics_frames(1)
 	assert_eq(round_scene.phase, RoundScene.Phase.RETURN)

@@ -134,10 +134,10 @@ func test_walking_up_to_him_shows_his_words_on_a_clean_label_and_reads_them() ->
 	var postman: Postman = scene.postman()
 	postman.global_position = scene.villager(LEON).global_position + Vector3(-3.5, 0, 0)
 	await wait_physics_frames(2)
-	assert_false(scene.prompt_text().contains("Parler"), "trop loin pour lui parler")
+	assert_ne(scene.at_hand().kind if scene.at_hand() != null else &"", &"resident", "trop loin pour lui parler")
 	postman.global_position = scene.villager(LEON).global_position + Vector3(1.0, 0, 0)
 	await wait_physics_frames(2)
-	assert_string_contains(scene.prompt_text(), "Parler")
+	assert_eq(scene.at_hand().kind, &"resident")
 	spoken.clear()
 	_press(scene, &"interact")
 	var data: Dictionary = ContextPicker.load_characters()[LEON]

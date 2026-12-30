@@ -44,7 +44,6 @@
       "delivery": "Lis bien : tes réponses aident l'habitant à recevoir son colis.",
       "big": "Écoute la lettre et écris-la : l'habitant pourra la lire."
     },
-    "wrong_door": "Oups, pas ici ! Suis l'oiseau bleu.",
     "go_return": "Bravo ! Rentre au bureau de poste.",
     "return_title": "Tournée finie !",
     "stamp_one": "Un tampon sur ta carte !",
@@ -56,7 +55,6 @@
     "party_title": "C'est la fête au village !",
     "party_notable": "Pour te dire merci, le village te donne {notable} !",
     "party_go": "Parle aux habitants. Quand tu veux, appuie sur {interact} pour finir la fête.",
-    "free": "Promène-toi ! Ici, tu peux tout toucher.",
     "bike_gift": "{prenom}, j'ai un cadeau pour toi : un vélo ! Appuie sur {bell} pour faire sonner sa sonnette.",
     "map_intro": "Va au tableau de la carte, près du bureau de poste, et appuie sur {interact}.",
     "places": {
@@ -94,117 +92,10 @@
     "pause_title": "Retour à l'écran titre",
     "album_back": "Retour",
     "lesson_next": "Appuie sur {interact} pour continuer.",
-    "verbs": {
-      "sit": "S'asseoir",
-      "pet": "Caresser",
-      "talk": "Parler",
-      "read": "Lire",
-      "smell": "Sentir",
-      "light": "Allumer",
-      "dim": "Éteindre",
-      "shake": "Secouer",
-      "knock": "Frapper",
-      "ring": "Sonner",
-      "open": "Ouvrir",
-      "touch": "Toucher",
-      "look": "Regarder",
-      "stand": "Se lever"
-    },
-    "curiosities": {
-      "bench": [
-        "Tu es bien assis !",
-        "Tu as le droit de te reposer.",
-        "Les oiseaux sont tout près de toi."
-      ],
-      "lantern": [
-        "Clic ! La lanterne est belle.",
-        "Clic clac ! Tu es le gardien des lumières."
-      ],
-      "tree": [
-        "Les feuilles sont toutes douces.",
-        "Tu as une feuille sur la tête !",
-        "Un oiseau est caché là-haut."
-      ],
-      "apple_tree": [
-        "Les pommes sont bien rouges !",
-        "Ce pommier a beaucoup de pommes.",
-        "Aïe ! Tu as une pomme sur la tête !"
-      ],
-      "flowers": [
-        "Hmm ! Ces fleurs ont un bon parfum.",
-        "Les abeilles sont contentes ici.",
-        "Tu as du pollen sur le nez !"
-      ],
-      "lavender": [
-        "La lavande est violette et elle sent bon.",
-        "Nous avons un beau champ de lavande."
-      ],
-      "fountain": [
-        "Plouf ! La fontaine te fait un bisou mouillé !",
-        "L'eau est toute fraîche.",
-        "Tu as les mains mouillées !"
-      ],
-      "bell_post": [
-        "Ding dong ! Tout le village a entendu la cloche !",
-        "Tu es le roi de la cloche !"
-      ],
-      "washing_line": [
-        "Le linge est presque sec.",
-        "Les draps sont des voiles de bateau !"
-      ],
-      "stall": [
-        "Les légumes sont tout frais !",
-        "Nous avons des choux et des carottes."
-      ],
-      "mailbox": [
-        "La boîte est vide : tu es un bon facteur !",
-        "La boîte a un petit grain de sable."
-      ],
-      "parcel": [
-        "Ce colis est lourd !",
-        "Ce colis a une jolie ficelle."
-      ],
-      "vegetables": [
-        "Les choux sont ronds comme des ballons.",
-        "Les carottes ont les pieds dans la terre."
-      ],
-      "door": [
-        "Toc, toc, toc ! Il n'y a personne.",
-        "Les gens sont dehors, au soleil."
-      ],
-      "hen": [
-        "Cot cot ! Je suis une poule.",
-        "Cot ! J'ai trois poussins.",
-        "Cot cot ! Nous sommes gourmandes."
-      ],
-      "duck": [
-        "Coin coin ! Nous sommes les canards.",
-        "Coin ! J'ai les pieds palmés.",
-        "Coin coin ! L'eau est bonne."
-      ],
-      "frogs": [
-        "Croa ! Nous sommes deux amies.",
-        "Croa croa ! Nous avons faim."
-      ],
-      "snail": [
-        "Je suis lent, mais j'ai ma maison !",
-        "Bonjour ! Je suis un escargot."
-      ],
-      "pompon": [
-        "Prrr… Pompon adore les câlins !",
-        "Pompon a le poil tout doux.",
-        "Miaou ! Je suis ton ami."
-      ],
-      "passer_by": [
-        "Bonjour ! Il fait beau, je suis contente.",
-        "Tu es notre facteur ? Quelle chance !",
-        "J'ai des amis dans toutes les rues."
-      ],
-      "swim": [
-        "Plouf ! Tu es dans l'eau !",
-        "L'eau est bonne !",
-        "Tu es un vrai poisson !"
-      ]
-    }
+    "passer_by": [
+      "Bonjour ! Il fait beau, je suis contente.",
+      "Tu es notre facteur ? Quelle chance !",
+      "J'ai des amis dans toutes les rues."
+    ]
   }
 }

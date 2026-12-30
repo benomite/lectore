@@ -49,6 +49,7 @@ const CLEAR_OF_WATER: float = 0.4
 const FLOWERING_SEED: int = 8
 
 var growths: Array[PaintedGroup] = []
+var lavender: PaintedGroup
 
 
 func grow(ground: VillageGround, houses: Array[Rect2]) -> void:
@@ -64,7 +65,7 @@ func grow(ground: VillageGround, houses: Array[Rect2]) -> void:
 		plants.stop_the_postman(Solids.post(planting["trunk"]))
 		if planting.has("crown"):
 			plants.hide_what_is_behind(Solids.crown(planting["crown"], planting["height"] * CROWN_MIDDLE))
-	_plant("Lavender", LAVENDER, 0.85, _lavender_rows(), 0.05, sizes)
+	lavender = _plant("Lavender", LAVENDER, 0.85, _lavender_rows(), 0.05, sizes)
 	_show("Wildflowers", PaintedGroup.tufts(POPPIES, 0.62, _wildflower_spots(ground, houses, sizes), 0.07, sizes))
 
 

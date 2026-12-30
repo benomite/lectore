@@ -15,12 +15,18 @@ const SETTLED: float = 0.12
 const HOP_EVERY: float = 2.6
 const HOP_SECONDS: float = 0.35
 const HOP_HEIGHT: float = 0.16
+const CALLING_SECONDS: float = 2.4
+const CALLING_RADIUS: float = 1.1
+const CALLING_HEIGHT: float = 1.5
+const CALLING_TURN: float = 4.2
 
 var perched: bool = false
 
 var _goal: Vector3
 var _watched: Vector3
 var _clock: float = 0.0
+var _calling_left: float = 0.0
+var _called: Vector3
 var _model: PaintedModel
 
 
@@ -50,12 +56,24 @@ func perch(spot: Vector3, postman: Vector3) -> void:
 	_goal = spot
 
 
+func call_back(postman: Vector3) -> void:
+	_calling_left = CALLING_SECONDS
+	_called = postman
+
+
+func is_calling() -> bool:
+	return _calling_left > 0.0
+
+
 func is_settled() -> bool:
 	return perched and global_position.distance_to(_goal) < SETTLED
 
 
 func advance(seconds: float) -> void:
 	_clock += seconds
+	_calling_left = maxf(0.0, _calling_left - seconds)
+	if is_calling():
+		_goal = _called + Vector3(CALLING_RADIUS, CALLING_HEIGHT, 0.0).rotated(Vector3.UP, _clock * CALLING_TURN)
 	global_position = global_position.lerp(_goal, 1.0 - exp(-CATCH_UP * seconds))
 	var way: Vector3 = _watched - global_position
 	rotation.y = lerp_angle(rotation.y, atan2(way.x, way.z), minf(1.0, CATCH_UP * seconds))

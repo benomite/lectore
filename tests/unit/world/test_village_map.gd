@@ -279,12 +279,12 @@ func test_every_device_has_an_intro_line_naming_its_own_button() -> void:
 	hints.call(&"_switch_to", InputHints.KEYBOARD, -1)
 
 
-func test_entering_free_time_says_what_there_is_to_do() -> void:
+func test_entering_free_time_only_says_where_the_map_is() -> void:
 	await _start_round()
 	await _play_to_free()
 	var text: String = round_scene.instruction_text()
-	for thing: String in ["Promène-toi", "toucher", "tableau de la carte"]:
-		assert_string_contains(text, thing)
+	assert_string_contains(text, "tableau de la carte")
+	assert_false(text.contains("Promène-toi"), "le reste se découvre")
 
 
 func test_the_first_postcard_is_hidden_near_the_post_office() -> void:

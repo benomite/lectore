@@ -9,6 +9,7 @@ const EVERY_KIND: Array[StringName] = [
 	&"tree", &"apple_tree", &"flowers", &"lavender", &"duck", &"hen", &"snail", &"frogs", &"passer_by", &"resident", &"pompon",
 	&"map_board", &"album", &"sign",
 ]
+const ANSWERS_WITH_WORDS: Array[StringName] = [&"passer_by", &"resident", &"map_board", &"album", &"sign", &"bench"]
 
 var round_scene: RoundScene
 var world: Node3D
@@ -117,8 +118,6 @@ func test_everything_the_child_sees_can_be_touched() -> void:
 	for kind: StringName in EVERY_KIND:
 		var found: Array[Curiosity] = round_scene.curiosities().of_kind(kind)
 		assert_gt(found.size(), 0, "%s se touche" % kind)
-		var verbs: Dictionary = round_scene.lines["verbs"]
-		assert_true(verbs.has(String(found[0].verb)), "%s : le bouton dit quoi faire" % kind)
 
 
 func test_everything_is_within_reach_in_spite_of_its_collisions() -> void:
@@ -139,14 +138,57 @@ func test_everything_is_within_reach_in_spite_of_its_collisions() -> void:
 		assert_true(reached, "%s en %s : une place où se tenir" % [curiosity.kind, ground])
 
 
-func test_a_touched_thing_answers_aloud_and_in_writing() -> void:
-	for kind: StringName in [&"fountain", &"bell_post", &"tree", &"hen", &"washing_line"]:
-		spoken.clear()
-		var curiosity: Curiosity = _stand_by(kind)
-		_press_interact()
-		assert_eq(spoken.size(), 1, "%s répond une fois" % kind)
-		assert_eq(round_scene.bubble_text(), spoken[0], "et sa phrase est écrite")
-		assert_true(curiosity.sayings.has(spoken[0]) or round_scene.at_hand() != curiosity)
+func test_the_village_shows_and_never_comments_what_the_child_does() -> void:
+	for kind: StringName in EVERY_KIND:
+		if kind in ANSWERS_WITH_WORDS:
+			continue
+		_stand_by(kind)
+		round_scene.at_hand().touch(postman)
+		assert_eq(round_scene.bubble_text(), "", "%s ne parle pas" % kind)
+	assert_eq(spoken, [], "la voix se tait")
+
+
+func test_a_person_answers_when_spoken_to() -> void:
+	_stand_by(&"passer_by")
+	_press_interact()
+	assert_eq(spoken.size(), 1)
+	assert_eq(round_scene.bubble_text(), spoken[0], "et sa phrase est écrite")
+
+
+func test_a_sign_is_read_aloud_without_being_written_twice() -> void:
+	_stand_by(&"sign")
+	_press_interact()
+	assert_eq(spoken.size(), 1)
+	assert_eq(round_scene.bubble_text(), "", "le panneau est déjà écrit")
+
+
+func test_a_lamp_lights_up_without_a_sound() -> void:
+	var lantern: Curiosity = _stand_by(&"lantern")
+	lantern.touch(postman)
+	assert_true((lantern.get_node("Lantern") as Node3D).visible)
+	lantern.touch(postman)
+	assert_false((lantern.get_node("Lantern") as Node3D).visible)
+	assert_eq(get_node("/root/Sound").played, [], "ni bip")
+	assert_eq(spoken, [], "ni voix")
+
+
+func test_a_snail_tucks_into_its_shell_and_comes_back_out() -> void:
+	var snail: Critter = _stand_by(&"snail").get_parent() as Critter
+	snail.tuck_in()
+	snail.advance(0.2)
+	assert_true(snail.is_tucked_in())
+	snail.advance(Critter.TUCKED_SECONDS)
+	assert_false(snail.is_tucked_in())
+
+
+func test_the_postman_looks_at_what_he_can_touch_instead_of_a_button_reminder() -> void:
+	postman.controlled = true
+	postman.global_position = round_scene.curiosities().of_kind(&"map_board")[0].global_position * Vector3(1.0, 0.0, 1.0) + Vector3(0.9, 0.0, 0.9)
+	postman.character().face_at_once(Vector3.LEFT)
+	await wait_physics_frames(40)
+	var head: HeadTurn = postman.character().skeleton().get_node("HeadTurn") as HeadTurn
+	assert_gt(absf(head.angle()), 0.2, "sa tête se tourne vers la chose")
+	assert_null(round_scene.find_child("Prompt", true, false), "aucune aide de bouton à l'écran")
 
 
 func test_each_thing_moves_or_makes_its_own_sound() -> void:
@@ -177,7 +219,7 @@ func test_nothing_reacts_far_from_everything() -> void:
 
 
 func test_the_answer_goes_away_when_the_postman_walks_off() -> void:
-	_stand_by(&"fountain")
+	_stand_by(&"passer_by")
 	_press_interact()
 	assert_ne(round_scene.bubble_text(), "")
 	postman.global_position = FAR_FROM_EVERYTHING
@@ -191,7 +233,6 @@ func test_the_postman_sits_on_a_bench_and_the_same_button_gets_him_up() -> void:
 	_press_interact()
 	await wait_physics_frames(2)
 	assert_true(postman.seated)
-	assert_string_contains(round_scene.prompt_text(), "Se lever")
 	_press_interact()
 	assert_false(postman.seated)
 
@@ -206,22 +247,11 @@ func test_the_postman_swims_in_the_river_and_walks_out_on_the_bank() -> void:
 	assert_false(postman.swimming)
 
 
-func test_every_answer_and_every_button_word_has_its_voice() -> void:
+func test_every_line_of_the_passer_by_has_its_voice() -> void:
 	var texts: Array = Array(RoundTexts.round_texts({"words": []}))
-	var said: Array = (round_scene.lines["verbs"] as Dictionary).values()
-	for sayings: Array in (round_scene.lines["curiosities"] as Dictionary).values():
-		said.append_array(sayings)
-	for line: String in said:
+	for line: String in round_scene.lines["passer_by"]:
 		for clip: String in Speech.split_clips(line):
 			assert_has(texts, clip, "le clip « %s » a sa voix" % clip)
-
-
-func test_the_answers_are_short_and_never_a_failure_or_a_countdown() -> void:
-	for sayings: Array in (round_scene.lines["curiosities"] as Dictionary).values():
-		for line: String in sayings:
-			assert_lt(line.split(" ", false).size(), 14, "courte : %s" % line)
-			for banned: String in ["perdu", "raté", "erreur", "temps", "vite"]:
-				assert_false(line.to_lower().contains(banned), "« %s » ne met pas la pression" % line)
 
 
 func test_furniture_stops_the_postman_like_a_real_thing() -> void:

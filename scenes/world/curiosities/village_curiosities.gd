@@ -17,6 +17,9 @@ const FLOWERS: Array[String] = ["Hydrangeas", "FlowerPots"]
 const LEAF_GREEN: Color = Color("#A7C47A")
 const APPLE_RED: Color = Color("#D9584A")
 const PETAL_BLUE: Color = Color("#9AA6DC")
+const PETAL_VIOLET: Color = Color("#A58BD0")
+const ARMFUL: float = 1.5
+const LAVENDER_CROWN: float = 0.6
 const CROWN_SHARE: float = 0.55
 const SHAKE_ANGLE: float = 0.05
 const SHAKE_SECONDS: float = 0.9
@@ -25,21 +28,19 @@ const SEAT_FORWARD: float = 0.24
 const LAMP_SHARE: float = 0.82
 const LAVENDER_CORNERS: Array[Vector2] = [Vector2(0.18, 0.5), Vector2(0.5, 0.12), Vector2(0.5, 0.5), Vector2(0.5, 0.88), Vector2(0.82, 0.5)]
 const HOUSE_DOOR_FORWARD: float = 0.5
+const DOOR_LAMP: Vector3 = Vector3(0.75, 1.9, -0.35)
+const SECONDS_TO_THE_DOOR: float = 0.7
+const SECONDS_LIT: float = 4.0
 const JIGGLE: float = 1.14
 const JIGGLE_SECONDS: float = 0.12
 
 var all: Array[Curiosity] = []
 
-var _sayings: Dictionary = {}
-var _swimming: Curiosity = Curiosity.new()
 var _square: Node3D
 
 
-func build(square: Node3D, sayings: Dictionary) -> void:
+func build(square: Node3D, passer_by_lines: Array) -> void:
 	_square = square
-	_sayings = sayings
-	_swimming.saying(sayings.get("swim", []))
-	add_child(_swimming)
 	var dressing: SquareDressing = square as SquareDressing
 	_let_the_garden_answer(dressing.garden)
 	_let_the_furniture_answer(square.get_node(^"Scenery") as SquareScenery)
@@ -47,7 +48,7 @@ func build(square: Node3D, sayings: Dictionary) -> void:
 	_let_the_decor_answer()
 	if dressing.with_life:
 		_let_village_life_answer(square.get_node(^"Life") as VillageLife)
-		add(Curiosity.of(&"passer_by", &"talk", 0.4).reacting(func(_postman: Postman) -> void: dressing.villager.stop_for_a_chat()), dressing.villager)
+		add(Curiosity.of(&"passer_by", 0.4).reacting(func(_postman: Postman) -> void: dressing.villager.stop_for_a_chat()).chatting(passer_by_lines), dressing.villager)
 	_bring_the_animals()
 
 
@@ -70,8 +71,6 @@ func of_kind(kind: StringName) -> Array[Curiosity]:
 
 
 func add(curiosity: Curiosity, onto: Node3D, at: Vector3 = Vector3.ZERO) -> Curiosity:
-	if curiosity.sayings.is_empty():
-		curiosity.sayings.assign(_sayings.get(String(curiosity.kind), []))
 	curiosity.position = at
 	onto.add_child(curiosity)
 	all.append(curiosity)
@@ -86,12 +85,12 @@ func _let_the_garden_answer(garden: VillageGarden) -> void:
 			if TREES.has(plant):
 				var crown: float = float(VillageGarden.TREES[plant]["height"]) * CROWN_SHARE
 				var falling: Color = APPLE_RED if plant == "AppleTrees" else LEAF_GREEN
-				add(Curiosity.of(TREES[plant], &"shake", size).heard(&"rustle").reacting(_shake.bind(growth, i, crown, falling)), self, growth.spots[i])
+				add(Curiosity.of(TREES[plant], size).heard(&"rustle").reacting(_shake.bind(growth, i, crown, falling)), self, growth.spots[i])
 			elif plant in FLOWERS:
-				add(Curiosity.of(&"flowers", &"smell", size).low().reacting(_shake.bind(growth, i, 0.8, PETAL_BLUE)), self, growth.spots[i])
+				add(Curiosity.of(&"flowers", size).low().reacting(_shake.bind(growth, i, 0.8, PETAL_BLUE)), self, growth.spots[i])
 	for corner: Vector2 in LAVENDER_CORNERS:
 		var spot: Vector2 = VillageGarden.LAVENDER_FIELD.position + VillageGarden.LAVENDER_FIELD.size * corner
-		add(Curiosity.of(&"lavender", &"smell", 0.6).low(), self, Vector3(spot.x, 0.0, spot.y))
+		add(Curiosity.of(&"lavender", 0.6).low().reacting(_brush.bind(garden.lavender)), self, Vector3(spot.x, 0.0, spot.y))
 
 
 func _shake(_postman: Postman, growth: PaintedGroup, index: int, crown: float, falling: Color) -> void:
@@ -101,12 +100,14 @@ func _shake(_postman: Postman, growth: PaintedGroup, index: int, crown: float, f
 	_shower(growth.spots[index] + Vector3.UP * crown, falling, false)
 
 
+func _brush(postman: Postman, growth: PaintedGroup) -> void:
+	for i: int in growth.spots.size():
+		if growth.spots[i].distance_to(postman.global_position) < ARMFUL:
+			_shake(postman, growth, i, LAVENDER_CROWN, PETAL_VIOLET)
+
+
 func splash_at(spot: Vector3) -> void:
 	_shower(spot, SplashDroplets.WATER_BLUE, true)
-
-
-func next_swimming_line() -> String:
-	return _swimming.next_saying()
 
 
 func _shower(from: Vector3, color: Color, jumps: bool) -> void:
@@ -123,11 +124,11 @@ func _let_the_furniture_answer(scenery: SquareScenery) -> void:
 	for i: int in scenery.benches.spots.size():
 		var bench: Transform3D = Transform3D(Basis(Vector3.UP, SquareScenery.BENCH_TURNS[i]), scenery.benches.spots[i])
 		var seat: Transform3D = bench.translated_local(Vector3(0.0, 0.0, SEAT_FORWARD))
-		add(Curiosity.of(&"bench", &"sit", 0.5).reacting(func(postman: Postman) -> void: postman.sit_on(seat)), self, seat.origin)
+		add(Curiosity.of(&"bench", 0.5).reacting(func(postman: Postman) -> void: postman.sit_on(seat)), self, seat.origin)
 	for spot: Vector3 in scenery.lanterns.spots:
-		var lantern: Curiosity = add(Curiosity.of(&"lantern", &"light").heard(&"pickup"), self, spot)
+		var lantern: Curiosity = add(Curiosity.of(&"lantern"), self, spot)
 		lantern.reacting(_switch_lantern.bind(lantern))
-	add(Curiosity.of(&"stall", &"look", 1.0).reacting(_jiggle.bind(scenery.stall)), scenery.stall)
+	add(Curiosity.of(&"stall", 1.0).reacting(_jiggle.bind(scenery.stall)), scenery.stall)
 
 
 func _switch_lantern(_postman: Postman, lantern: Curiosity) -> void:
@@ -138,52 +139,69 @@ func _switch_lantern(_postman: Postman, lantern: Curiosity) -> void:
 		glow.visible = false
 		lantern.add_child(glow)
 	glow.visible = not glow.visible
-	lantern.verb = &"dim" if glow.visible else &"light"
 
 
 func _let_the_doors_answer(scenery: SquareScenery) -> void:
 	for node: Node in _square.find_children("*", "Building", true, false):
 		var door: Marker3D = (node as Building).door()
-		add(Curiosity.of(&"door", &"knock").heard(&"knock"), door)
+		_let_somebody_be_home(add(Curiosity.of(&"door").heard(&"knock"), door))
 	for house: Node3D in scenery.street_houses:
-		add(Curiosity.of(&"door", &"knock").heard(&"knock"), house, Vector3(0.0, 0.0, HOUSE_DOOR_FORWARD))
+		_let_somebody_be_home(add(Curiosity.of(&"door").heard(&"knock"), house, Vector3(0.0, 0.0, HOUSE_DOOR_FORWARD)))
+
+
+func _let_somebody_be_home(door: Curiosity) -> void:
+	var glow: LanternGlow = LanternGlow.new()
+	glow.position = DOOR_LAMP
+	glow.visible = false
+	door.add_child(glow)
+	door.reacting(func(_postman: Postman) -> void:
+		var evening: Tween = glow.create_tween()
+		evening.tween_interval(SECONDS_TO_THE_DOOR)
+		evening.tween_callback(glow.show)
+		evening.tween_interval(SECONDS_LIT)
+		evening.tween_callback(glow.hide))
 
 
 func _let_the_decor_answer() -> void:
 	for node: Node in _square.find_children("*", "", true, false):
 		if node is VegetableBed:
-			add(Curiosity.of(&"vegetables", &"look", 0.9).low(), node as Node3D)
+			add(Curiosity.of(&"vegetables", 0.9).low().heard(&"rustle").reacting(_rummage.bind(node)), node as Node3D)
 		elif node is PaintedModel and String(node.name).contains("box"):
-			add(Curiosity.of(&"mailbox", &"open", 0.2).reacting(_jiggle.bind(node)), node as Node3D)
+			add(Curiosity.of(&"mailbox", 0.2).reacting(_jiggle.bind(node)), node as Node3D)
 		elif node is PaintedModel and String(node.name).contains("Parcel"):
-			add(Curiosity.of(&"parcel", &"touch", 0.2).low().reacting(_jiggle.bind(node)), node as Node3D)
+			add(Curiosity.of(&"parcel", 0.2).low().reacting(_jiggle.bind(node)), node as Node3D)
 
 
 func _let_village_life_answer(life: VillageLife) -> void:
-	add(Curiosity.of(&"fountain", &"touch", SquareScenery.FOUNTAIN_RADIUS).heard(&"splash").reacting(func(_postman: Postman) -> void: life.splash.splash()), self, SquareScenery.FOUNTAIN_POSITION)
-	add(Curiosity.of(&"bell_post", &"ring", 0.2).heard(&"bell_post").reacting(func(_postman: Postman) -> void: life.bell_post.ring()), life.bell_post)
-	add(Curiosity.of(&"washing_line", &"touch", 0.8).reacting(func(_postman: Postman) -> void: life.washing_line.flap()), life.washing_line)
+	add(Curiosity.of(&"fountain", SquareScenery.FOUNTAIN_RADIUS).heard(&"splash").reacting(func(_postman: Postman) -> void: life.splash.splash()), self, SquareScenery.FOUNTAIN_POSITION)
+	add(Curiosity.of(&"bell_post", 0.2).heard(&"bell_post").reacting(func(_postman: Postman) -> void: life.bell_post.ring()), life.bell_post)
+	add(Curiosity.of(&"washing_line", 0.8).reacting(func(_postman: Postman) -> void: life.washing_line.flap()), life.washing_line)
 	for duck: Critter in life.ducks.ducks:
-		add(Curiosity.of(&"duck", &"pet", 0.8).heard(&"quack").low().reacting(func(_postman: Postman) -> void: duck.hop()), duck)
+		add(Curiosity.of(&"duck", 0.8).heard(&"quack").low().reacting(func(_postman: Postman) -> void: duck.hop()), duck)
 
 
 func _bring_the_animals() -> void:
 	for spot: Vector2 in HEN_SPOTS:
-		_bring(&"hen", Critter.of(HEN, HEN_HEIGHT, 1.6, 0.5), Vector3(spot.x, 0.0, spot.y), &"cluck")
+		_bring(&"hen", Critter.of(HEN, HEN_HEIGHT, 1.6, 0.5), Vector3(spot.x, 0.0, spot.y), &"cluck", &"hop")
 	for spot: Vector2 in SNAIL_SPOTS:
-		_bring(&"snail", Critter.of(SNAIL, SNAIL_HEIGHT, 0.7, 0.05), Vector3(spot.x, 0.0, spot.y), &"pickup")
+		_bring(&"snail", Critter.of(SNAIL, SNAIL_HEIGHT, 0.7, 0.05), Vector3(spot.x, 0.0, spot.y), &"", &"tuck_in")
 	for spot: Vector3 in FROG_SPOTS:
-		_bring(&"frogs", Critter.of(FROGS, FROGS_HEIGHT), spot + Vector3.DOWN * LILY_PAD_SINK, &"croak")
+		_bring(&"frogs", Critter.of(FROGS, FROGS_HEIGHT), spot + Vector3.DOWN * LILY_PAD_SINK, &"croak", &"hop")
 
 
-func _bring(kind: StringName, critter: Critter, at: Vector3, voice: StringName) -> void:
+func _bring(kind: StringName, critter: Critter, at: Vector3, voice: StringName, gesture: StringName) -> void:
 	critter.name = "%s%d" % [String(kind).capitalize(), of_kind(kind).size()]
 	critter.position = at
 	add_child(critter)
-	add(Curiosity.of(kind, &"pet", 0.2).heard(voice).low().reacting(func(postman: Postman) -> void:
+	add(Curiosity.of(kind, 0.2).heard(voice).low().reacting(func(postman: Postman) -> void:
 		if critter.roaming > 0.0:
 			critter.look_at_spot(postman.global_position)
-		critter.hop()), critter)
+		critter.call(gesture)), critter)
+
+
+func _rummage(postman: Postman, bed: VegetableBed) -> void:
+	for vegetable: MeshInstance3D in bed.vegetables:
+		_jiggle(postman, vegetable)
 
 
 func _jiggle(_postman: Postman, thing: Node3D) -> void:

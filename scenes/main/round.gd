@@ -5,7 +5,7 @@ extends Control
 ##
 ## L'enfant ne peut pas rester bloqué : la consigne est écrite, lue et relue par le bouton de
 ## lecture ; un oiseau bleu vole devant lui et se pose sur la bonne porte ; arriver devant la porte suffit
-## (pas de bouton à deviner) ; une mauvaise porte donne une réplique gentille ; un exercice finit
+## (pas de bouton à deviner) ; devant une mauvaise porte, l'oiseau vient le chercher ; un exercice finit
 ## toujours (RetryFlow) ; un gabarit introuvable est sauté au lieu de bloquer la tournée.
 
 signal exercise_opened(exercise: Exercise)
@@ -50,16 +50,13 @@ const PARTY_MIN_SECONDS: float = 1.5
 const POSTER_POSITION: Vector3 = Vector3(5.4, 0.0, 0.4)
 ## Où Pompon, le chat du bureau de poste, attend le facteur au début de la tournée.
 const POMPON_HOME: Vector3 = Vector3(-1.4, 0.0, -7.4)
-## Combien de pas derrière le facteur il trotte, à quelle distance de la porte il s'arrête, et à quelle
-## distance il vient se frotter.
+## Combien de pas derrière le facteur il trotte, et à quelle distance de la porte il s'arrête.
 const POMPON_FOLLOW_DISTANCE: float = 1.8
 const POMPON_DOOR_DISTANCE: float = 1.0
-const POMPON_RUB_DISTANCE: float = 0.6
 const NOTE_FONT: int = 30
 const NOTE_WIDTH: float = 620.0
 const BUBBLE_FONT: int = 40
 const BUBBLE_WIDTH: float = 1180.0
-const PROMPT_FONT: int = 34
 const ANSWER_SECONDS: float = 9.0
 const STEP_BACK: float = 1.0
 ## L'habitant qui accueille le facteur devant le bureau de poste, et où il se tient (par rapport à la porte).
@@ -145,7 +142,6 @@ var _lesson_then: Callable = Callable()
 @onready var _instruction: WordLabel = %Instruction
 @onready var _bubble: WordLabel = %Bubble
 @onready var _riddle: WordLabel = %Riddle
-@onready var _prompt: WordLabel = %Prompt
 @onready var _speaking: HBoxContainer = %Speaking
 @onready var _backdrop: ColorRect = %ExerciseBackdrop
 @onready var _host: Control = %ExerciseHost
@@ -375,10 +371,6 @@ func curiosities() -> VillageCuriosities:
 	return _curiosities
 
 
-func prompt_text() -> String:
-	return _prompt.text if _prompt.visible else ""
-
-
 func inhabitant() -> InhabitantCard:
 	return _inhabitant
 
@@ -464,7 +456,11 @@ func touch_at_hand() -> bool:
 	if near == null:
 		return false
 	_forget_the_answer()
-	_keep_answer(near.touch(_postman), near)
+	var answer: String = near.touch(_postman)
+	if near.is_already_written:
+		speaker.call(answer)
+	else:
+		_keep_answer(answer, near)
 	return true
 
 
@@ -501,37 +497,31 @@ func _repeat_the_answer() -> bool:
 	return true
 
 
-func _show_prompt() -> void:
-	var near: Curiosity = at_hand() if _postman.controlled and not _map.is_open() else null
-	_prompt.visible = near != null
+func _look_at_what_is_at_hand() -> void:
+	var near: Curiosity = at_hand() if _postman.controlled and not _postman.seated else null
 	if near == null:
-		return
-	var verb: String = str((lines.get("verbs", {}) as Dictionary).get("stand" if _postman.seated else String(near.verb), ""))
-	var wanted: String = "%s · %s" % [_button_name(&"interact"), verb]
-	if _prompt.text != wanted:
-		_prompt.text = wanted
-		_prompt.spoken_text = verb
+		_postman.character().look_ahead()
+	else:
+		_postman.character().look_toward(near.global_position)
 
 
 func _on_postman_splashed() -> void:
 	_curiosities.splash_at(_postman.global_position)
-	if is_strolling() and not _bubble.visible:
-		_keep_answer(_curiosities.next_swimming_line(), null)
 
 
 func _make_curiosities() -> void:
 	_curiosities = VillageCuriosities.new()
 	_curiosities.name = "Curiosities"
 	_world.add_child(_curiosities)
-	_curiosities.build(_world, lines.get("curiosities", {}))
-	_curiosities.add(Curiosity.of(&"pompon", &"pet", 0.4).after_the_others().low().reacting(func(_by: Postman) -> void: _pompon.purr()), _pompon)
-	_curiosities.add(Curiosity.of(&"map_board", &"look", 0.4).reacting(func(_by: Postman) -> void: toggle_map()), _map_board)
-	_curiosities.add(Curiosity.of(&"album", &"look", 0.8).reacting(func(_by: Postman) -> void: open_album()), _board.get_parent() as Node3D, _board.position)
-	_curiosities.add(Curiosity.of(&"lesson", &"read", 0.4).reacting(func(_by: Postman) -> void: open_lesson()), _poster)
+	_curiosities.build(_world, lines.get("passer_by", []))
+	_curiosities.add(Curiosity.of(&"pompon", 0.4).after_the_others().low().reacting(func(_by: Postman) -> void: _pompon.purr()), _pompon)
+	_curiosities.add(Curiosity.of(&"map_board", 0.4).reacting(func(_by: Postman) -> void: toggle_map()), _map_board)
+	_curiosities.add(Curiosity.of(&"album", 0.8).reacting(func(_by: Postman) -> void: open_album()), _board.get_parent() as Node3D, _board.position)
+	_curiosities.add(Curiosity.of(&"lesson", 0.4).reacting(func(_by: Postman) -> void: open_lesson()), _poster)
 	for crossing: Node3D in _signs.crossings():
-		_curiosities.add(Curiosity.of(&"sign", &"read", 0.3).saying([_signs.reading_of(crossing)]), crossing)
+		_curiosities.add(Curiosity.sign_to_read(&"sign", 0.3, _signs.reading_of.bind(crossing)), crossing)
 	for village_place: VillagePlace in _village_places():
-		_curiosities.add(Curiosity.of(&"place", &"read", 1.4).answering(village_place.sign_text), village_place)
+		_curiosities.add(Curiosity.sign_to_read(&"place", 1.4, village_place.sign_text), village_place)
 
 
 ## À la fête, `interact` la finit (une fois les premières secondes passées) ; `read_aloud` répète ce que dit
@@ -641,7 +631,7 @@ func _physics_process(delta: float) -> void:
 	_update_guide()
 	_show_one_bubble()
 	_check_answer(delta)
-	_show_prompt()
+	_look_at_what_is_at_hand()
 	_leave_room_for_the_portrait()
 	var sound: Node = get_node_or_null(^"/root/Sound")
 	if sound != null:
@@ -670,7 +660,7 @@ func _physics_process(delta: float) -> void:
 ## pendant la livraison puis au retour il attend à la porte ; en temps libre il reste où il est.
 func _move_pompon(delta: float) -> void:
 	if _pompon.is_purring():
-		_pompon.trot_toward(_postman.global_position, POMPON_RUB_DISTANCE, delta)
+		_pompon.rub_against(_postman.global_position, delta)
 	elif phase == Phase.WALK:
 		_pompon.trot_toward(_postman.global_position, POMPON_FOLLOW_DISTANCE, delta)
 	elif phase in [Phase.EXERCISE, Phase.RETURN] and target != "":
@@ -748,7 +738,7 @@ func _settle(id: String, data: Dictionary) -> void:
 	Solids.passer_by(resident, RESIDENT_BODY_RADIUS)
 	_villagers[id] = resident
 	var chat: Array = (data["speech"] as Dictionary).get("chat", [])
-	_talks[id] = _curiosities.add(Curiosity.of(&"resident", &"talk", 0.4).saying([villager_line(id)] + chat).answering(talk_to.bind(id)), resident)
+	_talks[id] = _curiosities.add(Curiosity.of(&"resident", 0.4).chatting([villager_line(id)] + chat).answering(talk_to.bind(id)), resident)
 
 
 func _show_resident(id: String, shown: bool) -> void:
@@ -793,7 +783,7 @@ func talk_to(id: String) -> String:
 		profile.call(&"give_bike")
 		_refresh_bike()
 		return bike_gift_line()
-	return (_talks[id] as Curiosity).next_saying()
+	return (_talks[id] as Curiosity).small_talk.next_line()
 
 
 func _greet_the_postman() -> void:
@@ -993,7 +983,7 @@ func _check_arrival() -> void:
 	if new_doors.is_empty() or _standing_still_s < STOP_AT_DOOR_S:
 		return
 	_doors_already_here.append_array(new_doors)
-	_say(str(lines.get("wrong_door", "")))
+	_guide.call_back(_postman.global_position)
 
 
 func _arrive() -> void:
@@ -1298,10 +1288,10 @@ func _take_growth_go() -> String:
 	return go
 
 
-## Ce qu'il y a à faire en temps libre (la carte, les habitants, les cartes postales), puis la consigne
-## qui mène à la nouveauté du village et la phrase du bouton de la carte, quand elles sont à dire.
+## En temps libre, le village se découvre sans mode d'emploi : seules la consigne qui mène à sa nouveauté et la
+## phrase du bouton de la carte sont à dire, une fois.
 func _free_time_line() -> String:
-	return (str(lines.get("free", "")) + " " + _take_growth_go() + " " + _take_map_intro()).strip_edges()
+	return (_take_growth_go() + " " + _take_map_intro()).strip_edges()
 
 
 ## Le bouton de la carte est présenté une seule fois : sa phrase, ou "" si elle a déjà été dite.
@@ -1437,14 +1427,11 @@ func _show_one_bubble() -> void:
 func _size_the_papers() -> void:
 	_bubble.visible = false
 	_riddle.visible = false
-	_prompt.visible = false
 	for note: WordLabel in [_instruction, _riddle]:
 		note.set_font_size(NOTE_FONT)
 		note.max_width = NOTE_WIDTH
 	_bubble.set_font_size(BUBBLE_FONT)
 	_bubble.max_width = BUBBLE_WIDTH
-	_prompt.set_font_size(PROMPT_FONT)
-	_prompt.wash = Palette.RIVER_BLUE
 	_riddle.wash = Palette.LINDEN
 
 

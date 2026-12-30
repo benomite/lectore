@@ -76,13 +76,6 @@ layout_mode = 2
 size_flags_vertical = 8
 shape = 4
 
-[node name="Prompt" parent="HudLayer/Speaking" instance=ExtResource("3_label")]
-visible = false
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 8
-shape = 5
-
 [node name="Inhabitant" parent="HudLayer" instance=ExtResource("5_inhabitant")]
 unique_name_in_owner = true
 

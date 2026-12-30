@@ -125,8 +125,9 @@ func test_a_successful_delivery_makes_him_purr_and_rub_against_the_postman() -> 
 	await _play_first_delivery(true)
 	assert_eq(sound.played.count(&"purr"), 1, "un ronron doux")
 	assert_true(pompon.is_purring())
+	assert_true(pompon.cuddle().cuddling, "il fait le dos rond")
 	await wait_physics_frames(60)
-	assert_lt(_ground_distance(pompon.global_position, round_scene.postman().global_position), RoundScene.POMPON_RUB_DISTANCE + Pompon.STOP_SLACK + 0.1, "il vient se frotter au facteur")
+	assert_lt(_ground_distance(pompon.global_position, round_scene.postman().global_position), Pompon.RUB_RADIUS + Pompon.STOP_SLACK + 0.1, "il vient se frotter au facteur")
 
 
 func test_after_a_mistake_he_tilts_his_head_and_never_mocks() -> void:
@@ -143,7 +144,7 @@ func test_the_head_tilt_wears_off_once_he_has_purred() -> void:
 	var pompon: Pompon = round_scene.pompon()
 	await _play_first_delivery(false)
 	assert_true(pompon.tilted, "après des erreurs, la tête penchée en revenant au village")
-	await wait_physics_frames(120)
+	await wait_physics_frames(ceili(Pompon.CUDDLE_SECONDS * 60.0) + 10)
 	assert_false(pompon.tilted, "puis il redresse la tête")
 
 

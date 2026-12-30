@@ -10,6 +10,7 @@ var heading: Vector3 = Vector3.BACK
 var pose: StringName = &""
 
 var _clips: AnimationPlayer
+var _head: HeadTurn
 
 
 static func named(scene: PackedScene, tall: float) -> PaintedCharacter:
@@ -42,6 +43,19 @@ func face_at_once(direction: Vector3) -> void:
 	rotation.y = _heading_angle()
 
 
+func skeleton() -> Skeleton3D:
+	return figure.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+
+
+func look_toward(spot: Vector3) -> void:
+	var way: Vector3 = spot - global_position
+	_neck().toward(angle_difference(rotation.y, atan2(way.x, way.z)))
+
+
+func look_ahead() -> void:
+	_neck().toward(0.0)
+
+
 func take_pose(wanted: StringName, pace: float = 1.0, from: float = 0.0) -> void:
 	if _clips == null:
 		return
@@ -51,6 +65,12 @@ func take_pose(wanted: StringName, pace: float = 1.0, from: float = 0.0) -> void
 		_clips.play(wanted, BLEND_SECONDS)
 		if from > 0.0:
 			_clips.seek(from)
+
+
+func _neck() -> HeadTurn:
+	if _head == null:
+		_head = HeadTurn.of(skeleton())
+	return _head
 
 
 func _breathe_in_place() -> void:
