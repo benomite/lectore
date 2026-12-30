@@ -88,6 +88,9 @@ func _check_the_house_is_in_view(doorstep: Doorstep) -> void:
 	var house: Building = _world().find_child(str(director.current_step()["place"]), true, false) as Building
 	assert_true(camera.is_position_in_frustum(house.door().global_position + Vector3.UP), "la vraie porte de %s est à l'écran" % house.name)
 	assert_gt(camera.global_position.z, house.door().global_position.z, "vue de la rue")
+	if doorstep.resident != null:
+		var ground: Vector3 = VillageRelief.on_ground(doorstep.resident.global_position * Vector3(1.0, 0.0, 1.0))
+		assert_almost_eq(doorstep.resident.global_position, ground, Vector3.ONE * 0.01, "%s : l'habitant a les pieds par terre" % house.name)
 
 
 func _world() -> Node3D:

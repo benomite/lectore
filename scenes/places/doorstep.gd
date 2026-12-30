@@ -63,10 +63,14 @@ func say_goodbye() -> void:
 
 
 func _stand_face_to_face(host_spot: Vector3, visitor_spot: Vector3) -> void:
-	resident.global_position = VillageRelief.on_ground(to_global(host_spot))
-	_visitor.global_position = VillageRelief.on_ground(to_global(visitor_spot))
+	resident.global_position = _on_the_ground(host_spot)
+	_visitor.global_position = _on_the_ground(visitor_spot)
 	resident.face_at_once(_between_us_and(visitor_spot - host_spot))
 	_visitor.character().face_at_once(_between_us_and(host_spot - visitor_spot))
+
+
+func _on_the_ground(spot: Vector3) -> Vector3:
+	return VillageRelief.on_ground(to_global(spot) * Vector3(1.0, 0.0, 1.0))
 
 
 func _between_us_and(way: Vector3) -> Vector3:
