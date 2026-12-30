@@ -13,6 +13,7 @@ const BOB_RATE: float = 2.0
 
 @export var auto_advance: bool = true
 
+var path: Callable = _round_the_pond
 var time: float = 0.0
 var ducks: Array[Critter] = []
 
@@ -41,14 +42,13 @@ func advance(seconds: float) -> void:
 
 func _place() -> void:
 	for i: int in ducks.size():
-		var here: Vector3 = _swims_at(i, time)
-		var ahead: Vector3 = _swims_at(i, time + 0.1)
+		var here: Vector3 = path.call(float(i) / COUNT, time)
+		var ahead: Vector3 = path.call(float(i) / COUNT, time + 0.1)
 		ducks[i].position = here + Vector3.UP * (sin(time * BOB_RATE + float(i)) * BOB - LEGS_UNDER_WATER)
 		ducks[i].rotation.y = atan2(ahead.x - here.x, ahead.z - here.z)
 
 
-func _swims_at(index: int, when: float) -> Vector3:
-	var share: float = float(index) / COUNT
+static func _round_the_pond(share: float, when: float) -> Vector3:
 	var round_size: Vector2 = LARGEST_ROUND * lerpf(1.0, SMALLEST_ROUND, share)
 	var turn: float = share * TAU * 1.6 + when * SWIM_SPEED / round_size.x
 	return Vector3(cos(turn) * round_size.x, 0.0, sin(turn) * round_size.y)

@@ -15,9 +15,9 @@ const NOTES: Dictionary = {
 	"C5": 523.25, "D5": 587.33, "E5": 659.25, "G5": 783.99, "A5": 880.00,
 }
 ## Les effets, leur nom est celui de `Sound.play_sfx`.
-const SFX: Array[StringName] = [&"step", &"pickup", &"delivered", &"right", &"wrong", &"bell", &"purr", &"splash", &"quack", &"bell_post", &"stroke", &"rustle", &"knock", &"cluck", &"croak"]
+const SFX: Array[StringName] = [&"step", &"pickup", &"delivered", &"right", &"wrong", &"bell", &"purr", &"splash", &"quack", &"bell_post", &"stroke", &"rustle", &"knock", &"cluck", &"croak", &"page", &"crank", &"mill_bell"]
 ## Les ambiances en boucle.
-const AMBIENCES: Array[StringName] = [&"river", &"birds"]
+const AMBIENCES: Array[StringName] = [&"river", &"birds", &"wheel"]
 ## Le ronron dure `PURR_SECONDS` et vibre à `PURR_RUMBLE_HZ`.
 const PURR_SECONDS: float = 1.1
 const PURR_RUMBLE_HZ: float = 26.0
@@ -65,6 +65,12 @@ static func sfx(sound: StringName) -> AudioStreamWAV:
 			return _stream(_cluck(), false)
 		&"croak":
 			return _stream(_croak(), false)
+		&"page":
+			return _stream(_page(), false)
+		&"crank":
+			return _stream(_crank(), false)
+		&"mill_bell":
+			return _stream(_mill_bell(), false)
 	return null
 
 
@@ -75,6 +81,8 @@ static func ambience(sound: StringName) -> AudioStreamWAV:
 			return _stream(_river(), true)
 		&"birds":
 			return _stream(_birds(), true)
+		&"wheel":
+			return _stream(_wheel(), true)
 	return null
 
 
@@ -440,6 +448,40 @@ static func _croak() -> PackedFloat32Array:
 			throat[i] *= 0.5 + 0.5 * sin(TAU * 38.0 * float(i) / RATE)
 		_mix(out, 0.33 * call, throat, 0.8)
 	return _normalize(_fade_edges(out), 0.45)
+
+
+static func _page() -> PackedFloat32Array:
+	var out: PackedFloat32Array = _silence(0.4)
+	_mix(out, 0.0, _lowpass(_swell(0.3, 51), 0.7), 0.6)
+	_mix(out, 0.17, _lowpass(_swell(0.18, 52), 0.8), 0.4)
+	return _normalize(_fade_edges(out), 0.22)
+
+
+static func _crank() -> PackedFloat32Array:
+	var out: PackedFloat32Array = _silence(2.4)
+	for tooth: int in 12:
+		_mix(out, 0.19 * tooth, _pluck(240.0 + 25.0 * (tooth % 3), 0.07, 50.0), 0.5)
+	for turn: int in 3:
+		_mix(out, 0.8 * turn, _glide(310.0, 350.0, 0.6), 0.14)
+	return _normalize(_fade_edges(out), 0.4)
+
+
+static func _mill_bell() -> PackedFloat32Array:
+	var out: PackedFloat32Array = _silence(4.0)
+	for partial: Array in [[1.0, 1.1, 0.6], [2.0, 1.6, 0.35], [2.76, 2.4, 0.3], [5.4, 4.0, 0.12]]:
+		_mix(out, 0.0, _pluck(NOTES["E5"] * 0.5 * float(partial[0]), 3.9, partial[1]), partial[2])
+	return _normalize(_fade_edges(out), 0.55)
+
+
+static func _wheel() -> PackedFloat32Array:
+	var duration: float = 8.4
+	var out: PackedFloat32Array = _silence(duration)
+	for paddle: int in 24:
+		_mix(out, 0.35 * paddle, _lowpass(_swell(0.34, 70 + paddle % 5), 0.25), 0.7)
+	var tune: Array[Array] = [[0.4, 220.0, 226.0, 0.9], [1.7, 262.0, 255.0, 0.7], [2.8, 324.0, 318.0, 1.2], [5.0, 262.0, 250.0, 0.8], [6.2, 214.0, 208.0, 1.5]]
+	for creak: Array in tune:
+		_mix(out, creak[0], _glide(creak[1], creak[2], creak[3]), 0.16)
+	return _normalize(_fade_edges(out, 0.02), 0.5)
 
 
 static func _swell(duration: float, seed_value: int) -> PackedFloat32Array:

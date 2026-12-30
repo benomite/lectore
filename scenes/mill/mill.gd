@@ -1,9 +1,33 @@
 class_name MillScene
 extends Control
 
+signal kept
+signal left
+
+const DOOR_FROM_THE_FRONT: Vector2 = Vector2(-1.25, 0.35)
+const OUTSIDE_THE_DOOR: Vector2 = Vector2(-1.25, 1.5)
+const FADE_SECONDS: float = 0.28
+const FADE_COLOR: Color = Color("#F7F0E1")
+const BEYOND_THE_BRIDGE: float = 15.5
+const ARRIVAL_YAW: float = 0.12
+const RIVER_CARRIES: float = 14.0
+const WHEEL_CARRIES: float = 18.0
+const DUCKS_NEED: float = 0.9
+
 var works: MillWorks = MillWorks.new()
 var story: MillStory = MillStory.new()
 var bank: MillBank
+var indoors: MillIndoors
+var louise: Louise
+var curiosities: MillCuriosities
+var page: ReadingPage
+var save_dir: String = "user://save"
+
+var _after_her_words: Callable = Callable()
+var _is_crossing: bool = false
+var _fade: ColorRect
+var _notebook_tag: PanelContainer
+var _ducks: PondDucks
 
 @onready var _world: SubViewport = $WorldView/World
 @onready var _postman: Postman = $WorldView/World/Postman
@@ -11,18 +35,275 @@ var bank: MillBank
 
 
 func _ready() -> void:
-	var ink: ShaderMaterial = ($WorldView/World/Camera/InkLines as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
-	bank = MillBank.new(works, story, ink)
-	bank.name = "Bank"
-	_world.add_child(bank)
-	_postman.walk_height = MillRelief.walk_height_at
-	_postman.water_depth = bank.waters.depth_at
-	_postman.rippled.connect(bank.waters.ripple_from)
-	_postman.global_position = MillRelief.on_ground(MillPlan.spot("arrival"))
-	_camera.target = _postman
-	_camera.arrive()
+	_remember()
+	_build_the_place()
+	_welcome_the_postman()
+	_lay_the_papers()
+	works.pond_filled.connect(story.louise_notices.bind("pond_full"))
+	works.wheel_started.connect(story.louise_notices.bind("wheel"))
+	story.read_for_the_first_time.connect(func(_text_id: String) -> void: keep())
+	capture_the_mouse()
 
 
 func _process(delta: float) -> void:
 	works.advance(delta)
-	bank.let_nobody_climb_the_dry_island(_postman.global_position)
+	var walker: Vector3 = _postman.global_position
+	bank.let_nobody_climb_the_dry_island(walker)
+	louise.live_beside(walker, delta)
+	_ducks.visible = works.pond_level > DUCKS_NEED
+	_ducks.position.y = works.pond_level
+	_let_louise_exclaim(walker)
+	_look_at_what_is_at_hand()
+	_let_the_place_sound(walker)
+	if story.has(&"reply") and walker.z > BEYOND_THE_BRIDGE and not MillIndoors.is_indoors(Vector2(walker.x, walker.z)) and is_free():
+		leave_for_the_village()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_camera.turn_with_the_mouse((event as InputEventMouseMotion).relative)
+	elif event.is_action_pressed(&"interact") or is_click(event):
+		act()
+	elif event.is_action_pressed(&"map"):
+		open_the_notebook()
+
+
+static func is_click(event: InputEvent) -> bool:
+	return event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
+
+
+func postman() -> Postman:
+	return _postman
+
+
+func is_free() -> bool:
+	return not page.visible and not _is_crossing
+
+
+func act() -> void:
+	if not is_free():
+		return
+	if _after_her_words.is_valid():
+		_hear_the_end()
+	elif bank.boat.is_boarded():
+		bank.boat.leave()
+		_camera.framing = FreeCamera.WALKING
+	elif bank.swing.rider != null:
+		bank.swing.let_go()
+	elif _postman.seated:
+		_postman.stand_up()
+	else:
+		var near: Curiosity = curiosities.at_hand(_postman.global_position)
+		if near != null:
+			near.touch(_postman)
+
+
+func read(text_id: String) -> void:
+	story.read(text_id)
+	_open(MillStory.pages_of(text_id))
+
+
+func open_the_notebook() -> void:
+	if not is_free() or story.already_read.is_empty():
+		return
+	var written: Array[Dictionary] = []
+	var last: int = 0
+	for text_id: String in story.already_read:
+		last = written.size()
+		written.append_array(MillStory.pages_of(text_id))
+	_open(written, last)
+
+
+func talk_to_louise() -> void:
+	var had_the_letter: bool = story.has(&"letter_given")
+	var had_replied: bool = story.has(&"reply")
+	louise.say(story.louise_answers())
+	if not had_the_letter:
+		_after_her_words = read.bind("noe_letter")
+	elif story.has(&"reply") and not had_replied:
+		_after_her_words = read.bind("louise_letter")
+	keep()
+
+
+func board_the_boat(by: Postman) -> void:
+	bank.boat.board(by)
+	story.louise_notices("boat")
+
+
+func go_in() -> void:
+	_cross_to(MillIndoors.KITCHEN_AT + MillKitchen.ENTRANCE, Vector3.FORWARD, FreeCamera.INDOORS)
+
+
+func go_out() -> void:
+	_cross_to(MillRelief.on_ground(MillPlan.house_front() + OUTSIDE_THE_DOOR), Vector3.BACK, FreeCamera.WALKING)
+
+
+func go_up() -> void:
+	_cross_to(MillIndoors.LOFT_AT + MillLoft.BY_THE_HATCH, Vector3.LEFT, FreeCamera.INDOORS)
+
+
+func go_down() -> void:
+	_cross_to(MillIndoors.KITCHEN_AT + MillKitchen.BY_THE_STAIRS, Vector3.BACK, FreeCamera.INDOORS)
+
+
+func leave_for_the_village() -> void:
+	_is_crossing = true
+	_postman.controlled = false
+	_postman.walk_direction = Vector3.BACK
+	keep()
+	var dusk: Tween = create_tween()
+	dusk.tween_property(_fade, "color:a", 1.0, 2.5)
+	dusk.tween_callback(left.emit)
+
+
+func keep() -> void:
+	kept.emit()
+	if save_dir != "":
+		SaveStore.write_json(save_dir, MillStory.SAVE_FILE, {"story": story.to_dict(), "works": works.to_dict()})
+
+
+func sound(noise: StringName) -> void:
+	Sound.play_sfx(noise)
+
+
+func capture_the_mouse() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _exit_tree() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Speech.villager = Speech.READER
+	Sound.stop_ambience()
+	Sound.set_wheel_gain(0.0)
+	Sound.hush_the_music(false)
+
+
+func _remember() -> void:
+	if save_dir == "":
+		return
+	var saved: Dictionary = SaveStore.read_json(save_dir, MillStory.SAVE_FILE)
+	story.from_dict(saved.get("story", {}))
+	works.from_dict(saved.get("works", {}))
+
+
+func _build_the_place() -> void:
+	bank = MillBank.new(works, story, ($WorldView/World/Camera/InkLines as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial)
+	bank.name = "Bank"
+	_world.add_child(bank)
+	indoors = MillIndoors.new(works, story)
+	indoors.name = "Indoors"
+	_world.add_child(indoors)
+	louise = Louise.new()
+	louise.name = "Louise"
+	louise.speech = Speech
+	louise.position = MillRelief.on_ground(MillPlan.spot("louise"))
+	louise.looks_at_the_pond = Vector3(MillPlan.island.x, 0.0, MillPlan.island.y)
+	_world.add_child(louise)
+	_ducks = PondDucks.new()
+	_ducks.name = "Ducks"
+	_ducks.path = _around_the_island
+	_world.add_child(_ducks)
+	curiosities = MillCuriosities.new()
+	curiosities.name = "Curiosities"
+	_world.add_child(curiosities)
+	curiosities.build(self)
+
+
+func _welcome_the_postman() -> void:
+	_postman.walk_height = func(spot: Vector2) -> float: return 0.0 if MillIndoors.is_indoors(spot) else MillRelief.walk_height_at(spot)
+	_postman.water_depth = func(spot: Vector2) -> float: return 0.0 if MillIndoors.is_indoors(spot) else bank.waters.depth_at(spot)
+	_postman.rippled.connect(bank.waters.ripple_from)
+	_postman.splashed.connect(func() -> void: Stirring.shower(bank, _postman.global_position, SplashDroplets.WATER_BLUE, true))
+	_postman.global_position = MillRelief.on_ground(MillPlan.spot("arrival"))
+	_postman.character().face_at_once(Vector3.FORWARD)
+	_camera.target = _postman
+	_camera.look_from(ARRIVAL_YAW, 0.16)
+	_camera.arrive()
+
+
+func _lay_the_papers() -> void:
+	page = ReadingPage.new()
+	page.name = "Page"
+	page.closed.connect(_put_the_page_down)
+	add_child(page)
+	_notebook_tag = NotebookTag.new()
+	_notebook_tag.visible = not story.already_read.is_empty()
+	add_child(_notebook_tag)
+	_fade = ColorRect.new()
+	_fade.name = "Fade"
+	_fade.color = Color(FADE_COLOR, 0.0)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_fade)
+
+
+func _open(written: Array[Dictionary], first: int = 0) -> void:
+	_postman.controlled = false
+	_postman.walk_direction = Vector3.ZERO
+	_camera.is_held = true
+	sound(&"page")
+	page.open(written, first)
+
+
+func _put_the_page_down() -> void:
+	_camera.is_held = false
+	_postman.controlled = not bank.boat.is_boarded() and bank.swing.rider == null
+	_notebook_tag.visible = true
+
+
+func _hear_the_end() -> void:
+	var next: Callable = _after_her_words
+	_after_her_words = Callable()
+	next.call()
+
+
+func _let_louise_exclaim(walker: Vector3) -> void:
+	if _after_her_words.is_valid():
+		if not louise.is_talking() and is_free():
+			_hear_the_end()
+	elif story.has_something_to_exclaim() and louise.hears(walker) and not louise.is_talking() and is_free():
+		louise.say([story.exclaims()])
+		keep()
+
+
+func _look_at_what_is_at_hand() -> void:
+	var near: Curiosity = curiosities.at_hand(_postman.global_position) if is_free() and _postman.controlled and not _postman.seated else null
+	if near == null:
+		_postman.character().look_ahead()
+	else:
+		_postman.character().look_toward(near.global_position)
+
+
+func _let_the_place_sound(walker: Vector3) -> void:
+	var spot: Vector2 = Vector2(walker.x, walker.z)
+	var is_inside: bool = MillIndoors.is_indoors(spot)
+	var river: float = 0.25 if is_inside else clampf(1.0 - minf(MillPlan.distance_to_river(spot), MillPlan.distance_to_spillway(spot) if works.flood > 0.5 else INF) / RIVER_CARRIES, 0.12, 1.0)
+	Sound.start_ambience()
+	Sound.set_river_gain(river)
+	var closeness: float = 0.8 if is_inside else clampf(1.0 - spot.distance_to(MillPlan.spot("wheel")) / WHEEL_CARRIES, 0.0, 1.0)
+	Sound.set_wheel_gain(closeness * works.wheel_speed / MillWorks.FULL_SPEED)
+	Sound.hush_the_music(not story.has(&"last_word"))
+
+
+func _cross_to(where: Vector3, facing: Vector3, framing: Dictionary) -> void:
+	_is_crossing = true
+	_postman.controlled = false
+	_postman.walk_direction = Vector3.ZERO
+	var passage: Tween = create_tween()
+	passage.tween_property(_fade, "color:a", 1.0, FADE_SECONDS)
+	passage.tween_callback(func() -> void:
+		_postman.global_position = where
+		_postman.character().face_at_once(facing)
+		_camera.framing = framing
+		_camera.look_from(0.0, 0.42 if framing == FreeCamera.INDOORS else 0.2)
+		_camera.arrive())
+	passage.tween_property(_fade, "color:a", 0.0, FADE_SECONDS)
+	passage.tween_callback(func() -> void:
+		_is_crossing = false
+		_postman.controlled = true)
+
+
+static func _around_the_island(share: float, when: float) -> Vector3:
+	var turn: float = share * TAU + when * 0.12
+	var reach: float = MillPlan.island.z + 1.7 + share * 0.5
+	return Vector3(MillPlan.island.x + cos(turn) * reach, 0.0, MillPlan.island.y + sin(turn) * reach)

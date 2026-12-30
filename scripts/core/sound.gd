@@ -33,9 +33,11 @@ var _streams: Dictionary = {}  # nom -> AudioStreamWAV, rempli quand la fabricat
 var _music: AudioStreamPlayer
 var _river: AudioStreamPlayer
 var _birds: AudioStreamPlayer
+var _wheel: AudioStreamPlayer
 var _voices: Array[AudioStreamPlayer] = []
 var _ambience_wanted: bool = false
 var _party_wanted: bool = false
+var _music_hushed: bool = false
 var _river_gain: float = 0.0
 var _thread: Thread = null
 
@@ -46,6 +48,7 @@ func _ready() -> void:
 	_music = _make_player(BUS_MUSIC)
 	_river = _make_player(BUS_AMBIENCE)
 	_birds = _make_player(BUS_AMBIENCE)
+	_wheel = _make_player(BUS_AMBIENCE)
 	for i: int in EFFECT_VOICES:
 		_voices.append(_make_player(BUS_EFFECTS))
 	var state: Node = _state()
@@ -125,6 +128,25 @@ func set_river_gain(gain: float) -> void:
 	_river.volume_db = AudioMix.bus_db(_river_gain)
 
 
+func set_wheel_gain(gain: float) -> void:
+	_wheel.volume_db = AudioMix.bus_db(clampf(gain, 0.0, 1.0))
+	if gain <= 0.0:
+		_wheel.stop()
+	elif not _wheel.playing and _streams.has(&"wheel"):
+		_wheel.stream = _streams[&"wheel"]
+		_wheel.play()
+
+
+func hush_the_music(hushed: bool) -> void:
+	if hushed == _music_hushed:
+		return
+	_music_hushed = hushed
+	if hushed:
+		_music.stop()
+	else:
+		_play_music()
+
+
 func is_music_playing() -> bool:
 	return _music != null and _music.playing
 
@@ -178,7 +200,7 @@ func _build_all() -> void:
 
 func _play_music() -> void:
 	var wanted: AudioStream = _streams.get(&"party" if _party_wanted else &"music")
-	if wanted == null or (_music.stream == wanted and _music.playing):
+	if _music_hushed or wanted == null or (_music.stream == wanted and _music.playing):
 		return
 	_music.stream = wanted
 	_music.play()

@@ -225,9 +225,9 @@ func _furnish_the_bank() -> void:
 	_place(_well(), "well")
 	for_sale = _place(_board_on_two_posts("ForSale", Vector3(1.9, 0.9, 0.06), "À VENDRE\nMoulin avec étang", 0.2), "for_sale")
 	_place(_board_on_two_posts("MailboxNames", Vector3(1.35, 0.62, 0.05), "Jeanne et Aubin\nLouise et Noé", 0.15, 0.75), "mailbox").position += Vector3(-1.2, 0.0, 0.0)
-	_nail(self, _carved("SmallGateName", Vector3(1.75, 0.36, 0.05), "PETITE VANNE", 0.16), small_gate.position + Vector3(0.0, 1.55, 0.02))
-	_nail(self, _carved("BigGateName", Vector3(1.75, 0.36, 0.05), "GRANDE VANNE", 0.16), big_gate.position + Vector3(0.0, 1.55, 0.02))
-	_nail(cabin, _carved("CabinName", Vector3(1.6, 0.52, 0.05), "CABANE DE\nLOUISE ET NOÉ", 0.16), Vector3(0.0, 1.9, 1.24))
+	_nail(self, carved("SmallGateName", Vector3(1.75, 0.36, 0.05), "PETITE VANNE", 0.16), small_gate.position + Vector3(0.0, 1.55, 0.02))
+	_nail(self, carved("BigGateName", Vector3(1.75, 0.36, 0.05), "GRANDE VANNE", 0.16), big_gate.position + Vector3(0.0, 1.55, 0.02))
+	_nail(cabin, carved("CabinName", Vector3(1.6, 0.52, 0.05), "CABANE DE\nLOUISE ET NOÉ", 0.16), Vector3(0.0, 1.9, 1.24))
 
 
 static func _nail(holder: Node3D, board: Node3D, where: Vector3) -> void:
@@ -235,7 +235,7 @@ static func _nail(holder: Node3D, board: Node3D, where: Vector3) -> void:
 	holder.add_child(board)
 
 
-static func _carved(board_name: String, size: Vector3, text: String, letters: float) -> MeshInstance3D:
+static func carved(board_name: String, size: Vector3, text: String, letters: float) -> MeshInstance3D:
 	var board: MeshInstance3D = VillageSigns.written_board(board_name, size, text)
 	var words: WorldText = board.get_node(NodePath(board_name)) as WorldText
 	words.letter_height = letters
@@ -250,7 +250,7 @@ static func _board_on_two_posts(board_name: String, size: Vector3, text: String,
 	for side: float in [-0.4, 0.4]:
 		posts.board(Vector3(0.09, height + size.y * 0.5, 0.07), Vector3(side * size.x, (height + size.y * 0.5) * 0.5, -0.06))
 	stand.add_child(posts.built("Posts"))
-	_nail(stand, _carved(board_name, size, text, letters), Vector3(0.0, height, 0.0))
+	_nail(stand, carved(board_name, size, text, letters), Vector3(0.0, height, 0.0))
 	Solids.furniture(stand, [Solids.box(Vector3(size.x, 1.6, 0.2))])
 	return stand
 

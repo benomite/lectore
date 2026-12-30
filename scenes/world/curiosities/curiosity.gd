@@ -30,6 +30,20 @@ static func sign_to_read(what: StringName, size: float, reading: Callable) -> Cu
 	return board
 
 
+static func nearest(among: Array[Curiosity], ground: Vector3) -> Curiosity:
+	var closest: Curiosity = null
+	for curiosity: Curiosity in among:
+		if curiosity.is_at_hand(ground) and (closest == null or curiosity._comes_before(closest, ground)):
+			closest = curiosity
+	return closest
+
+
+func _comes_before(other: Curiosity, ground: Vector3) -> bool:
+	if gives_way != other.gives_way:
+		return other.gives_way
+	return gap_to(ground) < other.gap_to(ground)
+
+
 func heard(noise: StringName) -> Curiosity:
 	sound = noise
 	return self

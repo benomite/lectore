@@ -1,0 +1,197 @@
+class_name MillCuriosities
+extends Node3D
+
+const FROGS: PackedScene = preload("res://assets/models/meshy/animaux/grenouilles.glb")
+const HEN: PackedScene = preload("res://assets/models/meshy/animaux/poule.glb")
+const SNAIL: PackedScene = preload("res://assets/models/meshy/animaux/escargot.glb")
+const TREE_SOUNDS: Dictionary = {"Willows": Stirring.LEAF_GREEN, "Lindens": Stirring.LEAF_GREEN, "Poplars": Stirring.LEAF_GREEN, "AppleTrees": Stirring.APPLE_RED}
+const HENS_AT: Array[Vector2] = [Vector2(-7.5, 1.8), Vector2(-3.4, 4.6)]
+const SNAIL_AT: Vector2 = Vector2(4.6, 1.4)
+const CROWN: float = 2.4
+
+var all: Array[Curiosity] = []
+
+var _scene: MillScene
+var _works: MillWorks
+var _story: MillStory
+
+
+func build(scene: MillScene) -> void:
+	_scene = scene
+	_works = scene.works
+	_story = scene.story
+	_on_the_bank(scene.bank)
+	_in_the_garden(scene.bank.garden)
+	_in_the_kitchen(scene.indoors.kitchen)
+	_in_the_loft(scene.indoors.loft)
+	_bring_the_animals()
+
+
+func at_hand(ground: Vector3) -> Curiosity:
+	return Curiosity.nearest(all, ground)
+
+
+func of_kind(kind: StringName) -> Curiosity:
+	return all.filter(func(curiosity: Curiosity) -> bool: return curiosity.kind == kind).front()
+
+
+func _process(_delta: float) -> void:
+	of_kind(&"word_4").is_open = _works.is_meadow_dry()
+	of_kind(&"crank").is_open = not _story.has(&"crank")
+	of_kind(&"swing").is_open = _scene.bank.swing.rider == null
+
+
+func _add(kind: StringName, onto: Node3D, at: Vector3 = Vector3.ZERO, size: float = 0.0) -> Curiosity:
+	var curiosity: Curiosity = Curiosity.of(kind, size)
+	curiosity.position = at
+	onto.add_child(curiosity)
+	all.append(curiosity)
+	return curiosity
+
+
+func _written(text_id: String, onto: Node3D, at: Vector3 = Vector3.ZERO, size: float = 0.0) -> Curiosity:
+	return _add(StringName(text_id), onto, at, size).reacting(func(_by: Postman) -> void: _scene.read(text_id))
+
+
+func _read_then_handle(text_id: String, onto: Node3D, at: Vector3, handle: Callable) -> Curiosity:
+	return _add(StringName(text_id), onto, at).reacting(func(by: Postman) -> void:
+		if text_id in _story.already_read:
+			handle.call(by)
+		else:
+			_scene.read(text_id))
+
+
+func _on_the_bank(bank: MillBank) -> void:
+	_written("for_sale", bank.for_sale)
+	_written("mailbox", self, bank.at("mailbox").origin + Vector3(-0.6, 0.0, 0.0), 0.3)
+	_read_then_handle("small_gate", bank.small_gate, Vector3.ZERO, _turn_a_gate.bind(&"small_gate_open"))
+	_read_then_handle("big_gate", bank.big_gate, Vector3.ZERO, _turn_a_gate.bind(&"big_gate_open"))
+	_in_the_willow(bank)
+	_around_the_bench(bank)
+	_written("cabin", bank.cabin, Vector3(-0.9, 0.0, 1.5))
+	_written("word_4", bank.cabin, Vector3(0.35, 0.0, -0.4)).low()
+	_written("word_5", self, Vector3(bank.bottle.position.x, 0.0, bank.bottle.position.z), -0.2)
+	_written("apple_tree", self, bank.at("apple_tree").origin + Vector3(0.7, 0.0, -0.5), -0.2)
+	_add(&"boat", bank.boat, Vector3.ZERO, 1.6).reacting(_scene.board_the_boat)
+	_add(&"swing", bank.swing, Vector3.ZERO).reacting(bank.swing.carry)
+	_add(&"washing_line", bank.washing, Vector3.ZERO, 0.6).heard(&"rustle").reacting(func(_by: Postman) -> void: bank.washing.flap())
+	_add(&"well", self, bank.at("well").origin, 0.6).heard(&"splash")
+	_add(&"door", self, _at_the_front_door()).heard(&"knock").reacting(func(_by: Postman) -> void: _scene.go_in())
+	_add(&"wheel", self, MillRelief.on_ground(MillPlan.spot("wheel")) + Vector3(1.5, 0.0, 0.0), 0.4).after_the_others().heard(&"knock")
+	_add(&"louise", _scene.louise, Vector3.ZERO, 0.5).reacting(func(_by: Postman) -> void: _scene.talk_to_louise())
+
+
+func _in_the_willow(bank: MillBank) -> void:
+	var foot: Transform3D = bank.at("willow")
+	var hollow: Node3D = Node3D.new()
+	hollow.name = "Hollow"
+	hollow.transform = foot
+	add_child(hollow)
+	hollow.add_child(Joinery.of(Joinery.PLASTER, Color(0.2, 0.15, 0.14)).pole(Vector3(0.0, 0.35, 0.36), Vector3(0.0, 0.95, 0.34), 0.2, 0.14).built("Dark"))
+	var paper: Node3D = WrittenPaper.of(Vector2(0.24, 0.3), Palette.TERRACOTTA)
+	paper.position = Vector3(-0.04, 0.6, 0.57)
+	paper.rotation.x = 1.25
+	hollow.add_child(paper)
+	var crank: Node3D = Sluice.crank()
+	crank.position = Vector3(0.45, 0.12, 0.65)
+	crank.rotation = Vector3(-1.2, 0.5, 0.0)
+	hollow.add_child(crank)
+	_written("word_2", hollow, Vector3(-0.3, 0.0, 0.6))
+	_add(&"crank", hollow, Vector3(0.6, 0.0, 0.8)).low().heard(&"pickup").reacting(func(_by: Postman) -> void:
+		_story.note(&"crank")
+		_scene.keep())
+	crank.visible = not _story.has(&"crank")
+	_scene.kept.connect(func() -> void: crank.visible = not _story.has(&"crank"))
+
+
+func _around_the_bench(bank: MillBank) -> void:
+	var bench: Transform3D = bank.at("bench")
+	var seat: Transform3D = bench.translated_local(Vector3(0.0, 0.0, 0.24))
+	var paper: Node3D = WrittenPaper.of(Vector2(0.28, 0.34), Palette.TERRACOTTA)
+	paper.transform = bench.translated_local(Vector3(0.75, 0.06, 0.15))
+	add_child(paper)
+	var plate: MeshInstance3D = Joinery.of(Joinery.PLASTER, Joinery.CREAM).board(Vector3(0.4, 0.14, 0.02), Vector3.ZERO).built("Plate")
+	plate.transform = bench.translated_local(Vector3(-0.35, 0.74, -0.12))
+	add_child(plate)
+	_written("word_3", self, bench.translated_local(Vector3(0.95, 0.0, 0.3)).origin, -0.35).low()
+	_written("bench", self, bench.translated_local(Vector3(-0.95, 0.0, 0.3)).origin, -0.35)
+	_add(&"seat", self, seat.origin, -0.2).reacting(func(by: Postman) -> void: by.sit_on(seat))
+
+
+func _turn_a_gate(_by: Postman, gate: StringName) -> void:
+	if not _story.has(&"crank"):
+		_scene.sound(&"knock")
+		return
+	_works.set(gate, not _works.get(gate))
+	_scene.sound(&"crank")
+	_scene.keep()
+
+
+func _in_the_garden(garden: MillGarden) -> void:
+	for kind: String in TREE_SOUNDS:
+		var growth: PaintedGroup = garden.trees[kind]
+		for i: int in growth.spots.size():
+			_add(&"tree", self, growth.spots[i], 0.3).after_the_others().heard(&"rustle").reacting(func(_by: Postman) -> void: Stirring.shake(growth, i, CROWN, TREE_SOUNDS[kind]))
+	for kind: String in ["Hydrangeas", "Lavender"]:
+		var flowers: PaintedGroup = garden.trees[kind]
+		for i: int in flowers.spots.size():
+			_add(&"flowers", self, flowers.spots[i], -0.4).after_the_others().low().heard(&"rustle").reacting(func(_by: Postman) -> void: Stirring.shake(flowers, i, 0.6, Stirring.PETAL_VIOLET))
+
+
+func _in_the_kitchen(kitchen: MillKitchen) -> void:
+	_written("word_1", kitchen, MillKitchen.MANTEL + Vector3(0.45, 0.0, 0.2))
+	_written("notebook", kitchen, MillKitchen.TABLE + Vector3(-0.5, 0.0, 0.3), -0.3)
+	_written("heights", kitchen, MillKitchen.PANTRY + Vector3(0.0, 0.0, -0.4), -0.2)
+	_written("hunt_list", kitchen, MillKitchen.HUNT_LIST, -0.2)
+	_written("basket_words", kitchen, kitchen.against(&"east", MillKitchen.NOTES_AT + 0.2, 0.0, 0.3), -0.1)
+	_add(&"kitchen_basket", kitchen, kitchen.against(&"east", MillKitchen.LIFT_AT, 0.0, BasketLift.DEPTH), 0.1).reacting(_reach_into.bind(kitchen.lift))
+	_add(&"front_door", kitchen, MillKitchen.DOOR_AT).heard(&"knock").reacting(func(_by: Postman) -> void: _scene.go_out())
+	_add(&"stairs_up", kitchen, MillKitchen.STAIRS_FOOT, 0.1).heard(&"step").reacting(func(_by: Postman) -> void: _scene.go_up())
+	_add(&"pot", kitchen, MillKitchen.MANTEL + Vector3(-0.5, 0.0, 0.2)).heard(&"bell_post").reacting(func(_by: Postman) -> void: Stirring.jiggle(kitchen.pot))
+	for chair: Node3D in kitchen.chairs:
+		_add(&"chair", chair, Vector3(0.0, 0.0, 0.0), -0.7).reacting(func(by: Postman) -> void: by.sit_on(chair.global_transform.translated_local(Vector3(0.0, 0.0, 0.05))))
+
+
+func _in_the_loft(loft: MillLoft) -> void:
+	_written("word_6", loft, MillLoft.BELL_STOOL + Vector3(0.3, 0.0, 0.2), -0.1)
+	_written("loft_notebook", loft, MillLoft.DESK, 0.1)
+	_read_then_handle("bell", loft, MillLoft.BELL_ROPE, func(_by: Postman) -> void:
+		loft.ring()
+		_scene.sound(&"mill_bell")
+		_story.louise_notices("bell"))
+	_read_then_handle("brake", loft, MillLoft.BRAKE + Vector3(0.3, 0.0, 0.0), func(_by: Postman) -> void:
+		_works.brake_on = not _works.brake_on
+		_scene.sound(&"crank")
+		_scene.keep())
+	_add(&"loft_basket", loft, loft.against(&"east", MillLoft.LIFT_AT, 0.0, BasketLift.DEPTH), 0.1).reacting(_reach_into.bind(loft.lift))
+	_add(&"millstones", loft, MillLoft.MILLSTONES, 0.5).after_the_others().heard(&"knock")
+	_add(&"stairs_down", loft, MillLoft.HATCH + Vector3(-0.8, 0.0, 0.2)).heard(&"step").reacting(func(_by: Postman) -> void: _scene.go_down())
+
+
+func _reach_into(_by: Postman, lift: BasketLift) -> void:
+	if lift.is_here() and not _story.has(&"last_word"):
+		_story.note(&"last_word")
+		_scene.read("last_word")
+	else:
+		_scene.read("basket")
+
+
+func _bring_the_animals() -> void:
+	for spot: Vector2 in HENS_AT:
+		_bring(&"hen", Critter.winged(HEN, 0.62, BirdWings.HEN, 1.4, 0.45), MillRelief.on_ground(spot), &"cluck", &"hop")
+	_bring(&"snail", Critter.of(SNAIL, 0.3, 0.6, 0.04), MillRelief.on_ground(SNAIL_AT), &"", &"tuck_in")
+	var stream: Vector2 = MillPlan.spot("bridge_frogs")
+	_bring(&"frogs", Critter.of(FROGS, 0.42), Vector3(stream.x, MillRelief.RIVER_LEVEL - 0.05, stream.y), &"croak", &"hop")
+
+
+func _bring(kind: StringName, critter: Critter, at: Vector3, voice: StringName, gesture: StringName) -> void:
+	critter.name = "%s%d" % [String(kind).capitalize(), all.size()]
+	critter.on_walkway = MillRelief.on_walkway
+	critter.position = at
+	add_child(critter)
+	_add(kind, critter, Vector3.ZERO, 0.2).heard(voice).low().reacting(func(_by: Postman) -> void: critter.call(gesture))
+
+
+static func _at_the_front_door() -> Vector3:
+	var front: Vector2 = MillPlan.house_front()
+	return MillRelief.on_ground(front + MillScene.DOOR_FROM_THE_FRONT)

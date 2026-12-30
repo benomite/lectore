@@ -11,16 +11,9 @@ const LILY_PAD_SINK: float = 0.06
 
 const TREES: Dictionary = {"Lindens": &"tree", "Poplars": &"tree", "Willows": &"tree", "AppleTrees": &"apple_tree", "WoodLindens": &"tree", "WoodPoplars": &"tree"}
 const FLOWERS: Array[String] = ["Hydrangeas", "FlowerPots"]
-const LEAF_GREEN: Color = Color("#A7C47A")
-const APPLE_RED: Color = Color("#D9584A")
-const PETAL_BLUE: Color = Color("#9AA6DC")
-const PETAL_VIOLET: Color = Color("#A58BD0")
 const ARMFUL: float = 1.5
 const LAVENDER_CROWN: float = 0.6
 const CROWN_SHARE: float = 0.55
-const SHAKE_ANGLE: float = 0.05
-const SHAKE_SECONDS: float = 0.9
-const SHAKES: float = 5.0
 const SEAT_FORWARD: float = 0.24
 const LAMP_SHARE: float = 0.82
 const LAVENDER_CORNERS: Array[Vector2] = [Vector2(0.18, 0.5), Vector2(0.5, 0.12), Vector2(0.5, 0.5), Vector2(0.5, 0.88), Vector2(0.82, 0.5)]
@@ -28,8 +21,6 @@ const HOUSE_DOOR_FORWARD: float = 0.5
 const DOOR_LAMP: Vector3 = Vector3(0.75, 1.9, -0.35)
 const SECONDS_TO_THE_DOOR: float = 0.7
 const SECONDS_LIT: float = 4.0
-const JIGGLE_ANGLES: Array[float] = [0.07, -0.05, 0.03, 0.0]
-const JIGGLE_SECONDS: float = 0.09
 
 var all: Array[Curiosity] = []
 
@@ -50,17 +41,7 @@ func build(square: Node3D, passer_by_lines: Array) -> void:
 
 
 func at_hand(ground: Vector3) -> Curiosity:
-	var nearest: Curiosity = null
-	for curiosity: Curiosity in all:
-		if curiosity.is_at_hand(ground) and (nearest == null or _comes_before(curiosity, nearest, ground)):
-			nearest = curiosity
-	return nearest
-
-
-func _comes_before(one: Curiosity, other: Curiosity, ground: Vector3) -> bool:
-	if one.gives_way != other.gives_way:
-		return other.gives_way
-	return one.gap_to(ground) < other.gap_to(ground)
+	return Curiosity.nearest(all, ground)
 
 
 func of_kind(kind: StringName) -> Array[Curiosity]:
@@ -81,40 +62,27 @@ func _let_the_garden_answer(garden: VillageGarden) -> void:
 		for i: int in growth.spots.size():
 			if TREES.has(plant):
 				var crown: float = float(VillageGarden.TREES[plant]["height"]) * CROWN_SHARE
-				var falling: Color = APPLE_RED if plant == "AppleTrees" else LEAF_GREEN
+				var falling: Color = Stirring.APPLE_RED if plant == "AppleTrees" else Stirring.LEAF_GREEN
 				add(Curiosity.of(TREES[plant], size).heard(&"rustle").reacting(_shake.bind(growth, i, crown, falling)), self, growth.spots[i])
 			elif plant in FLOWERS:
-				add(Curiosity.of(&"flowers", size).low().reacting(_shake.bind(growth, i, 0.8, PETAL_BLUE)), self, growth.spots[i])
+				add(Curiosity.of(&"flowers", size).low().reacting(_shake.bind(growth, i, 0.8, Stirring.PETAL_BLUE)), self, growth.spots[i])
 	for corner: Vector2 in LAVENDER_CORNERS:
 		var spot: Vector2 = VillageGarden.lavender_field.position + VillageGarden.lavender_field.size * corner
 		add(Curiosity.of(&"lavender", 0.6).low().reacting(_brush.bind(garden.lavender)), self, VillageRelief.on_ground(Vector3(spot.x, 0.0, spot.y)))
 
 
 func _shake(_postman: Postman, growth: PaintedGroup, index: int, crown: float, falling: Color) -> void:
-	var swing: Tween = create_tween()
-	swing.tween_method(func(progress: float) -> void:
-		growth.lean(index, sin(progress * SHAKES * TAU) * SHAKE_ANGLE * (1.0 - progress)), 0.0, 1.0, SHAKE_SECONDS)
-	_shower(growth.spots[index] + Vector3.UP * crown, falling, false)
+	Stirring.shake(growth, index, crown, falling)
 
 
 func _brush(postman: Postman, growth: PaintedGroup) -> void:
 	for i: int in growth.spots.size():
 		if growth.spots[i].distance_to(postman.global_position) < ARMFUL:
-			_shake(postman, growth, i, LAVENDER_CROWN, PETAL_VIOLET)
+			_shake(postman, growth, i, LAVENDER_CROWN, Stirring.PETAL_VIOLET)
 
 
 func splash_at(spot: Vector3) -> void:
-	_shower(spot, SplashDroplets.WATER_BLUE, true)
-
-
-func _shower(from: Vector3, color: Color, jumps: bool) -> void:
-	var shower: SplashDroplets = SplashDroplets.new()
-	shower.color = color
-	shower.jumps = jumps
-	add_child(shower)
-	shower.global_position = from
-	shower.finished.connect(shower.queue_free)
-	shower.splash()
+	Stirring.shower(self, spot, SplashDroplets.WATER_BLUE, true)
 
 
 func _let_the_furniture_answer(scenery: SquareScenery) -> void:
@@ -202,7 +170,4 @@ func _rummage(postman: Postman, bed: VegetableBed) -> void:
 
 
 func _jiggle(_postman: Postman, thing: Node3D) -> void:
-	var bounce: Tween = create_tween()
-	var upright: float = thing.rotation.z
-	for angle: float in JIGGLE_ANGLES:
-		bounce.tween_property(thing, "rotation:z", upright + angle, JIGGLE_SECONDS).set_trans(Tween.TRANS_SINE)
+	Stirring.jiggle(thing)

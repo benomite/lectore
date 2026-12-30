@@ -17,6 +17,7 @@ const PEEK_RATE: float = 1.6
 
 var roaming: float = 0.0
 var pace: float = 0.4
+var on_walkway: Callable = VillageRelief.on_walkway
 
 var _model: PaintedModel
 var _wings: BirdWings
@@ -106,6 +107,6 @@ func _choose_where_to_go() -> void:
 func _walk(seconds: float) -> void:
 	var way: Vector3 = _goal - position
 	rotation.y = lerp_angle(rotation.y, atan2(way.x, way.z), minf(1.0, TURN_RATE * seconds))
-	position = VillageRelief.on_walkway(position.move_toward(_goal, pace * seconds))
+	position = on_walkway.call(position.move_toward(_goal, pace * seconds))
 	_walked += pace * seconds
 	_model.position.y += absf(sin(_walked * STEPS_PER_METRE)) * STEP_BOB
