@@ -13,7 +13,7 @@ Méthode retenue, en trois couches :
 1. **Monde 3D dans un `SubViewport`**, affiché par un `SubViewportContainer`. Géométrie simple (boîtes, prismes, plan), éclairage stylisé : un soleil chaud venant de la gauche, **ambiance bleu-violet** (`ambient_light_color`) qui teinte les ombres, tonemap linéaire, fond couleur papier.
 2. **Textures peintes** (images générées, sans lettre) : le sol est un plan texturé ; les façades sont des quads portant l'aquarelle, dont le fond papier est détaché par `shaders/painted_cutout.gdshader` (alpha par distance à la couleur papier), posés devant une boîte de volume qui porte les ombres.
 3. **Post-traitement par un shader `canvas_item` posé sur le `SubViewportContainer`** (`shaders/watercolor_post.gdshader`) : bavures (distorsion par bruit), bords foncés irréguliers (Sobel sur la luminance), quantification douce, lavis vers le papier, grain papier multiplicatif. Tout est procédural : aucun asset de plus.
-4. **Tous les textes hors du pipeline** : `WordLabel` (étiquette de papier `#FFFBF0`, texte `#241C17`, coins arrondis, ombre douce) dans un `CanvasLayer` au-dessus du conteneur. Un `WorldText` (Node3D) ne dessine rien lui-même : il **projette** sa position 3D à l'écran (`Camera3D.unproject_position`) et déplace un `WordLabel` dans la couche UI. Ni `Label3D`, ni shader, ni grain sur le texte.
+4. *(Pour les textes du village, remplacé par l'[ADR 0004](0004-mots-poses-dans-le-decor.md).)* **Tous les textes hors du pipeline** : `WordLabel` (étiquette de papier `#FFFBF0`, texte `#241C17`, coins arrondis, ombre douce) dans un `CanvasLayer` au-dessus du conteneur. Un `WorldText` (Node3D) ne dessine rien lui-même : il **projette** sa position 3D à l'écran (`Camera3D.unproject_position`) et déplace un `WordLabel` dans la couche UI. Ni `Label3D`, ni shader, ni grain sur le texte.
 
    Couches du post-traitement (une seule passe, #171) et leurs uniforms :
 
@@ -42,7 +42,7 @@ Fichiers : `scenes/world/watercolor_test.tscn` (scène du spike), `scenes/world/
 
 ## Garde-fou
 
-`tests/unit/test_watercolor_text.gd` : les `WordLabel` (écran et monde) n'ont, eux et leurs ancêtres, aucun matériau ni `use_parent_material`, ne sont ni dans le `SubViewport` ni dans le conteneur aquarelle, sont dans un `CanvasLayer` au-dessus, le monde n'a aucun `Label3D`, l'étiquette est blanche et le texte `#2E2520`.
+`tests/unit/test_watercolor_text.gd` : les `WordLabel` de l'écran n'ont, eux et leurs ancêtres, aucun matériau ni `use_parent_material`, et sont dans un `CanvasLayer` au-dessus du conteneur aquarelle ; le filtre connaît la place de chaque feuille du village et les couleurs du papier et de l'encre.
 
 ## Limites connues
 

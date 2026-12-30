@@ -14,7 +14,7 @@ Instructions pour tout agent (Claude Code ou autre) qui travaille dans ce dépô
 
 1. **Aucune erreur n'est punitive** : pas de vie perdue, pas de chrono qui sanctionne, pas de son d'échec agressif. Une erreur déclenche une réaction drôle, une réécoute et un indice, puis on réessaie.
 2. **L'audio est partout** : tout texte lisible en jeu peut être lu à voix haute via l'action `read_aloud`. Un texte sans audio est un bug.
-3. **Les mots restent nets** : le texte n'est jamais rendu dans le pipeline aquarelle (pas de shader, pas de post-process, pas de grain). Il est affiché sur une étiquette de papier peint opaque `#FFFBF0` (bord lavé et petite ombre permis, forme selon l'usage), encre `#241C17`, au-dessus du filtre ; les lettres ne sont jamais filtrées.
+3. **Les mots restent nets** : les lettres ne sont jamais filtrées par l'aquarelle (pas de shader, pas de post-process, pas de grain). Un texte est écrit à l'encre `#241C17` sur une feuille de papier opaque `#FFFBF0` (bord lavé et petite ombre permis, forme selon l'usage) : à l'écran, au-dessus du filtre ; sur une planche du village, dans la scène 3D, où le filtre laisse les mots intacts ([ADR 0004](docs/decisions/0004-mots-poses-dans-le-decor.md)).
 4. **Aucun texte dans les images** : les images générées n'ont jamais de lettres ; tout texte est ajouté par le moteur.
 5. **La syllabe est l'unité** : tout mot manipulé en jeu a un découpage syllabique (`syllables`), utilisé pour l'affichage coloré et les exercices.
 6. **Le parent ne touche jamais au code** : la liste hebdo passe par l'espace parent ou un fichier de données, jamais par une modification de script ou de scène.

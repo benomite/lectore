@@ -87,7 +87,7 @@ func start(request: ExerciseRequest) -> void:
 ## Texte et lecture à voix haute
 
 - Un seul composant pour tout texte lisible : `WordLabel` (mot) / `SentenceLabel` (phrase), dans `scenes/ui/`. Ils gèrent l'étiquette blanche, les syllabes colorées, la surbrillance, et s'enregistrent comme cibles de `read_aloud`.
-- Les textes « dans le monde » (boîtes aux lettres, panneaux) sont des `WorldText` (Node3D) qui **projettent** leur position à l'écran et affichent un `WordLabel` dans un `CanvasLayer` au-dessus du rendu 3D. Ainsi ils échappent au post-traitement aquarelle (invariant n°3). Pas de `Label3D` pour du texte à lire.
+- Les textes « dans le monde » (panneaux, enseignes) sont des `WorldText` (Node3D) : une feuille et ses lettres, posées dans la scène 3D. `CrispWords`, sur le conteneur du monde, donne au filtre aquarelle la place de chaque feuille à l'écran, et le filtre en laisse les mots intacts (invariant n°3, [ADR 0004](decisions/0004-mots-poses-dans-le-decor.md)). Pas de `Label3D` en dehors de `WorldText`.
 - `read_aloud` : la cible est le `WordLabel` focalisé (UI) ou le `WorldText` visible le plus proche de l'axe de visée du facteur.
 - Un `WordLabel` peut dire plus qu'il ne montre (`spoken_text`) : une consigne fait entendre le mot à recomposer sans l'écrire (`fix_label`).
 
@@ -98,13 +98,17 @@ Approche de départ, à valider par un spike ([08](08-feuille-de-route.md), tâc
 1. Géométrie low-poly, matériaux non éclairés ou toon (`shading_mode = unshaded` ou lumière en paliers) avec textures peintes.
 2. Ombres teintées bleu-violet (couleur d'ombre stylisée plutôt que noire).
 3. Post-traitement du rendu 3D via `CompositorEffect` (ou quad plein écran) : grain papier (texture), assombrissement des bords de formes (edge darkening), légère distorsion par bruit (bavures), quantification douce vers la palette.
-4. UI et textes dans des `CanvasLayer`, rendus après : jamais affectés.
+4. UI et textes de l'écran dans des `CanvasLayer`, rendus après : jamais affectés. Les mots du village sont laissés intacts par le filtre.
 
 Critère du spike : une maison + le bureau de poste, lisibles et « peints » à 60 i/s sur une machine modeste (Mac Apple Silicon d'entrée de gamme, PC avec iGPU récent).
 
 ## Caméra
 
-`CameraZone` (Area3D) posées dans le niveau : quand le facteur entre dans une zone, la caméra interpole vers le point de vue de la zone (position, cible, FOV) et suit le joueur dans des limites. Pas de contrôle caméra par le joueur au départ.
+`CameraZone` (Area3D) posées dans le niveau : quand le facteur entre dans une zone, la caméra interpole vers le point de vue de la zone (position, cible, FOV) et suit le joueur dans des limites. Pas de contrôle caméra par le joueur au départ. Quand une maison, un arbre ou une colline cache le facteur, `GuidedCamera` prend la première de ses places (`STANCES`) d'où on le voit, et revient quand la voie est libre.
+
+## Relief
+
+`VillageRelief.height_at` donne la hauteur du sol partout, `walk_height_at` celle où l'on marche (le tablier du pont compris), `water_depth_at` la profondeur de l'eau. Tout ce qu'on pose dans le village passe par `on_ground` ou `on_walkway` : aucune hauteur écrite à la main.
 
 ## Sauvegarde
 
