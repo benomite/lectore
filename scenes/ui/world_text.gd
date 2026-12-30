@@ -23,6 +23,7 @@ const SEEN_FROM_THE_SIDE: float = 0.4
 ## Ce que le bouton de lecture dit quand ce n'est pas le texte affiché (« → Le Pain » se lit « Le Pain »).
 @export var spoken_text: String = ""
 
+@export var letter_height: float = LETTER_HEIGHT
 @export var sheet: Vector2 = Vector2(2.1, 0.56)
 
 var aimable: bool = true
@@ -91,7 +92,7 @@ func _written_letters() -> Label3D:
 	letters.text = text
 	letters.font = ThemeDB.get_project_theme().default_font
 	letters.font_size = FONT_SIZE
-	letters.pixel_size = LETTER_HEIGHT / FONT_SIZE
+	letters.pixel_size = letter_height / FONT_SIZE
 	letters.width = (sheet.x - 2.0 * MARGIN.x) / letters.pixel_size
 	letters.autowrap_mode = TextServer.AUTOWRAP_WORD
 	letters.line_spacing = LINE_SPACING

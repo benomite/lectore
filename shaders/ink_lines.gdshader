@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode unshaded, depth_draw_never, depth_test_disabled, cull_disabled, fog_disabled, shadows_disabled;
 
+const int MOST_WATERS = 3;
+
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler2D normal_texture : hint_normal_roughness_texture, filter_nearest, repeat_disable;
 uniform vec4 ink_color : source_color = vec4(0.290, 0.231, 0.196, 1.0);
@@ -9,9 +11,8 @@ uniform float line_width_px = 1.4;
 uniform float hand_tremble_px = 1.2;
 uniform float faded_from = 14.0;
 uniform float faded_at = 60.0;
-uniform vec4 river_bounds;
-uniform vec4 pond_bounds;
-uniform vec2 water_levels = vec2(-1000.0);
+uniform vec4 water_bounds[MOST_WATERS];
+uniform float water_levels[MOST_WATERS];
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -46,7 +47,11 @@ bool is_in(vec4 bounds, vec2 spot) {
 bool is_under_water(vec2 uv, mat4 inverse_projection, mat4 inverse_view) {
 	vec4 view = inverse_projection * vec4(uv * 2.0 - 1.0, texture(depth_texture, uv).r, 1.0);
 	vec3 seen = (inverse_view * vec4(view.xyz / view.w, 1.0)).xyz;
-	return is_in(river_bounds, seen.xz) && seen.y < (is_in(pond_bounds, seen.xz) ? water_levels.y : water_levels.x);
+	float level = -1000.0;
+	for (int i = 0; i < MOST_WATERS; i++) {
+		level = is_in(water_bounds[i], seen.xz) ? water_levels[i] : level;
+	}
+	return seen.y < level;
 }
 
 vec3 normal_at(vec2 uv) {

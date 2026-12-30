@@ -32,6 +32,8 @@ uniform float wash : hint_range(0.0, 1.0) = 0.0;
 // la colore seule. Un bois peint en bleu-vert devient un bois chaud sans perdre ses veines.
 uniform float desaturate : hint_range(0.0, 1.0) = 0.0;
 
+uniform bool painted_on_the_model = false;
+
 uniform float sway_time = 0.0;
 uniform float strength = 0.0;
 uniform float flutter = 0.0;
@@ -42,11 +44,15 @@ uniform float reach = 1.0;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
+varying vec3 painted_pos;
+varying vec3 painted_normal;
 
 void vertex() {
 	// La peinture se pose sur le volume au repos : elle ne glisse pas quand le feuillage se balance.
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	painted_pos = painted_on_the_model ? VERTEX : world_pos;
+	painted_normal = painted_on_the_model ? NORMAL : world_normal;
 	if (strength > 0.0 || flutter > 0.0) {
 		float h = clamp((VERTEX.y - anchor_y) / max(reach, 0.001), 0.0, 1.0);
 		vec3 origin = MODEL_MATRIX[3].xyz;
@@ -72,7 +78,7 @@ vec3 triplanar(vec3 p, vec3 n) {
 }
 
 void fragment() {
-	vec3 painted = triplanar(world_pos, normalize(world_normal));
+	vec3 painted = triplanar(painted_pos, normalize(painted_normal));
 	vec3 paint = mix(painted, vec3(dot(painted, vec3(0.299, 0.587, 0.114))), desaturate) * tint.rgb;
 	ALBEDO = mix(paint, wash_color.rgb, wash);
 	ROUGHNESS = 1.0;

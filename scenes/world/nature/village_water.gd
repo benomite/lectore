@@ -43,9 +43,8 @@ func ripple_from(spot: Vector3, size: float = 0.25) -> void:
 
 
 func keep_the_ink_above(ink: ShaderMaterial) -> void:
-	ink.set_shader_parameter(&"river_bounds", _corners(VillagePlan.river.bounds(BRUSH_ROOM)))
-	ink.set_shader_parameter(&"pond_bounds", _corners(VillagePlan.pond.grow(POND_SHORE)))
-	ink.set_shader_parameter(&"water_levels", Vector2(VillageRelief.RIVER_LEVEL, VillageRelief.POND_LEVEL))
+	ink.set_shader_parameter(&"water_bounds", PackedVector4Array([corners(VillagePlan.river.bounds(BRUSH_ROOM)), corners(VillagePlan.pond.grow(POND_SHORE))]))
+	ink.set_shader_parameter(&"water_levels", PackedFloat32Array([VillageRelief.RIVER_LEVEL, VillageRelief.POND_LEVEL]))
 
 
 func ripples() -> int:
@@ -57,7 +56,7 @@ func _show_the_wakes() -> void:
 		(water.material_override as ShaderMaterial).set_shader_parameter(&"wakes", PackedVector4Array(_wakes))
 
 
-static func _corners(area: Rect2) -> Vector4:
+static func corners(area: Rect2) -> Vector4:
 	return Vector4(area.position.x, area.position.y, area.end.x, area.end.y)
 
 

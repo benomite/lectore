@@ -14,14 +14,14 @@ var _placed: Transform3D
 
 static func grown(model: PackedScene, height: float, at: Array[Vector3], wind_reach: float, chance: RandomNumberGenerator) -> PaintedGroup:
 	var plant: Dictionary = _single_mesh(model, height, wind_reach)
-	return _group(plant["mesh"], at, _scattered(at, chance), plant["placed"])
+	return standing(plant["mesh"], at, _scattered(at, chance), plant["placed"])
 
 
 static func leafy(species: Dictionary, height: float, at: Array[Vector3], wind_reach: float, chance: RandomNumberGenerator) -> PaintedGroup:
 	var tree: ArrayMesh = LeafyTree.grown(species)
 	for surface: int in tree.get_surface_count():
 		_sway_in_the_wind(tree.surface_get_material(surface) as ShaderMaterial, wind_reach, 0.0, species["height"])
-	return _group(tree, at, _scattered(at, chance), Transform3D(Basis.from_scale(Vector3.ONE * height / species["height"]), Vector3.ZERO))
+	return standing(tree, at, _scattered(at, chance), Transform3D(Basis.from_scale(Vector3.ONE * height / species["height"]), Vector3.ZERO))
 
 
 static func built(model: PackedScene, height: float, at: Array[Vector3], turns: Array[float] = []) -> PaintedGroup:
@@ -29,11 +29,11 @@ static func built(model: PackedScene, height: float, at: Array[Vector3], turns: 
 	var upright: Array[Transform3D] = []
 	for i: int in at.size():
 		upright.append(Transform3D(Basis(Vector3.UP, turns[i] if i < turns.size() else 0.0), at[i]))
-	return _group(piece["mesh"], at, upright, piece["placed"])
+	return standing(piece["mesh"], at, upright, piece["placed"])
 
 
 static func tufts(painting: Texture2D, height: float, at: Array[Vector3], wind_reach: float, chance: RandomNumberGenerator) -> PaintedGroup:
-	return _group(_tuft(painting, height, wind_reach), at, _scattered(at, chance), Transform3D.IDENTITY)
+	return standing(_tuft(painting, height, wind_reach), at, _scattered(at, chance), Transform3D.IDENTITY)
 
 
 static func card(painting: Texture2D, height: float, wind_reach: float = 0.0) -> QuadMesh:
@@ -112,7 +112,7 @@ static func _scattered(at: Array[Vector3], chance: RandomNumberGenerator) -> Arr
 	return transforms
 
 
-static func _group(mesh: Mesh, at: Array[Vector3], transforms: Array[Transform3D], placed: Transform3D) -> PaintedGroup:
+static func standing(mesh: Mesh, at: Array[Vector3], transforms: Array[Transform3D], placed: Transform3D) -> PaintedGroup:
 	var group: PaintedGroup = PaintedGroup.new()
 	group.spots = at
 	group._stands = transforms

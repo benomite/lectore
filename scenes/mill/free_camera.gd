@@ -1,0 +1,91 @@
+class_name FreeCamera
+extends Camera3D
+
+const LOOK_HEIGHT: float = 1.35
+const LOWEST: float = -0.12
+const HIGHEST: float = 1.25
+const MOUSE_TURN: float = 0.0032
+const STICK_TURN: float = 2.6
+const STICK_DEAD: float = 0.16
+const FOLLOWS_THE_WALK: float = 0.55
+const SECONDS_BEFORE_FOLLOWING: float = 1.4
+const SMOOTH: float = 9.0
+const COMES_BACK: float = 2.2
+const NEAREST: float = 0.9
+const ABOVE_THE_GROUND: float = 0.35
+const SKIN: float = 0.25
+const WALKING: Dictionary = {"distance": 5.6, "fov": 50.0}
+const CONTEMPLATING: Dictionary = {"distance": 8.5, "fov": 46.0}
+const INDOORS: Dictionary = {"distance": 5.2, "fov": 46.0}
+
+var target: Node3D
+var yaw: float = 0.0
+var pitch: float = 0.24
+var framing: Dictionary = WALKING
+var is_held: bool = false
+
+var _focus: Vector3
+var _distance: float = 5.6
+var _since_turned: float = 10.0
+
+
+func look_from(heading: float, tilt: float) -> void:
+	yaw = heading
+	pitch = clampf(tilt, LOWEST, HIGHEST)
+
+
+func arrive() -> void:
+	_focus = _wanted_focus()
+	_distance = framing["distance"]
+	fov = framing["fov"]
+	_place(1.0)
+
+
+func turn(by: Vector2) -> void:
+	yaw = wrapf(yaw - by.x, -PI, PI)
+	pitch = clampf(pitch + by.y, LOWEST, HIGHEST)
+	if by.length() > 0.0005:
+		_since_turned = 0.0
+
+
+func turn_with_the_mouse(motion: Vector2) -> void:
+	turn(motion * MOUSE_TURN)
+
+
+func _physics_process(delta: float) -> void:
+	if target == null or is_held:
+		return
+	_since_turned += delta
+	turn(_stick() * STICK_TURN * delta)
+	if _since_turned > SECONDS_BEFORE_FOLLOWING:
+		yaw = wrapf(yaw - Postman.input_vector().x * FOLLOWS_THE_WALK * delta, -PI, PI)
+	_focus = _focus.lerp(_wanted_focus(), 1.0 - exp(-SMOOTH * delta))
+	fov = lerpf(fov, framing["fov"], 1.0 - exp(-COMES_BACK * delta))
+	_place(1.0 - exp(-COMES_BACK * delta))
+
+
+func _wanted_focus() -> Vector3:
+	return target.global_position + Vector3.UP * LOOK_HEIGHT
+
+
+func _place(share: float) -> void:
+	var back: Vector3 = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	var free: float = _free_length(back, framing["distance"])
+	_distance = free if free < _distance else lerpf(_distance, free, share)
+	var eye: Vector3 = _focus + back * _distance
+	if not MillIndoors.is_indoors(Vector2(eye.x, eye.z)):
+		eye.y = maxf(eye.y, MillRelief.walk_height_at(Vector2(eye.x, eye.z)) + ABOVE_THE_GROUND)
+	global_transform = Transform3D(Basis.looking_at(_focus - eye, Vector3.UP), eye)
+
+
+func _free_length(back: Vector3, wanted: float) -> float:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(_focus, _focus + back * (wanted + SKIN), Solids.WALLS)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+	return wanted if hit.is_empty() else maxf(NEAREST, _focus.distance_to(hit["position"]) - SKIN)
+
+
+static func _stick() -> Vector2:
+	var tilt: Vector2 = Vector2.ZERO
+	for pad: int in Input.get_connected_joypads():
+		tilt += Vector2(Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X), Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y))
+	return tilt if tilt.length() > STICK_DEAD else Vector2.ZERO

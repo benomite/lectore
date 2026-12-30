@@ -18,14 +18,19 @@ static func across(crossing: RiverCrossing) -> SteppingStones:
 	stones.transform = crossing.stand(RiverCrossing.STONE_TOP)
 	var reach: float = RiverCrossing.HALF_SIZES[RiverCrossing.STONES].x
 	for i: int in COUNT:
-		var stone: MeshInstance3D = MeshInstance3D.new()
-		stone.mesh = _boulder(i)
+		var stone: MeshInstance3D = boulder(i)
 		stone.position = Vector3(lerpf(-reach, reach, (i + 0.5) / COUNT), -FLAT_ABOVE, STAGGER * (1.0 if i % 2 == 0 else -1.0))
 		stones.add_child(stone)
 	return stones
 
 
-static func _boulder(chance: int) -> ArrayMesh:
+static func boulder(chance: int) -> MeshInstance3D:
+	var stone: MeshInstance3D = MeshInstance3D.new()
+	stone.mesh = _worn_rock(chance)
+	return stone
+
+
+static func _worn_rock(chance: int) -> ArrayMesh:
 	var bumps: FastNoiseLite = FastNoiseLite.new()
 	bumps.seed = chance
 	bumps.frequency = 0.9
@@ -41,11 +46,11 @@ static func _boulder(chance: int) -> ArrayMesh:
 			for corner: int in [here, beside, here + SEGMENTS, beside, beside + SEGMENTS, here + SEGMENTS]:
 				brush.add_index(corner)
 	brush.generate_normals()
-	var boulder: ArrayMesh = brush.commit()
+	var rock: ArrayMesh = brush.commit()
 	var paint: ShaderMaterial = PaintedFace.material(PaintedFace.WALL, STONE)
 	paint.set_shader_parameter(&"tint", ROCK_GREY)
-	boulder.surface_set_material(0, paint)
-	return boulder
+	rock.surface_set_material(0, paint)
+	return rock
 
 
 static func _worn(outward: Vector3, bumps: FastNoiseLite) -> Vector3:

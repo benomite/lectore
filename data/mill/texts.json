@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "texts": {
+    "for_sale": { "hand": "printed", "pages": ["À VENDRE\n\nMoulin avec étang, pré et verger.\nLa roue ne tourne plus."] },
+    "mailbox": { "hand": "carved", "pages": ["Jeanne et Aubin\nLouise et Noé"] },
+    "small_gate": { "hand": "carved", "pages": ["PETITE VANNE\n\nOuverte, l'eau va au pré.\nFermée, l'eau reste dans l'étang."] },
+    "big_gate": { "hand": "carved", "pages": ["GRANDE VANNE\n\nOuverte, l'eau va à la roue.\nIl faut d'abord que l'étang soit plein."] },
+    "bench": { "hand": "carved", "pages": ["Banc de la sieste.\nSilence, merci.\n\nAubin"] },
+    "cabin": { "hand": "carved", "pages": ["CABANE DE LOUISE ET NOÉ\n\nLes grands doivent se baisser."] },
+    "apple_tree": { "hand": "carved", "pages": ["Jeanne et Aubin\n1949\n\nOn a planté l'arbre.\nOn verra bien."] },
+    "noe_letter": { "hand": "noe", "pages": [
+      "Louise,\n\nJe signe ce que tu veux. Vends le moulin, je ne dirai rien.\n\nMais avant, dis-moi une chose. Toi, tu avais dix ans. Est-ce que tu te souviens de sa voix ?",
+      "Moi, j'avais six ans. J'ai tout perdu. Son visage, je l'ai en photo. Sa voix, je ne l'ai plus.\n\nJe me souviens seulement que c'était bien.\n\nNoé"
+    ] },
+    "word_1": { "hand": "jeanne", "pages": ["Mot n° 1\n\nMes amours,\n\nCet été, on joue. J'ai caché des mots tout autour du moulin. Chaque mot dit où dort le suivant.\n\nLe deuxième est dans le ventre du vieux saule.\n\nMaman"] },
+    "word_2": { "hand": "jeanne", "pages": ["Mot n° 2\n\nBravo !\n\nC'est ici que Noé range ses trésors. Ne le grondez pas. La manivelle de Papa est là aussi, et Papa la cherche depuis lundi.\n\nLe troisième mot est sous Papa, quand il fait la sieste."] },
+    "word_3": { "hand": "jeanne", "pages": ["Mot n° 3\n\nAsseyez-vous.\n\nNe dites plus rien. Comptez les bruits. Moi, ce matin, j'en ai compté onze.\n\nLe quatrième mot est dans la cabane. Quand le pré est sous l'eau, il faut fermer la petite vanne et attendre un peu."] },
+    "word_4": { "hand": "jeanne", "pages": ["Mot n° 4\n\nVotre cabane penche. C'est la plus belle maison du monde.\n\nJ'y ai dormi cette nuit, entre vous deux. Vous ne vous êtes pas réveillés. J'ai entendu la chouette et vos deux souffles.\n\nLe cinquième mot est sur l'île. Prenez la barque. Elle penche aussi."] },
+    "word_5": { "hand": "jeanne", "pages": ["Mot n° 5\n\nRetournez-vous.\n\nD'ici, on voit toute notre vie. La fenêtre. Le banc. Le linge. La fumée. Papa qui fait semblant de travailler.\n\nRegardez longtemps. Il n'y a rien d'autre à faire ici.\n\nLe sixième mot dort sous la cloche, tout en haut du moulin."] },
+    "word_6": { "hand": "jeanne", "pages": ["Mot n° 6\n\nCelui-ci, c'est Papa qui l'a posé pour moi. L'escalier est devenu trop haut.\n\nNe soyez pas fâchés contre l'escalier.\n\nLe dernier mot, vous n'avez pas à le chercher. Il est dans le panier. Laissez tourner la roue, et il viendra tout seul."] },
+    "last_word": { "hand": "jeanne", "pages": [
+      "Mes amours,\n\nSi vous lisez ce mot, c'est que la roue tourne. Alors tout va bien.\n\nJe ne vous ai pas tout dit cet été. Vous l'avez peut-être deviné. Les enfants devinent, et les enfants ne disent rien.",
+      "Je voulais vous écrire une grande lettre. Je n'y arrive pas. Alors je vous ai fait un chemin.\n\nLe saule. Le banc. La cabane. L'île. La cloche.\n\nCe sont tous les endroits où j'ai été heureuse. Je voulais que vous y passiez, un par un, sans vous presser.",
+      "C'était un été très court. C'était le plus beau.\n\nVous allez pleurer. Pleurez. Et puis un jour, vous entendrez l'eau, et vous sourirez sans savoir pourquoi. Moi, je saurai.\n\nNe gardez pas la maison pour moi. Gardez l'été.\n\nMaman"
+    ] },
+    "hunt_list": { "hand": "louise", "pages": ["LA CHASSE AUX MOTS\n\nMot 1 : trouvé par Louise\nMot 2 : trouvé par Noé\nMot 3 : trouvé par Louise\nMot 4 : trouvé par nous deux\nMot 5 : trouvé par Noé, il est tombé dans l'eau\nMot 6 :\n\nOn les a tous remis à leur place, pour la prochaine fois."] },
+    "heights": { "hand": "carved", "pages": ["Noé, 4 ans\nNoé, 5 ans\nLouise, 8 ans\nNoé, 6 ans, sur la pointe des pieds\nLouise, 10 ans\nMaman, avec ses chaussures\nPapa n'a pas voulu"] },
+    "basket": { "hand": "printed", "pages": ["LE PANIER\n\nEn haut, les meules font trop de bruit. On ne crie pas. On écrit, et on met le mot dans le panier.\n\nLe panier monte et descend quand la roue tourne."] },
+    "basket_words": { "hand": "louise", "pages": [
+      "Papa, la soupe est prête.\n\nLouise\n\n\nJ'arrive.\n\nPapa\n\n\nPapa, la soupe est froide.\n\nLouise",
+      "Papa, j'ai perdu une dent.\n\nNoé\n\n\nMets-la dans le panier.\n\nPapa\n\n\nElle est dedans.\n\nNoé"
+    ] },
+    "notebook": { "hand": "aubin", "pages": [
+      "4 juin 1961\n\nLa roue chante. Jeanne dit qu'elle chante faux. Noé demande si une roue a une bouche. Louise dit que oui.\n\nDouze sacs de farine.",
+      "2 juillet\n\nJeanne écrit des petits mots et elle les cache. Elle m'a fait jurer de ne rien dire. Je n'ai jamais vu quelqu'un rire autant en écrivant.\n\nJe ne trouve plus la manivelle.",
+      "9 août\n\nJeanne a dormi dans la cabane avec les petits. Au matin, elle avait de la paille dans les cheveux.\n\nJe voudrais arrêter le temps. Je n'ai qu'une roue.",
+      "Les autres pages sont en haut."
+    ] },
+    "loft_notebook": { "hand": "aubin", "pages": [
+      "18 juin 1961\n\nLe docteur est venu. Jeanne m'a dit : on ne dit rien aux enfants. On leur fait un été.",
+      "3 septembre\n\nElle ne monte plus l'escalier. J'ai posé le sixième mot sous la cloche, à sa place. Elle a mis le dernier dans le panier. Elle m'a dit de laisser tourner la roue.",
+      "12 septembre\n\nJ'ai mis le frein.",
+      "Octobre\n\nJ'ai ouvert la petite vanne. L'étang s'est vidé. Je ne pouvais plus voir la barque.",
+      "Mars 1974\n\nLouise est partie ce matin. Noé est parti l'an dernier.\n\nIls ont cherché le sixième mot, un peu. Puis ils n'ont plus eu envie de jouer.",
+      "Le dernier mot est toujours dans le panier, dans le mur, entre le haut et le bas. Il suffirait de lâcher le frein.\n\nJ'ai mis la main dessus tous les soirs.\n\nJe ne leur ai jamais dit."
+    ] },
+    "brake": { "hand": "carved", "pages": ["LE FREIN\n\nPetite vanne fermée.\nÉtang plein.\nGrande vanne ouverte.\nEt on lâche le frein en dernier."] },
+    "bell": { "hand": "carved", "pages": ["Un coup : la soupe.\nDeux coups : la soupe est froide."] },
+    "louise_letter": { "hand": "louise", "pages": ["Noé,\n\nTu m'as demandé si je me souviens de sa voix.\n\nViens. Elle est ici.\n\nJ'ai une lettre pour nous deux. Elle a mis longtemps, mais elle est arrivée.\n\nLa roue tourne. Elle chante toujours faux.\n\nJe ne vends plus.\n\nLouise"] }
+  },
+  "louise": {
+    "surprise": "Un facteur ! Il n'y a plus de courrier ici depuis vingt ans.",
+    "no_glasses": "C'est mon frère. Je n'ai pas mes lunettes. Lisez-la, vous.",
+    "walk_around": "Le moulin est vendu jeudi. Promenez-vous. Il n'y a plus rien à casser.",
+    "hidden_words": "Ma mère cachait des mots. On en a trouvé cinq.",
+    "stopped_playing": "Après, on n'a plus eu envie de jouer.",
+    "pond_full": "L'étang ! Mon père ne l'a jamais rempli. Jamais.",
+    "boat": "Attention, elle penche à gauche. Elle a toujours penché à gauche.",
+    "bell": "Voilà la soupe. On courait depuis la cabane.",
+    "wheel": "Oh. Elle chante faux. Elle a toujours chanté faux.",
+    "sixth_word": "Tout en haut ? On n'est jamais montés.",
+    "receives": "Attendez. Celui-là, je vais le lire toute seule.",
+    "glasses": "J'ai mes lunettes, vous savez. Je les ai toujours eues.",
+    "voice": "Elle écrivait comme elle parlait.",
+    "asks": "Vous repassez par le village ? J'ai une lettre pour mon frère.",
+    "stays": "Je reste encore un peu. J'écoute."
+  }
+}
