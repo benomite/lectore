@@ -25,6 +25,7 @@ theme_override_constants/separation = 36
 alignment = 1
 
 [node name="Instruction" parent="Layout" instance=ExtResource("2_label")]
+shape = 5
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
@@ -50,6 +51,7 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="Bubble" parent="Layout/BubbleSlot" instance=ExtResource("2_label")]
+shape = 5
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 5

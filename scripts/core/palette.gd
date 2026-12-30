@@ -3,6 +3,7 @@ extends RefCounted
 ## Couleurs réservées au jeu (docs/03) : jamais dans les peintures, toujours sur les mots.
 
 const LABEL_BG: Color = Color("#FFFBF0")
+const SIGN_PAINT: Color = Color("#F5E8CC")
 const TEXT: Color = Color("#241C17")
 const SYLLABLE_A: Color = Color("#2E6B3A")
 const SYLLABLE_B: Color = Color("#A4492F")

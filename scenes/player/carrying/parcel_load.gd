@@ -1,17 +1,16 @@
 class_name ParcelLoad
 extends Node3D
 
-const HEIGHTS: Array[float] = [0.24, 0.2, 0.17]
-const IN_THE_ARMS: Vector3 = Vector3(0.0, 0.0, 0.36)
-const CHIN: float = 1.15
-const ON_THE_HEAD: Vector3 = Vector3(0.0, 1.42, 0.0)
-const ON_THE_BIKE: Vector3 = Vector3(0.0, 0.92, -0.62)
+const SIZES: Array[Vector3] = [Vector3(0.38, 0.16, 0.27), Vector3(0.36, 0.14, 0.25), Vector3(0.34, 0.12, 0.23)]
+const AGAINST_THE_BELLY: Vector3 = Vector3(0.0, 0.81, 0.29)
+const PALM: float = 0.03
+const GRIP_HEIGHT: float = 0.09
+const GRIP_BACK: float = -0.08
+const ON_THE_BIKE: Vector3 = Vector3(0.0, Bike.RACK_HEIGHT, -0.57)
 const SETTLE_RATE: float = 8.0
-const SWAY: float = 0.03
-const SWAY_RATE: float = 9.0
 
-var _clock: float = 0.0
 var _resting: Vector3 = Vector3.ZERO
+var _settled: Vector3 = Vector3.ZERO
 
 
 func fill(addresses: Array[PackedStringArray]) -> void:
@@ -21,10 +20,10 @@ func fill(addresses: Array[PackedStringArray]) -> void:
 		parcel.free()
 	var foot: float = 0.0
 	for i: int in addresses.size():
-		var parcel: AddressedParcel = AddressedParcel.to(addresses[addresses.size() - 1 - i], HEIGHTS[mini(i, HEIGHTS.size() - 1)])
+		var parcel: AddressedParcel = AddressedParcel.to(addresses[addresses.size() - 1 - i], SIZES[mini(i, SIZES.size() - 1)])
 		parcel.position.y = foot
 		add_child(parcel)
-		foot += parcel.height
+		foot += parcel.size.y
 	_show_only_the_next_address()
 
 
@@ -55,22 +54,23 @@ func drop_the_top() -> void:
 	_show_only_the_next_address()
 
 
-func under_the_chin() -> Vector3:
-	return IN_THE_ARMS + Vector3.UP * (CHIN - tall())
 
-
-func tall() -> float:
-	return 0.0 if is_empty() else top().position.y + top().height
+func grip(side: float) -> Vector3:
+	var lowest: AddressedParcel = parcels()[0]
+	return lowest.to_global(Vector3(side * (lowest.size.x * 0.5 + PALM), GRIP_HEIGHT, GRIP_BACK))
 
 
 func rest_at(spot: Vector3) -> void:
 	_resting = spot
 
 
-func sway(moving: bool, delta: float) -> void:
-	_clock += delta
-	position = position.lerp(_resting, minf(1.0, SETTLE_RATE * delta))
-	rotation.z = sin(_clock * SWAY_RATE) * SWAY if moving else lerpf(rotation.z, 0.0, minf(1.0, SETTLE_RATE * delta))
+func settle(delta: float) -> void:
+	_settled = _settled.lerp(_resting, minf(1.0, SETTLE_RATE * delta))
+	position = _settled
+
+
+func lean_on_the_chest(sway: Vector3) -> void:
+	position = _settled + sway
 
 
 func _show_only_the_next_address() -> void:

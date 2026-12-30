@@ -4,8 +4,8 @@ extends Node3D
 const CHIMNEY_OFFSET: Vector3 = Vector3(0.9, 0.0, -1.0)
 const FLAG_BUILDING: String = "PostOffice"
 const FLAG_OFFSET: Vector3 = Vector3(-1.2, 0.0, -1.0)
-const WASHING_LINE_POSITION: Vector3 = Vector3(-27.2, 0.0, -9.6)
-const BELL_POSITION: Vector3 = Vector3(-9.2, 0.0, -5.4)
+const WASHING_LINE_POSITION: Vector3 = Vector3(-33.6, 0.0, 14.0)
+const BELL_POSITION: Vector3 = Vector3(-7.6, 0.0, -8.2)
 const SPLASH_HEIGHT: float = 0.7
 
 var smokes: Array[ChimneySmoke] = []

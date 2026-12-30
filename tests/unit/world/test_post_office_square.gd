@@ -8,7 +8,7 @@ const MIN_PITCH_DEGREES: float = 12.0
 const MAX_PITCH_DEGREES: float = 22.0
 const FRAMING_SPOTS: Array[Vector3] = [
 	Vector3(0.0, 0.0, -6.0), Vector3(-17.0, 0.0, 1.0), Vector3(12.0, 0.0, 1.0), Vector3(38.0, 0.0, 0.0),
-	Vector3(31.0, 0.0, 1.0), Vector3(0.0, 0.0, 14.0), Vector3(0.0, 0.0, 20.0), Vector3(-22.5, 0.0, -12.0),
+	Vector3(31.0, 0.0, 1.0), Vector3(0.0, 0.0, 14.0), Vector3(0.0, 0.0, 20.0), Vector3(-18.0, 0.0, 21.4),
 ]
 const MIN_POSTMAN_SCREEN_SHARE: float = 1.0 / 8.0
 const POSTMAN_HEIGHT: float = 1.8

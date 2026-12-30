@@ -500,7 +500,7 @@ func _rebuild_keys() -> void:
 		label.mouse_entered.connect(select.bind(i))
 		label.custom_minimum_size = KEY_SIZE
 		_keys.add_child(label)
-		var frame: StyleBoxFlat = label.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
+		var frame: StyleBox = label.get_theme_stylebox(&"panel").duplicate() as StyleBox
 		frame.content_margin_left = KEY_MARGIN.x
 		frame.content_margin_right = KEY_MARGIN.x
 		frame.content_margin_top = KEY_MARGIN.y

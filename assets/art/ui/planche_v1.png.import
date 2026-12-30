@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cnamh0mhxk0h5"
-path="res://.godot/imported/tilleul_v1.png-b4a463a28d8eabcebd28e5e0ae1d8137.ctex"
+uid="uid://dokraxwrb0y68"
+path="res://.godot/imported/planche_v1.png-299698533bd73ebe18484bb479b8fbb0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/nature/tilleul_v1.png"
-dest_files=["res://.godot/imported/tilleul_v1.png-b4a463a28d8eabcebd28e5e0ae1d8137.ctex"]
+source_file="res://assets/art/ui/planche_v1.png"
+dest_files=["res://.godot/imported/planche_v1.png-299698533bd73ebe18484bb479b8fbb0.ctex"]
 
 [params]
 

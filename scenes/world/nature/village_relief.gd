@@ -2,8 +2,8 @@ class_name VillageRelief
 extends RefCounted
 
 const MOUNDS: Array[Vector4] = [
-	Vector4(-33.0, -7.0, 19.0, 5.2), Vector4(26.0, -12.0, 13.0, 3.6), Vector4(-16.0, 14.5, 12.0, 2.3), Vector4(16.0, 14.5, 12.0, 2.5),
-	Vector4(-36.0, 25.0, 19.0, 5.0), Vector4(-9.0, -27.0, 14.0, 3.6), Vector4(14.0, -27.0, 14.0, 2.4), Vector4(24.0, 31.0, 15.0, 3.2),
+	Vector4(-31.0, -9.0, 22.0, 4.6), Vector4(24.0, -13.0, 14.0, 3.0), Vector4(-15.0, 11.0, 11.0, 1.4), Vector4(13.0, 13.0, 13.0, 2.2),
+	Vector4(-39.0, 27.0, 20.0, 4.6), Vector4(-6.0, -30.0, 18.0, 3.0), Vector4(14.0, -29.0, 16.0, 3.0), Vector4(24.0, 31.0, 15.0, 3.2),
 ]
 const NORTH_SLOPE_FROM: float = -12.0
 const NORTH_SLOPE_TO: float = -46.0
@@ -11,8 +11,8 @@ const NORTH_SLOPE_HEIGHT: float = 5.5
 const COUNTRYSIDE_RISE: float = 0.11
 const COUNTRYSIDE_HIGHEST: float = 8.0
 const ROLLING: float = 0.45
-const FLAT_SQUARE_RADIUS: float = 9.0
-const SQUARE_FADES_OVER: float = 11.0
+const FLAT_SQUARE_RADIUS: float = 12.5
+const SQUARE_FADES_OVER: float = 10.0
 const VALLEY_FADES_OVER: float = 12.0
 
 const BANK_WIDTH: float = 1.5
@@ -27,6 +27,10 @@ const POND_VALLEY: float = 9.0
 const PAD_RADIUS: float = 3.1
 const PAD_FADES_OVER: float = 3.4
 const PAD_BEHIND_THE_DOOR: float = 1.8
+
+const ROADBED_RADIUS: float = 2.3
+const ROADBED_FADES_OVER: float = 4.2
+const VERGE: float = 2.4
 
 const BRIDGE_HALF: Vector2 = Vector2(3.3, 1.75)
 const DECK_TOP: float = 0.36
@@ -75,7 +79,7 @@ static func water_depth_at(spot: Vector2) -> float:
 
 
 static func sculpt(spot: Vector2) -> float:
-	return _carved_by_the_water(spot, _levelled_for_the_houses(spot))
+	return _carved_by_the_water(spot, _levelled_for_the_people(spot))
 
 
 static func _hills_at(spot: Vector2) -> float:
@@ -96,17 +100,77 @@ static func _outside_the_village(spot: Vector2) -> float:
 	return spot.distance_to(spot.clamp(village.position, village.end))
 
 
-static func _levelled_for_the_houses(spot: Vector2) -> float:
+static func _levelled_for_the_people(spot: Vector2) -> float:
+	var natural: float = _hills_at(spot)
 	var total: float = 0.0
 	var level: float = 0.0
 	var strongest: float = 0.0
+	for terrace: Vector2 in _roadbeds_at(spot) + _pads_at(spot):
+		total += terrace.y
+		level += terrace.x * terrace.y
+		strongest = maxf(strongest, terrace.y)
+	return natural if total <= 0.0 else lerpf(natural, level / total, strongest)
+
+
+static func _pads_at(spot: Vector2) -> Array[Vector2]:
+	var terraces: Array[Vector2] = []
 	for pad: Vector3 in _pads():
 		var weight: float = 1.0 - smoothstep(PAD_RADIUS, PAD_RADIUS + PAD_FADES_OVER, spot.distance_to(Vector2(pad.x, pad.z)))
-		total += weight
-		level += weight * pad.y
-		strongest = maxf(strongest, weight)
-	var natural: float = _hills_at(spot)
-	return natural if total <= 0.0 else lerpf(natural, level / total, strongest)
+		if weight > 0.0:
+			terraces.append(Vector2(pad.y, weight))
+	return terraces
+
+
+static func _roadbeds_at(spot: Vector2) -> Array[Vector2]:
+	var terraces: Array[Vector2] = []
+	for roadbed: PackedVector3Array in _roadbeds():
+		var nearest: Vector3 = _nearest_on(roadbed, spot)
+		var weight: float = 1.0 - smoothstep(ROADBED_RADIUS, ROADBED_RADIUS + ROADBED_FADES_OVER, spot.distance_to(Vector2(nearest.x, nearest.z)))
+		if weight > 0.0:
+			terraces.append(Vector2(nearest.y, weight))
+	return terraces
+
+
+static func _nearest_on(roadbed: PackedVector3Array, spot: Vector2) -> Vector3:
+	var nearest: Vector3 = roadbed[0]
+	var shortest: float = INF
+	for i: int in roadbed.size() - 1:
+		var from: Vector2 = Vector2(roadbed[i].x, roadbed[i].z)
+		var along: Vector2 = Vector2(roadbed[i + 1].x, roadbed[i + 1].z) - from
+		var share: float = clampf((spot - from).dot(along) / along.length_squared(), 0.0, 1.0)
+		var away: float = spot.distance_squared_to(from + along * share)
+		if away < shortest:
+			shortest = away
+			nearest = roadbed[i].lerp(roadbed[i + 1], share)
+	return nearest
+
+
+static var _smoothed_streets: Array[PackedVector3Array] = []
+
+
+static func _roadbeds() -> Array[PackedVector3Array]:
+	if _smoothed_streets.is_empty():
+		for street_name: String in VillagePlan.STREETS:
+			_smoothed_streets.append(_roadbed_along(VillagePlan.street(street_name)))
+	return _smoothed_streets
+
+
+static func _roadbed_along(line: PackedVector2Array) -> PackedVector3Array:
+	var rough: PackedFloat32Array = PackedFloat32Array()
+	for bend: Vector2 in line:
+		rough.append(_height_around(bend))
+	var roadbed: PackedVector3Array = PackedVector3Array()
+	for i: int in line.size():
+		var smooth: float = (rough[maxi(i - 1, 0)] + 2.0 * rough[i] + rough[mini(i + 1, line.size() - 1)]) / 4.0
+		roadbed.append(Vector3(line[i].x, smooth, line[i].y))
+	return roadbed
+
+
+static func _height_around(spot: Vector2) -> float:
+	var sum: float = _hills_at(spot)
+	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		sum += _hills_at(spot + way * VERGE)
+	return sum / 5.0
 
 
 static var _levelled: Array[Vector3] = []
@@ -115,9 +179,20 @@ static var _levelled: Array[Vector3] = []
 static func _pads() -> Array[Vector3]:
 	if _levelled.is_empty():
 		for house: Vector3 in VillagePlan.HOUSES.values() + SquareScenery.house_stands():
-			var middle: Vector2 = Vector2(house.x, house.y) - Vector2(sin(house.z), cos(house.z)) * PAD_BEHIND_THE_DOOR
-			_levelled.append(Vector3(middle.x, _hills_at(middle), middle.y))
+			var door: Vector2 = Vector2(house.x, house.y)
+			var middle: Vector2 = door - Vector2(sin(house.z), cos(house.z)) * PAD_BEHIND_THE_DOOR
+			_levelled.append(Vector3(middle.x, _height_at_the_door(door), middle.y))
 	return _levelled
+
+
+static func _height_at_the_door(door: Vector2) -> float:
+	var level: float = _hills_at(door)
+	var strongest: float = 0.0
+	for terrace: Vector2 in _roadbeds_at(door):
+		if terrace.y > strongest:
+			strongest = terrace.y
+			level = terrace.x
+	return level
 
 
 static func _carved_by_the_water(spot: Vector2, ground: float) -> float:

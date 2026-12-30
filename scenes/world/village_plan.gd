@@ -4,22 +4,23 @@ extends RefCounted
 const VILLAGE: Rect2 = Rect2(-52.0, -34.0, 108.0, 80.0)
 const HOUSES: Dictionary = {
 	"PostOffice": Vector3(0.0, -10.0, 0.0),
-	"HouseA": Vector3(-16.8, -6.6, 0.3),
-	"HouseB": Vector3(15.4, -7.2, -0.26),
-	"HouseC": Vector3(-13.4, 13.8, 0.2),
-	"HouseD": Vector3(28.0, -7.4, 0.16),
-	"HouseE": Vector3(14.4, 14.4, -0.24),
-	"HouseF": Vector3(-29.4, -3.4, 0.32),
+	"HouseA": Vector3(9.2, -8.4, -0.42),
+	"HouseB": Vector3(18.6, -4.4, 0.0),
+	"HouseC": Vector3(10.0, 16.4, -0.08),
+	"HouseD": Vector3(30.4, -4.8, -0.06),
+	"HouseE": Vector3(-27.0, 16.4, 0.12),
+	"HouseF": Vector3(-25.4, -3.9, 0.08),
 }
 const STREET_WIDTH: float = 3.0
 const CURVE_STEPS: int = 3
 const STREETS: Dictionary = {
-	"StreetWest": [Vector2(-7.0, 0.5), Vector2(-13.5, -1.6), Vector2(-20.0, 0.9), Vector2(-27.5, 1.9), Vector2(-35.5, -1.2)],
-	"StreetEast": [Vector2(7.0, 0.2), Vector2(14.5, -2.0), Vector2(22.0, 0.8), Vector2(29.5, -0.8), Vector2(35.0, 0.0), Vector2(41.0, 0.0), Vector2(43.6, 1.2)],
-	"StreetSouth": [Vector2(0.4, 5.0), Vector2(-1.7, 11.5), Vector2(0.8, 17.4), Vector2(1.6, 22.5), Vector2(-0.4, 28.4)],
-	"StreetGardens": [Vector2(-22.5, 15.4), Vector2(-14.0, 18.6), Vector2(-6.0, 17.0), Vector2(0.8, 17.4), Vector2(8.0, 18.7), Vector2(15.0, 19.6), Vector2(22.5, 17.2)],
-	"PathLibrary": [Vector2(-22.8, 1.4), Vector2(-24.4, -6.0), Vector2(-21.2, -11.5), Vector2(-23.0, -17.0)],
-	"PathRiver": [Vector2(32.0, -0.4), Vector2(33.2, -5.5), Vector2(32.5, -10.8), Vector2(33.4, -16.0)],
+	"StreetWest": [Vector2(-7.0, 0.4), Vector2(-15.0, -0.6), Vector2(-24.0, 0.6), Vector2(-34.0, -0.4)],
+	"StreetEast": [Vector2(7.0, 0.2), Vector2(15.0, -0.6), Vector2(24.0, 0.3), Vector2(32.0, -0.4), Vector2(41.0, 0.0), Vector2(43.6, 1.2)],
+	"StreetSouth": [Vector2(0.4, 5.0), Vector2(-0.8, 12.6), Vector2(0.4, 20.2), Vector2(-0.4, 28.4)],
+	"StreetGardens": [Vector2(0.4, 20.2), Vector2(8.6, 20.8), Vector2(17.4, 19.8)],
+	"StreetFarm": [Vector2(0.4, 20.2), Vector2(-9.0, 19.4), Vector2(-18.0, 21.4), Vector2(-27.6, 20.6)],
+	"PathChurch": [Vector2(-5.6, -5.6), Vector2(-7.0, -13.4), Vector2(0.0, -16.6), Vector2(10.6, -15.6)],
+	"PathRiver": [Vector2(33.0, 0.4), Vector2(33.6, 7.0), Vector2(32.0, 13.6)],
 	"PathShore": [Vector2(42.4, 0.6), Vector2(43.6, -5.0), Vector2(41.9, -10.5), Vector2(43.0, -16.0)],
 }
 const SQUARE: Array[Vector3] = [

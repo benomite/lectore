@@ -32,6 +32,7 @@ extends Camera3D
 
 ## Les places de la caméra, de la préférée à la dernière : part de sa distance (x), hauteur ajoutée (y, en m)
 ## et pas de côté autour du facteur (z, en rad).
+const EVERYTHING_THAT_STANDS: int = Solids.WALLS | Solids.FURNITURE | Solids.PASSERS_BY | Solids.FOLIAGE
 const STANCES: Array[Vector3] = [
 	Vector3(1.0, 0.0, 0.0), Vector3(0.8, 0.0, 0.0), Vector3(0.62, 0.0, 0.0), Vector3(1.0, 1.5, 0.0),
 	Vector3(0.9, 0.0, 0.35), Vector3(0.9, 0.0, -0.35), Vector3(0.62, -2.0, 0.0), Vector3(1.0, 3.0, 0.0),
@@ -263,13 +264,17 @@ func _sees_the_postman_from(view: Transform3D) -> bool:
 			and _is_clear(view.origin, shoulders + view.basis.x * SHOULDER) and _is_clear(view.origin, shoulders - view.basis.x * SHOULDER)
 
 
-func _has_room_at(eye: Vector3) -> bool:
+func could_look_closely_from(eye: Vector3, seen: Vector3) -> bool:
+	return _has_room_at(eye, EVERYTHING_THAT_STANDS) and _is_clear(eye, seen, EVERYTHING_THAT_STANDS)
+
+
+func _has_room_at(eye: Vector3, among: int = occluder_mask) -> bool:
 	var bubble: SphereShape3D = SphereShape3D.new()
 	bubble.radius = ROOM_AROUND_THE_EYE
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = bubble
 	query.transform.origin = eye
-	query.collision_mask = occluder_mask
+	query.collision_mask = among
 	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
@@ -281,8 +286,8 @@ func _is_above_the_ground(eye: Vector3, head: Vector3) -> bool:
 	return true
 
 
-func _is_clear(eye: Vector3, seen: Vector3) -> bool:
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, seen, occluder_mask)
+func _is_clear(eye: Vector3, seen: Vector3, among: int = occluder_mask) -> bool:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, seen, among)
 	var body: CollisionObject3D = target as CollisionObject3D
 	if body != null:
 		query.exclude = [body.get_rid()]

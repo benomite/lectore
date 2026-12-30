@@ -11,7 +11,7 @@ const MARGIN_Y: float = 10.0
 const SIGN_MARGIN: Vector2 = Vector2(16.0, 6.0)
 const SIGN_CORNER: float = 10.0
 const BUBBLE_MARGIN: Vector2 = Vector2(38.0, 20.0)
-const NOTE_MARGIN: Vector2 = Vector2(28.0, 14.0)
+const NOTE_MARGIN: Vector2 = Vector2(MARGIN_X, MARGIN_Y)
 const ROOMY_MARGIN_X: float = 48.0
 const ROOMY_MARGIN_Y: float = 40.0
 
@@ -27,6 +27,8 @@ static func roomy_style(shape: Shape) -> StyleBoxFlat:
 
 static func sheet(shape: Shape, wash: Color = Palette.OCHRE) -> StyleBox:
 	match shape:
+		Shape.LABEL:
+			return PaintedPlank.with_margin(Vector2(MARGIN_X, MARGIN_Y))
 		Shape.SIGN:
 			return DeckledPaper.tinted(wash, SIGN_MARGIN, SIGN_CORNER)
 		Shape.BUBBLE:

@@ -39,7 +39,7 @@ func test_the_vegetable_bed_is_a_raised_bed_with_vegetables_in_it() -> void:
 		for vegetable: MeshInstance3D in bed.vegetables:
 			var top: float = vegetable.position.y + vegetable.mesh.get_aabb().end.y
 			assert_gt(top, bed.soil_top() + 0.15, "%s dépasse de la terre" % vegetable.name)
-			assert_not_null(_material(vegetable), "%s est peint" % vegetable.name)
+			assert_eq((vegetable.mesh.surface_get_material(0) as ShaderMaterial).shader, LeafRosette.LEAVES, "%s a ses feuilles" % vegetable.name)
 		assert_not_null(_material(bed), "la terre est peinte")
 		assert_almost_eq(bed.global_position.y, VillageRelief.height_at(Vector2(bed.global_position.x, bed.global_position.z)) + VegetableBed.HEIGHT * 0.5, 0.01, "le bac est posé sur le sol")
 		assert_eq(bed.find_children("*", "StaticBody3D", true, false).size(), 1, "le facteur ne marche pas dans les légumes")

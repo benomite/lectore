@@ -90,8 +90,7 @@ func test_every_word_stays_sharp_on_a_white_label() -> void:
 	var texts: Array[String] = []
 	for label: WordLabel in _labels():
 		texts.append(label.text)
-		var bg: StyleBoxFlat = label.get_theme_stylebox("panel") as StyleBoxFlat
-		assert_eq(bg.bg_color, Palette.LABEL_BG, "%s : étiquette blanche" % label.text)
+		assert_eq(label.get_theme_stylebox("panel").get(&"paper"), Palette.LABEL_BG, "%s : étiquette blanche" % label.text)
 		var cursor: Node = label
 		while cursor != exercise:
 			if cursor is CanvasItem:

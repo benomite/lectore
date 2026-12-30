@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cg76l1syjwgej"
-path="res://.godot/imported/saule_0.jpg-c81475190639d5e26de96234bc6b8384.ctex"
+uid="uid://dsiu87xybfv7v"
+path="res://.godot/imported/fane_carotte_v1.png-ee72ec990bf9922ee4d918173e5cc5fe.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "29c6383c0592122e440b6a964093aea4"
 }
 
 [deps]
 
-source_file="res://assets/models/meshy/nature/saule_0.jpg"
-dest_files=["res://.godot/imported/saule_0.jpg-c81475190639d5e26de96234bc6b8384.ctex"]
+source_file="res://assets/art/nature/fane_carotte_v1.png"
+dest_files=["res://.godot/imported/fane_carotte_v1.png-ee72ec990bf9922ee4d918173e5cc5fe.ctex"]
 
 [params]
 

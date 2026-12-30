@@ -6,7 +6,7 @@ Décisions au 15/12/2026. Moodboard et charte : https://claude.ai/artifact/RfGVX
 
 - **Carnet aquarelle** (piste C). Référence n°1 : *Dordogne*. Aussi : *Season: A Letter to the Future*, *Child of Light*.
 - Monde peint à l'aquarelle (papier visible, bords mouillés, pinceau visible).
-- **Les mots restent nets**, sur étiquettes de papier peint (`#FFFBF0`, encre `#241C17`), jamais affectés par le filtre peinture.
+- **Les mots restent nets**, sur étiquettes de papier peint à l'écran (`#FFFBF0`) et sur les planches du village peintes à la chaux (`#F5E8CC`), à l'encre `#241C17`, jamais affectés par le filtre peinture.
 - Caméra plutôt guidée (plans cadrés), adaptée au rendu peint et à un enfant qui découvre la manette.
 
 ## Palette
@@ -27,6 +27,7 @@ Décisions au 15/12/2026. Moodboard et charte : https://claude.ai/artifact/RfGVX
 | Usage | Hex |
 |---|---|
 | Étiquettes (papier des mots) | `#FFFBF0` |
+| Planches du village (peinture à la chaux) | `#F5E8CC` |
 | Texte | `#241C17` |
 | Syllabe A (alternance) | `#2E6B3A` (vert) |
 | Syllabe B (alternance) | `#A4492F` (rouille) |
@@ -45,7 +46,8 @@ Ces couleurs sont réservées pour que les mots ressortent toujours du décor. E
 
 - Police : **Andika** (SIL, licence OFL, conçue pour l'apprentissage de la lecture ; lettres bien distinctes b/d/p/q, I/l). Fichiers et licence dans `assets/fonts/`, police par défaut du thème du projet (`assets/theme/lectore_theme.tres`) : toutes les étiquettes l'utilisent, avec les mêmes tailles qu'avant. La question de la cursive reste dans [09](09-questions-ouvertes.md).
 - Taille minimale à l'écran : équivalent 32 px en 1080p pour un mot à lire, 28 px pour une phrase.
-- **Étiquettes de papier peint** : papier chaud `#FFFBF0`, toujours opaque, bord lavé semi-transparent (lavis sépia de 3 px), petite ombre portée douce. Une forme par usage : étiquette (coins arrondis), étiquette de colis (côté gauche très arrondi), lettre (coins presque droits), enseigne, bulle et note de tournée (feuille au bord déchiré et halo de lavis, `DeckledPaper` ; le lavis de la bulle prend la couleur de l'habitant qui parle). Ce qu'on dit s'écrit en bas de l'écran, la consigne en haut à gauche : jamais devant le facteur. Dans le village, toutes les planches ont le même bois, la même feuille et la même écriture (`VillageSigns.written_board`) : la feuille est posée dans la scène, en perspective, et ce qui passe devant la cache. Le papier appartient au monde ; les lettres restent nettes : encre `#241C17`, contraste au moins égal à l'ancien noir sur blanc, jamais de shader, de filtre ni de grain sur le texte.
+- **Étiquettes clouées sur du bois** : à l'écran, un mot à lire ou à choisir est écrit sur un papier chaud `#FFFBF0` toujours opaque, posé sur une planche du même bois que les panneaux des rues (`PaintedPlank`, bois peint par `tools/ui/paint_plank.py`). La planche visée s'épaissit et rougit, sans pousser ses voisines. Les consignes, les indices et ce que disent les habitants gardent le papier déchiré au bord lavé (`DeckledPaper`).
+- **Étiquettes de papier peint** : papier chaud `#FFFBF0`, toujours opaque, bord lavé semi-transparent (lavis sépia de 3 px), petite ombre portée douce. Une forme par usage : étiquette de colis (côté gauche très arrondi), lettre (coins presque droits), enseigne, bulle et note de tournée (feuille au bord déchiré et halo de lavis, `DeckledPaper` ; le lavis de la bulle prend la couleur de l'habitant qui parle). Ce qu'on dit s'écrit en bas de l'écran, la consigne en haut à gauche : jamais devant le facteur. Dans le village, toutes les planches ont le même bois taillé à la main, en pointe du côté où elles mènent (`SignPlank`), la même peinture à la chaux aux coups de brosse visibles et la même écriture (`VillageSigns.written_board`) : la peinture est posée dans la scène, en perspective, et ce qui passe devant la cache. Le papier appartient au monde ; les lettres restent nettes : encre `#241C17`, contraste au moins égal à l'ancien noir sur blanc, jamais de shader, de filtre ni de grain sur le texte.
 - **Syllabes colorées** (aide activable par mot) : alternance vert `#2E6B3A` / rouille `#A4492F`, lettres muettes éventuellement grisées (à tester).
 - Un mot visé par `read_aloud` est mis en évidence (soulignement ou léger agrandissement) pendant la lecture, syllabe par syllabe si l'audio le permet.
 
@@ -53,7 +55,7 @@ Ces couleurs sont réservées pour que les mots ressortent toujours du décor. E
 
 Le rendu technique est détaillé dans [04](04-architecture-godot.md#rendu-aquarelle). En résumé :
 
-- Village en 3D : bâtiments, pont et fontaine modelés et peints (Meshy), arbres, plantes, mobilier, habitants et animaux en volume, habillés de leur aquarelle d'origine (`tools/models/`), collines et ciel peints au loin ; éclairage stylisé (pas de PBR réaliste).
+- Village en 3D : bâtiments, pont et fontaine modelés et peints (Meshy), arbres bâtis feuille à feuille (`LeafyTree`), plantes, mobilier, habitants et animaux en volume, habillés de leur aquarelle d'origine (`tools/models/`), collines et ciel peints au loin ; éclairage stylisé (pas de PBR réaliste).
 - Rien ne disparaît pour montrer le facteur : c'est la caméra qui change de place (`GuidedCamera.STANCES`).
 - Un sol en relief (`VillageRelief`) : collines, vallon de l'étang, berges et lit de rivière. L'eau (`VillageWater`) est une surface peinte au-dessus du lit, avec des ronds autour de ce qui y bouge.
 - Un plan sans angle droit (`VillagePlan`) : place aux bords arrondis, rues courbes, rivière qui serpente, maisons tournées chacune à sa façon.

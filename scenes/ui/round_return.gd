@@ -59,6 +59,7 @@ func _ready() -> void:
 	_continue.mouse_filter = Control.MOUSE_FILTER_STOP
 	_continue.gui_input.connect(_on_continue_input)
 	_reward_name.set_font_size(REWARD_NAME_FONT_SIZE)
+	_reward_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_chime = AudioStreamPlayer.new()
 	_chime.stream = Chime.make()
 	add_child(_chime)

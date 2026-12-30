@@ -14,7 +14,7 @@ const BUILDINGS: Dictionary = {
 const SETTLE_FRAMES: int = 240
 ## Où le facteur se tient devant une porte : à cette distance, du côté de la façade.
 const DOOR_STAND: float = 0.5
-const LETTER_BOXES: Array[String] = ["PostOffice/Postbox", "PostOffice/Parcel", "PathDecor/ToHouseA/LaneMailbox"]
+const LETTER_BOXES: Array[String] = ["PostOffice/Postbox", "PostOffice/Parcel", "PathDecor/ToHouseB/LaneMailbox"]
 ## Le sol et l'eau se vérifient à part, à leur vraie hauteur. Ce qui vit sur la place passe devant la caméra sans être un objet posé : le villageois, les oiseaux, Pompon.
 const LIVING: Array[String] = ["Ground", "Water", "Villager", "Flock", "Pompon", "Life", "Camera", "Curiosities", "GuideBird"]
 ## La scène que filme la zone : le sol devant la façade du bâtiment (marge de chaque côté, profondeur
@@ -29,11 +29,8 @@ const FLAT: float = 0.06
 const GROUND_STEPS: int = 20
 ## Part maximale du cadre sûr qu'un objet du premier plan (plus près de la caméra que le facteur) couvre.
 const MAX_FOREGROUND_SHARE: float = 0.05
-## Un bac est adossé quand son dos est à moins de ça du mur (ou du perron) du bâtiment, sur toute sa largeur.
-const WALL_TOUCH: float = 0.1
-## La hauteur à laquelle on cherche le mur derrière un bac, et le pas le long du bac.
-const WALL_PROBE_HEIGHT: float = 0.35
-## Demi-largeur d'une porte : aucun bac devant.
+const ACROSS_THE_STREET: float = 9.0
+
 
 var world: Node3D
 var postman: Postman
@@ -211,34 +208,10 @@ func test_nothing_fills_the_foreground_of_any_zone() -> void:
 			assert_lte(share, MAX_FOREGROUND_SHARE, "%s : %s remplit %d %% du cadre au premier plan" % [zone_name, key, roundi(share * 100.0)])
 
 
-func _hero_buildings() -> Array[HeroBuilding]:
-	var out: Array[HeroBuilding] = []
-	for path: String in BUILDINGS.values():
-		out.append(world.get_node(path) as HeroBuilding)
-	return out
-
-
-## Le premier point du segment `from` → `to` qui touche un bâtiment (son modèle tel qu'il est peint), ou null.
-func _first_wall_hit(from: Vector3, to: Vector3) -> Variant:
-	var best: Variant = null
-	for building: HeroBuilding in _hero_buildings():
-		for mesh: MeshInstance3D in KitModel.meshes(building.model_node()):
-			var to_local: Transform3D = mesh.global_transform.affine_inverse()
-			var hit: Dictionary = mesh.mesh.generate_triangle_mesh().intersect_segment(to_local * from, to_local * to)
-			if hit.is_empty():
-				continue
-			var point: Vector3 = mesh.global_transform * (hit["position"] as Vector3)
-			if best == null or from.distance_to(point) < from.distance_to(best as Vector3):
-				best = point
-	return best
-
-
-func test_the_vegetable_bed_lies_along_a_wall_not_in_the_middle_of_the_square() -> void:
-	for node: Node in world.find_children("*", "VegetableBed", true, false):
-		var bed: VegetableBed = node as VegetableBed
-		var center: Vector3 = bed.global_position + Vector3.UP * (WALL_PROBE_HEIGHT - VegetableBed.HEIGHT * 0.5)
-		var leans: bool = false
-		for back: Vector3 in [bed.global_basis.z, -bed.global_basis.z]:
-			var hit: Variant = _first_wall_hit(center, center + back * (bed.size.y * 0.5 + 1.0))
-			leans = leans or (hit != null and center.distance_to(hit as Vector3) - bed.size.y * 0.5 <= WALL_TOUCH)
-		assert_true(leans, "%s : adossé au mur d'un bâtiment" % bed.get_path())
+func test_the_vegetable_bed_grows_in_the_grass_across_from_the_gardener() -> void:
+	var ground: VillageGround = (world as SquareDressing).ground
+	var gardener: Vector3 = VillagePlan.HOUSES["HouseC"]
+	for bed: VegetableBed in world.find_children("*", "VegetableBed", true, false):
+		var spot: Vector2 = Vector2(bed.global_position.x, bed.global_position.z)
+		assert_gt(ground.distance_to_paving(spot), bed.size.y * 0.5, "dans l'herbe, pas sur la rue")
+		assert_lt(spot.distance_to(Vector2(gardener.x, gardener.y)), ACROSS_THE_STREET, "devant chez Papi Gaston")

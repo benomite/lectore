@@ -3,7 +3,7 @@
   "id": "papi_gaston",
   "name": "Papi Gaston",
   "place": "HouseC",
-  "spot": [-14.6, 16.0],
+  "spot": [7.6, 18.0],
   "personality": "Vieux jardinier farceur qui parle à ses poules comme à des amies.",
   "portrait": "res://assets/art/perso/papi_gaston_portrait_v1.png",
   "model": "res://assets/models/meshy/personnages/papi_gaston.glb",

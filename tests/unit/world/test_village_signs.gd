@@ -85,8 +85,8 @@ func _place_x(place_id: String) -> float:
 
 
 func test_the_read_button_says_the_name_without_the_arrow() -> void:
-	assert_eq(_sign_named("Arrow_bakery_0").text, "%s %s" % [data["places"]["PostOffice"], VillageSigns.RIGHT_ARROW])
-	assert_eq(_sign_named("Arrow_bakery_0").read_text(), data["places"]["PostOffice"])
+	assert_eq(_sign_named("Arrow_bakery_0").text, "%s %s" % [data["places"]["HouseB"], VillageSigns.RIGHT_ARROW])
+	assert_eq(_sign_named("Arrow_bakery_0").read_text(), data["places"]["HouseB"])
 	assert_eq(_sign_named("Street_bakery").read_text(), data["streets"]["bakery"])
 
 
@@ -126,7 +126,7 @@ func test_the_names_are_short_words_a_child_can_read() -> void:
 
 func test_every_word_fits_on_its_sheet_and_every_sheet_on_its_board() -> void:
 	for sign_text: WorldText in round_scene.signs().signs():
-		var board: Vector3 = ((sign_text.get_parent() as MeshInstance3D).mesh as BoxMesh).size
+		var board: Vector3 = (sign_text.get_parent() as MeshInstance3D).mesh.get_aabb().size
 		var letters: Vector2 = sign_text.letters_size()
 		assert_lte(letters.x, sign_text.sheet.x, "« %s » tient dans la largeur" % sign_text.text)
 		assert_lte(letters.y, sign_text.sheet.y, "« %s » tient sur une ligne" % sign_text.text)

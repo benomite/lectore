@@ -3,7 +3,7 @@
   "id": "zoe_peintre",
   "name": "Zoé",
   "place": "HouseB",
-  "spot": [17.3, -4.5],
+  "spot": [20.4, -3.0],
   "personality": "Peintre rêveuse, tachée de couleurs, qui rit de tout avec un grand sourire.",
   "portrait": "res://assets/art/perso/zoe_peintre_portrait_v1.png",
   "model": "res://assets/models/meshy/personnages/zoe_peintre.glb",

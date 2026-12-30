@@ -23,6 +23,8 @@ const RIPPLES_EVERY: float = 0.32
 const LAZY_RIPPLES_EVERY: float = 1.3
 const BEND_START: float = 0.6
 const BEND_SECONDS: float = 1.9
+const HEAD: String = "mixamorig_Head"
+const CAP_ABOVE_THE_HEAD: Vector3 = Vector3(0.0, 0.34, 0.06)
 const RISE_FROM_SEAT_PUSH: float = 0.4
 
 @export var speed: float = 3.5
@@ -62,7 +64,7 @@ func _ready() -> void:
 	_character.add_child(_bike)
 	_load.name = "Load"
 	_character.add_child(_load)
-	_arms = CarryingArms.of(_character.skeleton())
+	_arms = CarryingArms.around(_load, _character.skeleton())
 	_settle_figure()
 
 
@@ -134,7 +136,7 @@ func _physics_process(delta: float) -> void:
 	if controlled:
 		walk_direction = screen_to_ground(input_vector(), view_basis)
 	var direction: Vector3 = Vector3(walk_direction.x, 0.0, walk_direction.z).limit_length(1.0)
-	_hold_the_parcels(direction.length_squared() > 0.01, delta)
+	_hold_the_parcels(delta)
 	if seated and direction.length() < RISE_FROM_SEAT_PUSH:
 		return
 	stand_up()
@@ -151,13 +153,19 @@ func _physics_process(delta: float) -> void:
 		_walked = STRIDE * 0.5
 
 
-func _hold_the_parcels(moving: bool, delta: float) -> void:
+func _hold_the_parcels(delta: float) -> void:
 	_arms.carrying = not _load.is_empty() and not swimming and not is_riding()
 	if swimming:
-		_load.rest_at(ParcelLoad.ON_THE_HEAD)
+		_load.rest_at(_top_of_the_cap())
 	else:
-		_load.rest_at(ParcelLoad.ON_THE_BIKE if is_riding() else _load.under_the_chin())
-	_load.sway(moving, delta)
+		_load.rest_at(ParcelLoad.ON_THE_BIKE if is_riding() else ParcelLoad.AGAINST_THE_BELLY)
+	_load.settle(delta)
+
+
+func _top_of_the_cap() -> Vector3:
+	var skeleton: Skeleton3D = _character.skeleton()
+	var head: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(HEAD)).origin
+	return _character.to_local(skeleton.to_global(head)) + CAP_ABOVE_THE_HEAD
 
 
 func _count_steps(travelled: float) -> void:

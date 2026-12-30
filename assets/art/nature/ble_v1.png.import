@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dt67cf2ysrwtq"
-path="res://.godot/imported/pommier_v1.png-40cd3b9bc1af856b92cc203bbcb696f9.ctex"
+uid="uid://c560566koc1r1"
+path="res://.godot/imported/ble_v1.png-b822e6aab159d977e3dd4ae34013f9a4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/nature/pommier_v1.png"
-dest_files=["res://.godot/imported/pommier_v1.png-40cd3b9bc1af856b92cc203bbcb696f9.ctex"]
+source_file="res://assets/art/nature/ble_v1.png"
+dest_files=["res://.godot/imported/ble_v1.png-b822e6aab159d977e3dd4ae34013f9a4.ctex"]
 
 [params]
 
@@ -24,9 +24,9 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
-mipmaps/preserve_alpha_test_coverage=false
+mipmaps/preserve_alpha_test_coverage=true
 mipmaps/alpha_test_threshold=0.5
 roughness/mode=0
 roughness/src_normal=""

@@ -9,9 +9,9 @@ const FOUNTAIN_RADIUS: float = 1.25
 const FOUNTAIN_HEIGHT: float = 2.7
 
 const CHURCH_MODEL: PackedScene = preload("res://assets/models/meshy/eglise.glb")
-const CHURCH_SPOT: Vector3 = Vector3(-9.0, 0.0, -25.0)
+const CHURCH_SPOT: Vector3 = Vector3(-14.6, 0.0, -14.2)
 const CHURCH_HEIGHT: float = 12.5
-const CHURCH_YAW: float = 0.45
+const CHURCH_YAW: float = 0.72
 
 const BRIDGE_MODEL: PackedScene = preload("res://assets/models/meshy/pont_pierre.glb")
 const BRIDGE_HEIGHT: float = 2.6
@@ -20,9 +20,8 @@ const BRIDGE_DECK_SINK: float = 1.51
 const WALL_MODEL: PackedScene = preload("res://assets/models/meshy/muret_rosier.glb")
 const WALL_HEIGHT: float = 1.5
 const GARDEN_WALLS: Array[Vector3] = [
-	Vector3(-38.2, 1.2, 2.4), Vector3(-19.4, 0.35, -9.8), Vector3(19.6, -0.3, -10.6),
-	Vector3(-6.4, 0.5, 11.2), Vector3(5.2, -0.45, 11.4), Vector3(46.0, 1.8, 3.0),
-	Vector3(-14.6, 0.55, 8.4), Vector3(14.2, -0.5, 8.8), Vector3(27.4, -0.7, 13.2), Vector3(-27.0, 0.6, 13.6),
+	Vector3(-35.4, 1.35, -3.0), Vector3(18.8, 1.5, 17.4), Vector3(46.0, 1.8, 3.0),
+	Vector3(-31.4, 1.5, 17.0), Vector3(-29.2, 0.1, 23.8), Vector3(-26.2, 0.02, 24.0), Vector3(-23.2, -0.06, 24.0),
 ]
 
 const STREET_HOUSE_MODELS: Array[PackedScene] = [
@@ -34,14 +33,15 @@ const STREET_HOUSE_HEIGHTS: Array[float] = [4.4, 4.4, 3.7]
 const STREET_HOUSE_SCALES: Array[float] = [1.0, 0.94, 1.04, 0.97, 1.02]
 const STREET_HOUSE_BODY_HEIGHT: float = 4.0
 const ROADSIDE_HOUSES: Array[Vector4] = [
-	Vector4(-9.0, -8.8, 0.34, 0.0), Vector4(9.4, -9.2, -0.32, 2.0),
-	Vector4(-35.8, -5.2, 0.42, 1.0), Vector4(21.8, -5.8, 0.14, 0.0),
-	Vector4(-20.8, 12.0, 0.3, 2.0), Vector4(-6.9, 13.6, -0.16, 1.0), Vector4(6.9, 14.0, 0.22, 1.0), Vector4(21.8, 13.6, -0.34, 0.0),
+	Vector4(-16.0, -4.5, 0.0, 2.0), Vector4(-20.2, -4.2, 0.1, 1.0), Vector4(-30.4, -4.4, -0.06, 0.0),
+	Vector4(14.2, -4.9, 0.02, 1.0), Vector4(22.4, -4.3, 0.0, 0.0), Vector4(25.8, -4.3, -0.04, 2.0),
+	Vector4(-9.2, 9.8, 2.38, 0.0), Vector4(9.6, 8.8, -2.3, 1.0),
+	Vector4(-4.6, 15.6, 0.0, 2.0), Vector4(4.6, 16.4, 0.0, 1.0), Vector4(15.8, 16.0, 0.02, 0.0),
+	Vector4(-3.0, -19.4, 0.12, 1.0), Vector4(0.6, -19.8, 0.0, 0.0), Vector4(4.8, -19.6, -0.05, 2.0), Vector4(8.6, -19.0, -0.12, 1.0),
 ]
 const FARAWAY_HOUSES: Array[Vector4] = [
-	Vector4(-38.0, -27.0, 0.5, 0.0), Vector4(-31.5, -23.5, -0.2, 1.0), Vector4(-17.5, -28.0, 0.4, 2.0),
-	Vector4(-2.4, -24.5, -0.3, 0.0), Vector4(4.0, -28.5, 0.25, 1.0), Vector4(11.6, -24.0, -0.45, 2.0),
-	Vector4(17.5, -30.0, 0.3, 0.0), Vector4(27.5, -26.0, -0.25, 1.0), Vector4(49.0, -23.0, -0.5, 2.0),
+	Vector4(-42.0, -28.0, 0.35, 0.0), Vector4(-37.6, -29.2, 0.2, 1.0), Vector4(-33.4, -29.8, 0.08, 2.0),
+	Vector4(21.0, -28.6, -0.1, 0.0), Vector4(25.4, -28.4, -0.2, 1.0), Vector4(29.4, -27.4, -0.3, 2.0),
 ]
 const FARAWAY_SCALE: float = 1.2
 
@@ -53,8 +53,8 @@ const HILLS: Array[Vector3] = [
 
 const BENCH_MODEL: PackedScene = preload("res://assets/models/meshy/mobilier/banc.glb")
 const BENCH_HEIGHT: float = 1.15
-const BENCH_SPOTS: Array[Vector3] = [Vector3(6.9, 0.0, -5.6), Vector3(-6.7, 0.0, -5.2), Vector3(29.6, 0.0, -13.4), Vector3(-23.4, 0.0, -18.8), Vector3(-3.6, 0.0, 28.4)]
-const BENCH_TURNS: Array[float] = [-0.45, 0.4, 0.35, 0.1, -0.2]
+const BENCH_SPOTS: Array[Vector3] = [Vector3(5.6, 0.0, -7.0), Vector3(-34.4, 0.0, -2.6), Vector3(12.8, 0.0, -16.8), Vector3(31.0, 0.0, 14.6), Vector3(-3.6, 0.0, 28.4)]
+const BENCH_TURNS: Array[float] = [-0.35, 0.5, -0.5, 0.6, -0.2]
 const LANTERN_MODEL: PackedScene = preload("res://assets/models/meshy/mobilier/lampadaire.glb")
 const LANTERN_HEIGHT: float = 3.4
 const LANTERN_SPOTS: Array[Vector3] = [
@@ -62,8 +62,8 @@ const LANTERN_SPOTS: Array[Vector3] = [
 	Vector3(2.4, 0.0, 7.6), Vector3(5.6, 0.0, 6.2), Vector3(9.0, 0.0, 5.0),
 ]
 const ROAD_LANTERN_SPOTS: Array[Vector3] = [
-	Vector3(-14.4, 0.0, -3.4), Vector3(-26.0, 0.0, 0.0), Vector3(18.4, 0.0, -2.6), Vector3(30.2, 0.0, -2.8),
-	Vector3(44.6, 0.0, -1.4), Vector3(-3.3, 0.0, 15.2), Vector3(3.2, 0.0, 20.2),
+	Vector3(-18.2, 0.0, -2.2), Vector3(-28.4, 0.0, -2.0), Vector3(16.4, 0.0, -2.4), Vector3(26.6, 0.0, -2.3),
+	Vector3(44.6, 0.0, -1.4), Vector3(-2.6, 0.0, 17.0), Vector3(2.8, 0.0, 23.0),
 ]
 const STALL_MODEL: PackedScene = preload("res://assets/models/meshy/mobilier/etal.glb")
 const STALL_SPOT: Vector3 = Vector3(8.0, 0.0, 2.6)

@@ -2,6 +2,9 @@ extends GutTest
 
 const VILLAGE: PackedScene = preload("res://scenes/world/test_village.tscn")
 
+const HAND_ON_THE_BOX: float = 0.06
+const BELLY: float = 0.21
+
 var postman: Postman
 
 
@@ -58,6 +61,29 @@ func test_the_hands_come_forward_around_the_parcel_and_fall_back_without_it() ->
 	assert_almost_eq(_share_of_the_arms(), 0.0, 0.05)
 
 
+func test_the_hands_touch_the_parcel_and_the_parcel_touches_the_belly_even_while_running() -> void:
+	postman.controlled = false
+	postman.parcels().fill(_addresses(["Gaston", "Mila"]))
+	postman.walk_direction = Vector3.BACK
+	await wait_seconds(1.0)
+	var skeleton: Skeleton3D = postman.character().skeleton()
+	for step: int in 12:
+		await wait_physics_frames(3)
+		await skeleton.skeleton_updated
+		for side: String in CarryingArms.SIDES:
+			var wrist: Vector3 = skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("mixamorig_%sHand" % side)).origin)
+			assert_lt(wrist.distance_to(postman.parcels().grip(CarryingArms.SIDES[side])), HAND_ON_THE_BOX, side)
+		var lowest: AddressedParcel = postman.parcels().parcels()[0]
+		var chest: Vector3 = postman.character().to_local(skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(CarryingArms.CHEST)).origin))
+		assert_lt(postman.parcels().position.z - lowest.size.z * 0.5 - chest.z, BELLY, "le colis est contre lui")
+
+
+func test_the_tag_is_never_wider_than_its_parcel() -> void:
+	postman.parcels().fill(_addresses(["Gaston", "Mila", "Rose"]))
+	for parcel: AddressedParcel in postman.parcels().parcels():
+		assert_lt(AddressedParcel.TAG_WIDTH, parcel.size.x)
+
+
 func _share_of_the_arms() -> float:
 	return (postman.character().skeleton().get_node(^"CarryingArms") as CarryingArms)._share
 
@@ -72,5 +98,5 @@ func test_on_the_bike_and_in_the_water_the_parcels_stay_with_the_postman() -> vo
 	postman.swimming = true
 	postman.set_physics_process(false)
 	for i: int in 60:
-		postman._hold_the_parcels(false, 0.05)
+		postman._hold_the_parcels(0.05)
 	assert_gt(postman.parcels().position.y, 1.0, "au sec, au-dessus de la tête")

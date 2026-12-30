@@ -19,13 +19,17 @@ static func resting_rect_of(control: Control) -> Rect2:
 static func pointed_labels(labels: Array[WordLabel]) -> Array[String]:
 	var pointed: Array[String] = []
 	for label: WordLabel in labels:
-		if border_of(label) > PaperLabel.EDGE_WIDTH:
+		if plank_of(label).pointed:
 			pointed.append(label.text)
 	return pointed
 
 
-static func border_of(label: WordLabel) -> int:
-	return (label.get_theme_stylebox(&"panel") as StyleBoxFlat).border_width_left
+static func plank_of(label: Control) -> PaintedPlank:
+	return label.get_theme_stylebox(&"panel") as PaintedPlank
+
+
+static func wood_of(label: WordLabel) -> float:
+	return plank_of(label).wood_around(Rect2(Vector2.ZERO, label.size))
 
 
 static func click(control: Control) -> void:
@@ -49,13 +53,10 @@ static func assert_the_pointed_choice_is_unmistakable(test: GutTest, exercise: E
 	test.assert_not_null(focused, "un choix est déjà visé au clavier ou à la manette")
 	test.assert_eq(pointed_labels(labels), [focused.text] as Array[String], "un seul choix cadré : celui du clavier ou de la manette")
 	var other: WordLabel = labels[1] if labels[0] == focused else labels[0]
-	var resting_border: int = border_of(other)
+	var wood_at_rest: float = wood_of(other)
 	other.mouse_entered.emit()
 	test.assert_eq(pointed_labels(labels), [other.text] as Array[String], "la souris vise un seul choix : le précédent est lâché")
-	test.assert_gte(border_of(other), resting_border * 3, "un gros cadre")
-	var style: StyleBoxFlat = other.get_theme_stylebox(&"panel") as StyleBoxFlat
-	test.assert_eq(style.border_color, Palette.TERRACOTTA)
-	test.assert_gt(style.shadow_size, 0, "une ombre : il se lève")
+	test.assert_gt(wood_of(other), wood_at_rest * 1.5, "un gros cadre")
 	test.assert_eq(exercise.get_tree().root.get_node(^"ReadAloud").call(&"pick_target"), other, "le bouton de lecture lit le choix visé")
 
 

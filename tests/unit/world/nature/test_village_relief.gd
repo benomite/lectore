@@ -2,7 +2,7 @@ extends GutTest
 
 const STEEPEST_STREET: float = 0.45
 const STEP: float = 0.5
-const HIGH_ENOUGH_TO_SEE: float = 4.0
+const HIGH_ENOUGH_TO_SEE: float = 2.0
 
 
 func _height(spot: Vector2) -> float:

@@ -38,7 +38,7 @@ uniform float grain_pigment = 0.6;     // le pigment se loge dans le creux du gr
 
 uniform int sheet_count = 0;
 uniform vec2 sheet_corners[128];
-uniform vec4 sheet_paper : source_color = vec4(1.0, 0.984, 0.941, 1.0);
+uniform vec4 sheet_paper : source_color = vec4(0.961, 0.910, 0.800, 1.0);
 uniform vec4 sheet_ink : source_color = vec4(0.141, 0.110, 0.090, 1.0);
 
 bool is_on_a_sheet(vec2 at) {

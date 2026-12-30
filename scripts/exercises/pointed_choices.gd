@@ -55,7 +55,9 @@ static func apply(control: Control, pointed: bool) -> void:
 	if pointed and not was_pointed:
 		control.set_meta(BASE_STYLE_META, control.get_theme_stylebox(&"panel"))
 		var base: StyleBox = control.get_meta(BASE_STYLE_META) as StyleBox
-		if base is StyleBoxFlat:
+		if base is PaintedPlank:
+			control.add_theme_stylebox_override(&"panel", (base as PaintedPlank).when_pointed())
+		elif base is StyleBoxFlat:
 			control.add_theme_stylebox_override(&"panel", _framed(base as StyleBoxFlat))
 	elif was_pointed and not pointed:
 		control.add_theme_stylebox_override(&"panel", control.get_meta(BASE_STYLE_META) as StyleBox)

@@ -1,7 +1,7 @@
 class_name VegetableBed
 extends MeshInstance3D
 ## Un carré de légumes de la place (#199) : un bac de bois surélevé, rempli de terre, avec des rangs de
-## choux et de fanes de carottes qui dépassent. Tout en faces peintes (`PaintedFace`), sans lettres. Le
+## choux et de fanes de carottes qui dépassent, feuille à feuille (`LeafRosette`). Le
 ## bac arrête le facteur (il ne marche pas dans les légumes). Le nœud lui-même est la terre du bac.
 
 ## Largeur (x) et profondeur (z) du bac, en mètres.
@@ -9,10 +9,11 @@ extends MeshInstance3D
 
 const HEIGHT: float = 0.28
 const BOARD: float = 0.1
+const DUG_IN: float = 0.5
 const SOIL: Color = Color(0.5, 0.36, 0.27)
-const WOOD: Color = Color(0.62, 0.45, 0.3)
-const CABBAGE: Color = Color(0.62, 0.77, 0.45)
-const CARROT_TOP: Color = Color(0.5, 0.7, 0.38)
+const WOOD: Color = Color(0.92, 0.7, 0.5)
+const CABBAGE_LEAF: Texture2D = preload("res://assets/art/nature/feuille_chou_v1.png")
+const CARROT_FROND: Texture2D = preload("res://assets/art/nature/fane_carotte_v1.png")
 const CARROT: Color = Color(0.93, 0.56, 0.3)
 
 ## Les légumes posés sur la terre (choux et fanes), pour les tests et l'aperçu.
@@ -46,10 +47,10 @@ func soil_top() -> float:
 func _build_borders() -> void:
 	var wood: ShaderMaterial = _paint(WOOD)
 	var boards: Array[Dictionary] = [
-		{"name": "BorderFront", "size": Vector3(size.x, HEIGHT, BOARD), "at": Vector3(0.0, 0.0, size.y * 0.5 - BOARD * 0.5)},
-		{"name": "BorderBack", "size": Vector3(size.x, HEIGHT, BOARD), "at": Vector3(0.0, 0.0, -size.y * 0.5 + BOARD * 0.5)},
-		{"name": "BorderLeft", "size": Vector3(BOARD, HEIGHT, size.y), "at": Vector3(-size.x * 0.5 + BOARD * 0.5, 0.0, 0.0)},
-		{"name": "BorderRight", "size": Vector3(BOARD, HEIGHT, size.y), "at": Vector3(size.x * 0.5 - BOARD * 0.5, 0.0, 0.0)},
+		{"name": "BorderFront", "size": Vector3(size.x, HEIGHT + DUG_IN, BOARD), "at": Vector3(0.0, 0.0, size.y * 0.5 - BOARD * 0.5)},
+		{"name": "BorderBack", "size": Vector3(size.x, HEIGHT + DUG_IN, BOARD), "at": Vector3(0.0, 0.0, -size.y * 0.5 + BOARD * 0.5)},
+		{"name": "BorderLeft", "size": Vector3(BOARD, HEIGHT + DUG_IN, size.y), "at": Vector3(-size.x * 0.5 + BOARD * 0.5, 0.0, 0.0)},
+		{"name": "BorderRight", "size": Vector3(BOARD, HEIGHT + DUG_IN, size.y), "at": Vector3(size.x * 0.5 - BOARD * 0.5, 0.0, 0.0)},
 	]
 	for spec: Dictionary in boards:
 		var box: BoxMesh = BoxMesh.new()
@@ -57,48 +58,43 @@ func _build_borders() -> void:
 		var board: MeshInstance3D = MeshInstance3D.new()
 		board.name = String(spec["name"])
 		board.mesh = box
-		board.position = spec["at"] as Vector3
+		board.position = (spec["at"] as Vector3) + Vector3.DOWN * DUG_IN * 0.5
 		board.set_surface_override_material(0, wood)
 		add_child(board)
 
 
-## Deux rangs : des choux devant, des fanes de carottes (et le haut orange des carottes) derrière.
 func _plant() -> void:
-	var cabbage: ShaderMaterial = _paint(CABBAGE)
-	var leaves: ShaderMaterial = _paint(CARROT_TOP)
-	var carrot: ShaderMaterial = _paint(CARROT)
+	var cabbage: ArrayMesh = LeafRosette.grown(LeafRosette.CABBAGE, CABBAGE_LEAF)
+	var carrot_top: ArrayMesh = LeafRosette.grown(LeafRosette.CARROT_TOP, CARROT_FROND)
 	var top: float = soil_top()
 	var count: int = maxi(2, int((size.x - 0.4) / 0.5))
 	for i: int in count:
 		var x: float = -size.x * 0.5 + 0.35 + (size.x - 0.7) * float(i) / float(count - 1)
-		var ball: SphereMesh = SphereMesh.new()
-		ball.radius = 0.2
-		ball.height = 0.34
-		_vegetable("Cabbage%d" % i, ball, cabbage, Vector3(x, top + 0.14, size.y * 0.2))
-		var cone: CylinderMesh = CylinderMesh.new()
-		cone.top_radius = 0.16
-		cone.bottom_radius = 0.02
-		cone.height = 0.4
-		_vegetable("CarrotTop%d" % i, cone, leaves, Vector3(x, top + 0.22, -size.y * 0.2))
-		var shoulder: CylinderMesh = CylinderMesh.new()
-		shoulder.top_radius = 0.06
-		shoulder.bottom_radius = 0.04
-		shoulder.height = 0.08
-		var stub: MeshInstance3D = MeshInstance3D.new()
-		stub.name = "Carrot%d" % i
-		stub.mesh = shoulder
-		stub.position = Vector3(x, top + 0.03, -size.y * 0.2)
-		stub.set_surface_override_material(0, carrot)
-		stub.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(stub)
+		_vegetable("Cabbage%d" % i, cabbage, Vector3(x, top, size.y * 0.2))
+		_vegetable("CarrotTop%d" % i, carrot_top, Vector3(x, top + 0.05, -size.y * 0.2))
+		add_child(_carrot_shoulder("Carrot%d" % i, Vector3(x, top + 0.03, -size.y * 0.2)))
 
 
-func _vegetable(part_name: String, shape: Mesh, mat: ShaderMaterial, at: Vector3) -> void:
+func _carrot_shoulder(part_name: String, at: Vector3) -> MeshInstance3D:
+	var shoulder: CylinderMesh = CylinderMesh.new()
+	shoulder.top_radius = 0.06
+	shoulder.bottom_radius = 0.04
+	shoulder.height = 0.08
+	var carrot: MeshInstance3D = MeshInstance3D.new()
+	carrot.name = part_name
+	carrot.mesh = shoulder
+	carrot.position = at
+	carrot.set_surface_override_material(0, _paint(CARROT))
+	carrot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return carrot
+
+
+func _vegetable(part_name: String, shape: Mesh, at: Vector3) -> void:
 	var part: MeshInstance3D = MeshInstance3D.new()
 	part.name = part_name
 	part.mesh = shape
 	part.position = at
-	part.set_surface_override_material(0, mat)
+	part.rotation.y = at.x * LeafRosette.GOLDEN_TURN * 3.0
 	add_child(part)
 	vegetables.append(part)
 

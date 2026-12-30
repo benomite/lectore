@@ -11,11 +11,13 @@ const PICTURE_SIZE: Vector2 = Vector2(420.0, 420.0)
 const WORD_FONT_SIZE: int = 72
 const TEXT_FONT_SIZE: int = 36
 const TEXT_MAX_WIDTH: float = 1150.0
-const SEPARATION: int = 18
+const SEPARATION: int = 30
+const FRAME_MARGIN: float = 14.0
 ## Délai avant que `Continuer` réponde : un appui de trop ne ferme pas la carte sans qu'on l'ait vue.
 var min_show_s: float = 1.0
 
 var _opened_ms: int = 0
+var _frame: PanelContainer
 var _picture: TextureRect
 var _word: WordLabel
 var _meaning: WordLabel
@@ -26,12 +28,6 @@ var _continue: WordLabel
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
-	var backdrop := ColorRect.new()
-	backdrop.name = "Backdrop"
-	backdrop.color = Color(Palette.PAPER, 0.97)
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.anchor_left = Doorstep.EXERCISE_FRAME.position.x
-	add_child(backdrop)
 	var column := VBoxContainer.new()
 	column.name = "Column"
 	column.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -44,8 +40,12 @@ func _ready() -> void:
 	_picture.custom_minimum_size = PICTURE_SIZE
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(_picture)
+	_frame = PanelContainer.new()
+	_frame.name = "Frame"
+	_frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_frame.add_theme_stylebox_override(&"panel", PaintedPlank.with_margin(Vector2.ONE * FRAME_MARGIN))
+	_frame.add_child(_picture)
+	column.add_child(_frame)
 	_word = _add_label(column, "Word", WORD_FONT_SIZE)
 	_word.colored_syllables = true
 	_meaning = _add_label(column, "Meaning", TEXT_FONT_SIZE)
@@ -70,7 +70,7 @@ func _add_label(parent: Control, label_name: String, font_size: int) -> WordLabe
 func show_word(presentation: Dictionary, continue_text: String) -> void:
 	var texture: Texture2D = WordPresentation.picture_of(presentation)
 	_picture.texture = texture
-	_picture.visible = texture != null
+	_frame.visible = texture != null
 	_word.syllables = presentation["syllables"]
 	_word.text = str(presentation["word"])
 	_meaning.text = str(presentation["meaning"])
@@ -93,11 +93,11 @@ func close() -> void:
 
 ## Le rectangle (en pixels d'écran) où la carte se pose : toujours le même, à droite de l'habitant et du facteur.
 func card_rect() -> Rect2:
-	return (get_node("Backdrop") as Control).get_global_rect()
+	return (get_node("Column") as Control).get_global_rect()
 
 
 func picture_visible() -> bool:
-	return visible and _picture.visible
+	return visible and _frame.visible
 
 
 func word_text() -> String:

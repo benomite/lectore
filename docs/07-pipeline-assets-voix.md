@@ -90,7 +90,7 @@ Méthode, à reprendre pour toute nouvelle pièce : une illustration de face (Ge
 
 | Dossier | Contenu |
 |---|---|
-| `assets/models/meshy/nature/` | tilleul, peuplier, saule, pommier, hortensia, lavande, pots fleuris, moineau |
+| `assets/models/meshy/nature/` | hortensia, lavande, pots fleuris, moineau |
 | `assets/models/meshy/mobilier/` | banc, lampadaire, étal, boîte aux lettres, colis, lanterne de fête |
 | `assets/models/meshy/personnages/` | les sept habitants, et trois personnages animés : le facteur (`run`, `stand`, `sit`, `swim`, `float`, `bend`), la villageoise (`walk`, `stand`), Pompon (`run`, `stand`) |
 | `assets/models/meshy/animaux/` | canard, poule, escargot, deux grenouilles sur leur nénuphar |
@@ -103,6 +103,8 @@ Méthode, à reprendre pour tout ce qui était une peinture à plat :
 4. **Un modèle troué** : Meshy oublie parfois un morceau de mur ou de toit. `python3 tools/models/line_model.py brut.glb tools/models/linings/<modèle>.json modele.glb` pose un panneau juste derrière chaque trou, peint avec un carré de la peinture du modèle (`corners` : ses coins dans le modèle ; `painting` : gauche, haut, droite, bas du carré, en part de l'image). `slab_top` retire la dalle de sol grise. Partir du modèle brut, jamais d'un modèle déjà rebouché. `test_solid_models.gd` regarde les maisons et l'église des quatre côtés.
 
 Ces outils demandent `numpy`, `Pillow` et `scipy`. Les planches de trois vues (`assets/art/perso/*_sheet_v1.png`, `*_turnaround_v1.png`) sont la source de ces modèles : elles restent dans le dépôt, pas dans le jeu exporté. Dans une scène, `PaintedModel` pose un objet à sa hauteur, `PaintedCharacter` un personnage qui se tourne et change de pose, `PaintedGroup` une plante répétée que le vent balance.
+
+Les arbres (tilleul, peuplier, saule, pommier) sont bâtis par `LeafyTree` : un tronc, des branches et des touffes de feuilles peintes par `tools/nature/paint_foliage.py` (`assets/art/nature/feuillage_*_v1.png`, `ecorce_v1.png`), qui peint aussi le blé de la ferme. Une espèce est un dictionnaire : ajouter un arbre, c'est décrire ses touffes.
 
 ### Peintures à plat (Meshy, image)
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgm5wi7magdw3"
-path="res://.godot/imported/saule_v1.png-82c2c4f67d9f985b2624b2ac699f39e6.ctex"
+uid="uid://cffwfhdsfvtm"
+path="res://.godot/imported/ecorce_v1.png-5a4723e8381b2659b1cf135ee7f00cdf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/nature/saule_v1.png"
-dest_files=["res://.godot/imported/saule_v1.png-82c2c4f67d9f985b2624b2ac699f39e6.ctex"]
+source_file="res://assets/art/nature/ecorce_v1.png"
+dest_files=["res://.godot/imported/ecorce_v1.png-5a4723e8381b2659b1cf135ee7f00cdf.ctex"]
 
 [params]
 
@@ -24,10 +24,10 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
-mipmaps/preserve_alpha_test_coverage=false
-mipmaps/alpha_test_threshold=0.5
+mipmaps/preserve_alpha_test_coverage=true
+mipmaps/alpha_test_threshold=0.45
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

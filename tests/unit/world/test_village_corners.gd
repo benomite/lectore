@@ -2,7 +2,7 @@ extends GutTest
 
 const SCENE: PackedScene = preload("res://scenes/world/test_village.tscn")
 const POSTCARDS_PATH: String = "res://data/postcards.json"
-const HIDDEN_PATHS: Array[String] = ["PathLibrary", "PathRiver", "PathShore"]
+const HIDDEN_PATHS: Array[String] = ["PathChurch", "PathRiver", "PathShore"]
 const PATH_BENCH_REACH: float = 3.0
 const PATH_POSTCARD_REACH: float = 6.0
 const PREVIEWS: Array[String] = [

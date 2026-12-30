@@ -3,7 +3,7 @@
   "id": "leon_pecheur",
   "name": "Léon",
   "place": "Village",
-  "spot": [35.6, 6.2],
+  "spot": [34.9, 8.4],
   "personality": "Pêcheur patient et rieur, assis au bord de la rivière avec son seau, qui adore qu'on lui lise les mots.",
   "portrait": "res://assets/art/perso/leon_pecheur_portrait_v1.png",
   "model": "res://assets/models/meshy/personnages/leon_pecheur.glb",

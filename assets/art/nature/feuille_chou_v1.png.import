@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ctq6xxdixdbif"
-path="res://.godot/imported/pommier_0.jpg-923677f34459f9fd259e50dfff0fc08d.ctex"
+uid="uid://bs2c5xfirvwl7"
+path="res://.godot/imported/feuille_chou_v1.png-d9434f8163a928c50b9c52cb06c9ad93.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "ddec91b75f14b8e42e8ba804664f1b4b"
 }
 
 [deps]
 
-source_file="res://assets/models/meshy/nature/pommier_0.jpg"
-dest_files=["res://.godot/imported/pommier_0.jpg-923677f34459f9fd259e50dfff0fc08d.ctex"]
+source_file="res://assets/art/nature/feuille_chou_v1.png"
+dest_files=["res://.godot/imported/feuille_chou_v1.png-d9434f8163a928c50b9c52cb06c9ad93.ctex"]
 
 [params]
 

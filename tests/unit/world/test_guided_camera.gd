@@ -292,3 +292,11 @@ func test_following_inside_a_shot_can_be_gentle() -> void:
 	var gentle: float = zone.framing(center + Vector3(1.0, 0.0, 0.0)).origin.x - zone.framing(center).origin.x
 	assert_almost_eq(full, 1.0, 0.001)
 	assert_almost_eq(gentle, 0.4, 0.001, "le plan ne suit que 40 % du mouvement")
+
+
+func test_a_bench_never_hides_what_we_look_at_closely() -> void:
+	var bench: Node3D = world.find_child("Benches", true, false) as Node3D
+	var seat: Vector3 = VillageRelief.on_ground(SquareScenery.BENCH_SPOTS[0]) + Vector3.UP * 0.9
+	assert_not_null(bench)
+	assert_false(camera.could_look_closely_from(seat + Vector3.BACK * 1.2, seat + Vector3.FORWARD * 1.2), "le banc est entre les deux")
+	assert_true(camera.could_look_closely_from(Vector3(0.0, 1.6, 2.0), Vector3(0.0, 1.0, 0.5)), "rien au milieu de la place")

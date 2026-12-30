@@ -1,7 +1,4 @@
 extends GutTest
-## #326 : Pompon, le chat du bureau de poste, attend au bureau, suit le facteur de quelques pas, s'arrête
-## à la porte, ronronne à une livraison réussie, penche la tête après une erreur, et ronronne à la demande
-## en temps libre, sans jamais rien bloquer.
 
 const SCENE: PackedScene = preload("res://scenes/main/round.tscn")
 const DIRECTOR := preload("res://scripts/core/session_director.gd")
@@ -9,7 +6,6 @@ const WORD_BANK := preload("res://scripts/core/word_bank.gd")
 const PROGRESS := preload("res://scripts/core/progress.gd")
 const GAME_STATE := preload("res://scripts/core/game_state.gd")
 const FRAME: float = 1.0 / 60.0
-const MAX_STEPS: int = 600
 
 var round_scene: RoundScene
 var save_dir: String = ""
@@ -63,6 +59,18 @@ func _wait_for_pompon_to_trot_to(goal: Vector3) -> void:
 	await wait_physics_frames(ceili(trip_s * 60.0) + 60)
 
 
+func _let_pompon_live(seconds: float) -> void:
+	round_scene.set_physics_process(false)
+	for step: int in ceili(seconds / FRAME):
+		round_scene.pompon()._process(FRAME)
+		round_scene.pompon().live_beside(round_scene.postman().global_position, FRAME)
+	await wait_physics_frames(1)
+
+
+func _bring_him_along() -> void:
+	round_scene.pompon()._company_left = Pompon.COMPANY_SECONDS
+
+
 func _press_interact() -> void:
 	var event := InputEventAction.new()
 	event.action = &"interact"
@@ -93,35 +101,63 @@ func test_pompon_waits_at_the_post_office_at_the_start_of_a_round() -> void:
 	assert_eq(pompon.character().pose, &"stand")
 
 
-func test_he_trots_after_the_postman_a_few_steps_behind() -> void:
+func test_he_lives_his_own_life_and_lets_the_postman_go() -> void:
 	var pompon: Pompon = round_scene.pompon()
+	var home: Vector3 = pompon.global_position
 	round_scene.start(5)
-	await wait_process_frames(3)
+	round_scene.postman().global_position += Vector3(12, 0, 6)
+	await _let_pompon_live(40.0)
+	assert_false(pompon.is_keeping_company())
+	assert_lt(_ground_distance(pompon.global_position, home), Pompon.STROLL_RADIUS + 0.2, "il flâne près de chez lui")
+
+
+func test_he_strolls_a_little_between_two_naps() -> void:
+	var pompon: Pompon = round_scene.pompon()
+	var before: Vector3 = pompon.global_position
+	var furthest: float = 0.0
+	for minute_part: int in 12:
+		await _let_pompon_live(5.0)
+		furthest = maxf(furthest, _ground_distance(pompon.global_position, before))
+	assert_gt(furthest, 0.5)
+
+
+func test_stroked_he_keeps_the_postman_company_for_a_while_then_goes_back_to_his_life() -> void:
+	var pompon: Pompon = round_scene.pompon()
 	var postman: Postman = round_scene.postman()
-	postman.global_position += Vector3(6, 0, 0)
-	await wait_physics_frames(2)
-	assert_true(pompon.trotting, "il trotte pour rattraper le facteur")
-	assert_eq(pompon.character().pose, &"run", "ses pattes courent")
-	await wait_physics_frames(240)
-	var gap: float = _ground_distance(pompon.global_position, postman.global_position)
-	assert_between(gap, RoundScene.POMPON_FOLLOW_DISTANCE - 0.5, RoundScene.POMPON_FOLLOW_DISTANCE + Pompon.STOP_SLACK + 0.1, "quelques pas derrière, jamais dessus")
-	assert_false(pompon.trotting, "arrivé derrière lui, il s'arrête")
+	round_scene._set_phase(RoundScene.Phase.FREE)
+	postman.controlled = false
+	postman.global_position = pompon.global_position + Vector3(1.0, 0, 0)
+	pompon.purr()
+	await _let_pompon_live(Pompon.CUDDLE_SECONDS + 0.5)
+	assert_true(pompon.is_keeping_company())
+	postman.global_position += Vector3(4, 0, 4)
+	await _let_pompon_live(5.0)
+	assert_between(_ground_distance(pompon.global_position, postman.global_position), Pompon.FOLLOW_DISTANCE - 0.5, Pompon.FOLLOW_DISTANCE + Pompon.STOP_SLACK + 0.1, "quelques pas derrière, jamais dessus")
+	await _let_pompon_live(Pompon.COMPANY_SECONDS)
+	assert_false(pompon.is_keeping_company())
+	postman.global_position += Vector3(-3, 0, 8)
+	await _let_pompon_live(3.0)
+	assert_gt(_ground_distance(pompon.global_position, postman.global_position), Pompon.FOLLOW_DISTANCE + 1.0, "il ne le suit plus")
 
 
-func test_he_stops_at_the_door_of_the_delivery_place() -> void:
+func test_he_never_follows_into_the_water() -> void:
 	var pompon: Pompon = round_scene.pompon()
-	round_scene.start(5)
-	var house: String = round_scene.target
-	await _go_to(house)
-	assert_eq(round_scene.phase, RoundScene.Phase.EXERCISE)
-	await _wait_for_pompon_to_trot_to(round_scene.door_of(house))
-	var at_door: float = _ground_distance(pompon.global_position, round_scene.door_of(house))
-	assert_between(at_door, RoundScene.POMPON_DOOR_DISTANCE - 0.1, RoundScene.POMPON_DOOR_DISTANCE + Pompon.STOP_SLACK + 0.1, "il attend à la porte")
-	assert_false(pompon.trotting)
+	pompon.global_position = VillageRelief.on_walkway(Vector3(33.6, 0, 7.0))
+	pompon.purr()
+	pompon._cuddle_left = 0.01
+	for step: int in 300:
+		pompon.trot_toward(Vector3(40.0, 0, 7.0), 0.5, FRAME)
+	assert_gt(VillagePlan.distance_to_water(Vector2(pompon.global_position.x, pompon.global_position.z)), 0.0)
 
 
-func test_a_successful_delivery_makes_him_purr_and_rub_against_the_postman() -> void:
+func test_a_successful_delivery_makes_him_purr_only_when_he_came_along() -> void:
+	await _play_first_delivery(true)
+	assert_eq(sound.played.count(&"purr"), 0, "resté chez lui, il ne ronronne pas de loin")
+
+
+func test_when_he_came_along_a_successful_delivery_makes_him_purr_and_rub_against_the_postman() -> void:
 	var pompon: Pompon = round_scene.pompon()
+	_bring_him_along()
 	await _play_first_delivery(true)
 	assert_eq(sound.played.count(&"purr"), 1, "un ronron doux")
 	assert_true(pompon.is_purring())
@@ -132,6 +168,7 @@ func test_a_successful_delivery_makes_him_purr_and_rub_against_the_postman() -> 
 
 func test_after_a_mistake_he_tilts_his_head_and_never_mocks() -> void:
 	var pompon: Pompon = round_scene.pompon()
+	_bring_him_along()
 	round_scene.start(5)
 	await _go_to(round_scene.target)
 	round_scene.exercise.item_missed.emit("any")
@@ -142,6 +179,7 @@ func test_after_a_mistake_he_tilts_his_head_and_never_mocks() -> void:
 
 func test_the_head_tilt_wears_off_once_he_has_purred() -> void:
 	var pompon: Pompon = round_scene.pompon()
+	_bring_him_along()
 	await _play_first_delivery(false)
 	assert_true(pompon.tilted, "après des erreurs, la tête penchée en revenant au village")
 	await wait_physics_frames(ceili(Pompon.CUDDLE_SECONDS * 60.0) + 10)

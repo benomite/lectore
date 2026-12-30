@@ -79,7 +79,7 @@ func test_a_place_name_is_on_a_small_sign_above_the_door_that_leaves_the_front_v
 	for place_id: String in VillageSigns.PLACE_IDS:
 		var building: HeroBuilding = world.find_child(place_id, true, false) as HeroBuilding
 		var board: MeshInstance3D = building.get_node("Board_Place_%s" % place_id) as MeshInstance3D
-		var size: Vector3 = (board.mesh as BoxMesh).size
+		var size: Vector3 = board.mesh.get_aabb().size
 		assert_lte(size.x, WIDEST_SIGN, "%s : le panneau laisse voir la façade" % place_id)
 		assert_lte(size.y, WIDEST_SIGN, "%s : un petit panneau" % place_id)
 		assert_almost_eq(board.position.x, building.door().position.x, 0.01, "%s : accroché au-dessus de la porte" % place_id)
@@ -93,7 +93,7 @@ func test_no_big_post_or_plank_stands_in_front_of_a_place() -> void:
 		assert_null(round_scene.signs().get_node_or_null("PlacePost_%s" % place_id), "%s : plus de planche sur poteau" % place_id)
 	for board: MeshInstance3D in round_scene.signs().boards():
 		if String(board.name).begins_with("Board_Place_"):
-			assert_lte((board.mesh as BoxMesh).size.x, WIDEST_SIGN)
+			assert_lte(board.mesh.get_aabb().size.x, WIDEST_SIGN)
 
 
 func test_the_notice_and_postcard_boards_stand_beside_the_post_office() -> void:

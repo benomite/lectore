@@ -73,8 +73,9 @@ func _paper() -> MeshInstance3D:
 	quad.size = sheet
 	var paper := ShaderMaterial.new()
 	paper.shader = PAPER
-	paper.set_shader_parameter(&"paper_color", Palette.LABEL_BG)
+	paper.set_shader_parameter(&"paper_color", Palette.SIGN_PAINT)
 	paper.set_shader_parameter(&"wash_color", Palette.OCHRE)
+	paper.set_shader_parameter(&"ink_color", Palette.TEXT)
 	paper.set_shader_parameter(&"sheet", sheet)
 	var page := MeshInstance3D.new()
 	page.name = "Paper"

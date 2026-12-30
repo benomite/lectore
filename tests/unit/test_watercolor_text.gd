@@ -3,7 +3,7 @@ extends GutTest
 
 const SCENE: PackedScene = preload("res://scenes/world/watercolor_test.tscn")
 
-const SHEETS_ON_A_TABLE: Array[PaperLabel.Shape] = [PaperLabel.Shape.LABEL, PaperLabel.Shape.TAG, PaperLabel.Shape.LETTER]
+const SHEETS_ON_A_TABLE: Array[PaperLabel.Shape] = [PaperLabel.Shape.TAG, PaperLabel.Shape.LETTER]
 const SPOKEN_PAPERS: Array[PaperLabel.Shape] = [PaperLabel.Shape.SIGN, PaperLabel.Shape.BUBBLE, PaperLabel.Shape.NOTE]
 
 var root: Control
@@ -53,8 +53,12 @@ func test_a_sign_is_written_in_the_village_on_opaque_paper() -> void:
 	assert_eq(letters.modulate, Palette.TEXT)
 	assert_null(letters.material_override, "aucun shader sur les lettres")
 	var paper: ShaderMaterial = (_sign().get_node("Paper") as MeshInstance3D).material_override as ShaderMaterial
-	assert_eq(paper.get_shader_parameter(&"paper_color"), Palette.LABEL_BG)
+	assert_eq(paper.get_shader_parameter(&"paper_color"), Palette.SIGN_PAINT)
 	assert_false(paper.shader.code.contains("ALPHA"), "le papier est opaque")
+
+
+func test_the_paint_of_the_signs_keeps_the_words_easy_to_read() -> void:
+	assert_gte(PaperLabel.contrast_ratio(Palette.TEXT, Palette.SIGN_PAINT), 12.0)
 
 
 func test_the_filter_is_told_where_every_sheet_is_so_that_it_leaves_the_words_alone() -> void:
@@ -68,7 +72,7 @@ func test_the_filter_is_told_where_every_sheet_is_so_that_it_leaves_the_words_al
 
 func test_the_filter_knows_the_colours_of_the_paper_and_the_ink() -> void:
 	var code: String = ((root.get_node("WorldView") as CrispWords).material as ShaderMaterial).shader.code
-	for named: Array in [["sheet_paper", Palette.LABEL_BG], ["sheet_ink", Palette.TEXT]]:
+	for named: Array in [["sheet_paper", Palette.SIGN_PAINT], ["sheet_ink", Palette.TEXT]]:
 		var found: RegExMatch = RegEx.create_from_string("uniform vec4 %s : source_color = vec4\\(([0-9.]+), ([0-9.]+), ([0-9.]+)" % named[0]).search(code)
 		var told := Color(found.get_string(1).to_float(), found.get_string(2).to_float(), found.get_string(3).to_float())
 		assert_true(told.is_equal_approx(named[1]) or Vector3(told.r - named[1].r, told.g - named[1].g, told.b - named[1].b).length() < 0.005, named[0])
@@ -159,9 +163,9 @@ func test_word_label_stays_outside_the_stronger_filter() -> void:
 
 func test_word_label_colors_are_reserved_game_colors() -> void:
 	var label: WordLabel = root.get_node("TextLayer/ScreenWord") as WordLabel
-	var bg: StyleBoxFlat = label.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_eq(bg.bg_color, Color("#FFFBF0"), "étiquette de papier chaud, jamais transparente")
-	assert_eq(bg.bg_color.a, 1.0)
+	var plank: PaintedPlank = label.get_theme_stylebox("panel") as PaintedPlank
+	assert_eq(plank.paper, Color("#FFFBF0"), "papier chaud, jamais transparent")
+	assert_eq(plank.paper.a, 1.0)
 	assert_eq(label.get_node("Text").get_theme_color("font_color"), Color("#241C17"))
 
 
@@ -180,6 +184,14 @@ func test_paper_labels_have_a_soft_edge_a_shadow_and_a_shape_per_use() -> void:
 		assert_eq(box.bg_color, Palette.LABEL_BG)
 		corners[[box.corner_radius_top_left, box.corner_radius_top_right, box.corner_radius_bottom_left, box.corner_radius_bottom_right]] = shape
 	assert_eq(corners.size(), SHEETS_ON_A_TABLE.size(), "une forme de papier par usage")
+
+
+func test_the_words_on_screen_are_nailed_on_the_same_wood_as_the_signs_of_the_village() -> void:
+	var plank: PaintedPlank = PaperLabel.sheet(PaperLabel.Shape.LABEL) as PaintedPlank
+	var sign_size: Rect2 = Rect2(0.0, 0.0, 400.0, 110.0)
+	assert_gt(plank.wood_around(sign_size), 0.0, "le bois dépasse du papier")
+	assert_gt(plank.when_pointed().wood_around(sign_size), plank.wood_around(sign_size), "la planche visée s'épaissit")
+	assert_eq(plank.when_pointed().get_minimum_size(), plank.get_minimum_size(), "sans pousser ses voisines")
 
 
 func test_what_the_village_says_is_written_on_torn_opaque_paper() -> void:

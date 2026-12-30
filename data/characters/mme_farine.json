@@ -3,7 +3,7 @@
   "id": "mme_farine",
   "name": "Madame Farine",
   "place": "HouseA",
-  "spot": [-19.3, -3.9],
+  "spot": [11.0, -6.0],
   "personality": "Boulangère gentille et un peu distraite, elle a toujours de la farine sur le nez.",
   "portrait": "res://assets/art/perso/mme_farine_portrait_v1.png",
   "model": "res://assets/models/meshy/personnages/mme_farine.glb",

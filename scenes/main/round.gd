@@ -51,16 +51,16 @@ const POSTER_POSITION: Vector3 = Vector3(5.4, 0.0, 0.4)
 ## Où Pompon, le chat du bureau de poste, attend le facteur au début de la tournée.
 const POMPON_HOME: Vector3 = Vector3(-1.4, 0.0, -7.4)
 ## Combien de pas derrière le facteur il trotte, et à quelle distance de la porte il s'arrête.
-const POMPON_FOLLOW_DISTANCE: float = 1.8
 const POMPON_DOOR_DISTANCE: float = 1.0
 const BUBBLE_FONT: int = 34
 const BUBBLE_WIDTH: float = 640.0
 const PARCELS_AT_THE_POST: Vector3 = Vector3(1.2, 0.0, 3.0)
 const REACH_OF_THE_PARCELS: float = 1.3
 const SECONDS_TO_PICK_UP: float = 0.7
-const ADDRESS_DISTANCE: float = 1.7
-const ADDRESS_FOV: float = 40.0
-const ADDRESS_FROM_ABOVE: float = 0.3
+const ADDRESS_DISTANCE: float = 1.5
+const ADDRESS_FOV: float = 27.0
+const ADDRESS_FROM_ABOVE: float = 0.35
+const ADDRESS_TURNS: Array[float] = [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, PI]
 const SIGN_WITHIN_REACH: float = 6.0
 const LISTENING_RADIUS: float = 4.0
 const ON_THE_CAP: float = 1.4
@@ -650,21 +650,18 @@ func _physics_process(delta: float) -> void:
 # --- Pompon ---
 
 
-## Pompon se frotte au facteur tant qu'il ronronne ; en marche il trotte à quelques pas derrière lui ;
-## pendant la livraison puis au retour il attend à la porte ; en temps libre il reste où il est.
 func _move_pompon(delta: float) -> void:
-	if _pompon.is_purring():
-		_pompon.rub_against(_postman.global_position, delta)
-	elif phase == Phase.WALK:
-		_pompon.trot_toward(_postman.global_position, POMPON_FOLLOW_DISTANCE, delta)
-	elif phase in [Phase.EXERCISE, Phase.RETURN] and target != "":
-		_pompon.trot_toward(door_of(target), POMPON_DOOR_DISTANCE, delta)
+	if phase in [Phase.EXERCISE, Phase.RETURN] and target != "":
+		_pompon.wait_at(door_of(target), POMPON_DOOR_DISTANCE, delta)
+	else:
+		_pompon.live_beside(_postman.global_position, delta)
 
 
 func _make_pompon() -> Pompon:
 	var cat := Pompon.new()
 	cat.name = "Pompon"
 	cat.position = POMPON_HOME
+	cat.is_water = (_world as SquareDressing).ground.is_water
 	_world.add_child(cat)
 	return cat
 
@@ -984,11 +981,16 @@ func _show_the_address() -> void:
 	_postman.on_bike = false
 	var toward_us: Vector3 = (camera.global_position - _postman.global_position) * Vector3(1.0, 0.0, 1.0)
 	toward_us = toward_us.normalized()
-	_postman.character().face(toward_us)
-	var tag: Vector3 = _postman.global_position + toward_us * ParcelLoad.IN_THE_ARMS.z \
-			+ Vector3.UP * (ParcelLoad.CHIN - parcel.height * 0.5)
-	var eye: Vector3 = tag + toward_us * ADDRESS_DISTANCE + Vector3.UP * ADDRESS_FROM_ABOVE
-	camera.look_closely(Transform3D(Basis.looking_at(tag - eye), eye), ADDRESS_FOV)
+	var held: Vector3 = ParcelLoad.AGAINST_THE_BELLY
+	var parcel_height: Vector3 = Vector3.UP * (held.y + parcel.position.y + parcel.size.y)
+	for turn: float in ADDRESS_TURNS:
+		var facing: Vector3 = toward_us.rotated(Vector3.UP, turn)
+		var tag: Vector3 = _postman.global_position + facing * held.z + parcel_height
+		var eye: Vector3 = tag + facing * ADDRESS_DISTANCE + Vector3.UP * ADDRESS_FROM_ABOVE
+		if camera.could_look_closely_from(eye, tag):
+			_postman.character().face(facing)
+			camera.look_closely(Transform3D(Basis.looking_at(tag - eye), eye), ADDRESS_FOV)
+			return
 
 
 func _look_away_when_he_walks() -> void:
@@ -1036,7 +1038,7 @@ func _update_guide() -> void:
 			_guide.lead(here, _ways.heading(here, door_of(target)))
 	elif phase == Phase.LOADING and _waiting_parcels != null:
 		var top: AddressedParcel = _waiting_parcels.top()
-		_guide.perch(top.global_position + Vector3.UP * top.height, here)
+		_guide.perch(top.global_position + Vector3.UP * top.size.y, here)
 	elif _doorstep != null and _doorstep.is_a_stage:
 		_guide.perch(_doorstep.to_global(Doorstep.TOP_OF_THE_EASEL), _camera().global_position)
 	elif phase in [Phase.EXERCISE, Phase.RETURN, Phase.LESSON] or _voices.is_the_bird_reading() and not _bird_is_telling:
@@ -1147,7 +1149,8 @@ func _open_exercise(step: Dictionary) -> void:
 
 
 func _react_to_a_miss() -> void:
-	_pompon.tilt_head()
+	if _pompon.is_keeping_company():
+		_pompon.tilt_head()
 	_inhabitant.wobble()
 	if _doorstep != null:
 		_doorstep.resident.wobble()
@@ -1257,7 +1260,7 @@ func _close_exercise(results: Array[ExerciseResult]) -> void:
 	_leave_place()
 	if in_place:
 		await _fade_curtain(0.0)
-	if results.any(func(result: ExerciseResult) -> bool: return result.success):
+	if _pompon.is_keeping_company() and results.any(func(result: ExerciseResult) -> bool: return result.success):
 		_pompon.purr()
 	var step: Dictionary = director.call(&"current_step")
 	if step.get("kind", "") in [RoundBuilder.KIND_DELIVERY, RoundBuilder.KIND_BIG]:
@@ -1625,12 +1628,12 @@ func _make_map_board() -> Node3D:
 	root.add_child(sheet)
 	# Ce qui est dessiné sur la carte : (nom, taille sur la feuille, centre sur la feuille, angle, couleur).
 	var drawing: Array[Array] = [
-		["River", Vector2(0.09, 0.56), Vector2(0.06, 0.0), 0.35, Palette.RIVER_BLUE],
-		["Street", Vector2(0.8, 0.07), Vector2(0.0, -0.1), 0.0, Palette.OCHRE],
-		["Garden", Vector2(0.2, 0.14), Vector2(0.27, 0.15), 0.0, Palette.LINDEN],
-		["House0", Vector2(0.09, 0.08), Vector2(-0.3, 0.02), 0.0, Palette.TERRACOTTA],
-		["House1", Vector2(0.09, 0.08), Vector2(-0.14, 0.04), 0.0, Palette.TERRACOTTA],
-		["House2", Vector2(0.09, 0.08), Vector2(0.26, -0.2), 0.0, Palette.TERRACOTTA],
+		["River", Vector2(0.07, 0.56), Vector2(0.33, 0.0), 0.12, Palette.RIVER_BLUE],
+		["Street", Vector2(0.8, 0.05), Vector2(0.0, 0.04), 0.0, Palette.OCHRE],
+		["Garden", Vector2(0.2, 0.14), Vector2(-0.2, -0.13), 0.0, Palette.LINDEN],
+		["House0", Vector2(0.09, 0.08), Vector2(-0.35, -0.16), 0.0, Palette.TERRACOTTA],
+		["House1", Vector2(0.09, 0.08), Vector2(-0.24, 0.13), 0.0, Palette.TERRACOTTA],
+		["House2", Vector2(0.09, 0.08), Vector2(0.1, 0.13), 0.0, Palette.TERRACOTTA],
 	]
 	for spec: Array in drawing:
 		var mark_size: Vector2 = spec[1]
@@ -1640,6 +1643,7 @@ func _make_map_board() -> Node3D:
 		mark.rotation.z = float(spec[3])
 		root.add_child(mark)
 	_world.get_node("PostOffice").add_child(root)
+	_plant_in_the_ground(root)
 	return root
 
 
@@ -1648,7 +1652,12 @@ func _make_board() -> PostcardBoard:
 	board.name = "PostcardBoard"
 	board.position = BOARD_POSITION
 	_world.get_node("PostOffice").add_child(board)
+	_plant_in_the_ground(board)
 	return board
+
+
+func _plant_in_the_ground(board: Node3D) -> void:
+	board.global_position.y = VillageRelief.height_at(Vector2(board.global_position.x, board.global_position.z))
 
 
 ## L'affiche de la leçon (#340) : cachée tant que la semaine n'a pas de règle.

@@ -17,6 +17,13 @@ static func grown(model: PackedScene, height: float, at: Array[Vector3], wind_re
 	return _group(plant["mesh"], at, _scattered(at, chance), plant["placed"])
 
 
+static func leafy(species: Dictionary, height: float, at: Array[Vector3], wind_reach: float, chance: RandomNumberGenerator) -> PaintedGroup:
+	var tree: ArrayMesh = LeafyTree.grown(species)
+	for surface: int in tree.get_surface_count():
+		_sway_in_the_wind(tree.surface_get_material(surface) as ShaderMaterial, wind_reach, 0.0, species["height"])
+	return _group(tree, at, _scattered(at, chance), Transform3D(Basis.from_scale(Vector3.ONE * height / species["height"]), Vector3.ZERO))
+
+
 static func built(model: PackedScene, height: float, at: Array[Vector3], turns: Array[float] = []) -> PaintedGroup:
 	var piece: Dictionary = _single_mesh(model, height, 0.0)
 	var upright: Array[Transform3D] = []
@@ -84,13 +91,17 @@ static func _single_mesh(model: PackedScene, height: float, wind_reach: float) -
 	var mesh: Mesh = painted.mesh.duplicate() as Mesh
 	var bounds: AABB = mesh.get_aabb()
 	var material: ShaderMaterial = painted.get_active_material(0).duplicate() as ShaderMaterial
-	material.set_shader_parameter(&"strength", wind_reach)
-	material.set_shader_parameter(&"anchor_y", bounds.position.y)
-	material.set_shader_parameter(&"reach", bounds.size.y)
+	_sway_in_the_wind(material, wind_reach, bounds.position.y, bounds.size.y)
 	mesh.surface_set_material(0, material)
 	var placed: Transform3D = standing.transform * painted.transform if painted != standing else standing.transform
 	standing.free()
 	return {"mesh": mesh, "placed": placed}
+
+
+static func _sway_in_the_wind(material: ShaderMaterial, wind_reach: float, foot: float, tall: float) -> void:
+	material.set_shader_parameter(&"strength", wind_reach)
+	material.set_shader_parameter(&"anchor_y", foot)
+	material.set_shader_parameter(&"reach", tall)
 
 
 static func _scattered(at: Array[Vector3], chance: RandomNumberGenerator) -> Array[Transform3D]:

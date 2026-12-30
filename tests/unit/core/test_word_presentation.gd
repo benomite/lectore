@@ -177,4 +177,4 @@ func test_the_card_always_sits_in_the_same_place_clear_of_the_inhabitant() -> vo
 	assert_almost_eq(first.end, card.get_viewport_rect().size, Vector2.ONE, "la carte remplit la page au lieu de se tasser dans le coin")
 	var portrait: Rect2 = Rect2(Vector2.ZERO, Vector2(InhabitantCard.PORTRAIT_ZONE_WIDTH, card.get_viewport_rect().size.y))
 	assert_false(first.intersects(portrait), "la carte ne recouvre jamais le portrait")
-	assert_false((card.get_node("Backdrop") as Control).get_global_rect().intersects(portrait), "ni son fond")
+	assert_false((card.get_node("Column") as Control).get_global_rect().intersects(portrait), "ni sa colonne")

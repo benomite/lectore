@@ -4,8 +4,8 @@ extends Node3D
 const HEN: PackedScene = preload("res://assets/models/meshy/animaux/poule.glb")
 const SNAIL: PackedScene = preload("res://assets/models/meshy/animaux/escargot.glb")
 const FROGS: PackedScene = preload("res://assets/models/meshy/animaux/grenouilles.glb")
-const HEN_SPOTS: Array[Vector2] = [Vector2(17.6, 17.4), Vector2(18.8, 18.2), Vector2(10.0, 21.4)]
-const SNAIL_SPOTS: Array[Vector2] = [Vector2(-16.4, 17.4), Vector2(10.8, -6.4)]
+const HEN_SPOTS: Array[Vector2] = [Vector2(-22.6, 16.6), Vector2(-21.4, 18.4), Vector2(-30.8, 19.0)]
+const SNAIL_SPOTS: Array[Vector2] = [Vector2(7.0, 16.6), Vector2(-11.4, 16.0)]
 const FROG_SPOTS: Array[Vector2] = [Vector2(3.4, 32.2), Vector2(36.0, 9.6)]
 const HEN_HEIGHT: float = 0.75
 const SNAIL_HEIGHT: float = 0.42

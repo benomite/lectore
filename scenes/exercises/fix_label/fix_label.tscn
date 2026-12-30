@@ -33,11 +33,13 @@ theme_override_constants/separation = 48
 alignment = 1
 
 [node name="Instruction" parent="Layer/Center/Box" instance=ExtResource("2_label")]
+shape = 5
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 
 [node name="Bubble" parent="Layer/Center/Box" instance=ExtResource("2_label")]
+shape = 5
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
