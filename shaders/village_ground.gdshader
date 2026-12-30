@@ -22,12 +22,7 @@ uniform float sun_strength = 1.05;
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying float shore_distance;
-
-void vertex() {
-	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	shore_distance = UV.x;
-	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
-}
+varying float paving_distance;
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -74,6 +69,13 @@ float to_paving(vec2 p) {
 	return nearest;
 }
 
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	shore_distance = UV.x;
+	paving_distance = to_paving(world_pos.xz);
+	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+}
+
 void fragment() {
 	vec2 p = world_pos.xz;
 	float wobble = (vnoise(p * 0.9) - 0.5) * 0.7 + (vnoise(p * 3.7) - 0.5) * 0.22;
@@ -84,7 +86,7 @@ void fragment() {
 	meadow = mix(meadow, meadow * vec3(1.22, 1.10, 0.78), smoothstep(0.35, 0.8, patches));
 	meadow = mix(meadow, paper.rgb, 0.28 + 0.24 * smoothstep(0.5, 0.95, blooms));
 
-	float paving_edge = to_paving(p) + wobble;
+	float paving_edge = paving_distance + wobble;
 	vec3 stones = mix(texture(cobbles, p / 2.6).rgb, paper.rgb, 0.26 + 0.24 * smoothstep(0.35, 0.85, blooms));
 	stones *= mix(vec3(1.0), vec3(0.95, 0.93, 1.0), smoothstep(0.55, 0.9, vnoise(p * 0.23 + 5.0)));
 	float reserved_white = smoothstep(0.34, 0.10, abs(paving_edge - 0.05));
