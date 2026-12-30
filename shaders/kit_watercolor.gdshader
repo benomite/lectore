@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode ambient_light_disabled, specular_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 // Aquarelle des modèles du kit Kenney (#222) : même langage que painted_face.gdshader (peinture de Gemini
 // en projection triplanaire monde, lumière en paliers, ombres bleu-violet), pour des maillages 3D réels.
 // La palette plate du kit (`kit_palette`) ne fait que nuancer la peinture (volets, vitres, accents) ; elle
