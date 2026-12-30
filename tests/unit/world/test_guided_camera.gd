@@ -235,6 +235,15 @@ func test_everywhere_on_the_paths_the_postman_is_seen_and_nothing_fades_away_for
 		assert_false((load(path) as Shader).code.contains("FRAGCOORD"), "%s : aucun objet en pointillés" % path)
 
 
+func test_the_camera_never_ends_up_inside_a_tree_even_when_the_postman_does() -> void:
+	for kind: String in ["Lindens", "Willows"]:
+		var trees: PaintedGroup = world.find_child(kind, true, false) as PaintedGroup
+		var trunk: Vector3 = trees.spots[0]
+		postman.global_position = VillageRelief.on_ground(Vector3(trunk.x, 0.0, trunk.z + 1.2))
+		await wait_physics_frames(200)
+		assert_true(camera._has_room_at(camera.global_position), kind)
+
+
 func test_leaving_a_delivery_set_glides_from_the_set_without_jumping() -> void:
 	await wait_physics_frames(60)
 	var set_shot: Transform3D = Transform3D(Basis.looking_at(Vector3(0.3, -0.5, -1.0), Vector3.UP), camera.global_position + Vector3(14.0, 3.0, 9.0))

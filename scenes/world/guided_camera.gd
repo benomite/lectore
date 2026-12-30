@@ -39,6 +39,7 @@ const STANCES: Array[Vector3] = [
 	Vector3(0.45, 0.8, 0.0), Vector3(0.45, 2.2, 0.0), Vector3(0.45, 1.5, 0.7), Vector3(0.45, 1.5, -0.7),
 	Vector3(0.45, 3.6, 0.0), Vector3(1.0, 4.5, 0.0), Vector3(0.9, 3.0, 0.5), Vector3(0.9, 3.0, -0.5), Vector3(1.0, 6.0, 0.0), Vector3(0.6, -1.0, 0.95), Vector3(0.6, -1.0, -0.95),
 	Vector3(0.45, 5.5, 0.0), Vector3(1.0, 8.0, 0.0), Vector3(0.45, 8.0, 0.0),
+	Vector3(0.7, 3.5, 1.5), Vector3(0.7, 3.5, -1.5), Vector3(0.8, 12.0, 0.0), Vector3(0.7, 4.0, PI), Vector3(0.3, 16.0, 0.0),
 ]
 const SECONDS_BEFORE_COMING_BACK: float = 0.8
 const ROOM_AROUND_THE_EYE: float = 0.7
@@ -182,6 +183,10 @@ func _placed(looked_at: Vector3, stance: Vector3) -> Transform3D:
 	return Transform3D(Basis.looking_at(looked_at - eye, Vector3.UP), eye)
 
 
+func _postman_head() -> Vector3:
+	return target.global_position + Vector3.UP * head_height
+
+
 func _postman_chest() -> Vector3:
 	return target.global_position + Vector3.UP * (feet_height + head_height) * 0.5
 
@@ -208,16 +213,24 @@ func _drift(from: float, to: float, speed: float, delta: float) -> float:
 
 
 func _first_clear_stance(looked_at: Vector3) -> int:
-	for i: int in STANCES.size():
-		if _sees_the_postman_from(_placed(looked_at, STANCES[i])):
-			return i
+	for is_good_enough: Callable in [_sees_the_postman_from, _sees_his_head_from, _is_in_the_open]:
+		for i: int in STANCES.size():
+			if is_good_enough.call(_placed(looked_at, STANCES[i])):
+				return i
 	return STANCES.size() - 1
 
 
+func _is_in_the_open(view: Transform3D) -> bool:
+	return _has_room_at(view.origin) and _is_above_the_ground(view.origin, _postman_head())
+
+
+func _sees_his_head_from(view: Transform3D) -> bool:
+	return _is_in_the_open(view) and _is_clear(view.origin, _postman_head())
+
+
 func _sees_the_postman_from(view: Transform3D) -> bool:
-	var head: Vector3 = target.global_position + Vector3.UP * head_height
 	var shoulders: Vector3 = _postman_chest()
-	return _has_room_at(view.origin) and _is_above_the_ground(view.origin, head) and _is_clear(view.origin, head) \
+	return _sees_his_head_from(view) \
 			and _is_clear(view.origin, shoulders + view.basis.x * SHOULDER) and _is_clear(view.origin, shoulders - view.basis.x * SHOULDER)
 
 
