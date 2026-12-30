@@ -2,15 +2,15 @@ class_name PaintedPuppet
 extends Node3D
 
 const IN_FRONT_OF_THE_PAPER: float = 0.05
-const SQUASHED: Vector3 = Vector3(1.25, 0.6, 1.0)
-const STRETCHED: Vector3 = Vector3(0.9, 1.12, 1.0)
+const PAINT_CLIMB_SECONDS: float = 1.1
+const IN_INK: float = 0.0
+const WHOLE: float = 1.0
 const PAINT_COLORS: PackedColorArray = [Color("#E8A33D"), Color("#D4553A"), Color("#5B8FB0"), Color("#7FA65A"), Color("#FFFBF0")]
 
 var _easel: MagicEasel = MagicEasel.new()
 var _card: MeshInstance3D = MeshInstance3D.new()
 var _paint_burst: CPUParticles3D = _burst_of_paint()
 var _tween: Tween
-var _next_card: QuadMesh
 
 
 func _ready() -> void:
@@ -24,15 +24,14 @@ func card() -> MeshInstance3D:
 	return _card
 
 
-func _pop_into(painting: Texture2D) -> void:
+func _paint(painting: Texture2D, share: float = WHOLE) -> void:
 	_restart_tween()
-	_next_card = _painted_card(painting)
-	if _card.mesh == null:
-		_turn_the_card()
-	_tween.tween_property(_card, "scale", SQUASHED, 0.12)
-	_tween.tween_callback(_turn_the_card)
-	_tween.tween_property(_card, "scale", STRETCHED, 0.14)
-	_tween.tween_property(_card, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_card.mesh = _painted_card(painting)
+	_let_the_paint_climb_to(share)
+
+
+func _let_the_paint_climb_to(share: float) -> void:
+	_tween.tween_property(_card.mesh, "material:shader_parameter/painted_share", share, PAINT_CLIMB_SECONDS).set_trans(Tween.TRANS_SINE)
 
 
 func _hop_with_joy() -> void:
@@ -44,15 +43,8 @@ func _hop_with_joy() -> void:
 func _restart_tween() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
-	_turn_the_card()
 	_card.position = _painting_foot()
 	_tween = create_tween()
-
-
-func _turn_the_card() -> void:
-	if _next_card != null:
-		_card.mesh = _next_card
-		_next_card = null
 
 
 func _painting_foot() -> Vector3:
@@ -63,6 +55,8 @@ func _painted_card(painting: Texture2D) -> QuadMesh:
 	var card: QuadMesh = PaintedGroup.card(painting, _easel.largest_height(painting))
 	var material: ShaderMaterial = card.material as ShaderMaterial
 	material.set_shader_parameter(&"sunlight", 0.95)
+	material.set_shader_parameter(&"wind_reach", 0.0)
+	material.set_shader_parameter(&"painted_share", IN_INK)
 	return card
 
 

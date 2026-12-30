@@ -4,20 +4,20 @@ extends PaintedModel
 const TURN_RATE: float = 12.0
 const SETTLED_ANGLE: float = 0.005
 const BLEND_SECONDS: float = 0.18
-const BREATH: float = 0.012
 const HOP_HEIGHT: float = 0.22
 const HOP_SECONDS: float = 0.15
-const WOBBLE_ANGLE: float = 0.12
-const WOBBLE_SECONDS: float = 0.12
-const TALK_RATE: float = 11.0
-const TALK_NOD: float = 0.018
-const TALK_SWAY: float = 0.022
+const WOBBLE_LEAN: float = 0.05
+const WOBBLE_SECONDS: float = 0.16
+const TALK_RATE: float = 5.3
+const SECOND_TALK_RATE: float = 8.9
+const TALK_NOD: float = 0.075
 
 var heading: Vector3 = Vector3.BACK
 var pose: StringName = &""
 
 var _clips: AnimationPlayer
 var _head: HeadTurn
+var _body: StandingBody
 var _talk_clock: float = 0.0
 var _talk_share: float = 0.0
 var _gesture: Tween
@@ -34,7 +34,8 @@ func _ready() -> void:
 	super()
 	_clips = figure.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _clips == null:
-		_breathe_in_place()
+		_body = StandingBody.of(model, figure)
+		add_child(_body)
 
 
 func _process(delta: float) -> void:
@@ -63,8 +64,17 @@ func hop() -> void:
 
 func wobble() -> void:
 	var gesture: Tween = _new_gesture()
-	for lean: float in [WOBBLE_ANGLE, -WOBBLE_ANGLE, WOBBLE_ANGLE * 0.5, 0.0]:
-		gesture.tween_property(self, "rotation:z", lean, WOBBLE_SECONDS).set_trans(Tween.TRANS_SINE)
+	var from: float = 0.0
+	for lean: float in [WOBBLE_LEAN, -WOBBLE_LEAN, WOBBLE_LEAN * 0.5, 0.0]:
+		gesture.tween_method(_lean_to, from, lean, WOBBLE_SECONDS).set_trans(Tween.TRANS_SINE)
+		from = lean
+
+
+func _lean_to(lean: float) -> void:
+	if _body != null:
+		_body.lean = lean
+	else:
+		rotation.z = lean
 
 
 func is_moved() -> bool:
@@ -87,9 +97,11 @@ func _nod_while_talking(delta: float) -> void:
 	if _talk_share <= 0.0:
 		return
 	_talk_share = maxf(0.0, _talk_share - delta * 4.0)
-	scale.y = 1.0 + sin(_talk_clock * TALK_RATE) * TALK_NOD * _talk_share
-	if not is_moved():
-		rotation.z = sin(_talk_clock * TALK_RATE * 0.37) * TALK_SWAY * _talk_share
+	var nod: float = (sin(_talk_clock * TALK_RATE) + 0.6 * sin(_talk_clock * SECOND_TALK_RATE)) * TALK_NOD * _talk_share
+	if _body != null:
+		_body.nod = nod
+	else:
+		_neck().nod = nod
 
 
 func skeleton() -> Skeleton3D:
@@ -120,13 +132,6 @@ func _neck() -> HeadTurn:
 	if _head == null:
 		_head = HeadTurn.of(skeleton())
 	return _head
-
-
-func _breathe_in_place() -> void:
-	for mesh: MeshInstance3D in KitModel.meshes(figure):
-		var paint: ShaderMaterial = mesh.get_active_material(0) as ShaderMaterial
-		paint.set_shader_parameter(&"anchor_y", mesh.mesh.get_aabb().position.y)
-		paint.set_shader_parameter(&"breath", BREATH)
 
 
 func _heading_angle() -> float:

@@ -19,7 +19,7 @@ var ducks: Array[Critter] = []
 
 func _ready() -> void:
 	for i: int in COUNT:
-		var duck: Critter = Critter.of(MODEL, HEIGHT)
+		var duck: Critter = Critter.winged(MODEL, HEIGHT, BirdWings.DUCK)
 		duck.name = "Duck%d" % i
 		duck.set_process(false)
 		add_child(duck)

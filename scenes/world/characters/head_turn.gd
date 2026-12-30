@@ -6,6 +6,8 @@ const BEHIND_THE_BACK: float = 2.2
 const TURN_RATE: float = 5.0
 const NECK_SHARE: float = 0.4
 
+var nod: float = 0.0
+
 var _head: int = -1
 var _neck: int = -1
 var _angle: float = 0.0
@@ -34,14 +36,14 @@ func _process(delta: float) -> void:
 
 
 func _process_modification() -> void:
-	_swivel(_neck, _angle * NECK_SHARE)
-	_swivel(_head, _angle * (1.0 - NECK_SHARE))
+	_swivel(_neck, NECK_SHARE)
+	_swivel(_head, 1.0 - NECK_SHARE)
 
 
-func _swivel(bone: int, by: float) -> void:
+func _swivel(bone: int, share: float) -> void:
 	if bone < 0:
 		return
 	var skeleton: Skeleton3D = get_skeleton()
 	var pose: Transform3D = skeleton.get_bone_global_pose(bone)
-	pose.basis = Basis(Vector3.UP, by) * pose.basis
+	pose.basis = Basis(Vector3.UP, _angle * share) * Basis(Vector3.RIGHT, nod * share) * pose.basis
 	skeleton.set_bone_global_pose(bone, pose)

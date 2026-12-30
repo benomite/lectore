@@ -28,4 +28,4 @@ func become_with_joy(verb: String) -> void:
 
 func _change_to(state: String) -> void:
 	shown = state
-	_pop_into(load(PAINTING_PATH % [figure, state]) as Texture2D)
+	_paint(load(PAINTING_PATH % [figure, state]) as Texture2D)

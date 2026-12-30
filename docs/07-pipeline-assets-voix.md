@@ -104,6 +104,8 @@ Méthode, à reprendre pour tout ce qui était une peinture à plat :
 
 Ces outils demandent `numpy`, `Pillow` et `scipy`. Les planches de trois vues (`assets/art/perso/*_sheet_v1.png`, `*_turnaround_v1.png`) sont la source de ces modèles : elles restent dans le dépôt, pas dans le jeu exporté. Dans une scène, `PaintedModel` pose un objet à sa hauteur, `PaintedCharacter` un personnage qui se tourne et change de pose, `PaintedGroup` une plante répétée que le vent balance.
 
+Les ailes des oiseaux, des poules et des canards sont faites plume par plume par `BirdFeathers`, avec la plume peinte par le même outil (`assets/art/nature/plume_v1.png`).
+
 Les arbres (tilleul, peuplier, saule, pommier) sont bâtis par `LeafyTree` : un tronc, des branches et des touffes de feuilles peintes par `tools/nature/paint_foliage.py` (`assets/art/nature/feuillage_*_v1.png`, `ecorce_v1.png`), qui peint aussi le blé de la ferme. Une espèce est un dictionnaire : ajouter un arbre, c'est décrire ses touffes.
 
 ### Peintures à plat (Meshy, image)

@@ -7,10 +7,8 @@ const BLUE_WASH: float = 0.5
 const AHEAD: float = 3.2
 const FLIGHT_HEIGHT: float = 2.2
 const HOVER: float = 0.14
-const FLUTTER: float = 0.1
 const HOVER_RATE: float = 3.0
 const CATCH_UP: float = 3.2
-const WING_RATE: float = 20.0
 const SETTLED: float = 0.12
 const HOP_EVERY: float = 2.6
 const HOP_SECONDS: float = 0.35
@@ -31,12 +29,14 @@ var _clock: float = 0.0
 var _calling_left: float = 0.0
 var _called: Vector3
 var _model: PaintedModel
+var _wings: BirdWings
 
 
 func _ready() -> void:
 	_model = PaintedModel.of(Bird.SPARROW, HEIGHT)
 	add_child(_model)
 	KitPainter.dye(_model, BLUE, BLUE_WASH)
+	_wings = BirdWings.on(_model, BirdWings.BLUE_BIRD)
 	visible = false
 
 
@@ -80,14 +80,13 @@ func advance(seconds: float) -> void:
 	global_position = global_position.lerp(_goal, 1.0 - exp(-CATCH_UP * seconds))
 	var way: Vector3 = _watched - global_position
 	rotation.y = lerp_angle(rotation.y, atan2(way.x, way.z), minf(1.0, CATCH_UP * seconds))
-	_model.rotation.x = sin(_clock * TALK_RATE) * TALK_NOD if talking else 0.0
+	_wings.move(seconds, BirdWings.Flight.FOLDED if is_settled() else BirdWings.Flight.BEATING)
+	_model.rotation.x = _wings.openness * Bird.LEANING_FORWARD + (sin(_clock * TALK_RATE) * TALK_NOD if talking else 0.0)
 	if is_settled():
 		var hop: float = minf(fmod(_clock, HOP_EVERY) / HOP_SECONDS, 1.0)
 		_model.position.y = sin(PI * hop) * HOP_HEIGHT
-		_model.scale.y = 1.0
 	else:
 		_model.position.y = sin(_clock * HOVER_RATE) * HOVER
-		_model.scale.y = 1.0 + sin(_clock * WING_RATE) * FLUTTER
 
 
 func _come_from(postman: Vector3) -> void:

@@ -31,8 +31,8 @@ const HOUSE_DOOR_FORWARD: float = 0.5
 const DOOR_LAMP: Vector3 = Vector3(0.75, 1.9, -0.35)
 const SECONDS_TO_THE_DOOR: float = 0.7
 const SECONDS_LIT: float = 4.0
-const JIGGLE: float = 1.14
-const JIGGLE_SECONDS: float = 0.12
+const JIGGLE_ANGLES: Array[float] = [0.07, -0.05, 0.03, 0.0]
+const JIGGLE_SECONDS: float = 0.09
 
 var all: Array[Curiosity] = []
 
@@ -182,7 +182,7 @@ func _let_village_life_answer(life: VillageLife) -> void:
 
 func _bring_the_animals() -> void:
 	for spot: Vector2 in HEN_SPOTS:
-		_bring(&"hen", Critter.of(HEN, HEN_HEIGHT, 1.6, 0.5), VillageRelief.on_ground(Vector3(spot.x, 0.0, spot.y)), &"cluck", &"hop")
+		_bring(&"hen", Critter.winged(HEN, HEN_HEIGHT, BirdWings.HEN, 1.6, 0.5), VillageRelief.on_ground(Vector3(spot.x, 0.0, spot.y)), &"cluck", &"hop")
 	for spot: Vector2 in SNAIL_SPOTS:
 		_bring(&"snail", Critter.of(SNAIL, SNAIL_HEIGHT, 0.7, 0.05), VillageRelief.on_ground(Vector3(spot.x, 0.0, spot.y)), &"", &"tuck_in")
 	for spot: Vector2 in FROG_SPOTS:
@@ -206,5 +206,6 @@ func _rummage(postman: Postman, bed: VegetableBed) -> void:
 
 func _jiggle(_postman: Postman, thing: Node3D) -> void:
 	var bounce: Tween = create_tween()
-	bounce.tween_property(thing, "scale:y", JIGGLE, JIGGLE_SECONDS)
-	bounce.tween_property(thing, "scale:y", 1.0, JIGGLE_SECONDS * 2.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var upright: float = thing.rotation.z
+	for angle: float in JIGGLE_ANGLES:
+		bounce.tween_property(thing, "rotation:z", upright + angle, JIGGLE_SECONDS).set_trans(Tween.TRANS_SINE)

@@ -30,17 +30,43 @@ uniform float speed = 1.2;
 uniform vec2 wind_direction = vec2(1.0, 0.3);
 uniform float anchor_y = 0.0;
 uniform float reach = 1.0;
-uniform float breath = 0.0;
-uniform float breaths_per_second = 0.35;
+uniform float tall = 1.0;
+uniform float neck = 0.74;
+uniform float head_radius = 0.3;
+uniform vec3 head_turn = vec3(0.0);
+uniform float weight_shift = 0.0;
+uniform float chest = 0.0;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
+
+mat3 turned(vec3 by) {
+	vec3 s = sin(by);
+	vec3 c = cos(by);
+	mat3 nod = mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, c.x, s.x), vec3(0.0, -s.x, c.x));
+	mat3 look = mat3(vec3(c.y, 0.0, -s.y), vec3(0.0, 1.0, 0.0), vec3(s.y, 0.0, c.y));
+	mat3 tilt = mat3(vec3(c.z, s.z, 0.0), vec3(-s.z, c.z, 0.0), vec3(0.0, 0.0, 1.0));
+	return look * nod * tilt;
+}
+
+vec3 alive(vec3 at, vec3 outward) {
+	float height = clamp((at.y - anchor_y) / tall, 0.0, 1.0);
+	float is_head = smoothstep(neck - 0.045, neck + 0.03, height) * (1.0 - smoothstep(head_radius, head_radius + 0.02, abs(at.x) / tall));
+	vec3 pivot = vec3(0.0, anchor_y + neck * tall, 0.0);
+	vec3 posed = pivot + turned(head_turn * is_head) * (at - pivot);
+	float on_the_chest = exp(-pow((height - neck + 0.14) / 0.08, 2.0));
+	posed += vec3(outward.x, 0.0, outward.z) * chest * on_the_chest * tall;
+	posed.x += weight_shift * height * height * tall;
+	return posed;
+}
 
 void vertex() {
 	// La peinture se pose sur le modèle au repos : elle ne glisse pas quand le feuillage se balance.
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	VERTEX.y += (VERTEX.y - anchor_y) * breath * sin(TIME * breaths_per_second * TAU + MODEL_MATRIX[3].x);
+	if (chest != 0.0 || weight_shift != 0.0 || head_turn != vec3(0.0)) {
+		VERTEX = alive(VERTEX, NORMAL);
+	}
 	if (strength > 0.0 || flutter > 0.0) {
 		float h = clamp((VERTEX.y - anchor_y) / max(reach, 0.001), 0.0, 1.0);
 		vec3 origin = MODEL_MATRIX[3].xyz;

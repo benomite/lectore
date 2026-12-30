@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Peint les touffes de feuilles, l'écorce des arbres, le blé et les légumes du village (docs/07) : python3 tools/nature/paint_foliage.py"""
+"""Peint les touffes de feuilles, l'écorce des arbres, le blé, les légumes et les plumes du village (docs/07) : python3 tools/nature/paint_foliage.py"""
 
 import math
 import random
@@ -149,6 +149,32 @@ def carrot_frond(chance):
     return picture
 
 
+def feather(chance):
+    full = SIZE * FINE
+    picture = Image.new("RGBA", (full, full), (232, 226, 216, 0))
+    draw = ImageDraw.Draw(picture)
+    vane = []
+    for side in (1, -1):
+        for step in range(41):
+            along = step / 40 if side == 1 else 1 - step / 40
+            wide = 0.44 * min(1, (along / 0.25) ** 0.6 if along else 0) * math.sqrt(max(0, 1 - max(0, (along - 0.72) / 0.28) ** 2))
+            vane.append((full * (0.5 + side * wide), full * (0.985 - 0.965 * along)))
+    draw.polygon(vane, fill=(244, 240, 234, 255))
+    for barb in range(46):
+        root = full * (0.95 - 0.02 * barb)
+        for side in (-1, 1):
+            grey = chance.randint(218, 255)
+            draw.line([(full / 2, root), (full * (0.5 + side * 0.46), root - full * 0.13)], fill=(grey, grey - 5, grey - 12, 255), width=FINE * 6)
+    outside = Image.new("L", (full, full), 0)
+    ImageDraw.Draw(outside).polygon(vane, fill=255)
+    picture.putalpha(outside)
+    draw = ImageDraw.Draw(picture)
+    draw.line(vane + vane[:1], fill=(255, 250, 238, 255), width=FINE * 14, joint="curve")
+    draw.line(vane + vane[:1], fill=(150, 136, 126, 255), width=FINE * 4, joint="curve")
+    draw.line([(full / 2, full * 0.99), (full / 2, full * 0.06)], fill=(176, 160, 148, 255), width=FINE * 5)
+    return picture
+
+
 def washed(picture, chance):
     small = Image.new("L", (9, 9))
     small.putdata([chance.randint(196, 255) for _ in range(81)])
@@ -190,7 +216,7 @@ def main():
         washed(strand_curtain(spec, chance), chance).save(FOLDER / f"{name}.png")
     chance = random.Random("ble")
     washed(wheat(chance), chance).save(FOLDER / "ble_v1.png")
-    for name, painter in {"feuille_chou_v1": cabbage_leaf, "fane_carotte_v1": carrot_frond}.items():
+    for name, painter in {"feuille_chou_v1": cabbage_leaf, "fane_carotte_v1": carrot_frond, "plume_v1": feather}.items():
         chance = random.Random(name)
         washed(painter(chance), chance).save(FOLDER / f"{name}.png")
     bark(random.Random("ecorce")).save(FOLDER / "ecorce_v1.png")

@@ -9,10 +9,9 @@ const TURN_RATE: float = 6.0
 const SMALLEST_REST: float = 1.0
 const LONGEST_REST: float = 4.0
 const PAUSE_WHEN_PETTED: float = 3.0
-const WING_BEATS_PER_HOP: float = 4.0
-const WING_SPREAD: float = 0.28
+const HOP_LEAN: float = 0.22
 const TUCKED_SECONDS: float = 3.2
-const TUCKED_SIZE: Vector3 = Vector3(0.8, 0.72, 0.6)
+const TUCKED_SINK: float = 0.32
 const TUCK_RATE: float = 7.0
 const PEEK_RATE: float = 1.6
 
@@ -20,6 +19,9 @@ var roaming: float = 0.0
 var pace: float = 0.4
 
 var _model: PaintedModel
+var _wings: BirdWings
+var _plumage: Dictionary = {}
+var _tucked: float = 0.0
 var _home: Vector3
 var _goal: Vector3
 var _resting: float = 0.0
@@ -37,8 +39,16 @@ static func of(scene: PackedScene, tall: float, roams: float = 0.0, walks: float
 	return critter
 
 
+static func winged(scene: PackedScene, tall: float, plumage: Dictionary, roams: float = 0.0, walks: float = 0.4) -> Critter:
+	var critter: Critter = Critter.of(scene, tall, roams, walks)
+	critter._plumage = plumage
+	return critter
+
+
 func _ready() -> void:
 	add_child(_model)
+	if not _plumage.is_empty():
+		_wings = BirdWings.on(_model, _plumage)
 	_home = position
 	_goal = position
 	_chance.seed = hash(name)
@@ -51,8 +61,12 @@ func _process(delta: float) -> void:
 func advance(seconds: float) -> void:
 	_hop_left = maxf(0.0, _hop_left - seconds)
 	_tucked_left = maxf(0.0, _tucked_left - seconds)
-	_model.position.y = sin(PI * _hop_left / HOP_SECONDS) * HOP_HEIGHT
-	_shape_the_body(seconds)
+	var leap: float = sin(PI * _hop_left / HOP_SECONDS)
+	_tucked = lerpf(_tucked, 1.0 if is_tucked_in() else 0.0, minf(1.0, (TUCK_RATE if is_tucked_in() else PEEK_RATE) * seconds))
+	_model.position.y = leap * HOP_HEIGHT - _tucked * TUCKED_SINK * _model.height
+	_model.rotation.x = -leap * HOP_LEAN
+	if _wings != null:
+		_wings.move(seconds, BirdWings.Flight.BEATING if is_hopping() else BirdWings.Flight.FOLDED)
 	if _resting > 0.0:
 		_resting -= seconds
 	elif Vector2(position.x - _goal.x, position.z - _goal.z).length() < 0.05:
@@ -81,15 +95,6 @@ func is_hopping() -> bool:
 
 func look_at_spot(spot: Vector3) -> void:
 	rotation.y = atan2(spot.x - global_position.x, spot.z - global_position.z)
-
-
-func _shape_the_body(seconds: float) -> void:
-	var wings: float = absf(sin(PI * WING_BEATS_PER_HOP * _hop_left / HOP_SECONDS)) * WING_SPREAD
-	if is_hopping():
-		_model.scale = Vector3(1.0 + wings, 1.0 - wings * 0.3, 1.0)
-	else:
-		var wanted: Vector3 = TUCKED_SIZE if is_tucked_in() else Vector3.ONE
-		_model.scale = _model.scale.lerp(wanted, minf(1.0, (TUCK_RATE if is_tucked_in() else PEEK_RATE) * seconds))
 
 
 func _choose_where_to_go() -> void:

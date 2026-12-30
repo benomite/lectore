@@ -32,7 +32,7 @@ func _shown_painting() -> Texture2D:
 func test_the_creature_starts_as_a_shape_of_ink_and_the_sentence_is_read_without_the_answer() -> void:
 	_start(items.slice(0, 3))
 	assert_eq(exercise.creature.creature, "chat")
-	assert_eq(exercise.creature.painted, RiddleCreature.HIDDEN)
+	assert_eq(exercise.creature.painted, RiddleCreature.IN_INK)
 	assert_string_contains(spoken[0], items[0]["clue"])
 	assert_string_contains(spoken[0], "des moustaches")
 	assert_false(spoken[0].contains("J'ai"))
@@ -53,7 +53,7 @@ func test_each_right_verb_gives_colours_back_and_the_right_guess_paints_the_whol
 func test_a_wrong_verb_is_never_written_nor_read_and_the_colours_stay() -> void:
 	_start([items[0]])
 	exercise.choose("as")
-	assert_eq(exercise.creature.painted, RiddleCreature.HIDDEN)
+	assert_eq(exercise.creature.painted, RiddleCreature.IN_INK)
 	for line: String in spoken:
 		assert_false(line.contains("J'as"), line)
 	assert_string_contains(spoken[-1], items[0]["hint"])
