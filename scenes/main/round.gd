@@ -88,6 +88,7 @@ var wait_for_speech: bool = true
 ## Le profil (lieux livrés…) ; par défaut celui du directeur, sinon l'autoload GameState (injectable pour les tests).
 var game_state: Node = null
 var lines: Dictionary = {}
+var waits_on_the_title: bool = false
 ## Les habitants du village (data/characters/), par id.
 var characters: Dictionary = {}
 var phase: Phase = Phase.IDLE
@@ -101,6 +102,7 @@ var exercise: Exercise = null
 var target: String = ""
 
 var _doorstep: Doorstep = null
+var _welcomer_model: PackedScene
 var _controls: ControlsLesson = null
 ## Le contrôle que l'habitant attend en ce moment : un bouton pressé avant qu'on le demande ne compte pas.
 var _curtain: ColorRect
@@ -222,7 +224,10 @@ func _ready() -> void:
 	var sound: Node = get_node_or_null(^"/root/Sound")
 	if sound != null:
 		sound.call(&"start_ambience")  # oiseaux, et la rivière quand on s'en approche
-	if autostart:
+	if waits_on_the_title:
+		_welcomer_model = InhabitantLook.model(characters[WELCOMER])
+		_keep_still(true)
+	elif autostart:
 		begin.call_deferred()
 
 
@@ -403,6 +408,21 @@ func return_screen() -> RoundReturn:
 	return _return
 
 
+func wake() -> void:
+	waits_on_the_title = false
+	_keep_still(false)
+
+
+func _keep_still(is_still: bool) -> void:
+	_postman.controlled = not is_still
+	set_physics_process(not is_still)
+	set_process_unhandled_input(not is_still)
+
+
+func view() -> SubViewport:
+	return $Village/WorldView/World
+
+
 func postman() -> Postman:
 	return _postman
 
@@ -555,7 +575,7 @@ func open_album() -> void:
 	var profile: Node = state()
 	var found: Array = profile.get(&"postcards_found") if profile != null else []
 	var cards: Array = profile.call(&"postcards") if profile != null else []
-	_album.set_texts(str(lines.get("title_album", "")), str(lines.get("album_back", "")))
+	_album.set_texts(str(lines.get("keepsakes_album", "")), str(lines.get("album_back", "")))
 	_postman.controlled = false  # le facteur reste en place tant que l'album est ouvert
 	_postman.walk_direction = Vector3.ZERO
 	_album.open(found, cards)

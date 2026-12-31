@@ -110,35 +110,42 @@ func test_every_stamp_and_object_name_and_album_text_has_a_voice() -> void:
 		clips[Speech.normalize(clip)] = true
 	var catalogue: Dictionary = _catalogue()
 	var lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/round.json"))["lines"]
-	var texts: Array[String] = [str(lines["title_stamps"]), str(lines["album_objects"])]
+	var texts: Array[String] = [str(lines["keepsakes_stamps"]), str(lines["album_objects"])]
 	for entry: Dictionary in catalogue["rewards"] + catalogue["notable"]:
 		texts.append(str(entry["text"]))
 	for text: String in texts:
 		assert_true(clips.has(Speech.normalize(text)), "« %s » n'a pas de voix" % text)
 
 
-func test_the_title_opens_the_stamp_album_with_the_profile_rewards_and_back_returns() -> void:
+func test_the_pause_of_a_round_opens_the_stamp_album_with_the_profile_rewards_and_back_returns() -> void:
 	var catalogue: Dictionary = _catalogue()
 	var main: Main = _main_with([catalogue["notable"][1]["id"], _stamps(catalogue)[2]["id"]])
-	await wait_process_frames(2)
-	assert_ne(main.title().stamps_button().text, "")
-	main.title().stamps_button().gui_input.emit(_action(&"interact"))
-	assert_not_null(main.stamp_album)
-	assert_false(main.title().visible)
-	assert_eq(main.stamp_album.stamps_listed, [_stamps(catalogue)[2]["id"]] as Array[String])
-	main.stamp_album.turn_page()
-	assert_eq(main.stamp_album.objects_listed, [catalogue["notable"][1]["id"]] as Array[String])
-	main.stamp_album.back_button().gui_input.emit(_action(&"interact"))
-	assert_null(main.stamp_album)
-	assert_true(main.title().visible)
-
-
-func test_the_album_never_opens_over_a_round() -> void:
-	var main: Main = _main_with([])
-	await wait_process_frames(2)
+	await wait_process_frames(6)
 	main.start_round()
-	main.open_stamp_album()
-	assert_null(main.stamp_album, "pendant une tournée, aucun album ne s'ouvre")
+	main.open_pause()
+	assert_ne(main.pause_card.stamps_button().text, "")
+	main.pause_card.stamps_button().gui_input.emit(_action(&"interact"))
+	var stamp_album: StampAlbum = main.keepsakes.stamp_album
+	assert_false(main.pause_card.visible)
+	assert_true(stamp_album.can_process(), "l'album répond pendant la pause")
+	assert_eq(stamp_album.stamps_listed, [_stamps(catalogue)[2]["id"]] as Array[String])
+	stamp_album.turn_page()
+	assert_eq(stamp_album.objects_listed, [catalogue["notable"][1]["id"]] as Array[String])
+	stamp_album.back_button().gui_input.emit(_action(&"interact"))
+	assert_null(main.keepsakes)
+	assert_true(main.pause_card.visible)
+	main.close_pause()
+
+
+func test_the_pause_of_the_mill_shows_no_keepsake_of_the_village() -> void:
+	var main: Main = _main_with([])
+	await wait_process_frames(6)
+	main.go_to_the_mill()
+	main.mill_scene.save_dir = ""
+	main.open_pause()
+	for keepsake: WordLabel in [main.pause_card.map_button(), main.pause_card.album_button(), main.pause_card.stamps_button()]:
+		assert_false(keepsake.visible)
+	main.close_pause()
 
 
 static func _action(name: StringName) -> InputEventAction:

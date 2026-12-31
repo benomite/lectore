@@ -68,7 +68,7 @@ func before_each() -> void:
 	main.autostart_round = false
 	main.quitter = func() -> void: pass
 	add_child_autofree(main)
-	await wait_process_frames(2)
+	await wait_process_frames(6)
 
 
 func after_each() -> void:
@@ -170,14 +170,14 @@ func _click() -> InputEventMouseButton:
 	return click
 
 
-## L'enfant, depuis le titre : « Partir en tournée », puis la tournée jouée jusqu'au retour.
+## L'enfant, depuis le titre : « Le village », puis la tournée jouée jusqu'au retour.
 func _child_plays_a_round(machine: Dictionary) -> void:
 	main.close_parent_space()
 	assert_true(main.title().visible, "retour à l'écran titre")
 	main.title().takes_its_time = false
-	main.title().start_button().gui_input.emit(_click())
+	main.title().village_button().gui_input.emit(_click())
 	var round_scene: RoundScene = main.round_scene
-	assert_not_null(round_scene, "« Partir en tournée » lance la tournée")
+	assert_not_null(round_scene, "« Le village » lance la tournée")
 	round_scene.director = machine["director"]
 	round_scene.speaker = _record
 	round_scene.wait_for_speech = false

@@ -1,7 +1,7 @@
 extends GutTest
 ## #303 : Start / + (ou Échap tenu) ouvre la carte de pause à tout moment d'une tournée : le monde
 ## s'arrête, la carte propose Continuer, Volume du son et Retour à l'écran titre (lus à voix haute) ;
-## le retour au titre garde la tournée à son étape et « Partir en tournée » la reprend.
+## le retour au titre garde la tournée à son étape et « Le village » la reprend.
 
 const MAIN: PackedScene = preload("res://scenes/main/main.tscn")
 const DIRECTOR := preload("res://scripts/core/session_director.gd")
@@ -39,8 +39,9 @@ func before_each() -> void:
 	add_child_autofree(sound)
 	main = MAIN.instantiate() as Main
 	main.autostart_round = false
+	main.get_node("Title").takes_its_time = false
 	add_child_autofree(main)
-	await wait_process_frames(2)
+	await wait_process_frames(6)
 
 
 func after_each() -> void:

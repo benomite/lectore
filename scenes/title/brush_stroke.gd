@@ -4,6 +4,7 @@ extends ColorRect
 const SHADER: Shader = preload("res://shaders/brush_stroke.gdshader")
 const THICKNESS: float = 30.0
 const PAST_THE_WORD: float = 26.0
+const RISES_UNDER_THE_WORD: float = 0.62
 const DRAWN_IN: float = 0.7
 
 var _gesture: Tween
@@ -32,7 +33,7 @@ func _process(_delta: float) -> void:
 		return
 	var above: Rect2 = _words.get_global_rect()
 	size = Vector2(above.size.x + PAST_THE_WORD, THICKNESS)
-	global_position = Vector2(above.position.x - PAST_THE_WORD * 0.4, above.end.y - THICKNESS * 0.3)
+	global_position = Vector2(above.position.x - PAST_THE_WORD * 0.4, above.end.y - THICKNESS * RISES_UNDER_THE_WORD)
 	material.set_shader_parameter(&"size", size)
 
 

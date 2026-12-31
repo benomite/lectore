@@ -33,6 +33,6 @@ Sans clé d'assistant, la page le dit : **Liste à taper** › coller les 10 mot
 
 ## 4. Lancer une tournée (l'enfant)
 
-À l'écran titre, **Partir en tournée** (bouton d'action). Une tournée dure 10 à 15 minutes et finit sur la carte de tampons. Manette ou clavier : stick ou flèches pour marcher, **A** ou Espace pour agir, **Y** ou **R** pour faire lire à voix haute n'importe quel texte.
+À l'écran titre, **Le village** (bouton d'action). Une tournée dure 10 à 15 minutes et finit sur la carte de tampons. Manette ou clavier : stick ou flèches pour marcher, **A** ou Espace pour agir, **Y** ou **R** pour faire lire à voix haute n'importe quel texte.
 
 Trois tournées par semaine, chacune différente. Le jeu peut être fermé entre deux : la semaine et les progrès restent sur le Mac (`~/Library/Application Support/Godot/app_userdata/Lectore`). Une tournée quittée en route reprend au même point de la semaine. Le lundi suivant, refaire l'étape 3 avec la nouvelle liste.

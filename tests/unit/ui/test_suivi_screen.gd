@@ -264,7 +264,7 @@ func test_the_parent_entry_of_the_title_reaches_suivi_only_behind_the_lock() -> 
 	var main: Main = MAIN.instantiate() as Main
 	main.autostart_round = false
 	add_child_autofree(main)
-	await wait_process_frames(2)
+	await wait_process_frames(6)
 	var asked: Array[bool] = [false]
 	main.parent_requested.connect(func() -> void: asked[0] = true)
 	var event := InputEventAction.new()

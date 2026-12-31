@@ -1,12 +1,13 @@
 extends Node
 
 const WalkingMap: GDScript = preload("res://tools/mill/walking_map.gd")
-const AREAS: Dictionary = {"outside": Rect2(-25, -21, 50, 40.5), "kitchen": Rect2(295, -5, 10, 10), "loft": Rect2(295, 75, 10, 10)}
+const AREAS: Dictionary = {"outside": Rect2(-25, -21, 50, 40.5), "kitchen": Rect2(295, -5, 10, 10), "loft": Rect2(295, -5, 10, 10)}
+const STAIR_FOOT: Vector2 = Vector2(MillStairs.FOOT - 0.4, -2.28)
+const STAIR_TOP: Vector2 = Vector2(MillStairs.TOP + 0.25, -2.28)
 const ERRANDS: Dictionary = {
-	"go_word_1": [&"word_1"], "go_word_2": [&"word_2"], "go_word_3": [&"word_3"], "go_crank": [&"crank"], "go_small_gate": [&"small_gate"], "go_word_4": [&"word_4"],
+	"go_word_1": [&"word_1"], "go_word_2": [&"word_2"], "go_word_3": [&"word_3"], "go_crank": [&"crank"], "go_small_gate": [&"small_gate"], "go_crank_left": [&"small_gate", &"big_gate"], "water_missing": [&"small_gate", &"big_gate"], "wheel_held": [&"brake_lever"], "go_wheel": [&"big_gate", &"small_gate"], "go_gear": [&"gear", &"well"], "go_word_4": [&"word_4"],
 	"go_word_5": [&"boat"], "go_word_6": [&"word_6"], "go_loft_notebook": [&"loft_notebook"], "go_basket": [&"loft_basket"],
 }
-const DOORS: Dictionary = {"outside": {"kitchen": &"door", "loft": &"door"}, "kitchen": {"outside": &"front_door", "loft": &"stairs_up"}, "loft": {"outside": &"stairs_down", "kitchen": &"stairs_down"}}
 const PRESSED_AT_RANDOM: Array[StringName] = [&"interact", &"interact", &"interact", &"interact", &"interact", &"interact", &"interact", &"interact", &"map", &"map", &"cancel", &"read_aloud", &"bell", &"move_left", &"move_right"]
 const WALKS: Array[StringName] = [&"move_left", &"move_right", &"move_forward", &"move_back"]
 const STUCK_AFTER: float = 9.0
@@ -87,6 +88,8 @@ func _play(delta: float) -> void:
 		_have_a_whim(mill)
 	_walk(mill)
 	mill._camera.turn(Vector2(chance.randfn(0.0, 0.03), chance.randfn(0.0, 0.015)))
+	if mill.bag.visible:
+		_rummage(mill)
 	if _next_press <= 0.0:
 		_next_press = chance.randf_range(0.05, 1.6)
 		_press(PRESSED_AT_RANDOM[chance.randi() % PRESSED_AT_RANDOM.size()], mill)
@@ -100,7 +103,7 @@ func _have_a_whim(mill: MillScene) -> void:
 	if chance.randf() < 0.8 and not near.is_empty():
 		var chosen: Curiosity = _errand(mill) if chance.randf() < 0.5 else _any_kind(near)
 		_goal = chosen.global_position
-		_way = _map_around(mill).way(mill.postman().global_position, _goal)
+		_way = _way_to(mill, _goal)
 		_next_whim = _way.size() * WalkingMap.CELL / 2.0 + chance.randf_range(0.5, 4.0)
 		_say("goes to %s" % chosen.kind)
 	else:
@@ -119,23 +122,33 @@ func _any_kind(near: Array[Curiosity]) -> Curiosity:
 func _errand(mill: MillScene) -> Curiosity:
 	var kinds: Array = [&"louise"]
 	if mill.story.has(&"letter_given") and not mill.story.has(&"last_word"):
-		var way: String = mill.story.the_way_on(mill.works)
-		if way == "go_wheel":
-			kinds = [&"brake"] if mill.works.big_gate_open else [&"big_gate"]
-		elif way == "go_gear":
-			kinds = [&"gear"] if mill.story.has(&"cog") else [&"well"]
-		else:
-			kinds = ERRANDS[way]
+		kinds = ERRANDS[mill.story.the_way_on(mill.works)]
 	if MillPlan.distance_to_island(Vector2(mill.postman().global_position.x, mill.postman().global_position.z)) < 0.6 and &"boat" in kinds:
 		kinds = [&"word_5"]
 	var wanted: Curiosity = mill.curiosities.of_kind(kinds[chance.randi() % kinds.size()])
-	var here: String = _place_of(mill.postman().global_position)
-	var there: String = _place_of(wanted.global_position)
-	return wanted if here == there else mill.curiosities.of_kind(DOORS[here][there])
+	var is_inside: bool = _place_of(mill.postman().global_position) != "outside"
+	if is_inside == (_place_of(wanted.global_position) != "outside"):
+		return wanted
+	return mill.curiosities.of_kind(&"front_door" if is_inside else &"door")
+
+
+func _way_to(mill: MillScene, goal: Vector3) -> PackedVector2Array:
+	var here: Vector3 = mill.postman().global_position
+	if _place_of(here) == _place_of(goal):
+		return _map_around(mill).way(here, goal)
+	var room: Vector2 = Vector2(MillIndoors.KITCHEN_AT.x, MillIndoors.KITCHEN_AT.z)
+	var ends: Array[Vector2] = [room + STAIR_FOOT, room + STAIR_TOP]
+	if _place_of(here) == "loft":
+		ends.reverse()
+	var climb: PackedVector2Array = _map_around(mill).way(here, Vector3(ends[0].x, here.y, ends[0].y))
+	var strides: int = ceili(ends[0].distance_to(ends[1]) / WalkingMap.CELL)
+	for i: int in strides + 1:
+		climb.append(ends[0].lerp(ends[1], float(i) / strides))
+	return climb
 
 
 func _place_of(spot: Vector3) -> String:
-	return "outside" if spot.x < 200.0 else ("kitchen" if spot.z < 40.0 else "loft")
+	return "outside" if spot.x < 200.0 else ("kitchen" if spot.y < MillStairs.RISE * 0.5 else "loft")
 
 
 func _walk(mill: MillScene) -> void:
@@ -171,6 +184,14 @@ func _tilt(negative: StringName, positive: StringName, amount: float) -> void:
 			Input.action_press(side[0], side[1])
 		else:
 			Input.action_release(side[0])
+
+
+func _rummage(mill: MillScene) -> void:
+	var things: Array[StringName] = mill.story.in_the_bag(mill.works)
+	if chance.randf() < 0.05 and not things.is_empty():
+		var thing: StringName = things[chance.randi() % things.size()]
+		_say("takes %s out of the bag" % thing)
+		mill.bag.choose(thing)
 
 
 func _release_the_walk() -> void:

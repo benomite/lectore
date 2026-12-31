@@ -8,7 +8,7 @@ const BLANK: float = 0.0
 const PAINTED: float = 1.0
 const TO_THE_EDGES: float = 2.0
 const PAINTS_IN: float = 3.4
-const WASHES_AWAY_IN: float = 0.9
+const WASHES_AWAY_IN: float = 0.6
 
 var _brush: Tween
 
@@ -40,14 +40,15 @@ func let_the_painting_appear() -> void:
 	_paint_to(PAINTED, PAINTS_IN, Tween.EASE_IN_OUT)
 
 
-func change_the_painting(swap: Callable) -> void:
+func change_the_painting(swap: Callable, then: Callable) -> void:
 	_paint_to(BLANK, WASHES_AWAY_IN * minf(reached(), 1.0), Tween.EASE_IN)
 	_brush.tween_callback(swap)
-	_brush.tween_callback(let_the_painting_appear)
+	_brush.tween_callback(then)
 
 
-func open_onto_the_world(seconds: float) -> void:
+func open_onto_the_world(seconds: float, then: Callable) -> void:
 	_paint_to(TO_THE_EDGES, seconds, Tween.EASE_IN_OUT)
+	_brush.tween_callback(then)
 
 
 func _paint_to(goal: float, seconds: float, ease_type: Tween.EaseType) -> void:

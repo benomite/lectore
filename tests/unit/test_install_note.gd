@@ -39,7 +39,7 @@ func test_the_note_names_the_key_files_the_game_reads() -> void:
 func test_the_note_names_the_buttons_as_the_game_shows_them() -> void:
 	var lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TitleScreen.LINES_PATH))["lines"]
 	_says(str(lines["title_parent"]))
-	_says(str(lines["title_start"]))
+	_says(str(lines["title_village"]))
 	_says(str(RuleCatalog.load_rule("etre_avoir_present")["title"]))
 	var parent_space: String = FileAccess.get_file_as_string("res://scenes/parent/parent_space.gd")
 	for button: String in ["Ouvrir", "Parler à l'assistant", "Envoyer", "C'est bon (ok)", "Liste à taper", "Préparer", "Valider"]:

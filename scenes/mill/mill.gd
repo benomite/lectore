@@ -15,7 +15,10 @@ const RIVER_CARRIES: float = 14.0
 const WHEEL_CARRIES: float = 18.0
 const LOUISE_CALLS_FROM: float = 6.5
 const LOUISE_WAITS_FOR_THE_LETTER: float = 2.5
-const THE_PLACE_APPEARS_IN: float = 2.2
+const SWAY: float = 0.13
+const SWAY_SECONDS: float = 48.0
+const RIVER_FROM_AFAR: float = 0.35
+const DRAWS_NEAR_IN: float = 1.9
 const DUCKS_NEED: float = 0.9
 const DUCKS_KEEP_AWAY: float = 1.5
 const WIDEST_ROUND: float = 5.1
@@ -30,7 +33,9 @@ var front_door: FrontDoor
 var page: ReadingPage
 var bag: Satchel
 var save_dir: String = "user://save"
+var waits_on_the_title: bool = false
 
+var _dreamt_for: float = 0.0
 var _after_her_words: Callable = Callable()
 var _beside_louise_for: float = 0.0
 var _letter: LetterInHand
@@ -58,16 +63,49 @@ func _ready() -> void:
 	works.wheel_held.connect(story.louise_notices.bind("wheel_held"))
 	works.water_missing.connect(story.louise_notices.bind("water_missing"))
 	story.read_for_the_first_time.connect(func(_text_id: String) -> void: keep())
+	if waits_on_the_title:
+		_pose_for_the_painting()
+	else:
+		wake()
+
+
+func wake() -> void:
+	waits_on_the_title = false
+	_postman.controlled = true
+	_bag_tag.visible = not story.in_the_bag(works).is_empty()
+	_camera.draw_near(DRAWS_NEAR_IN)
+	ReadAloud.set_instruction("")
 	capture_the_mouse()
+
+
+func view() -> SubViewport:
+	return _world
+
+
+func _pose_for_the_painting() -> void:
+	_postman.controlled = false
+	_bag_tag.visible = false
+	_camera.framing = FreeCamera.FROM_AFAR
+	_sway(0.0)
+	_camera.arrive()
+
+
+func _sway(delta: float) -> void:
+	_dreamt_for += delta
+	_camera.look_from(ARRIVAL_YAW + SWAY * sin(_dreamt_for * TAU / SWAY_SECONDS), FreeCamera.FROM_AFAR["tilt"])
 
 
 func _process(delta: float) -> void:
 	works.advance(delta)
 	var walker: Vector3 = _postman.global_position
-	bank.let_nobody_climb_the_dry_island(walker)
 	louise.live_beside(walker, delta)
 	_ducks.visible = works.pond_level > DUCKS_NEED
 	_ducks.position.y = works.pond_level
+	if waits_on_the_title:
+		_sway(delta)
+		Sound.set_river_gain(RIVER_FROM_AFAR)
+		return
+	bank.let_nobody_climb_the_dry_island(walker)
 	_let_louise_exclaim(walker)
 	_let_louise_reach_for_the_letter(walker, delta)
 	_hold_the_letters()
@@ -85,6 +123,8 @@ func _goes_back_over_the_bridge(walker: Vector3) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if waits_on_the_title:
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_camera.turn_with_the_mouse((event as InputEventMouseMotion).relative)
 	elif event.is_action_pressed(&"interact") or is_click(event):
@@ -324,7 +364,7 @@ func _welcome_the_postman() -> void:
 	_camera.target = _postman
 	_camera.surface_at = _surface_at
 	_camera.look_from(ARRIVAL_YAW, 0.16)
-	_camera.arrive_from_afar()
+	_camera.arrive()
 	_letter = LetterInHand.held_by(_postman.character())
 
 
@@ -338,15 +378,13 @@ func _lay_the_papers() -> void:
 	bag.chosen.connect(use_from_the_bag)
 	add_child(bag)
 	_bag_tag = BagTag.new()
-	_bag_tag.visible = not story.in_the_bag(works).is_empty()
 	add_child(_bag_tag)
 	_fade = ColorRect.new()
 	_fade.name = "Fade"
-	_fade.color = FADE_COLOR
+	_fade.color = Color(FADE_COLOR, 0.0)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_fade)
-	create_tween().tween_property(_fade, "color:a", 0.0, THE_PLACE_APPEARS_IN)
 
 
 func _open(written: Array[Dictionary], first: int = 0) -> void:

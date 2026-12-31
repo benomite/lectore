@@ -194,7 +194,7 @@ func test_a_page_that_no_longer_exists_disappears_from_an_older_notebook() -> vo
 func test_the_postman_walks_through_the_open_door_and_comes_back_without_any_veil() -> void:
 	var walker: Postman = _mill.postman()
 	walker.global_position = MillRelief.on_ground(Vector2(FrontDoor.SILL.x, 0.4))
-	await wait_seconds(MillScene.THE_PLACE_APPEARS_IN)
+	await wait_seconds(MillScene.DRAWS_NEAR_IN)
 	await _mill.go_in()
 	assert_true(MillIndoors.is_indoors(Vector2(walker.global_position.x, walker.global_position.z)))
 	assert_eq(_mill._fade.color.a, 0.0)
@@ -410,3 +410,66 @@ func test_louise_leaves_her_place_only_when_nobody_is_beside_her() -> void:
 	for i: int in 200:
 		_mill.louise.live_beside(before + Vector3(30.0, 0.0, 0.0), STEP)
 	assert_ne(_mill.louise.position, before)
+
+
+func test_a_mill_painted_on_the_title_lives_but_answers_nobody_until_it_wakes() -> void:
+	var painted: MillScene = MILL.instantiate() as MillScene
+	painted.save_dir = ""
+	painted.waits_on_the_title = true
+	add_child_autofree(painted)
+	await wait_physics_frames(3)
+	assert_false(painted.postman().controlled)
+	painted._unhandled_input(_action(&"map"))
+	assert_false(painted.bag.visible)
+	var far: float = painted.view().get_camera_3d().global_position.distance_to(painted.postman().global_position)
+	painted.wake()
+	assert_true(painted.postman().controlled)
+	await wait_seconds(MillScene.DRAWS_NEAR_IN + 1.0)
+	assert_lt(painted.view().get_camera_3d().global_position.distance_to(painted.postman().global_position), far * 0.7)
+
+
+static func _action(name: StringName) -> InputEventAction:
+	var event: InputEventAction = InputEventAction.new()
+	event.action = name
+	event.pressed = true
+	return event
+
+
+func test_the_stairs_lead_up_and_down_even_when_one_walks_askew() -> void:
+	var walker: Postman = _mill.postman()
+	walker.controlled = false
+	var foot: Vector3 = MillIndoors.KITCHEN_AT + Vector3(MillStairs.FOOT - 0.4, 0.0, -2.28)
+	for askew: float in [0.3, 0.0, -0.5]:
+		walker.global_position = foot
+		walker.walk_direction = Vector3(1.0, 0.0, askew).normalized()
+		await wait_physics_frames(150)
+		assert_almost_eq(walker.global_position.y, MillStairs.RISE, 0.05, "askew %s" % askew)
+		walker.walk_direction = Vector3(0.0, 0.0, -1.0)
+		await wait_physics_frames(80)
+		walker.walk_direction = Vector3(-1.0, 0.0, -absf(askew)).normalized()
+		await wait_physics_frames(200)
+		assert_almost_eq(walker.global_position.y, 0.0, 0.05, "askew %s" % askew)
+
+
+func test_a_child_finds_room_between_the_hearth_and_the_stairs() -> void:
+	var walker: Postman = _mill.postman()
+	walker.controlled = false
+	for from: float in [-1.0, -0.75, -0.5]:
+		walker.global_position = MillIndoors.KITCHEN_AT + Vector3(from, 0.0, -0.9)
+		walker.walk_direction = Vector3.FORWARD
+		await wait_physics_frames(90)
+		assert_lt(walker.global_position.z, -2.1, "from %s" % from)
+		walker.walk_direction = Vector3.RIGHT
+		await wait_physics_frames(150)
+		assert_almost_eq(walker.global_position.y, MillStairs.RISE, 0.05, "from %s" % from)
+
+
+func test_the_landing_opens_onto_the_whole_loft() -> void:
+	var walker: Postman = _mill.postman()
+	walker.controlled = false
+	walker.global_position = MillIndoors.LOFT_AT + Vector3(2.7, 0.0, -2.2)
+	for way: Vector3 in [Vector3(0.0, 0.0, 1.0), Vector3(-1.0, 0.0, 0.6), Vector3(-1.0, 0.0, 0.0)]:
+		walker.walk_direction = way.normalized()
+		await wait_physics_frames(60)
+	assert_lt(walker.global_position.x - MillIndoors.LOFT_AT.x, 1.0)
+	assert_almost_eq(walker.global_position.y, MillStairs.RISE, 0.05)

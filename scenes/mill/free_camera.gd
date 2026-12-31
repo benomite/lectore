@@ -12,10 +12,9 @@ const SECONDS_BEFORE_FOLLOWING: float = 1.4
 const SMOOTH: float = 9.0
 const COMES_BACK: float = 2.2
 const NEAREST: float = 0.9
-const FAR_AT_FIRST: float = 9.0
-const DRAWS_NEAR: float = 0.75
 const ABOVE_THE_GROUND: float = 0.35
 const EYE_ROOM: float = 0.22
+const FROM_AFAR: Dictionary = {"distance": 12.5, "fov": 46.0, "tilt": 0.17}
 const WALKING: Dictionary = {"distance": 5.6, "fov": 50.0, "tilt": 0.2}
 const CONTEMPLATING: Dictionary = {"distance": 8.5, "fov": 46.0}
 const UNDER_BRANCHES: Dictionary = {"distance": 2.7, "fov": 58.0}
@@ -48,9 +47,10 @@ func arrive() -> void:
 	_place(1.0)
 
 
-func arrive_from_afar() -> void:
-	_farther = FAR_AT_FIRST
-	arrive()
+func draw_near(seconds: float) -> void:
+	_farther = maxf(0.0, _distance - WALKING["distance"])
+	framing = WALKING
+	create_tween().tween_property(self, "_farther", 0.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func settle_behind(heading: float, tilt: float, distance: float, seconds: float) -> Tween:
@@ -113,7 +113,6 @@ func _physics_process(delta: float) -> void:
 	turn(_stick() * STICK_TURN * delta)
 	if _since_turned > SECONDS_BEFORE_FOLLOWING:
 		yaw = wrapf(yaw - Postman.input_vector().x * FOLLOWS_THE_WALK * delta, -PI, PI)
-	_farther *= exp(-DRAWS_NEAR * delta)
 	_focus = _focus.lerp(_wanted_focus(), 1.0 - exp(-SMOOTH * delta))
 	fov = lerpf(fov, framing["fov"], 1.0 - exp(-COMES_BACK * delta))
 	_place(1.0 - exp(-COMES_BACK * delta))

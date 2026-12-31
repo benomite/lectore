@@ -4,7 +4,7 @@ extends MillRoom
 const WALL_HEIGHT: float = MillStairs.RISE - 0.1
 const DOOR_SILL: Vector3 = Vector3(-1.4, 0.0, 2.75)
 const DOOR_AT: Vector3 = Vector3(-1.4, 0.0, 2.3)
-const MANTEL: Vector3 = Vector3(-2.2, 0.0, -1.7)
+const MANTEL: Vector3 = Vector3(-2.4, 0.0, -1.7)
 const TABLE: Vector3 = Vector3(0.7, 0.0, 0.35)
 const PANTRY: Vector3 = Vector3(-3.1, 0.0, -0.45)
 const HUNT_LIST: Vector3 = Vector3(-3.1, 0.0, 0.95)
@@ -15,7 +15,7 @@ var works: MillWorks
 var story: MillStory
 var lift: BasketLift
 var pot: Node3D
-var cat_place: Vector3 = Vector3(-2.2, 0.0, -1.05)
+var cat_place: Vector3 = Vector3(-2.4, 0.0, -1.05)
 var chairs: Array[Node3D] = []
 
 var _fire: Node3D
@@ -31,6 +31,7 @@ func _ready() -> void:
 	raise(WALL_HEIGHT, Joinery.PLASTER, Color(0.98, 1.16, 1.3))
 	_build_the_hearth()
 	add_child(MillStairs.climbing())
+	block(Vector3(MillStairs.TOP - MillStairs.RAIL_FROM, WALL_HEIGHT, 0.1), Vector3((MillStairs.TOP + MillStairs.RAIL_FROM) * 0.5, 0.0, MillStairs.EDGE))
 	shut_out_the_sky()
 	_build_the_pantry_door()
 	_frame_the_front_door()

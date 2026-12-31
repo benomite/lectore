@@ -12,16 +12,6 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Paintings" type="Control" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
 [node name="Words" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
@@ -32,7 +22,7 @@ offset_top = 60.0
 offset_right = 730.0
 offset_bottom = -44.0
 mouse_filter = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 0
 
 [node name="Name" parent="Words" instance=ExtResource("2_label")]
 unique_name_in_owner = true
@@ -40,40 +30,54 @@ layout_mode = 2
 size_flags_horizontal = 0
 shape = 6
 
+[node name="UnderTheName" type="Control" parent="Words"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+mouse_filter = 2
+
 [node name="Mill" parent="Words" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 shape = 6
 
-[node name="Start" parent="Words" instance=ExtResource("2_label")]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 0
-shape = 6
-
-[node name="Breath" type="Control" parent="Words"]
-custom_minimum_size = Vector2(0, 22)
+[node name="UnderTheMill" type="Control" parent="Words"]
+custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Map" parent="Words" instance=ExtResource("2_label")]
+[node name="MillPromise" parent="Words" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 shape = 6
 
-[node name="Album" parent="Words" instance=ExtResource("2_label")]
+[node name="BetweenThePlaces" type="Control" parent="Words"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Village" parent="Words" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 shape = 6
 
-[node name="Stamps" parent="Words" instance=ExtResource("2_label")]
+[node name="UnderTheVillage" type="Control" parent="Words"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="VillagePromise" parent="Words" instance=ExtResource("2_label")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 shape = 6
+
+[node name="BeforeLeaving" type="Control" parent="Words"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+mouse_filter = 2
 
 [node name="Quit" parent="Words" instance=ExtResource("2_label")]
 unique_name_in_owner = true
@@ -91,4 +95,3 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 shape = 6
-

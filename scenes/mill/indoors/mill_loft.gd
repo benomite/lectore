@@ -8,15 +8,15 @@ const BELL_ROPE: Vector3 = Vector3(-0.85, 0.0, -1.6)
 const BELL_STOOL: Vector3 = Vector3(-2.2, 0.0, -1.7)
 const DESK: Vector3 = Vector3(-2.75, 0.0, 0.7)
 const MILLSTONES: Vector3 = Vector3(-0.1, 0.0, 0.75)
-const BRAKE: Vector3 = Vector3(2.35, 0.0, 0.45)
+const BRAKE: Vector3 = Vector3(2.35, 0.0, 0.6)
 const BRAKE_PAPER_AT: float = 1.0
-const GEAR: Vector3 = Vector3(3.0, 1.25, -0.5)
+const GEAR: Vector3 = Vector3(3.0, 1.15, -0.2)
 const LIFT_AT: float = 1.8
 const BELL_HEIGHT: float = 2.15
 const GEAR_TEETH: int = 20
 const COG_SIZE: Vector3 = Vector3(0.12, 0.09, 0.14)
 const DRUM_TURNS: float = 3.0
-const GEAR_RADIUS: float = 0.85
+const GEAR_RADIUS: float = 0.75
 const STONE_TURNS: float = 2.4
 const BRAKE_LEAN: float = 0.5
 
@@ -154,7 +154,7 @@ func _build_the_gears_and_the_brake() -> void:
 	_gear.add_child(_missing_cog)
 	stand(_gear, GEAR, 0.0, &"east")
 	_drive_the_basket()
-	block(Vector3(0.8, 2.0, 1.6), Vector3(GEAR.x, 0.0, GEAR.z))
+	block(Vector3(0.8, 2.0, GEAR_RADIUS * 2.0), Vector3(GEAR.x, 0.0, GEAR.z))
 	_lever = Node3D.new()
 	_lever.name = "BrakeLever"
 	_lever.add_child(Joinery.of(Joinery.WOOD, Joinery.DARK_OAK).pole(Vector3.ZERO, Vector3(0.0, 1.25, 0.0), 0.05, 0.035).built("Arm"))

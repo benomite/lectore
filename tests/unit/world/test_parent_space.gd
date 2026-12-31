@@ -75,7 +75,7 @@ func test_title_screen_has_a_discreet_parent_entry() -> void:
 	main.autostart_round = false
 	(main.get_node("Title") as TitleScreen).takes_its_time = false
 	add_child_autofree(main)
-	await wait_process_frames(2)
+	await wait_process_frames(6)
 	var title: TitleScreen = main.title()
 	var play: WordLabel = title.mill_button()
 	var entry: WordLabel = title.parent_button()

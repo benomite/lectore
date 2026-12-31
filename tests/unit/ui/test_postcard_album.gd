@@ -120,7 +120,7 @@ func test_every_riddle_and_text_is_in_the_voice_pipeline() -> void:
 				assert_true(clips.has(Speech.normalize(clip)), "« %s » n'a pas de voix" % clip)
 
 
-func test_the_title_opens_the_album_with_the_profile_cards_and_back_returns() -> void:
+func test_the_pause_of_a_round_opens_the_album_with_the_profile_cards_and_back_returns() -> void:
 	var cards: Array = _cards()
 	var progress: Node = autofree(PROGRESS.new())
 	var state: Node = autofree(GAME_STATE.new())
@@ -130,15 +130,17 @@ func test_the_title_opens_the_album_with_the_profile_cards_and_back_returns() ->
 	main.autostart_round = false
 	main.game_state = state
 	add_child_autofree(main)
-	await wait_process_frames(2)
-	assert_ne(main.title().album_button().text, "")
-	main.title().album_button().gui_input.emit(_action(&"interact"))
-	assert_not_null(main.album)
-	assert_false(main.title().visible)
-	assert_eq(main.album.listed, [cards[3]["id"]] as Array[String])
-	main.album.back_button().gui_input.emit(_action(&"interact"))
-	assert_null(main.album)
-	assert_true(main.title().visible)
+	await wait_process_frames(6)
+	main.start_round()
+	main.open_pause()
+	assert_ne(main.pause_card.album_button().text, "")
+	main.pause_card.album_button().gui_input.emit(_action(&"interact"))
+	assert_false(main.pause_card.visible)
+	assert_eq(main.keepsakes.album.listed, [cards[3]["id"]] as Array[String])
+	main.keepsakes.album.back_button().gui_input.emit(_action(&"interact"))
+	assert_null(main.keepsakes)
+	assert_true(main.pause_card.visible)
+	main.close_pause()
 
 
 static func _action(name: StringName) -> InputEventAction:
