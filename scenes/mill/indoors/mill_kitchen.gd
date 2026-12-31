@@ -1,18 +1,15 @@
 class_name MillKitchen
 extends MillRoom
 
-const WALL_HEIGHT: float = 2.9
+const WALL_HEIGHT: float = MillStairs.RISE - 0.1
+const DOOR_SILL: Vector3 = Vector3(-1.4, 0.0, 2.75)
 const DOOR_AT: Vector3 = Vector3(-1.4, 0.0, 2.3)
-const ENTRANCE: Vector3 = Vector3(-1.4, 0.0, 1.5)
-const STAIRS_FOOT: Vector3 = Vector3(-0.15, 0.0, -2.0)
-const BY_THE_STAIRS: Vector3 = Vector3(-0.3, 0.0, -1.2)
 const MANTEL: Vector3 = Vector3(-2.2, 0.0, -1.7)
 const TABLE: Vector3 = Vector3(0.7, 0.0, 0.35)
 const PANTRY: Vector3 = Vector3(-3.1, 0.0, -0.45)
 const HUNT_LIST: Vector3 = Vector3(-3.1, 0.0, 0.95)
-const LIFT_AT: float = 0.75
-const NOTES_AT: float = 1.95
-const STEPS: int = 10
+const LIFT_AT: float = 1.8
+const NOTES_AT: float = 0.45
 
 var works: MillWorks
 var story: MillStory
@@ -33,15 +30,15 @@ func _init(mill_works: MillWorks, mill_story: MillStory) -> void:
 func _ready() -> void:
 	raise(WALL_HEIGHT, Joinery.PLASTER, Color(0.98, 1.16, 1.3))
 	_build_the_hearth()
-	_build_the_stairs()
+	add_child(MillStairs.climbing())
+	shut_out_the_sky()
 	_build_the_pantry_door()
-	_build_the_front_door()
+	_frame_the_front_door()
 	_lay_the_table()
 	_fill_the_dresser()
 	lift = BasketLift.new(works, story, false)
 	hang(lift, &"east", LIFT_AT, 0.0, 0.0)
 	block(Vector3(0.9, 3.0, 1.0), against(&"east", LIFT_AT, 0.0, 0.4))
-	hang(MillBank.carved("BasketName", Vector3(0.95, 0.3, 0.04), "LE PANIER", 0.13), &"east", LIFT_AT, 2.1, BasketLift.DEPTH + 0.06)
 	pin_a_paper(&"east", NOTES_AT, 1.35, Vector2(0.3, 0.4), Palette.RIVER_BLUE)
 	pin_a_paper(&"east", NOTES_AT + 0.3, 1.2, Vector2(0.22, 0.3), Palette.LINDEN)
 	pin_a_paper(&"west", HUNT_LIST.z, 1.1, Vector2(0.42, 0.55), Palette.RIVER_BLUE)
@@ -102,18 +99,6 @@ func _build_the_hearth() -> void:
 	block(Vector3(2.1, 2.0, 0.9), against(&"north", MANTEL.x, 0.0, 0.4))
 
 
-func _build_the_stairs() -> void:
-	var wood: Joinery = Joinery.of(Joinery.WOOD, Joinery.OAK)
-	for i: int in STEPS:
-		var x: float = STAIRS_FOOT.x + 0.45 + i * 0.3
-		var top: float = (i + 1) * WALL_HEIGHT / STEPS
-		wood.board(Vector3(0.34, 0.06, 0.95), Vector3(x, top, 0.5))
-	for side: float in [0.04, 0.96]:
-		wood.beam(Vector3(STAIRS_FOOT.x + 0.25, 0.05, side), Vector3(STAIRS_FOOT.x + 0.45 + STEPS * 0.3, WALL_HEIGHT, side), 0.12)
-	hang(wood.built("Stairs"), &"north", 0.0, 0.0, 0.0)
-	block(Vector3(3.2, 3.0, 1.0), Vector3(STAIRS_FOOT.x + 2.0, 0.0, -2.25))
-
-
 func _build_the_pantry_door() -> void:
 	var door: Joinery = Joinery.of(Joinery.WOOD, Color(0.72, 0.86, 0.92))
 	for i: int in 5:
@@ -130,13 +115,13 @@ func _build_the_pantry_door() -> void:
 	hang(marks.built("Heights"), &"west", PANTRY.z, 0.0, 0.0)
 
 
-func _build_the_front_door() -> void:
-	var door: Joinery = Joinery.of(Joinery.WOOD, Joinery.OAK)
-	for i: int in 5:
-		door.board(Vector3(0.19, 2.0, 0.06), Vector3(-0.4 + i * 0.2, 1.0, 0.03))
-	for height: float in [0.45, 1.55]:
-		door.board(Vector3(1.0, 0.12, 0.05), Vector3(0.0, height, 0.08))
-	hang(door.built("FrontDoor"), &"south", DOOR_AT.x, 0.0, 0.0)
+func _frame_the_front_door() -> void:
+	var frame: Joinery = Joinery.of(Joinery.STONE, Joinery.CREAM, 1.6)
+	var opening: Vector2 = FrontDoor.OPENING
+	for side: float in [-1.0, 1.0]:
+		frame.board(Vector3(0.18, opening.y + 0.16, 0.14), Vector3(side * (opening.x * 0.5 + 0.09), opening.y * 0.5 + 0.08, 0.05))
+	frame.board(Vector3(opening.x + 0.5, 0.2, 0.16), Vector3(0.0, opening.y + 0.1, 0.06))
+	hang(frame.built("DoorFrame"), &"south", DOOR_AT.x, 0.0, 0.0)
 
 
 func _lay_the_table() -> void:

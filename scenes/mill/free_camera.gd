@@ -16,10 +16,12 @@ const FAR_AT_FIRST: float = 9.0
 const DRAWS_NEAR: float = 0.75
 const ABOVE_THE_GROUND: float = 0.35
 const EYE_ROOM: float = 0.22
-const WALKING: Dictionary = {"distance": 5.6, "fov": 50.0}
+const WALKING: Dictionary = {"distance": 5.6, "fov": 50.0, "tilt": 0.2}
 const CONTEMPLATING: Dictionary = {"distance": 8.5, "fov": 46.0}
 const UNDER_BRANCHES: Dictionary = {"distance": 2.7, "fov": 58.0}
-const INDOORS: Dictionary = {"distance": 5.2, "fov": 46.0}
+const INDOORS: Dictionary = {"distance": 5.2, "fov": 46.0, "tilt": 0.42}
+const ON_THE_STAIRS: Dictionary = {"distance": 3.6, "fov": 54.0, "tilt": 0.12}
+const LOOKS_AGAIN_IN: float = 1.0
 
 var target: Node3D
 var surface_at: Callable = MillRelief.walk_height_at
@@ -51,6 +53,48 @@ func arrive_from_afar() -> void:
 	arrive()
 
 
+func settle_behind(heading: float, tilt: float, distance: float, seconds: float) -> Tween:
+	var from: Vector3 = Vector3(yaw, pitch, _distance)
+	return _ease(seconds, func(share: float) -> void:
+		yaw = lerp_angle(from.x, heading, share)
+		pitch = lerpf(from.y, tilt, share)
+		_distance = lerpf(from.z, distance, share)
+		_focus = _focus.lerp(_wanted_focus(), share)
+		global_transform = _behind_the_focus(_distance))
+
+
+func glide_to(eye: Vector3, way: Vector3, seconds: float) -> Tween:
+	var from: Transform3D = global_transform
+	var there: Transform3D = Transform3D(Basis.looking_at(way, Vector3.UP), eye)
+	return _ease(seconds, func(share: float) -> void: global_transform = from.interpolate_with(there, share))
+
+
+func look_again_at_the_walker(heading: float) -> void:
+	var from: Transform3D = global_transform
+	look_from(heading, framing["tilt"])
+	await _ease(LOOKS_AGAIN_IN, func(share: float) -> void:
+		_focus = _wanted_focus()
+		_distance = _free_length(_way_back(), framing["distance"])
+		global_transform = from.interpolate_with(_behind_the_focus(_distance), share)).finished
+	is_held = false
+
+
+func _ease(seconds: float, moving: Callable) -> Tween:
+	var move: Tween = create_tween()
+	move.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	move.tween_method(moving, 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return move
+
+
+func _way_back() -> Vector3:
+	return Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+
+
+func _behind_the_focus(distance: float) -> Transform3D:
+	var back: Vector3 = _way_back()
+	return Transform3D(Basis.looking_at(-back, Vector3.UP), _focus + back * distance)
+
+
 func turn(by: Vector2) -> void:
 	yaw = wrapf(yaw - by.x, -PI, PI)
 	pitch = clampf(pitch + by.y, LOWEST, HIGHEST)
@@ -80,12 +124,11 @@ func _wanted_focus() -> Vector3:
 
 
 func _place(share: float) -> void:
-	var back: Vector3 = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	var back: Vector3 = _way_back()
 	var free: float = _free_length(back, framing["distance"] + _farther)
 	_distance = free if free < _distance else lerpf(_distance, free, share)
 	var eye: Vector3 = _focus + back * _distance
-	if not MillIndoors.is_indoors(Vector2(eye.x, eye.z)):
-		eye.y = maxf(eye.y, surface_at.call(Vector2(eye.x, eye.z)) + ABOVE_THE_GROUND)
+	eye.y = maxf(eye.y, surface_at.call(Vector2(eye.x, eye.z)) + ABOVE_THE_GROUND)
 	global_transform = Transform3D(Basis.looking_at(_focus - eye, Vector3.UP), eye)
 
 

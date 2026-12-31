@@ -25,7 +25,14 @@ func build(scene: MillScene) -> void:
 	_in_the_garden(scene.bank.garden)
 	_in_the_kitchen(scene.indoors.kitchen)
 	_in_the_loft(scene.indoors.loft)
+	_keep_each_floor_to_itself()
 	_bring_the_animals()
+
+
+func _keep_each_floor_to_itself() -> void:
+	for thing: Curiosity in all:
+		if MillIndoors.is_indoors(Vector2(thing.global_position.x, thing.global_position.z)):
+			thing.reach_up = MillStairs.RISE * 0.6
 
 
 func at_hand(ground: Vector3) -> Curiosity:
@@ -54,19 +61,11 @@ func _written(text_id: String, onto: Node3D, at: Vector3 = Vector3.ZERO, size: f
 	return _add(StringName(text_id), onto, at, size).reacting(func(_by: Postman) -> void: _scene.read(text_id))
 
 
-func _read_then_handle(text_id: String, onto: Node3D, at: Vector3, handle: Callable) -> Curiosity:
-	return _add(StringName(text_id), onto, at).reacting(func(by: Postman) -> void:
-		if text_id in _story.already_read:
-			handle.call(by)
-		else:
-			_scene.read(text_id))
-
-
 func _on_the_bank(bank: MillBank) -> void:
 	_written("for_sale", bank.for_sale)
 	_written("mailbox", self, bank.at("mailbox").origin + Vector3(-0.6, 0.0, 0.0), 0.3)
-	_read_then_handle("small_gate", bank.small_gate, Vector3.ZERO, _turn_a_gate.bind(&"small_gate_open"))
-	_read_then_handle("big_gate", bank.big_gate, Vector3.ZERO, _turn_a_gate.bind(&"big_gate_open"))
+	_add(&"small_gate", bank.small_gate).reacting(_handle_a_gate.bind("small_gate"))
+	_add(&"big_gate", bank.big_gate).reacting(_handle_a_gate.bind("big_gate"))
 	_keep_the_gates_out_of_reach_from_below(bank)
 	_in_the_willow(bank)
 	_around_the_bench(bank)
@@ -78,7 +77,7 @@ func _on_the_bank(bank: MillBank) -> void:
 	_add(&"swing", bank.swing, Vector3.ZERO).reacting(bank.swing.carry)
 	_add(&"washing_line", bank.washing, Vector3.ZERO, 0.6).heard(&"rustle").reacting(func(_by: Postman) -> void: bank.washing.flap())
 	_add(&"well", bank.well, Vector3.ZERO, 0.6).reacting(_draw_water.bind(bank.well))
-	_add(&"door", self, _at_the_front_door()).heard(&"knock").reacting(func(_by: Postman) -> void: _scene.go_in())
+	_add(&"door", self, FrontDoor.SILL).reacting(func(_by: Postman) -> void: _scene.go_in())
 	_add(&"wheel", self, MillRelief.on_ground(MillPlan.spot("wheel")) + Vector3(1.5, 0.0, 0.0), 0.4).after_the_others().heard(&"knock")
 	_add(&"louise", _scene.louise, Vector3.ZERO, 0.5).reacting(func(_by: Postman) -> void: _scene.talk_to_louise())
 
@@ -103,9 +102,7 @@ func _in_the_willow(bank: MillBank) -> void:
 	crank.rotation = Vector3(-1.2, 0.5, 0.0)
 	hollow.add_child(crank)
 	_written("word_2", hollow, Vector3(-0.3, 0.0, 0.6))
-	_add(&"crank", hollow, Vector3(0.6, 0.0, 0.8)).low().heard(&"pickup").reacting(func(_by: Postman) -> void:
-		_story.note(&"crank")
-		_scene.keep())
+	_add(&"crank", hollow, Vector3(0.6, 0.0, 0.8)).low().heard(&"pickup").reacting(func(_by: Postman) -> void: _scene.pick_up(&"crank"))
 	crank.visible = not _story.has(&"crank")
 	_scene.kept.connect(func() -> void: crank.visible = not _story.has(&"crank"))
 
@@ -116,16 +113,10 @@ func _around_the_bench(bank: MillBank) -> void:
 	var paper: Node3D = WrittenPaper.of(Vector2(0.28, 0.34), Palette.TERRACOTTA)
 	paper.transform = bench.translated_local(Vector3(0.75, 0.06, 0.15))
 	add_child(paper)
-	for face: float in [0.0, PI]:
-		var name_board: MeshInstance3D = MillBank.carved("BenchName", Vector3(1.75, 0.28, 0.03), "BANC DE LA SIESTE", 0.115)
-		name_board.transform = bench.translated_local(Vector3(0.0, 0.98, -0.2)) * Transform3D(Basis(Vector3.UP, face), Vector3.ZERO)
-		name_board.translate_object_local(Vector3(0.0, 0.0, 0.016))
-		add_child(name_board)
 	var ribbon: RedRibbon = RedRibbon.new()
 	ribbon.transform = bench.translated_local(Vector3(0.75, 0.6, -0.3)) * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	add_child(ribbon)
 	_written("word_3", self, bench.translated_local(Vector3(0.95, 0.0, 0.3)).origin, -0.35).low()
-	_written("bench", self, bench.translated_local(Vector3(-0.95, 0.0, 0.3)).origin, -0.35)
 	_add(&"seat", self, seat.origin, -0.2).reacting(func(by: Postman) -> void: by.sit_on(seat))
 
 
@@ -134,32 +125,44 @@ func _keep_the_gates_out_of_reach_from_below(bank: MillBank) -> void:
 		(gate.find_child("Curiosity_*", false, false) as Curiosity).reach_up = STEP_UP
 
 
-func _turn_a_gate(_by: Postman, gate: StringName) -> void:
-	if not _story.has(&"crank"):
-		_scene.sound(&"knock")
-		return
-	_works.set(gate, not _works.get(gate))
+func _handle_a_gate(_by: Postman, gate: String) -> void:
+	if _works.crank_on != gate:
+		_scene.look_in_the_bag_for(&"crank")
+	elif is_equal_approx(_works.get(gate), 1.0 if _works.get(gate + "_open") else 0.0):
+		_works.crank_on = ""
+		_scene.pick_up(&"crank")
+
+
+func use(thing: StringName, on: Curiosity) -> bool:
+	if thing == &"crank" and on.kind in [&"small_gate", &"big_gate"]:
+		_turn_a_gate(String(on.kind))
+		return true
+	if thing == &"cog" and on.kind == &"gear":
+		_mend_the_gear()
+		return true
+	return false
+
+
+func _turn_a_gate(gate: String) -> void:
+	_works.crank_on = gate
+	_works.set(gate + "_open", not _works.get(gate + "_open"))
 	_scene.sound(&"crank")
 	_scene.keep()
 
 
 func _draw_water(_by: Postman, well: DrawWell) -> void:
 	if well.has_the_cog_at_hand():
-		_story.note(&"cog")
 		_scene.sound(&"pickup")
-		_scene.keep()
+		_scene.pick_up(&"cog")
 		return
 	well.is_drawn = not well.is_drawn
 	_scene.sound(&"crank" if well.is_drawn else &"splash")
 
 
-func _mend_the_gear(_by: Postman) -> void:
-	if _story.has(&"cog") and not _works.gear_is_whole:
-		_works.gear_is_whole = true
-		_scene.sound(&"knock")
-		_scene.keep()
-	else:
-		_scene.read("gear")
+func _mend_the_gear() -> void:
+	_works.gear_is_whole = true
+	_scene.sound(&"knock")
+	_scene.keep()
 
 
 func _in_the_garden(garden: MillGarden) -> void:
@@ -180,8 +183,7 @@ func _in_the_kitchen(kitchen: MillKitchen) -> void:
 	_written("hunt_list", kitchen, MillKitchen.HUNT_LIST, -0.2)
 	_written("basket_words", kitchen, kitchen.against(&"east", MillKitchen.NOTES_AT + 0.2, 0.0, 0.3), -0.1)
 	_add(&"kitchen_basket", kitchen, kitchen.against(&"east", MillKitchen.LIFT_AT, 0.0, BasketLift.DEPTH), 0.1).reacting(_reach_into.bind(kitchen.lift))
-	_add(&"front_door", kitchen, MillKitchen.DOOR_AT).heard(&"knock").reacting(func(_by: Postman) -> void: _scene.go_out())
-	_add(&"stairs_up", kitchen, MillKitchen.STAIRS_FOOT, 0.1).heard(&"step").reacting(func(_by: Postman) -> void: _scene.go_up())
+	_add(&"front_door", kitchen, MillKitchen.DOOR_AT).reacting(func(_by: Postman) -> void: _scene.go_out())
 	_add(&"pot", kitchen, MillKitchen.MANTEL + Vector3(-0.5, 0.0, 0.2)).heard(&"bell_post").reacting(func(_by: Postman) -> void: Stirring.jiggle(kitchen.pot))
 	for chair: Node3D in kitchen.chairs:
 		_add(&"chair", chair, Vector3(0.0, 0.0, -0.35), -0.7).reacting(func(by: Postman) -> void: by.sit_on(chair.global_transform.translated_local(Vector3(0.0, 0.0, 0.05))))
@@ -190,18 +192,18 @@ func _in_the_kitchen(kitchen: MillKitchen) -> void:
 func _in_the_loft(loft: MillLoft) -> void:
 	_written("word_6", loft, MillLoft.BELL_STOOL + Vector3(0.3, 0.0, 0.2), 0.2)
 	_written("loft_notebook", loft, MillLoft.DESK, 0.1)
-	_read_then_handle("bell", loft, MillLoft.BELL_ROPE + Vector3(0.3, 0.0, 0.0), func(_by: Postman) -> void:
+	_add(&"bell", loft, MillLoft.BELL_ROPE + Vector3(0.3, 0.0, 0.0)).reacting(func(_by: Postman) -> void:
 		loft.ring()
 		_scene.sound(&"mill_bell")
 		_story.louise_notices("bell"))
-	_read_then_handle("brake", loft, MillLoft.BRAKE + Vector3(0.3, 0.0, 0.0), func(_by: Postman) -> void:
+	_written("brake", loft, loft.against(&"east", MillLoft.BRAKE_PAPER_AT, 0.0, 0.3), -0.2)
+	_add(&"brake_lever", loft, MillLoft.BRAKE + Vector3(0.3, 0.0, -0.1)).reacting(func(_by: Postman) -> void:
 		_works.brake_on = not _works.brake_on
 		_scene.sound(&"crank")
 		_scene.keep())
-	_read_then_handle("gear", loft, MillLoft.GEAR * Vector3(1.0, 0.0, 1.0) + Vector3(-0.4, 0.0, 0.0), _mend_the_gear)
+	_add(&"gear", loft, MillLoft.GEAR * Vector3(1.0, 0.0, 1.0) + Vector3(-0.4, 0.0, 0.0)).reacting(func(_by: Postman) -> void: _scene.look_in_the_bag_for(&"cog"))
 	_add(&"loft_basket", loft, loft.against(&"east", MillLoft.LIFT_AT, 0.0, BasketLift.DEPTH), 0.1).reacting(_reach_into.bind(loft.lift))
 	_add(&"millstones", loft, MillLoft.MILLSTONES, 0.5).after_the_others().heard(&"knock")
-	_add(&"stairs_down", loft, MillLoft.HATCH + Vector3(-0.8, 0.0, 0.2)).heard(&"step").reacting(func(_by: Postman) -> void: _scene.go_down())
 
 
 func _reach_into(_by: Postman, lift: BasketLift) -> void:
@@ -227,8 +229,3 @@ func _bring(kind: StringName, critter: Critter, at: Vector3, voice: StringName, 
 	critter.position = at
 	add_child(critter)
 	_add(kind, critter, Vector3.ZERO, 0.2).after_the_others().heard(voice).low().reacting(func(_by: Postman) -> void: critter.call(gesture))
-
-
-static func _at_the_front_door() -> Vector3:
-	var front: Vector2 = MillPlan.house_front()
-	return MillRelief.on_ground(front + MillScene.DOOR_FROM_THE_FRONT)

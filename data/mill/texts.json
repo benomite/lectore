@@ -13,24 +13,6 @@
         "Jeanne et Aubin\nLouise et Noé"
       ]
     },
-    "small_gate": {
-      "hand": "carved",
-      "pages": [
-        "PETITE VANNE\n\nOuverte, l'eau va au pré.\nFermée, l'eau reste dans l'étang."
-      ]
-    },
-    "big_gate": {
-      "hand": "carved",
-      "pages": [
-        "GRANDE VANNE\n\nOuverte, l'eau va à la roue.\nIl faut d'abord que l'étang soit plein."
-      ]
-    },
-    "bench": {
-      "hand": "carved",
-      "pages": [
-        "Banc de la sieste.\nSilence, merci.\n\nAubin"
-      ]
-    },
     "cabin": {
       "hand": "carved",
       "pages": [
@@ -110,7 +92,7 @@
     "basket": {
       "hand": "printed",
       "pages": [
-        "LE PANIER\n\nEn haut, les meules font trop de bruit. On ne crie pas. On écrit, et on met le mot dans le panier.\n\nLe panier monte et descend quand la roue tourne."
+        "En haut, les meules font trop de bruit. On ne crie pas. On écrit, et on met le mot dans le panier.\n\nLe panier monte et descend quand la roue tourne."
       ]
     },
     "basket_words": {
@@ -141,15 +123,9 @@
       ]
     },
     "brake": {
-      "hand": "carved",
+      "hand": "aubin",
       "pages": [
-        "LE FREIN\n\nPetite vanne fermée.\nÉtang plein.\nGrande vanne ouverte.\nEt on lâche le frein en dernier."
-      ]
-    },
-    "bell": {
-      "hand": "carved",
-      "pages": [
-        "Un coup : la soupe.\nDeux coups : la soupe est froide."
+        "Pour lancer la roue\n\nPetite vanne fermée.\nÉtang plein.\nGrande vanne ouverte.\nEt on lâche le frein en dernier.\n\nLe grand rouet a vingt dents. S'il en manque une, la roue tourne et rien ne monte."
       ]
     },
     "louise_letter": {
@@ -158,41 +134,158 @@
         "Noé,\n\nTu m'as demandé si je me souviens de sa voix.\n\nViens. Elle est ici.\n\nJ'ai une lettre pour nous deux. Elle a mis longtemps, mais elle est arrivée.",
         "La roue tourne. Elle chante toujours faux.\n\nJe ne vends plus.\n\nMaman dit que quelqu'un l'écoute, en bas de la rivière. Tu sais qui, toi ? Moi, je ne sais pas.\n\nLouise"
       ]
-    },
-    "gear": {
-      "hand": "carved",
-      "pages": [
-        "LE GRAND ROUET\n\nVingt dents. Il les faut toutes.\nS'il en manque une, la roue tourne et rien ne monte."
-      ]
     }
   },
   "louise": {
-    "surprise": "Un facteur ! Il n'y a plus de courrier ici depuis vingt ans.",
-    "no_glasses": "C'est mon frère. Je n'ai pas mes lunettes. Lisez-la, vous.",
-    "go_word_1": "Ma mère cachait des mots. Le premier est dans la cuisine, sur la cheminée. Cherchez les rubans rouges.",
-    "go_word_2": "Le vieux saule, c'est le grand arbre qui pleure, à côté du pont.",
-    "go_word_3": "Le banc de la sieste ? C'est celui-là, au bord de l'étang. Mon père y ronflait.",
-    "go_crank": "La manivelle ? Noé cachait tous ses trésors dans le vieux saule.",
-    "go_small_gate": "La cabane est sous l'eau. Il faut fermer la petite vanne, juste là.",
-    "go_word_4": "La cabane est en bas, dans le pré. Baissez la tête en entrant.",
-    "go_word_5": "Pour l'île, il faut de l'eau dans l'étang. Et la barque, au bout du ponton.",
-    "go_word_6": "La cloche est tout en haut du moulin. Nous, on n'avait pas le droit d'y monter.",
-    "go_loft_notebook": "Mon père avait un cahier, là-haut. Il écrivait tout.",
-    "go_wheel": "Pour lancer la roue, mon père suivait la planche du frein. Dans l'ordre.",
-    "go_gear": "La roue tourne, et le panier ne bouge pas ? Regardez le grand rouet.",
-    "go_basket": "Écoutez. Le panier monte. Allez voir au grenier.",
-    "walk_around": "Le moulin est vendu jeudi. Promenez-vous. Il n'y a plus rien à casser.",
-    "hidden_words": "Ma mère cachait des mots. On en a trouvé cinq.",
-    "stopped_playing": "Après, on n'a plus eu envie de jouer.",
-    "pond_full": "L'étang ! Mon père ne l'a jamais rempli. Jamais.",
-    "boat": "Attention, elle penche à gauche. Elle a toujours penché à gauche.",
-    "bell": "Voilà la soupe. On courait depuis la cabane.",
-    "wheel": "Oh. Elle chante faux. Elle a toujours chanté faux.",
-    "sixth_word": "Tout en haut ? On n'est jamais montés.",
-    "receives": "Attendez. Celui-là, je vais le lire toute seule.",
-    "glasses": "J'ai mes lunettes, vous savez. Je les ai toujours eues.",
-    "voice": "Elle écrivait comme elle parlait.",
-    "asks": "Vous repassez par le village ? J'ai une lettre pour mon frère.",
-    "stays": "Je la laisse tourner cette nuit. Si quelqu'un écoute, en bas."
+    "surprise": {
+      "words": "Un facteur ! Il n'y a plus de courrier ici depuis vingt ans.",
+      "mood": "startled",
+      "played": "[startled] Oh ! [catching her breath] Un facteur ! ... [dry, amused] Il n'y a plus de courrier ici depuis vingt ans."
+    },
+    "no_glasses": {
+      "words": "C'est mon frère. Je n'ai pas mes lunettes. Lisez-la, vous.",
+      "mood": "guarded",
+      "played": "[quietly] C'est mon frère. [a short pause, evasive] Je... je n'ai pas mes lunettes. [brisk] Lisez-la, vous."
+    },
+    "go_word_1": {
+      "words": "Ma mère cachait des mots. Le premier est dans la cuisine, sur la cheminée. Cherchez les rubans rouges.",
+      "mood": "wistful",
+      "played": "[softly, remembering] Ma mère cachait des mots. [warming up] Le premier est dans la cuisine, sur la cheminée. Cherchez les rubans rouges."
+    },
+    "go_word_2": {
+      "words": "Le vieux saule, c'est le grand arbre qui pleure, à côté du pont.",
+      "mood": "dry",
+      "played": "[matter-of-fact] Le vieux saule ? [tenderly mocking] C'est le grand arbre qui pleure, à côté du pont."
+    },
+    "go_word_3": {
+      "words": "Le banc de la sieste ? C'est celui-là, au bord de l'étang. Mon père y ronflait.",
+      "mood": "amused",
+      "played": "Le banc de la sieste ? [chuckles] C'est celui-là, au bord de l'étang. Mon père y ronflait."
+    },
+    "go_crank": {
+      "words": "La manivelle ? Noé cachait tous ses trésors dans le vieux saule.",
+      "mood": "amused",
+      "played": "[amused] La manivelle ? Ah... Noé cachait tous ses trésors dans le vieux saule."
+    },
+    "go_small_gate": {
+      "words": "La cabane est sous l'eau. Il faut fermer la petite vanne, juste là.",
+      "mood": "dry",
+      "played": "[sighs] La cabane est sous l'eau. Il faut fermer la petite vanne, juste là."
+    },
+    "go_word_4": {
+      "words": "La cabane est en bas, dans le pré. Baissez la tête en entrant.",
+      "mood": "amused",
+      "played": "La cabane est en bas, dans le pré. [smiling] Baissez la tête en entrant."
+    },
+    "go_word_5": {
+      "words": "Pour l'île, il faut de l'eau dans l'étang. Et la barque, au bout du ponton.",
+      "mood": "wistful",
+      "played": "[thoughtful] Pour l'île... il faut de l'eau dans l'étang. Et la barque, au bout du ponton."
+    },
+    "go_word_6": {
+      "words": "La cloche est tout en haut du moulin. Nous, on n'avait pas le droit d'y monter.",
+      "mood": "wistful",
+      "played": "La cloche est tout en haut du moulin. [lowering her voice, like a child] Nous, on n'avait pas le droit d'y monter."
+    },
+    "go_loft_notebook": {
+      "words": "Mon père avait un cahier, là-haut. Il écrivait tout.",
+      "mood": "wistful",
+      "played": "[softly] Mon père avait un cahier, là-haut. [a pause] Il écrivait tout."
+    },
+    "go_wheel": {
+      "words": "Pour lancer la roue, mon père suivait son papier, là-haut, près du frein. Dans l'ordre.",
+      "mood": "dry",
+      "played": "Pour lancer la roue, mon père suivait son papier, là-haut, près du frein. [imitating him, gruff] Dans l'ordre."
+    },
+    "go_gear": {
+      "words": "La roue tourne, et le panier ne bouge pas ? Regardez le grand rouet.",
+      "mood": "dry",
+      "played": "[puzzled] La roue tourne, et le panier ne bouge pas ? [thinking] Regardez le grand rouet."
+    },
+    "go_basket": {
+      "words": "Écoutez. Le panier monte. Allez voir au grenier.",
+      "mood": "moved",
+      "played": "[whispers] Écoutez... [barely daring] Le panier monte. Allez voir au grenier."
+    },
+    "walk_around": {
+      "words": "Le moulin est vendu jeudi. Promenez-vous. Il n'y a plus rien à casser.",
+      "mood": "dry",
+      "played": "[flat, tired] Le moulin est vendu jeudi. [shrugging, ironic] Promenez-vous. Il n'y a plus rien à casser."
+    },
+    "hidden_words": {
+      "words": "Ma mère cachait des mots. On en a trouvé cinq.",
+      "mood": "wistful",
+      "played": "[softly] Ma mère cachait des mots. [a small pause] On en a trouvé cinq."
+    },
+    "stopped_playing": {
+      "words": "Après… on n'a plus jamais joué.",
+      "mood": "guarded",
+      "played": "[quietly, looking away] Après... on n'a plus jamais joué."
+    },
+    "pond_full": {
+      "words": "L'étang ! Mon père ne l'a jamais rempli. Jamais.",
+      "mood": "startled",
+      "played": "[gasps] L'étang ! [stunned] Mon père ne l'a jamais rempli. [very softly] Jamais."
+    },
+    "boat": {
+      "words": "Attention, elle penche à gauche. Elle a toujours penché à gauche.",
+      "mood": "amused",
+      "played": "[calling out, laughing] Attention, elle penche à gauche ! [fondly] Elle a toujours penché à gauche."
+    },
+    "bell": {
+      "words": "Voilà la soupe. On courait depuis la cabane.",
+      "mood": "amused",
+      "played": "[bright, delighted] Voilà la soupe ! [chuckles] On courait depuis la cabane."
+    },
+    "wheel": {
+      "words": "Oh. Elle chante faux. Elle a toujours chanté faux.",
+      "mood": "moved",
+      "played": "[breathless] Oh... [laughing through tears] Elle chante faux. Elle a toujours chanté faux."
+    },
+    "sixth_word": {
+      "words": "Tout en haut ? On n'est jamais montés.",
+      "mood": "guarded",
+      "played": "[hesitates] Tout en haut ? [quietly] On n'est jamais montés."
+    },
+    "receives": {
+      "words": "Attendez. Celui-là, je vais le lire toute seule.",
+      "mood": "moved",
+      "played": "[voice trembling] Attendez. [gently, firm] Celui-là... je vais le lire toute seule."
+    },
+    "glasses": {
+      "words": "J'ai mes lunettes, vous savez. Je les ai toujours eues.",
+      "mood": "moved",
+      "played": "[a wet little laugh] J'ai mes lunettes, vous savez. [softly] Je les ai toujours eues."
+    },
+    "voice": {
+      "words": "Elle écrivait comme elle parlait.",
+      "mood": "moved",
+      "played": "[whispers, smiling] Elle écrivait comme elle parlait."
+    },
+    "asks": {
+      "words": "Vous repassez par le village ? J'ai une lettre pour mon frère.",
+      "mood": "tender",
+      "played": "[clears her throat, warmly] Vous repassez par le village ? [shy] J'ai une lettre pour mon frère."
+    },
+    "stays": {
+      "words": "Je la laisse tourner cette nuit. Si quelqu'un écoute, en bas.",
+      "mood": "tender",
+      "played": "[peacefully] Je la laisse tourner cette nuit. [almost to herself] Si quelqu'un écoute, en bas."
+    },
+    "go_crank_left": {
+      "words": "La manivelle ? Vous l'avez laissée sur l'autre vanne.",
+      "mood": "dry",
+      "played": "[teasing] La manivelle ? [dry] Vous l'avez laissée sur l'autre vanne."
+    },
+    "wheel_held": {
+      "words": "Elle tire, la pauvre. Mon père a mis le frein, là-haut, au grenier.",
+      "mood": "wistful",
+      "played": "[tenderly] Elle tire, la pauvre. [quietly] Mon père a mis le frein, là-haut, au grenier."
+    },
+    "water_missing": {
+      "words": "Trois gouttes. Il faut d'abord remplir l'étang.",
+      "mood": "dry",
+      "played": "[laughs softly] Trois gouttes ! Il faut d'abord remplir l'étang."
+    }
   }
 }

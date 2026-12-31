@@ -28,7 +28,7 @@ func _point(place: String, height: float, toward: Vector2) -> void:
 	finger.rotation.y = atan2(-toward.y, toward.x)
 	add_child(finger)
 	for face: Array in [[VillageSigns.RIGHT, 0.0], [VillageSigns.LEFT, PI]]:
-		var board: MeshInstance3D = MillBank.carved(place, FINGER, place, LETTERS, face[0])
+		var board: CarvedBoard = CarvedBoard.saying(place, FINGER, LETTERS, face[0])
 		board.rotation.y = face[1]
 		board.position = board.basis.z * (POST_RADIUS + FINGER.z * 0.5)
 		finger.add_child(board)

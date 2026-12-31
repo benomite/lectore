@@ -3,15 +3,14 @@ extends MillRoom
 
 const EAVES: float = 1.75
 const RIDGE: float = 3.7
-const HATCH: Vector3 = Vector3(2.3, 0.0, -2.0)
-const BY_THE_HATCH: Vector3 = Vector3(1.2, 0.0, -1.6)
 const BELL: Vector3 = Vector3(-1.5, 0.0, -1.7)
 const BELL_ROPE: Vector3 = Vector3(-0.85, 0.0, -1.6)
 const BELL_STOOL: Vector3 = Vector3(-2.2, 0.0, -1.7)
 const DESK: Vector3 = Vector3(-2.75, 0.0, 0.7)
 const MILLSTONES: Vector3 = Vector3(-0.1, 0.0, 0.75)
 const BRAKE: Vector3 = Vector3(2.35, 0.0, 0.45)
-const GEAR: Vector3 = Vector3(3.0, 1.25, -0.6)
+const BRAKE_PAPER_AT: float = 1.0
+const GEAR: Vector3 = Vector3(3.0, 1.25, -0.5)
 const LIFT_AT: float = 1.8
 const BELL_HEIGHT: float = 2.15
 const GEAR_TEETH: int = 20
@@ -116,7 +115,6 @@ func _hang_the_bell() -> void:
 	stool.add_child(ribbon)
 	stand(stool, Vector3(BELL.x - 0.1, 0.0, BELL.z))
 	block(Vector3(1.3, 1.0, 0.4), Vector3(BELL.x, 0.0, BELL.z - 0.05))
-	hang(MillBank.carved("BellRule", Vector3(1.0, 0.32, 0.04), "LA CLOCHE", 0.13), &"north", -0.2, 1.35, 0.04)
 
 
 func _set_the_millstones() -> void:
@@ -161,10 +159,19 @@ func _build_the_gears_and_the_brake() -> void:
 	_lever.name = "BrakeLever"
 	_lever.add_child(Joinery.of(Joinery.WOOD, Joinery.DARK_OAK).pole(Vector3.ZERO, Vector3(0.0, 1.25, 0.0), 0.05, 0.035).built("Arm"))
 	_lever.add_child(Joinery.of(Joinery.WOOD, Color(0.95, 0.4, 0.32)).pole(Vector3(0.0, 1.12, 0.0), Vector3(0.0, 1.36, 0.0), 0.055).built("Grip"))
+	_pin_the_paper_of_aubin()
 	stand(_lever, BRAKE + Vector3(0.45, 0.0, 0.1))
 	stand(Joinery.of(Joinery.PLASTER, Joinery.IRON).board(Vector3(0.3, 0.14, 0.5), Vector3(0.0, 0.07, 0.0)).built("BrakeFoot"), BRAKE + Vector3(0.45, 0.0, 0.1))
 	block(Vector3(0.3, 1.3, 0.5), BRAKE + Vector3(0.45, 0.0, 0.1))
-	hang(MillBank.carved("BrakeName", Vector3(0.8, 0.28, 0.04), "LE FREIN", 0.12), &"east", 0.86, 1.5, 0.04)
+
+
+func _pin_the_paper_of_aubin() -> void:
+	var paper: Node3D = WrittenPaper.of(Vector2(0.34, 0.44), Palette.OCHRE)
+	paper.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+	var pinned: Node3D = Node3D.new()
+	pinned.add_child(paper)
+	pinned.add_child(Joinery.of(Joinery.PLASTER, Joinery.IRON).pole(Vector3(0.0, 0.17, 0.0), Vector3(0.0, 0.17, 0.03), 0.014).built("Nail"))
+	hang(pinned, &"east", BRAKE_PAPER_AT, 1.25, 0.02)
 
 
 func _drive_the_basket() -> void:
@@ -176,25 +183,33 @@ func _drive_the_basket() -> void:
 	_drum = drum.built("Drum")
 	stand(_drum, from, 0.0, &"east")
 	stand(Joinery.of(Joinery.PLASTER, Color(0.75, 0.62, 0.45)).pole(from + Vector3(0.0, 0.1, 0.1), Vector3(GEAR.x, 2.75, LIFT_AT), 0.014).built("LiftRope"), Vector3.ZERO, 0.0, &"east")
-	hang(MillBank.carved("GearName", Vector3(1.2, 0.28, 0.04), "LE GRAND ROUET", 0.11), &"north", 2.35, 1.42, 0.04)
 
 
 static func cog() -> Node3D:
 	return Joinery.of(Joinery.WOOD, Color(1.2, 0.9, 0.55)).board(COG_SIZE, Vector3.ZERO).built("Cog")
 
 
+func floor_parts() -> Array[Rect2]:
+	var hatch: Rect2 = MillStairs.HATCH
+	var half: Vector2 = SIZE * 0.5
+	return [Rect2(-half.x, hatch.end.y, SIZE.x, half.y - hatch.end.y), Rect2(-half.x, -half.y, hatch.position.x + half.x, hatch.size.y), Rect2(hatch.end.x, -half.y, half.x - hatch.end.x, hatch.size.y)]
+
+
 func _open_the_hatch() -> void:
-	var hole: Joinery = Joinery.of(Joinery.PLASTER, Color(0.24, 0.18, 0.17))
-	hole.board(Vector3(1.3, 0.02, 0.9), Vector3(0.0, 0.005, 0.0))
-	stand(hole.built("Hole"), HATCH)
+	var hatch: Rect2 = MillStairs.HATCH
+	var beams: Joinery = Joinery.of(Joinery.WOOD, Joinery.DARK_OAK)
+	for part: Rect2 in floor_parts():
+		beams.board(Vector3(part.size.x, 0.09, part.size.y), Vector3(part.get_center().x, -0.055, part.get_center().y))
+	add_child(beams.built("Joists"))
 	var rail: Joinery = Joinery.of(Joinery.WOOD, Joinery.OAK)
-	for x: float in [-0.65, 0.0, 0.65]:
-		rail.beam(Vector3(x, 0.0, 0.48), Vector3(x, 0.85, 0.48), 0.07)
-	rail.beam(Vector3(-0.7, 0.85, 0.48), Vector3(0.7, 0.85, 0.48), 0.08)
-	for i: int in 3:
-		rail.board(Vector3(0.3, 0.05, 0.86), Vector3(-0.45 + i * 0.32, 0.03 - i * 0.004, 0.0))
-	stand(rail.built("Rail"), HATCH)
-	block(Vector3(1.3, 1.0, 0.95), HATCH)
+	for share: float in [0.0, 0.5, 1.0]:
+		var x: float = lerpf(hatch.position.x, hatch.end.x, share)
+		rail.beam(Vector3(x, 0.0, hatch.end.y), Vector3(x, 0.85, hatch.end.y), 0.07)
+	rail.beam(Vector3(hatch.position.x, 0.85, hatch.end.y), Vector3(hatch.end.x, 0.85, hatch.end.y), 0.08)
+	rail.beam(Vector3(hatch.position.x, 0.85, hatch.end.y), Vector3(hatch.position.x, 0.85, hatch.position.y), 0.08)
+	add_child(rail.built("Rail"))
+	block(Vector3(hatch.size.x, 1.0, 0.1), Vector3(hatch.get_center().x, 0.0, hatch.end.y))
+	block(Vector3(0.1, 1.0, hatch.size.y), Vector3(hatch.position.x, 0.0, hatch.get_center().y))
 
 
 func _furnish_the_corner_of_aubin() -> void:

@@ -11,7 +11,7 @@ const WASHES: Dictionary = {
 }
 
 static var texts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TEXTS_PATH))["texts"]
-static var spoken: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TEXTS_PATH))["louise"]
+static var acted: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TEXTS_PATH))["louise"]
 
 var already_read: Array[String] = []
 
@@ -46,7 +46,7 @@ func has_something_to_exclaim() -> bool:
 
 
 func exclaims() -> String:
-	return spoken[_remarks.pop_front()]
+	return _remarks.pop_front()
 
 
 func has_met_louise() -> bool:
@@ -55,7 +55,7 @@ func has_met_louise() -> bool:
 
 func louise_greets() -> String:
 	note(&"greeted")
-	return spoken["surprise"]
+	return "surprise"
 
 
 func louise_answers(works: MillWorks) -> PackedStringArray:
@@ -63,27 +63,27 @@ func louise_answers(works: MillWorks) -> PackedStringArray:
 		note(&"letter_given")
 		if "word_1" not in already_read:
 			_remarks.append("go_word_1")
-		return [spoken["no_glasses"]] if has(&"greeted") else [louise_greets(), spoken["no_glasses"]]
+		return ["no_glasses"] if has(&"greeted") else [louise_greets(), "no_glasses"]
 	if has(&"last_word") and not has(&"last_word_given"):
 		note(&"last_word_given")
 		_remarks.clear()
-		return [spoken["receives"], spoken["glasses"], spoken["voice"]]
+		return ["receives", "glasses", "voice"]
 	if has(&"last_word_given") and not has(&"reply"):
 		note(&"reply")
-		return [spoken["asks"]]
+		return ["asks"]
 	if has(&"reply"):
-		return [spoken["stays"]]
+		return ["stays"]
 	if has_something_to_exclaim():
 		return [exclaims()]
 	if "word_6" in already_read and not has(&"told_the_sixth"):
 		note(&"told_the_sixth")
-		return [spoken["sixth_word"]]
+		return ["sixth_word"]
 	var way: String = the_way_on(works)
 	if way != _way_already_told:
 		_way_already_told = way
-		return [spoken[way]]
+		return [way]
 	_way_already_told = ""
-	var line: String = spoken[SMALL_TALK[_next_small_talk]]
+	var line: String = SMALL_TALK[_next_small_talk]
 	_next_small_talk = (_next_small_talk + 1) % SMALL_TALK.size()
 	return [line]
 
@@ -95,13 +95,34 @@ func the_way_on(works: MillWorks) -> String:
 	if "word_4" not in already_read:
 		if works.is_meadow_dry():
 			return "go_word_4"
-		return "go_small_gate" if has(&"crank") else "go_crank"
+		if not has(&"crank"):
+			return "go_crank"
+		return "go_crank_left" if works.crank_on == "big_gate" and works.small_gate_open else "go_small_gate"
 	for text_id: String in ["word_5", "word_6", "loft_notebook"]:
 		if text_id not in already_read:
 			return "go_" + text_id
 	if not works.is_turning():
-		return "go_wheel"
+		return _what_the_wheel_waits_for(works)
 	return "go_basket" if works.gear_is_whole else "go_gear"
+
+
+static func _what_the_wheel_waits_for(works: MillWorks) -> String:
+	if not works.big_gate_open:
+		return "go_crank_left" if works.crank_on == "small_gate" else "go_wheel"
+	if works.pond_level < MillWorks.REACHES_THE_WHEEL:
+		return "water_missing"
+	return "wheel_held" if works.brake_on else "go_wheel"
+
+
+func in_the_bag(works: MillWorks) -> Array[StringName]:
+	var things: Array[StringName] = []
+	if not already_read.is_empty():
+		things.append(&"notebook")
+	if has(&"crank") and works.crank_on.is_empty():
+		things.append(&"crank")
+	if has(&"cog") and not works.gear_is_whole:
+		things.append(&"cog")
+	return things
 
 
 func to_dict() -> Dictionary:
@@ -109,8 +130,8 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(saved: Dictionary) -> void:
-	already_read.assign(saved.get("read", []))
-	_remarks.assign(saved.get("remarks", []))
+	already_read.assign(saved.get("read", []).filter(func(text_id: String) -> bool: return texts.has(text_id)))
+	_remarks.assign(saved.get("remarks", []).filter(func(remark: String) -> bool: return acted.has(remark)))
 	for deed: String in saved.get("done", []):
 		_done[deed] = true
 

@@ -595,10 +595,6 @@ def _rule_phrases(root):
     return [p for path in sorted((root / "data/rules").glob("*.json")) for p in _phrases_of(load_data(path))]
 
 
-def mill_lines(root):
-    return list(load_data(Path(root) / "data/mill/texts.json")["louise"].values())
-
-
 def voice_of(cfg, who):
     return dict(cfg, voice_id=cfg.get("villager_voices", {}).get(who, cfg["voice_id"]))
 
@@ -728,7 +724,6 @@ def main(argv=None):
     week = json.loads(Path(a.week).read_text())
     spoken = [(cfg, reader_texts(root, week))]
     spoken += [(voice_of(cfg, who), texts) for who, texts in villager_texts(root, week).items()]
-    spoken += [(voice_of(cfg, "louise"), mill_lines(root))]
     cache_dir = a.cache_dir or default_cache_dir()
     try:
         missing, cached = [], []

@@ -20,9 +20,18 @@ func _touch(kind: StringName) -> void:
 	_mill.page.close()
 
 
-func _touch_twice(kind: StringName) -> void:
+func _use(thing: StringName, on: StringName) -> void:
+	_touch(on)
+	assert_true(_mill.bag.visible, "%s asks for something from the bag" % on)
+	assert_true(_mill.curiosities.use(thing, _mill.curiosities.of_kind(on)))
+	_mill.bag.close()
+
+
+func _pick_up(kind: StringName) -> void:
 	_touch(kind)
-	_touch(kind)
+	await wait_seconds(MillScene.BENDS_FOR + 0.1)
+	assert_true(_mill.bag.visible, "the thing is seen falling into the bag")
+	_mill.bag.close()
 
 
 func _wait(seconds: float) -> void:
@@ -43,25 +52,27 @@ func test_the_whole_story_can_be_played_from_the_first_word_to_the_last_letter()
 	assert_has(_mill.story.already_read, "noe_letter")
 	_touch(&"word_1")
 	_touch(&"word_2")
-	_touch(&"crank")
+	await _pick_up(&"crank")
 	_touch(&"word_3")
 	_wait(STEP)
 	assert_false(_mill.curiosities.of_kind(&"word_4").is_open, "the cabin is under water")
-	_touch_twice(&"small_gate")
+	_use(&"crank", &"small_gate")
 	_wait(LONG_ENOUGH)
+	await _pick_up(&"small_gate")
 	_touch(&"word_4")
 	assert_true(_mill.bank.boat.is_afloat())
 	_touch(&"word_5")
 	_touch(&"word_6")
-	_touch_twice(&"big_gate")
-	_touch_twice(&"brake")
+	_use(&"crank", &"big_gate")
+	_touch(&"brake")
+	_touch(&"brake_lever")
 	_wait(LONG_ENOUGH)
 	assert_true(_mill.works.is_turning())
 	assert_eq(_mill.works.basket, MillWorks.BASKET_STUCK_AT, "a gear without its tooth carries nothing")
 	_touch(&"well")
 	_mill.bank.well._process(LONG_ENOUGH)
-	_touch(&"well")
-	_touch_twice(&"gear")
+	await _pick_up(&"well")
+	_use(&"cog", &"gear")
 	for i: int in 600:
 		_wait(STEP)
 		if _mill.indoors.loft.lift.is_here():
@@ -101,6 +112,8 @@ func test_every_page_fits_on_the_screen() -> void:
 func test_nothing_lies_out_of_the_arms_reach_of_a_walker() -> void:
 	_mill.set_process(false)
 	_mill.indoors.visible = true
+	_mill.indoors.set_process(false)
+	_mill.indoors.loft.visible = true
 	for thing: Curiosity in _mill.curiosities.all:
 		if thing.kind in [&"tree", &"flowers", &"frogs"]:
 			continue
@@ -118,7 +131,7 @@ func _somebody_can_stand_near(thing: Curiosity) -> bool:
 	for reach: float in [0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8]:
 		for i: int in 16:
 			var spot: Vector3 = thing.global_position + Vector3(reach, 0.0, 0.0).rotated(Vector3.UP, TAU * i / 16)
-			standing.transform.origin = Vector3(spot.x, _mill.postman().walk_height.call(Vector2(spot.x, spot.z)) + 0.9, spot.z)
+			standing.transform.origin = Vector3(spot.x, (MillIndoors.floor_at(Vector2(spot.x, spot.z), thing.global_position.y) if MillIndoors.is_indoors(Vector2(spot.x, spot.z)) else MillRelief.walk_height_at(Vector2(spot.x, spot.z))) + 0.9, spot.z)
 			if Curiosity.nearest(_mill.curiosities.all, spot) == thing and _mill.get_node("WorldView/World").find_world_3d().direct_space_state.intersect_shape(standing).is_empty():
 				return true
 	return not thing.is_open
@@ -133,8 +146,80 @@ func test_a_closed_notebook_reopens_on_the_last_thing_read_and_keeps_the_order()
 
 
 func test_the_gates_only_knock_without_the_crank() -> void:
-	_touch_twice(&"small_gate")
+	_touch(&"small_gate")
 	assert_true(_mill.works.small_gate_open)
+	assert_false(_mill.bag.visible)
+
+
+func test_the_crank_is_chosen_in_the_bag_stays_on_the_gate_and_is_taken_back_by_hand() -> void:
+	var gate: Curiosity = _mill.curiosities.of_kind(&"small_gate")
+	_mill.story.note(&"crank")
+	_mill.postman().global_position = gate.global_position + Vector3(0.0, 0.0, -0.8)
+	gate.touch(_mill.postman())
+	_mill.bag.choose(&"crank")
+	assert_false(_mill.bag.visible)
+	assert_false(_mill.works.small_gate_open)
+	assert_eq(_mill.works.crank_on, "small_gate")
+	assert_does_not_have(_mill.story.in_the_bag(_mill.works), &"crank")
+	_wait(MillWorks.SECONDS_TO_TURN_A_GATE + STEP)
+	gate.touch(_mill.postman())
+	assert_has(_mill.story.in_the_bag(_mill.works), &"crank")
+
+
+func test_a_thing_that_fits_nothing_here_stays_in_the_open_bag() -> void:
+	_mill.story.note(&"crank")
+	_mill.postman().global_position = MillRelief.on_ground(MillPlan.spot("arrival"))
+	_mill.open_the_bag()
+	_mill.bag.choose(&"crank")
+	assert_true(_mill.bag.visible)
+	assert_eq(_mill.works.crank_on, "")
+
+
+func test_louise_recalls_the_crank_left_on_the_other_gate() -> void:
+	_mill.story.note(&"crank")
+	for text_id: String in ["word_1", "word_2", "word_3", "word_4", "word_5", "word_6", "loft_notebook"]:
+		_mill.story.read(text_id)
+	_mill.works.small_gate_open = false
+	_mill.works.crank_on = "small_gate"
+	assert_eq(_mill.story.the_way_on(_mill.works), "go_crank_left")
+
+
+func test_a_page_that_no_longer_exists_disappears_from_an_older_notebook() -> void:
+	_mill.story.from_dict({"read": ["word_1", "bench", "small_gate"], "remarks": ["gone"]})
+	assert_eq(_mill.story.already_read, ["word_1"] as Array[String])
+	_mill.open_the_notebook()
+	assert_true(_mill.page.visible)
+
+
+func test_the_postman_walks_through_the_open_door_and_comes_back_without_any_veil() -> void:
+	var walker: Postman = _mill.postman()
+	walker.global_position = MillRelief.on_ground(Vector2(FrontDoor.SILL.x, 0.4))
+	await wait_seconds(MillScene.THE_PLACE_APPEARS_IN)
+	await _mill.go_in()
+	assert_true(MillIndoors.is_indoors(Vector2(walker.global_position.x, walker.global_position.z)))
+	assert_eq(_mill._fade.color.a, 0.0)
+	assert_true(_mill.is_free() and walker.controlled)
+	await _mill.go_out()
+	assert_false(MillIndoors.is_indoors(Vector2(walker.global_position.x, walker.global_position.z)))
+
+
+func test_the_painted_door_leaves_a_real_hole_in_the_house() -> void:
+	var house: Node3D = _mill.bank.get_node("House")
+	var painted: MeshInstance3D = KitModel.meshes(house)[0]
+	var to_mesh: Transform3D = painted.global_transform.affine_inverse()
+	var middle: Vector3 = FrontDoor.SILL + Vector3(0.0, FrontDoor.OPENING.y * 0.4, 0.0)
+	assert_true(painted.mesh.generate_triangle_mesh().intersect_segment(to_mesh * (middle + Vector3.BACK * 0.3), to_mesh * (middle + Vector3.FORWARD * 0.3)).is_empty())
+
+
+func test_the_stairs_climb_from_the_kitchen_to_the_loft_and_nobody_changes_floor_elsewhere() -> void:
+	assert_eq(MillStairs.floor_at(Vector2(0.0, 1.0), 0.0), 0.0)
+	assert_eq(MillStairs.floor_at(Vector2(0.0, 1.0), MillStairs.RISE), MillStairs.RISE)
+	var height: float = 0.0
+	for i: int in 60:
+		var next: float = MillStairs.floor_at(Vector2(lerpf(MillStairs.FOOT, MillStairs.TOP, i / 59.0), -2.2), height)
+		assert_between(next, height, height + 0.2)
+		height = next
+	assert_almost_eq(height, MillStairs.RISE, 0.01)
 
 
 func test_the_island_is_a_wall_of_stones_as_long_as_the_boat_lies_on_the_mud() -> void:
@@ -188,8 +273,8 @@ func test_louise_tells_the_way_to_the_next_word_whoever_is_lost() -> void:
 func test_louise_meets_the_postman_at_the_bridge_then_goes_back_to_the_pond_behind_his_back() -> void:
 	assert_lt(_mill.louise.position.distance_to(MillRelief.on_ground(MillPlan.bridge.middle)), 7.0)
 	_listen_to_louise()
-	_mill.go_in()
-	await wait_seconds(MillScene.FADE_SECONDS * 2.0 + 0.2)
+	_mill.postman().global_position = MillRelief.on_ground(Vector2(FrontDoor.SILL.x, 0.4))
+	await _mill.go_in()
 	assert_eq(_mill.louise.position, MillRelief.on_ground(MillPlan.spot("louise")))
 
 
@@ -221,7 +306,7 @@ func test_louise_calls_out_once_when_a_postman_comes_over_the_bridge() -> void:
 	assert_false(_mill.story.has_met_louise())
 	_mill._let_louise_exclaim(_mill.louise.position + Vector3(0.0, 0.0, 3.0))
 	assert_true(_mill.story.has_met_louise())
-	assert_eq(_mill.story.louise_answers(_mill.works), PackedStringArray([MillStory.spoken["no_glasses"]]))
+	assert_eq(_mill.story.louise_answers(_mill.works), PackedStringArray(["no_glasses"]))
 
 
 func test_the_ducks_swim_around_the_boat_and_never_through_it() -> void:
@@ -284,5 +369,44 @@ func test_nobody_sinks_into_the_race_wall_from_the_bank_above_it() -> void:
 	for bank_spot: Vector2 in [Vector2(1.8, -8.6), Vector2(1.72, -8.6), Vector2(2.2, -6.5), Vector2(2.1, -6.3)]:
 		walker.global_position = MillRelief.on_ground(bank_spot)
 		walker.walk_direction = Vector3.RIGHT
-		await wait_physics_frames(40)
+		await wait_physics_frames(75)
 		assert_gt(walker.global_position.x, 3.0, "sort du mur depuis %s" % bank_spot)
+
+
+func test_louise_has_a_recording_and_a_mood_for_everything_she_says_so_no_machine_ever_speaks_for_her() -> void:
+	for line: String in MillStory.acted:
+		assert_true(ResourceLoader.exists(Louise.RECORDINGS % line), line)
+		assert_has(Louise.MOODS, MillStory.acted[line]["mood"], line)
+	_mill.louise.say(["surprise"])
+	assert_true(_mill.louise.is_talking())
+	assert_eq(Speech.last_mode, "cache")
+
+
+func test_louise_strolls_beside_the_pond_on_dry_and_open_ground() -> void:
+	await wait_physics_frames(2)
+	var body: SphereShape3D = SphereShape3D.new()
+	body.radius = 0.25
+	var passing: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	passing.shape = body
+	passing.collision_mask = Solids.WALLS | Solids.FURNITURE
+	var space: PhysicsDirectSpaceState3D = _mill.get_node("WorldView/World").find_world_3d().direct_space_state
+	_mill.works.pond_level = MillWorks.POND_FULL
+	for i: int in Louise.HAUNTS.size():
+		for share: int in 11:
+			var spot: Vector2 = Louise.HAUNTS[i].lerp(Louise.HAUNTS[(i + 1) % Louise.HAUNTS.size()], share / 10.0)
+			passing.transform.origin = MillRelief.on_ground(spot, 0.8)
+			assert_true(space.intersect_shape(passing).is_empty(), "solid at %s" % spot)
+			assert_eq(_mill.bank.waters.depth_at(spot), 0.0, "water at %s" % spot)
+
+
+func test_louise_leaves_her_place_only_when_nobody_is_beside_her() -> void:
+	_mill.set_process(false)
+	_mill.story.note(&"letter_given")
+	_mill._send_louise_to_the_pond()
+	var before: Vector3 = _mill.louise.position
+	for i: int in 200:
+		_mill.louise.live_beside(before + Vector3(1.5, 0.0, 0.0), STEP)
+	assert_eq(_mill.louise.position, before)
+	for i: int in 200:
+		_mill.louise.live_beside(before + Vector3(30.0, 0.0, 0.0), STEP)
+	assert_ne(_mill.louise.position, before)

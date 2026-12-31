@@ -9,6 +9,8 @@ const BENCH: PackedScene = preload("res://assets/models/meshy/mobilier/banc.glb"
 const LETTER_BOX: PackedScene = preload("res://assets/models/meshy/mobilier/boite_aux_lettres.glb")
 const PARAPET: float = 1.5
 const LANDING_STONES: Array[int] = [5, 6]
+const BIG_GATE_SCALE: float = 1.3
+const SMALL_GATE_SCALE: float = 0.9
 const HANDRAIL: float = 0.85
 const DECK_WOOD: Color = Color(0.92, 0.76, 0.62)
 
@@ -56,8 +58,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	small_gate.fit_the_crank(story.has(&"crank"))
-	big_gate.fit_the_crank(story.has(&"crank"))
+	small_gate.fit_the_crank(works.crank_on == "small_gate")
+	big_gate.fit_the_crank(works.crank_on == "big_gate")
 	var is_peaceful: bool = story.has(&"last_word_given")
 	smoke.visible = is_peaceful
 	lamp.visible = is_peaceful
@@ -104,15 +106,25 @@ func _stand_the_house() -> void:
 	house.position += Vector3(front.x, -0.04, front.y - 3.0)
 	add_child(house)
 	var plot: Rect2 = MillPlan.house_plot()
-	var walls: CollisionShape3D = Solids.box(Vector3(plot.size.x - 0.3, height * 0.85, plot.size.y - 0.4))
-	walls.position += Vector3(plot.get_center().x, 0.0, plot.get_center().y)
-	Solids.walls(self, [walls])
+	Solids.walls(self, _walls_around_the_porch(plot.grow_individual(-0.15, -0.2, -0.15, -0.2), height * 0.85))
 	smoke = ChimneySmoke.new()
 	smoke.position = Vector3(front.x + 2.2, height, front.y - 2.8)
 	add_child(smoke)
 	lamp = LanternGlow.new()
 	lamp.position = Vector3(front.x + 1.35, 1.75, front.y + 0.2)
 	add_child(lamp)
+
+
+static func _walls_around_the_porch(plot: Rect2, height: float) -> Array[CollisionShape3D]:
+	var porch_from: float = FrontDoor.SILL.x - FrontDoor.PORCH_HALF_WIDTH
+	var porch_to: float = FrontDoor.SILL.x + FrontDoor.PORCH_HALF_WIDTH
+	var walls: Array[CollisionShape3D] = []
+	for part: Rect2 in [Rect2(plot.position, Vector2(porch_from - plot.position.x, plot.size.y)), Rect2(porch_to, plot.position.y, plot.end.x - porch_to, plot.size.y),
+			Rect2(porch_from, plot.position.y, porch_to - porch_from, FrontDoor.SILL.z - plot.position.y)]:
+		var wall: CollisionShape3D = Solids.box(Vector3(part.size.x, height, part.size.y))
+		wall.position += Vector3(part.get_center().x, 0.0, part.get_center().y)
+		walls.append(wall)
+	return walls
 
 
 func _build_the_race_and_the_wheel() -> void:
@@ -143,10 +155,12 @@ static func _filled(middle: Vector3, size: Vector3) -> CollisionShape3D:
 
 
 func _build_the_gates() -> void:
-	small_gate = Sluice.new(func() -> float: return works.small_gate, 1.3)
+	small_gate = Sluice.new(func() -> float: return works.small_gate, 1.2)
 	big_gate = Sluice.new(func() -> float: return works.big_gate, 1.0)
 	_stand_on_its_deck(small_gate, "small_gate")
 	_stand_on_its_deck(big_gate, "big_gate")
+	big_gate.scale = Vector3.ONE * BIG_GATE_SCALE
+	small_gate.scale = Vector3.ONE * SMALL_GATE_SCALE
 	var gate: Vector2 = MillPlan.spot("small_gate")
 	var stone: Joinery = Joinery.of(Joinery.STONE, Joinery.CREAM, 2.2)
 	for side: float in [-1.0, 1.0]:
@@ -266,9 +280,7 @@ func _furnish_the_bank() -> void:
 	well = _place(DrawWell.new(story), "well") as DrawWell
 	for_sale = _place(_board_on_two_posts("ForSale", Vector3(2.0, 0.85, 0.06), "À VENDRE\nMoulin avec étang", 0.17), "for_sale")
 	_place(_board_on_two_posts("MailboxNames", Vector3(1.35, 0.62, 0.05), "Jeanne et Aubin\nLouise et Noé", 0.15, 0.75), "mailbox").position += Vector3(-1.2, 0.0, 0.0)
-	_nail(self, carved("SmallGateName", Vector3(1.75, 0.36, 0.05), "PETITE VANNE", 0.16), small_gate.position + Vector3(0.0, 1.55, 0.02))
-	_nail(self, carved("BigGateName", Vector3(1.75, 0.36, 0.05), "GRANDE VANNE", 0.16), big_gate.position + Vector3(0.0, 1.55, 0.02))
-	_nail(cabin, carved("CabinName", Vector3(1.75, 0.56, 0.05), "CABANE DE\nLOUISE ET NOÉ", 0.145), Vector3(0.0, 1.9, 1.24))
+	_nail(cabin, CarvedBoard.saying("CABANE DE\nLOUISE ET NOÉ", Vector3(1.6, 0.5, 0.05), 0.16), Vector3(0.0, 1.9, 1.24))
 	_nail(cabin, RedRibbon.new(), Vector3(0.72, 1.35, 1.04))
 	for post: Dictionary in MillPlan.map["signposts"]:
 		add_child(FingerPost.planted(post))
@@ -292,14 +304,6 @@ static func _nail(holder: Node3D, board: Node3D, where: Vector3) -> void:
 	holder.add_child(board)
 
 
-static func carved(board_name: String, size: Vector3, text: String, letters: float, pointing: int = SignPlank.NO_POINT) -> MeshInstance3D:
-	var board: MeshInstance3D = VillageSigns.written_board(board_name, size, text, "", pointing)
-	var words: WorldText = board.get_node(NodePath(board_name)) as WorldText
-	words.letter_height = letters
-	words.aimable = false
-	return board
-
-
 static func _board_on_two_posts(board_name: String, size: Vector3, text: String, letters: float, height: float = 1.15) -> Node3D:
 	var stand: Node3D = Node3D.new()
 	stand.name = board_name
@@ -307,7 +311,7 @@ static func _board_on_two_posts(board_name: String, size: Vector3, text: String,
 	for side: float in [-0.4, 0.4]:
 		posts.board(Vector3(0.09, height + size.y * 0.5, 0.07), Vector3(side * size.x, (height + size.y * 0.5) * 0.5, -0.06))
 	stand.add_child(posts.built("Posts"))
-	_nail(stand, carved(board_name, size, text, letters), Vector3(0.0, height, 0.0))
+	_nail(stand, CarvedBoard.saying(text, size, letters), Vector3(0.0, height, 0.0))
 	Solids.walls(stand, [Solids.box(Vector3(size.x, height + size.y * 0.5, 0.2))])
 	return stand
 

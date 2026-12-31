@@ -5,10 +5,9 @@ signal kept
 signal left
 signal pause_requested
 
-const DOOR_FROM_THE_FRONT: Vector2 = Vector2(-1.25, 0.35)
-const OUTSIDE_THE_DOOR: Vector2 = Vector2(-1.25, 1.5)
+const PUSHES_THE_DOOR_FOR: float = 0.22
+const BENDS_FOR: float = 0.7
 const FAR_BELL_SECONDS: float = 5.0
-const FADE_SECONDS: float = 0.28
 const FADE_COLOR: Color = Color("#F7F0E1")
 const BEYOND_THE_BRIDGE: float = 15.5
 const ARRIVAL_YAW: float = 0.12
@@ -27,16 +26,19 @@ var bank: MillBank
 var indoors: MillIndoors
 var louise: Louise
 var curiosities: MillCuriosities
+var front_door: FrontDoor
 var page: ReadingPage
+var bag: Satchel
 var save_dir: String = "user://save"
 
 var _after_her_words: Callable = Callable()
 var _beside_louise_for: float = 0.0
 var _letter: LetterInHand
 var _is_crossing: bool = false
+var _pushes_the_door_since: float = 0.0
 var _has_been_at_the_mill: bool = false
 var _fade: ColorRect
-var _notebook_tag: PanelContainer
+var _bag_tag: BagTag
 var _ducks: PondDucks
 
 @onready var _world: SubViewport = $WorldView/World
@@ -53,6 +55,8 @@ func _ready() -> void:
 	works.pond_filled.connect(story.louise_notices.bind("pond_full"))
 	works.basket_arrived.connect(_hear_the_basket_arrive)
 	works.wheel_started.connect(story.louise_notices.bind("wheel"))
+	works.wheel_held.connect(story.louise_notices.bind("wheel_held"))
+	works.water_missing.connect(story.louise_notices.bind("water_missing"))
 	story.read_for_the_first_time.connect(func(_text_id: String) -> void: keep())
 	capture_the_mouse()
 
@@ -68,6 +72,7 @@ func _process(delta: float) -> void:
 	_let_louise_reach_for_the_letter(walker, delta)
 	_hold_the_letters()
 	_look_at_what_is_at_hand()
+	_let_the_door_give_way(walker, delta)
 	_frame(Vector2(walker.x, walker.z))
 	_let_the_place_sound(walker)
 	if _goes_back_over_the_bridge(walker) and story.has(&"reply") and is_free():
@@ -85,7 +90,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"interact") or is_click(event):
 		act()
 	elif event.is_action_pressed(&"map"):
-		open_the_notebook()
+		open_the_bag()
 	elif event.is_action_pressed(&"cancel"):
 		get_viewport().set_input_as_handled()
 		pause_requested.emit()
@@ -100,7 +105,7 @@ func postman() -> Postman:
 
 
 func is_free() -> bool:
-	return not page.visible and not _is_crossing
+	return not page.visible and not bag.visible and not _is_crossing
 
 
 func act() -> void:
@@ -125,9 +130,41 @@ func read(text_id: String) -> void:
 	_open(MillStory.pages_of(text_id))
 
 
+func open_the_bag() -> void:
+	if is_free():
+		_hold_still()
+		sound(&"rustle")
+		bag.open(story.in_the_bag(works))
+
+
+func look_in_the_bag_for(thing: StringName) -> void:
+	if thing in story.in_the_bag(works):
+		open_the_bag()
+	else:
+		sound(&"knock")
+
+
+func pick_up(thing: StringName) -> void:
+	story.note(thing)
+	keep()
+	await get_tree().create_timer(BENDS_FOR).timeout
+	if is_free():
+		_hold_still()
+		bag.receive(thing, story.in_the_bag(works))
+
+
+func use_from_the_bag(thing: StringName) -> void:
+	var near: Curiosity = curiosities.at_hand(_postman.global_position)
+	if thing == &"notebook":
+		bag.close()
+		open_the_notebook()
+	elif near != null and curiosities.use(thing, near):
+		bag.close()
+	else:
+		bag.fidget()
+
+
 func open_the_notebook() -> void:
-	if not is_free() or story.already_read.is_empty():
-		return
 	var written: Array[Dictionary] = []
 	var last: int = 0
 	for text_id: String in story.already_read:
@@ -153,19 +190,28 @@ func board_the_boat(by: Postman) -> void:
 
 
 func go_in() -> void:
-	_cross_to(MillIndoors.KITCHEN_AT + MillKitchen.ENTRANCE, Vector3.FORWARD)
+	await _pass_the_door(front_door.go_in)
 
 
 func go_out() -> void:
-	_cross_to(MillRelief.on_ground(MillPlan.house_front() + OUTSIDE_THE_DOOR), Vector3.BACK)
+	await _pass_the_door(front_door.go_out)
 
 
-func go_up() -> void:
-	_cross_to(MillIndoors.LOFT_AT + MillLoft.BY_THE_HATCH, Vector3.LEFT)
+func _pass_the_door(crossing: Callable) -> void:
+	_is_crossing = true
+	await crossing.call()
+	_is_crossing = false
 
 
-func go_down() -> void:
-	_cross_to(MillIndoors.KITCHEN_AT + MillKitchen.BY_THE_STAIRS, Vector3.BACK)
+func _let_the_door_give_way(walker: Vector3, delta: float) -> void:
+	var is_pushing: bool = is_free() and _postman.controlled and front_door.is_pushed_by(walker, _postman.walk_direction)
+	_pushes_the_door_since = _pushes_the_door_since + delta if is_pushing else 0.0
+	if _pushes_the_door_since > PUSHES_THE_DOOR_FOR:
+		_pushes_the_door_since = 0.0
+		if MillIndoors.is_indoors(Vector2(walker.x, walker.z)):
+			go_out()
+		else:
+			go_in()
 
 
 func leave_for_the_village() -> void:
@@ -216,11 +262,14 @@ func _build_the_place() -> void:
 	_world.add_child(bank)
 	indoors = MillIndoors.new(works, story)
 	indoors.name = "Indoors"
+	indoors.guest = _postman
 	_world.add_child(indoors)
+	_hang_the_front_door()
 	_world.add_child(MillDaylight.new(story, $WorldView/World/Sun as DirectionalLight3D, ($WorldView/World/Environment as WorldEnvironment).environment))
 	louise = Louise.new()
 	louise.name = "Louise"
 	louise.speech = Speech
+	louise.may_wander = func() -> bool: return story.has(&"letter_given")
 	if story.has(&"letter_given"):
 		_send_louise_to_the_pond()
 	else:
@@ -236,12 +285,36 @@ func _build_the_place() -> void:
 	curiosities.build(self)
 
 
+func _hang_the_front_door() -> void:
+	front_door = FrontDoor.new()
+	front_door.indoors = indoors
+	front_door.postman = _postman
+	front_door.camera = _camera
+	_world.add_child(front_door)
+	front_door.hang(bank.get_node("House") as Node3D)
+	front_door.crossed.connect(func() -> void:
+		if story.has(&"letter_given"):
+			_send_louise_to_the_pond())
+
+
+func _walk_height_at(spot: Vector2) -> float:
+	if MillIndoors.is_indoors(spot):
+		return MillIndoors.floor_at(spot, _postman.global_position.y)
+	return MillRelief.walk_height_at(spot) + FrontDoor.step_at(spot)
+
+
+func _surface_at(spot: Vector2) -> float:
+	if MillIndoors.is_indoors(spot):
+		return MillStairs.RISE if _postman.global_position.y > MillStairs.RISE * 0.95 else 0.0
+	return MillRelief.walk_height_at(spot) + bank.waters.depth_at(spot)
+
+
 func _send_louise_to_the_pond() -> void:
 	louise.stand_at(MillRelief.on_ground(MillPlan.spot("louise")), Vector3(MillPlan.island.x, 0.0, MillPlan.island.y))
 
 
 func _welcome_the_postman() -> void:
-	_postman.walk_height = func(spot: Vector2) -> float: return 0.0 if MillIndoors.is_indoors(spot) else MillRelief.walk_height_at(spot)
+	_postman.walk_height = _walk_height_at
 	_postman.water_depth = func(spot: Vector2) -> float: return 0.0 if MillIndoors.is_indoors(spot) else bank.waters.depth_at(spot)
 	_postman.rippled.connect(bank.waters.ripple_from)
 	_postman.splashed.connect(func() -> void: Stirring.shower(bank, _postman.global_position, SplashDroplets.WATER_BLUE, true))
@@ -249,7 +322,7 @@ func _welcome_the_postman() -> void:
 	_postman.character().face_at_once(Vector3.FORWARD)
 	bank.flock.set_postman(_postman)
 	_camera.target = _postman
-	_camera.surface_at = func(spot: Vector2) -> float: return MillRelief.walk_height_at(spot) + bank.waters.depth_at(spot)
+	_camera.surface_at = _surface_at
 	_camera.look_from(ARRIVAL_YAW, 0.16)
 	_camera.arrive_from_afar()
 	_letter = LetterInHand.held_by(_postman.character())
@@ -258,11 +331,15 @@ func _welcome_the_postman() -> void:
 func _lay_the_papers() -> void:
 	page = ReadingPage.new()
 	page.name = "Page"
-	page.closed.connect(_put_the_page_down)
+	page.closed.connect(_go_on)
 	add_child(page)
-	_notebook_tag = NotebookTag.new()
-	_notebook_tag.visible = not story.already_read.is_empty()
-	add_child(_notebook_tag)
+	bag = Satchel.new()
+	bag.closed.connect(_go_on)
+	bag.chosen.connect(use_from_the_bag)
+	add_child(bag)
+	_bag_tag = BagTag.new()
+	_bag_tag.visible = not story.in_the_bag(works).is_empty()
+	add_child(_bag_tag)
 	_fade = ColorRect.new()
 	_fade.name = "Fade"
 	_fade.color = FADE_COLOR
@@ -273,17 +350,21 @@ func _lay_the_papers() -> void:
 
 
 func _open(written: Array[Dictionary], first: int = 0) -> void:
-	_postman.controlled = false
-	_postman.walk_direction = Vector3.ZERO
-	_camera.is_held = true
+	_hold_still()
 	sound(&"page")
 	page.open(written, first)
 
 
-func _put_the_page_down() -> void:
+func _hold_still() -> void:
+	_postman.controlled = false
+	_postman.walk_direction = Vector3.ZERO
+	_camera.is_held = true
+
+
+func _go_on() -> void:
 	_camera.is_held = false
 	_postman.controlled = not bank.boat.is_boarded() and bank.swing.rider == null
-	_notebook_tag.visible = true
+	_bag_tag.visible = not story.in_the_bag(works).is_empty()
 
 
 func _hear_the_basket_arrive() -> void:
@@ -330,8 +411,10 @@ func _look_at_what_is_at_hand() -> void:
 
 
 func _frame(spot: Vector2) -> void:
-	indoors.visible = MillIndoors.is_indoors(spot)
-	if MillIndoors.is_indoors(spot):
+	indoors.visible = MillIndoors.is_indoors(spot) or _is_crossing
+	if MillIndoors.is_on_the_stairs(_postman.global_position):
+		_camera.framing = FreeCamera.ON_THE_STAIRS
+	elif MillIndoors.is_indoors(spot):
 		_camera.framing = FreeCamera.INDOORS
 	elif bank.boat.is_boarded() or _postman.seated:
 		_camera.framing = FreeCamera.CONTEMPLATING
@@ -350,26 +433,6 @@ func _let_the_place_sound(walker: Vector3) -> void:
 	var closeness: float = 0.8 if is_inside else clampf(1.0 - spot.distance_to(MillPlan.spot("wheel")) / WHEEL_CARRIES, 0.0, 1.0)
 	Sound.set_wheel_gain(closeness * works.wheel_speed / MillWorks.FULL_SPEED)
 	Sound.hush_the_music(not story.has(&"last_word"))
-
-
-func _cross_to(where: Vector3, facing: Vector3) -> void:
-	_is_crossing = true
-	_postman.controlled = false
-	_postman.walk_direction = Vector3.ZERO
-	var passage: Tween = create_tween()
-	passage.tween_property(_fade, "color:a", 1.0, FADE_SECONDS)
-	passage.tween_callback(func() -> void:
-		_postman.global_position = where
-		if story.has(&"letter_given"):
-			_send_louise_to_the_pond()
-		_postman.character().face_at_once(facing)
-		_frame(Vector2(where.x, where.z))
-		_camera.look_from(0.0, 0.42 if MillIndoors.is_indoors(Vector2(where.x, where.z)) else 0.2)
-		_camera.arrive())
-	passage.tween_property(_fade, "color:a", 0.0, FADE_SECONDS)
-	passage.tween_callback(func() -> void:
-		_is_crossing = false
-		_postman.controlled = true)
 
 
 func _around_the_island(share: float, when: float) -> Vector3:

@@ -5,7 +5,7 @@ const WIDTH: float = 0.95
 const DEPTH: float = 0.8
 const SILL: float = 0.75
 const OPENING: float = 0.95
-const STOREY: float = 2.9
+const STOREY: float = MillStairs.RISE
 const TOP: float = 2.85
 
 var works: MillWorks

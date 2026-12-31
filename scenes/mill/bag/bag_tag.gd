@@ -1,14 +1,14 @@
-class_name NotebookTag
+class_name BagTag
 extends PanelContainer
 
-const FONT_SIZE: int = 26
+const FONT_SIZE: int = 22
 const AWAY: float = 28.0
 
 var _words: Label
 
 
 func _ready() -> void:
-	name = "NotebookTag"
+	name = "BagTag"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_stylebox_override(&"panel", DeckledPaper.tinted(Palette.OCHRE, Vector2(22.0, 10.0), 12.0))
 	_words = Label.new()
@@ -23,4 +23,4 @@ func _ready() -> void:
 
 
 func _name_the_key() -> void:
-	_words.text = "Carnet (%s)" % InputHints.glyph(&"map")
+	_words.text = "Sac (%s)" % InputHints.glyph(&"map")

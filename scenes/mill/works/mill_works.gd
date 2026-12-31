@@ -4,6 +4,8 @@ extends RefCounted
 signal pond_filled
 signal wheel_started
 signal basket_arrived
+signal wheel_held
+signal water_missing
 
 const POND_EMPTY: float = 0.3
 const POND_FULL: float = 1.5
@@ -24,6 +26,7 @@ var big_gate_open: bool = false
 var brake_on: bool = true
 var gear_is_whole: bool = false
 var basket_is_laden: bool = true
+var crank_on: String = ""
 
 var pond_level: float = POND_EMPTY
 var small_gate: float = 1.0
@@ -38,8 +41,11 @@ var _basket_waits: float = 0.0
 
 
 func advance(seconds: float) -> void:
+	var was_big_gate_open: bool = big_gate >= 1.0
 	small_gate = move_toward(small_gate, 1.0 if small_gate_open else 0.0, seconds / SECONDS_TO_TURN_A_GATE)
 	big_gate = move_toward(big_gate, 1.0 if big_gate_open else 0.0, seconds / SECONDS_TO_TURN_A_GATE)
+	if big_gate >= 1.0 and not was_big_gate_open:
+		_tell_what_the_wheel_lacks()
 	_let_the_water_go(seconds)
 	_turn_the_wheel(seconds)
 	_carry_the_basket(seconds)
@@ -57,6 +63,10 @@ func water_on_the_wheel() -> float:
 	return big_gate if pond_level >= REACHES_THE_WHEEL else 0.0
 
 
+func strain() -> float:
+	return water_on_the_wheel() if brake_on else 0.0
+
+
 func is_turning() -> bool:
 	return wheel_speed > FULL_SPEED * 0.5
 
@@ -71,7 +81,7 @@ func basket_is_downstairs() -> bool:
 
 func to_dict() -> Dictionary:
 	return {
-		"small_gate_open": small_gate_open, "big_gate_open": big_gate_open, "brake_on": brake_on, "gear_is_whole": gear_is_whole, "basket_is_laden": basket_is_laden,
+		"small_gate_open": small_gate_open, "big_gate_open": big_gate_open, "brake_on": brake_on, "gear_is_whole": gear_is_whole, "basket_is_laden": basket_is_laden, "crank_on": crank_on,
 		"pond_level": pond_level, "flood": flood, "basket": basket,
 	}
 
@@ -82,12 +92,20 @@ func from_dict(saved: Dictionary) -> void:
 	brake_on = saved.get("brake_on", brake_on)
 	gear_is_whole = saved.get("gear_is_whole", gear_is_whole)
 	basket_is_laden = saved.get("basket_is_laden", basket_is_laden)
+	crank_on = saved.get("crank_on", crank_on)
 	pond_level = saved.get("pond_level", pond_level)
 	flood = saved.get("flood", flood)
 	basket = saved.get("basket", basket)
 	small_gate = 1.0 if small_gate_open else 0.0
 	big_gate = 1.0 if big_gate_open else 0.0
 	wheel_speed = FULL_SPEED if water_on_the_wheel() > 0.0 and not brake_on else 0.0
+
+
+func _tell_what_the_wheel_lacks() -> void:
+	if pond_level < REACHES_THE_WHEEL:
+		water_missing.emit()
+	elif brake_on:
+		wheel_held.emit()
 
 
 func _let_the_water_go(seconds: float) -> void:

@@ -6,6 +6,8 @@ const WIDTH: float = 0.95
 const AXLE_HEIGHT: float = 0.95
 const SPOKES: int = 8
 const PADDLES: int = 24
+const SHUDDER: float = 0.028
+const SHUDDER_PULSE: float = 11.0
 const AXLE: Vector2 = Vector2(-1.5, 1.05)
 
 var works: MillWorks
@@ -23,11 +25,14 @@ func _ready() -> void:
 	add_child(_turning)
 	_turning.add_child(_rims_and_spokes())
 	_turning.add_child(_paddles())
+	add_child(WheelSpray.new(works))
 	add_child(Joinery.of(Joinery.STONE, Joinery.CREAM).board(Vector3(0.6, 2.2, 1.0), Vector3(1.15, -0.25, 0.0)).built("Pier"))
 
 
 func _process(_delta: float) -> void:
-	_turning.rotation.x = -works.wheel_angle
+	var seconds: float = Time.get_ticks_msec() * 0.001
+	var pull: float = works.strain() * SHUDDER * (0.6 + 0.4 * sin(seconds * 1.7)) * absf(sin(seconds * SHUDDER_PULSE))
+	_turning.rotation.x = -works.wheel_angle - pull
 
 
 static func _rims_and_spokes() -> MeshInstance3D:

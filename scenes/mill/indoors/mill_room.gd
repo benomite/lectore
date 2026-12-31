@@ -23,9 +23,12 @@ func _init() -> void:
 
 func _process(_delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null or camera.global_position.distance_to(global_position) > DARKNESS_SIZE:
-		return
-	var eye: Vector3 = to_local(camera.global_position)
+	if camera != null and camera.global_position.distance_to(global_position) < DARKNESS_SIZE:
+		stand_open_to(camera.global_position)
+
+
+func stand_open_to(seen_from: Vector3) -> void:
+	var eye: Vector3 = to_local(seen_from)
 	for side: StringName in SIDES:
 		(walls[side] as Node3D).visible = Vector2(eye.x, eye.z).dot(SIDES[side]) < _reach(side) - DEEPEST_PIECE
 
@@ -45,7 +48,6 @@ func raise(wall_height: float, painting: Texture2D, tint: Color) -> void:
 		barriers.append(barrier)
 	Solids.furniture(self, barriers)
 	_lay_the_floor()
-	_shut_out_the_sky()
 
 
 func against(side: StringName, along: float, height: float, away: float) -> Vector3:
@@ -109,12 +111,17 @@ func pin_a_paper(side: StringName, along: float, height: float, size: Vector2, w
 func _lay_the_floor() -> void:
 	var paint: ShaderMaterial = PaintedFace.material(PaintedFace.WALL, FLOOR_BOARDS, 2.0)
 	paint.set_shader_parameter(&"tint", Color(0.94, 0.78, 0.62))
-	var boards: PlaneMesh = PlaneMesh.new()
-	boards.size = SIZE
-	add_child(_plane(boards, paint, Transform3D.IDENTITY))
+	for part: Rect2 in floor_parts():
+		var boards: PlaneMesh = PlaneMesh.new()
+		boards.size = part.size
+		add_child(_plane(boards, paint, Transform3D(Basis.IDENTITY, Vector3(part.get_center().x, 0.0, part.get_center().y))))
 
 
-func _shut_out_the_sky() -> void:
+func floor_parts() -> Array[Rect2]:
+	return [Rect2(-SIZE * 0.5, SIZE)]
+
+
+func shut_out_the_sky() -> void:
 	var box: BoxMesh = BoxMesh.new()
 	box.size = Vector3.ONE * DARKNESS_SIZE
 	var dark: StandardMaterial3D = FlatPaint.of(DARKNESS)

@@ -8,6 +8,8 @@ const HOP_HEIGHT: float = 0.22
 const HOP_SECONDS: float = 0.15
 const WOBBLE_LEAN: float = 0.05
 const WOBBLE_SECONDS: float = 0.16
+const BOW_RATE: float = 0.35
+const GAITS: Array[StringName] = [&"walk", &"run"]
 const TALK_RATE: float = 5.3
 const SECOND_TALK_RATE: float = 8.9
 const TALK_NOD: float = 0.075
@@ -21,6 +23,8 @@ var _body: StandingBody
 var _talk_clock: float = 0.0
 var _talk_share: float = 0.0
 var _gesture: Tween
+var _bowed: float = 0.0
+var _bow_wanted: float = 0.0
 
 
 static func named(scene: PackedScene, tall: float) -> PaintedCharacter:
@@ -94,10 +98,11 @@ func _new_gesture() -> Tween:
 
 
 func _nod_while_talking(delta: float) -> void:
-	if _talk_share <= 0.0:
+	if _talk_share <= 0.0 and is_equal_approx(_bowed, _bow_wanted):
 		return
+	_bowed = move_toward(_bowed, _bow_wanted, delta * BOW_RATE)
 	_talk_share = maxf(0.0, _talk_share - delta * 4.0)
-	var nod: float = (sin(_talk_clock * TALK_RATE) + 0.6 * sin(_talk_clock * SECOND_TALK_RATE)) * TALK_NOD * _talk_share
+	var nod: float = (sin(_talk_clock * TALK_RATE) + 0.6 * sin(_talk_clock * SECOND_TALK_RATE)) * TALK_NOD * _talk_share + _bowed
 	if _body != null:
 		_body.nod = nod
 	else:
@@ -126,6 +131,24 @@ func take_pose(wanted: StringName, pace: float = 1.0, from: float = 0.0) -> void
 		_clips.play(wanted, BLEND_SECONDS)
 		if from > 0.0:
 			_clips.seek(from)
+
+
+func stride(gait: StringName, pace: float) -> void:
+	var share: float = 0.0
+	var is_changing_gait: bool = pose != gait and pose in GAITS
+	if is_changing_gait:
+		share = _clips.current_animation_position / _clips.current_animation_length
+	take_pose(gait, pace)
+	if is_changing_gait:
+		_clips.seek(share * _clips.get_animation(gait).length)
+
+
+func bow_the_head(amount: float) -> void:
+	_bow_wanted = amount
+
+
+func lean_by(lean: Vector2) -> void:
+	figure.rotation = Vector3(lean.x, 0.0, lean.y)
 
 
 func _neck() -> HeadTurn:

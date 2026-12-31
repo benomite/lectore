@@ -21,6 +21,7 @@ var spoken: Array[String] = []
 
 
 func before_each() -> void:
+	InputHints._use_keyboard()
 	save_dir = ProjectSettings.globalize_path("res://.godot/test_saves/bike_%d" % Time.get_ticks_usec())
 	var bank: Node = autofree(WORD_BANK.new())
 	bank.load_file(WEEK_PATH)
@@ -90,8 +91,10 @@ func _ridden_distance(on_bike: bool) -> float:
 	postman.walk_direction = Vector3(1, 0, 0)
 	postman.on_bike = on_bike
 	add_child_autofree(postman)
+	await wait_seconds(2.0)
+	var under_way: float = postman.global_position.x
 	await wait_physics_frames(30)
-	return postman.global_position.x
+	return postman.global_position.x - under_way
 
 
 func test_after_the_third_round_he_gives_the_bike_and_names_the_bell_button_aloud() -> void:

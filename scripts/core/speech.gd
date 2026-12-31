@@ -137,6 +137,18 @@ func speak(text: String) -> String:
 	return last_mode
 
 
+func play_recording(recording: AudioStream, who: String) -> void:
+	_queue.clear()
+	_speakers.clear()
+	DisplayServer.tts_stop()
+	heard_from(get_viewport().get_visible_rect().size * 0.5)
+	villager = who
+	last_mode = "cache"
+	_player.stream = recording
+	voiced.emit(who)
+	_player.play()
+
+
 func heard_from(spot_on_screen: Vector2) -> void:
 	_player.global_position = spot_on_screen
 

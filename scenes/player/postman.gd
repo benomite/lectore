@@ -6,13 +6,13 @@ extends CharacterBody3D
 
 signal splashed
 signal rippled(spot: Vector3)
+signal arrived
 
 const STRIDE: float = 1.1
 const BIKE_SPEED_FACTOR: float = 2.0
 const SWIM_SPEED_FACTOR: float = 0.65
 const RIDER_LIFT: float = 0.42
 const SEAT_LIFT: float = 0.25
-const RUN_CLIP_SPEED: float = 3.2
 const WADE_SPEED_FACTOR: float = 0.8
 const SWIMS_FROM_DEPTH: float = 0.75
 const STANDS_UP_AT_DEPTH: float = 0.6
@@ -27,6 +27,7 @@ const HEAD: String = "mixamorig_Head"
 const CAP_ABOVE_THE_HEAD: Vector3 = Vector3(0.0, 0.34, 0.06)
 const RISE_FROM_SEAT_PUSH: float = 0.4
 const HIGHEST_STEP: float = 0.6
+const CLOSE_ENOUGH: float = 0.06
 
 @export var speed: float = 3.5
 ## Faux quand un autre que le joueur le guide (scène, test) : `walk_direction` est alors fixée de dehors.
@@ -55,6 +56,9 @@ var _bending_left: float = 0.0
 var _next_ripple: float = 0.0
 var _load: ParcelLoad = ParcelLoad.new()
 var _arms: CarryingArms
+var _gait: Gait = Gait.new()
+var _strolls_to: Vector3 = Vector3.INF
+var _stroll_pace: float = 0.0
 
 @onready var _character: PaintedCharacter = $Model as PaintedCharacter
 
@@ -121,6 +125,15 @@ func turn_to(spot: Vector3) -> void:
 	_character.face(spot - global_position)
 
 
+func stroll_to(spot: Vector3, share_of_speed: float) -> void:
+	_strolls_to = spot
+	_stroll_pace = speed * share_of_speed
+
+
+func pass_to(offset: Vector3) -> void:
+	global_position += offset
+
+
 func bend_down() -> void:
 	if not swimming and not seated:
 		_bending_left = BEND_SECONDS
@@ -138,14 +151,18 @@ func _physics_process(delta: float) -> void:
 		walk_direction = screen_to_ground(input_vector(), view_basis)
 	var direction: Vector3 = Vector3(walk_direction.x, 0.0, walk_direction.z).limit_length(1.0)
 	_hold_the_parcels(delta)
+	if _strolls_to != Vector3.INF:
+		_stroll(delta)
+		return
 	if seated and direction.length() < RISE_FROM_SEAT_PUSH:
 		return
 	stand_up()
 	var moving: bool = direction.length_squared() > 0.01
 	_bending_left = 0.0 if moving else maxf(0.0, _bending_left - delta)
-	velocity = direction * current_speed()
+	velocity = _paced(direction, moving, delta)
 	var before: Vector3 = global_position
 	move_and_slide()
+	_gait.is_held_back_to(get_real_velocity().length())
 	_stay_away_from_the_cliff(before)
 	_follow_the_ground(delta, moving)
 	_take_pose(moving)
@@ -154,6 +171,33 @@ func _physics_process(delta: float) -> void:
 		_count_steps(get_real_velocity().length() * delta)
 	else:
 		_walked = STRIDE * 0.5
+
+
+func _paced(direction: Vector3, moving: bool, delta: float) -> Vector3:
+	if swimming or is_riding():
+		_gait.pace = current_speed() if moving else 0.0
+		_character.lean_by(Vector2.ZERO)
+		return direction * current_speed()
+	var turning: float = angle_difference(_character.rotation.y, atan2(direction.x, direction.z)) if moving else 0.0
+	_gait.advance(direction.length() if moving else 0.0, current_speed(), turning, delta)
+	_character.lean_by(_gait.lean)
+	return (direction if moving else velocity).normalized() * _gait.pace
+
+
+func _stroll(delta: float) -> void:
+	var way: Vector3 = Vector3(_strolls_to.x - global_position.x, 0.0, _strolls_to.z - global_position.z)
+	_gait.pace = _stroll_pace
+	var step: float = _stroll_pace * delta
+	if way.length() <= maxf(step, CLOSE_ENOUGH):
+		_strolls_to = Vector3.INF
+		_gait.pace = 0.0
+		arrived.emit()
+		return
+	global_position += way.normalized() * step
+	_follow_the_ground(delta, true)
+	_character.face(way)
+	_character.stride(_gait.clip(), _gait.clip_pace())
+	_count_steps(step)
 
 
 func _stay_away_from_the_cliff(before: Vector3) -> void:
@@ -249,7 +293,7 @@ func _take_pose(moving: bool) -> void:
 	elif is_riding() or seated:
 		_character.take_pose(&"sit")
 	elif moving:
-		_character.take_pose(&"run", velocity.length() / RUN_CLIP_SPEED)
+		_character.stride(_gait.clip(), maxf(_gait.clip_pace(), 0.4))
 	elif _bending_left > 0.0:
 		_character.take_pose(&"bend", 1.0, BEND_START)
 	else:
