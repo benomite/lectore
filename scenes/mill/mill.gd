@@ -20,8 +20,6 @@ const SWAY_SECONDS: float = 48.0
 const RIVER_FROM_AFAR: float = 0.35
 const DRAWS_NEAR_IN: float = 1.9
 const DUCKS_NEED: float = 0.9
-const DUCKS_KEEP_AWAY: float = 1.5
-const WIDEST_ROUND: float = 5.1
 
 var works: MillWorks = MillWorks.new()
 var story: MillStory = MillStory.new()
@@ -145,7 +143,7 @@ func postman() -> Postman:
 
 
 func is_free() -> bool:
-	return not page.visible and not bag.visible and not _is_crossing
+	return not page.visible and not bag.visible and not _is_crossing and not bank.boat.is_stepping
 
 
 func act() -> void:
@@ -318,6 +316,7 @@ func _build_the_place() -> void:
 	_ducks = PondDucks.new()
 	_ducks.name = "Ducks"
 	_ducks.path = _around_the_island
+	_ducks.keeps_clear = _clear_of_the_boat
 	_world.add_child(_ducks)
 	curiosities = MillCuriosities.new()
 	curiosities.name = "Curiosities"
@@ -357,6 +356,8 @@ func _welcome_the_postman() -> void:
 	_postman.walk_height = _walk_height_at
 	_postman.water_depth = func(spot: Vector2) -> float: return 0.0 if MillIndoors.is_indoors(spot) else bank.waters.depth_at(spot)
 	_postman.rippled.connect(bank.waters.ripple_from)
+	bank.boat.rippled.connect(bank.waters.ripple_from)
+	bank.boat.stroked.connect(sound.bind(&"stroke"))
 	_postman.splashed.connect(func() -> void: Stirring.shower(bank, _postman.global_position, SplashDroplets.WATER_BLUE, true))
 	_postman.global_position = MillRelief.on_ground(MillPlan.spot("arrival"))
 	_postman.character().face_at_once(Vector3.FORWARD)
@@ -436,7 +437,7 @@ func _let_louise_reach_for_the_letter(walker: Vector3, delta: float) -> void:
 
 
 func _hold_the_letters() -> void:
-	_letter.visible = not story.has(&"letter_given") or story.has(&"reply")
+	_letter.visible = (not story.has(&"letter_given") or story.has(&"reply")) and not bank.boat.is_boarded()
 	louise.letter.visible = story.has(&"letter_given")
 
 
@@ -474,14 +475,15 @@ func _let_the_place_sound(walker: Vector3) -> void:
 
 
 func _around_the_island(share: float, when: float) -> Vector3:
-	var turn: float = share * TAU + when * 0.12
-	var island: Vector2 = Vector2(MillPlan.island.x, MillPlan.island.y)
-	var spot: Vector2 = island + Vector2.from_angle(turn) * _clear_of_the_boat(turn, MillPlan.island.z + 1.7 + share * 0.5)
+	var spot: Vector2 = _island() + Vector2.from_angle(share * TAU + when * 0.12) * (MillPlan.island.z + 1.7 + share * 0.5)
 	return Vector3(spot.x, 0.0, spot.y)
 
 
-func _clear_of_the_boat(turn: float, reach: float) -> float:
-	var boat: Vector2 = Vector2(bank.boat.position.x - MillPlan.island.x, bank.boat.position.z - MillPlan.island.y)
-	var is_on_the_way: float = 1.0 - smoothstep(0.4, 1.0, absf(angle_difference(turn, boat.angle())))
-	is_on_the_way *= 1.0 - smoothstep(reach + 1.2, reach + 2.0, boat.length())
-	return lerpf(reach, clampf(boat.length() + DUCKS_KEEP_AWAY, reach, WIDEST_ROUND), is_on_the_way)
+func _clear_of_the_boat(duck: Vector3, seconds: float) -> Vector3:
+	var here: Vector2 = Vector2(duck.x, duck.z)
+	var spot: Vector2 = bank.boat.let_pass(here, _island().direction_to(here), seconds)
+	return Vector3(spot.x, duck.y, spot.y)
+
+
+func _island() -> Vector2:
+	return Vector2(MillPlan.island.x, MillPlan.island.y)

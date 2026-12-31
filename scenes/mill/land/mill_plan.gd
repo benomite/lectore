@@ -57,6 +57,14 @@ static func distance_to_island(at: Vector2) -> float:
 	return at.distance_to(Vector2(island.x, island.y)) - island.z
 
 
+static func distance_to_footbridge(at: Vector2) -> float:
+	var nearest: float = INF
+	for deck: Dictionary in map["footbridges"]:
+		var away: Vector2 = (at - Vector2(deck["at"][0], deck["at"][1])).abs() - Vector2(deck["half_size"][0], deck["half_size"][1])
+		nearest = minf(nearest, away.max(Vector2.ZERO).length() + minf(maxf(away.x, away.y), 0.0))
+	return nearest
+
+
 static func distance_to_spillway(at: Vector2) -> float:
 	return minf(distance_to_line(at, spillway) - SPILLWAY_HALF_WIDTH, at.distance_to(Vector2(hollow.x, hollow.y)) - hollow.z)
 

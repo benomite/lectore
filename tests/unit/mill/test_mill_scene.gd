@@ -310,11 +310,20 @@ func test_louise_calls_out_once_when_a_postman_comes_over_the_bridge() -> void:
 
 
 func test_the_ducks_swim_around_the_boat_and_never_through_it() -> void:
-	var landing: Vector2 = Vector2(MillPlan.island.x, MillPlan.island.y) + Vector2(-2.7, 2.5)
-	_mill.bank.boat.position = Vector3(landing.x, 0.0, landing.y)
-	for i: int in 120:
-		var duck: Vector3 = _mill._around_the_island(0.25, i * 0.5)
-		assert_gt(Vector2(duck.x, duck.z).distance_to(landing), 1.1)
+	var boat: RowingBoat = _mill.bank.boat
+	boat.position = Vector3(MillPlan.island.x - 2.7, boat.position.y, MillPlan.island.y + 2.5)
+	_mill._ducks.auto_advance = false
+	for i: int in 180:
+		_mill._ducks.advance(1.0 / 60.0)
+	for i: int in 60 * 60:
+		_mill._ducks.advance(1.0 / 60.0)
+		for duck: Critter in _mill._ducks.ducks:
+			var beside: Vector3 = boat.to_local(duck.global_position)
+			var is_aboard: bool = absf(beside.x) < RowingBoat.BEAM * 0.5 + 0.2 and absf(beside.z) < RowingBoat.LENGTH * 0.5 + 0.2
+			if is_aboard:
+				fail_test("%s traverse la barque" % duck.name)
+				return
+	pass_test("chacune a fait le tour")
 
 
 func test_the_postman_never_drops_from_a_gate_deck_into_the_pit_behind_the_house() -> void:
@@ -342,8 +351,8 @@ func test_whoever_comes_back_once_the_story_is_over_can_stay_as_long_as_they_lik
 
 func test_the_rower_always_steps_out_clear_of_the_hull() -> void:
 	_mill.works.pond_level = MillWorks.POND_FULL
-	_mill.bank.boat.board(_mill.postman())
-	_mill.bank.boat.leave()
+	await _mill.bank.boat.board(_mill.postman())
+	await _mill.bank.boat.leave()
 	var ashore: Vector3 = _mill.postman().global_position
 	assert_gt(Vector2(ashore.x, ashore.z).distance_to(_mill.bank.boat._spot()), RowingBoat.LENGTH * 0.5 + 0.2)
 	assert_almost_eq(ashore.y, MillRelief.walk_height_at(Vector2(ashore.x, ashore.z)), 0.01)

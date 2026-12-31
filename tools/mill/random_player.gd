@@ -244,7 +244,7 @@ func _look_for_trouble(mill: MillScene, delta: float) -> void:
 		_locked_for = 0.0
 	if walker.controlled and is_carried and (mill.bank.boat.is_boarded() or mill.bank.swing.rider != null):
 		_complain("walks while carried", here)
-	if mill.bank.boat.is_boarded() and here.distance_to(mill.bank.boat.global_position) > 1.5:
+	if mill.bank.boat.is_boarded() and not mill.bank.boat.is_stepping and here.distance_to(mill.bank.boat.global_position) > 1.5:
 		_complain("the boat lost its rower", here)
 	_look_for_a_trap(mill, walker, here, delta, is_carried)
 	_look_at_the_camera(mill, here, inside)

@@ -31,7 +31,7 @@ func _process_modification() -> void:
 		return
 	_load.lean_on_the_chest(_chest_sway() * _share)
 	for bone_name: String in NECK:
-		_hold_straight(bone_name)
+		Limb.hold(get_skeleton(), bone_name, Basis.IDENTITY, _share)
 	if _load.is_empty():
 		return
 	for side: String in SIDES:
@@ -48,36 +48,5 @@ func _chest_sway() -> Vector3:
 func _put_the_hand_on(grip: Vector3, side: String) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	var outward: Vector3 = Vector3(SIDES[side], 1.0, 1.0)
-	var shoulder: Vector3 = _origin_of("mixamorig_%sArm" % side)
-	var upper: float = shoulder.distance_to(_origin_of("mixamorig_%sForeArm" % side))
-	var lower: float = _origin_of("mixamorig_%sForeArm" % side).distance_to(_origin_of("mixamorig_%sHand" % side))
-	var reach: Vector3 = skeleton.to_local(grip) - shoulder
-	var span: float = clampf(reach.length(), absf(upper - lower) * 1.05, (upper + lower) * 0.995)
-	var along: float = (upper * upper - lower * lower + span * span) / (2.0 * span)
-	var way: Vector3 = reach.normalized()
-	var bent: Vector3 = (ELBOWS_OUT * outward).slide(way).normalized()
-	var elbow: Vector3 = shoulder + way * along + bent * sqrt(maxf(upper * upper - along * along, 0.0))
-	_point("mixamorig_%sArm" % side, "mixamorig_%sForeArm" % side, elbow - shoulder)
-	_point("mixamorig_%sForeArm" % side, "mixamorig_%sHand" % side, shoulder + way * span - elbow)
-	_point("mixamorig_%sHand" % side, "mixamorig_%sHandMiddle4" % side, FINGERS * outward)
-
-
-func _origin_of(bone_name: String) -> Vector3:
-	return get_skeleton().get_bone_global_pose(get_skeleton().find_bone(bone_name)).origin
-
-
-func _hold_straight(bone_name: String) -> void:
-	var skeleton: Skeleton3D = get_skeleton()
-	var bone: int = skeleton.find_bone(bone_name)
-	var pose: Transform3D = skeleton.get_bone_global_pose(bone)
-	pose.basis = pose.basis.orthonormalized().slerp(skeleton.get_bone_global_rest(bone).basis.orthonormalized(), _share)
-	skeleton.set_bone_global_pose(bone, pose)
-
-
-func _point(bone_name: String, tip_name: String, wanted: Vector3) -> void:
-	var skeleton: Skeleton3D = get_skeleton()
-	var bone: int = skeleton.find_bone(bone_name)
-	var pose: Transform3D = skeleton.get_bone_global_pose(bone)
-	var turn: Quaternion = Quaternion((_origin_of(tip_name) - pose.origin).normalized(), wanted.normalized())
-	pose.basis = Basis(Quaternion.IDENTITY.slerp(turn, _share)) * pose.basis
-	skeleton.set_bone_global_pose(bone, pose)
+	Limb.reach(skeleton, ["mixamorig_%sArm" % side, "mixamorig_%sForeArm" % side, "mixamorig_%sHand" % side], skeleton.to_local(grip), ELBOWS_OUT * outward, _share)
+	Limb.point(skeleton, "mixamorig_%sHand" % side, "mixamorig_%sHandMiddle4" % side, FINGERS * outward, _share)

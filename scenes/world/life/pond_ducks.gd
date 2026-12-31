@@ -10,10 +10,14 @@ const LARGEST_ROUND: Vector2 = Vector2(5.4, 2.0)
 const SMALLEST_ROUND: float = 0.45
 const BOB: float = 0.03
 const BOB_RATE: float = 2.0
+const HURRIES_AT: float = 1.1
+const TURNS_IN: float = 3.0
+const BARELY_MOVES: float = 0.02
 
 @export var auto_advance: bool = true
 
 var path: Callable = _round_the_pond
+var keeps_clear: Callable = func(spot: Vector3, _seconds: float) -> Vector3: return spot
 var time: float = 0.0
 var ducks: Array[Critter] = []
 
@@ -25,7 +29,8 @@ func _ready() -> void:
 		add_child(duck)
 		duck.set_process(false)
 		ducks.append(duck)
-	_place()
+		duck.position = path.call(float(i) / COUNT, time)
+	_swim(0.0)
 
 
 func _process(delta: float) -> void:
@@ -37,15 +42,18 @@ func advance(seconds: float) -> void:
 	time += seconds
 	for duck: Critter in ducks:
 		duck.advance(seconds)
-	_place()
+	_swim(seconds)
 
 
-func _place() -> void:
+func _swim(seconds: float) -> void:
 	for i: int in ducks.size():
-		var here: Vector3 = path.call(float(i) / COUNT, time)
-		var ahead: Vector3 = path.call(float(i) / COUNT, time + 0.1)
+		var before: Vector3 = ducks[i].position * Vector3(1.0, 0.0, 1.0)
+		var wanted: Vector3 = path.call(float(i) / COUNT, time)
+		var here: Vector3 = keeps_clear.call(before.move_toward(wanted, HURRIES_AT * seconds), seconds)
+		var way: Vector3 = here - before
+		if way.length() > BARELY_MOVES * seconds:
+			ducks[i].rotation.y = lerp_angle(ducks[i].rotation.y, atan2(way.x, way.z), minf(1.0, TURNS_IN * seconds))
 		ducks[i].position = here + Vector3.UP * (sin(time * BOB_RATE + float(i)) * BOB - LEGS_UNDER_WATER)
-		ducks[i].rotation.y = atan2(ahead.x - here.x, ahead.z - here.z)
 
 
 static func _round_the_pond(share: float, when: float) -> Vector3:
