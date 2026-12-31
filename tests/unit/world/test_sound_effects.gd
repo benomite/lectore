@@ -29,7 +29,7 @@ func _exercise() -> FakeExercise:
 
 func test_the_postman_makes_footsteps_while_walking() -> void:
 	_postman(Vector3(1, 0, 0))
-	await wait_physics_frames(75)  # ~1,25 s à 3,5 m/s : plus de trois foulées
+	await wait_physics_frames(120)
 	assert_gt(sound.played.count(&"step"), 2, "un pas à chaque foulée")
 	assert_lt(sound.played.count(&"step"), 8, "pas une mitraillette")
 

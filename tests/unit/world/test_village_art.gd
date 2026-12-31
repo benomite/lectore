@@ -101,11 +101,13 @@ func test_the_postman_is_a_painted_character_with_a_real_depth() -> void:
 	assert_false(postman.bike().visible, "le vélo n'est là qu'une fois donné")
 
 
-func test_the_postman_runs_when_he_moves_and_breathes_when_he_waits() -> void:
+func test_the_postman_walks_then_runs_when_he_insists_and_breathes_when_he_waits() -> void:
 	assert_eq(postman.character().pose, &"stand")
 	postman.controlled = false
 	postman.walk_direction = Vector3.RIGHT
-	await wait_physics_frames(2)
+	await wait_physics_frames(6)
+	assert_eq(postman.character().pose, &"walk")
+	await wait_physics_frames(60)
 	assert_eq(postman.character().pose, &"run")
 	postman.on_bike = true
 	assert_eq(postman.character().pose, &"sit", "assis sur la selle")

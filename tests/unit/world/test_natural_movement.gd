@@ -110,3 +110,15 @@ func test_a_new_painting_is_painted_on_the_easel_instead_of_being_squeezed() -> 
 		assert_eq(figure.card().scale, Vector3.ONE)
 	var paint: ShaderMaterial = (figure.card().mesh as QuadMesh).material as ShaderMaterial
 	assert_eq(paint.get_shader_parameter(&"wind_reach"), 0.0, "un tableau sur un chevalet ne plie pas au vent")
+
+
+func test_an_inhabitant_arrives_without_copying_a_heavy_mesh_so_the_picture_never_freezes() -> void:
+	var model: PackedScene = preload("res://assets/models/meshy/personnages/mme_farine.glb")
+	var first: PaintedCharacter = PaintedCharacter.named(model, 1.6)
+	var second: PaintedCharacter = PaintedCharacter.named(model, 1.6)
+	add_child_autofree(first)
+	add_child_autofree(second)
+	var one: MeshInstance3D = KitModel.meshes(first.figure)[0]
+	var other: MeshInstance3D = KitModel.meshes(second.figure)[0]
+	assert_eq(one.mesh, other.mesh)
+	assert_ne(one.get_active_material(0), other.get_active_material(0))

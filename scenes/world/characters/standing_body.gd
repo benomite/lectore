@@ -34,8 +34,7 @@ static func of(model: PackedScene, figure: Node3D) -> StandingBody:
 	for mesh: MeshInstance3D in KitModel.meshes(figure):
 		var bounds: AABB = mesh.mesh.get_aabb()
 		var paint: ShaderMaterial = mesh.get_active_material(0).duplicate() as ShaderMaterial
-		mesh.mesh = mesh.mesh.duplicate() as Mesh
-		mesh.mesh.surface_set_material(0, paint)
+		mesh.set_surface_override_material(0, paint)
 		paint.set_shader_parameter(&"anchor_y", bounds.position.y)
 		paint.set_shader_parameter(&"tall", bounds.size.y)
 		paint.set_shader_parameter(&"neck", NECK_HEIGHT)

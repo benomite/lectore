@@ -93,7 +93,7 @@ func start(request: ExerciseRequest) -> void:
 
 ## Le moulin
 
-L'écran-titre est dans `scenes/title/` : `TitleScreen` écrit les mots, `BarePaper` est la feuille qui laisse voir le tableau, `MillPainting` et `VillagePainting` (`LivingPainting`) sont les deux lieux, chacun dans son propre `World3D`. Ils n'existent que tant que le titre est montré.
+L'écran-titre est dans `scenes/title/` : `TitleScreen` écrit les mots, `BarePaper` est la feuille qui laisse voir le tableau. **Le tableau est le lieu lui-même** : `main.gd` prépare `MillScene` et `RoundScene` derrière la feuille blanche (`waits_on_the_title`), `LivingPainting` en accroche un et endort l'autre, et le clic le réveille (`wake`). Il n'y a donc rien à charger au moment d'entrer. Chaque lieu a son propre `World3D`.
 
 `scenes/mill/` est un lieu complet et indépendant du village ; `MillScene` (`mill.gd`) l'assemble.
 
@@ -102,8 +102,10 @@ L'écran-titre est dans `scenes/title/` : `TitleScreen` écrit les mots, `BarePa
 | `works/` | la mécanique : `MillWorks` (logique pure de l'eau, de la roue, du rouet et du panier, testée seule), vannes, roue |
 | `land/` | plan, relief, sol et eaux, tirés de `data/mill/map.json` |
 | `outdoors/`, `indoors/` | ce qui se voit et se touche dehors et dedans |
-| `reading/` | les papiers, la page qu'on lit, l'étiquette du carnet |
-| `people/` | l'habitante |
+| `reading/` | les papiers et la page qu'on lit |
+| `bag/` | la besace : le carnet et les objets trouvés, qu'on en sort à la main |
+| `threshold/` | la porte qu'on pousse et qu'on franchit |
+| `people/` | l'habitante : ses humeurs, ses gestes, ses promenades ; elle ne parle que par ses enregistrements (`Speech.play_recording`) |
 | `mill_story.gd` | ce qui a été lu et fait, sauvegardé dans `user://save/mill.json` |
 | `mill_curiosities.gd` | la liste de tout ce qui répond quand on le touche |
 | `mill_daylight.gd`, `free_camera.gd` | la lumière qui avance avec l'histoire, la caméra que le joueur tourne |

@@ -471,7 +471,7 @@ static func _crank() -> PackedFloat32Array:
 
 
 static func _door() -> PackedFloat32Array:
-	var out: PackedFloat32Array = _silence(1.5)
+	var out: PackedFloat32Array = _silence(1.3)
 	_mix(out, 0.0, _pluck(210.0, 0.12, 40.0), 0.7)
 	for groan: int in 5:
 		_mix(out, 0.16 + 0.17 * groan, _glide(118.0 + 14.0 * groan, 132.0 + 17.0 * groan, 0.2), 0.16)

@@ -46,7 +46,7 @@ func test_the_game_opens_on_main_which_shows_the_title_screen() -> void:
 	var main: Main = (load("res://scenes/main/main.tscn") as PackedScene).instantiate() as Main
 	main.autostart_round = false
 	add_child_autofree(main)
-	await wait_process_frames(2)
+	await wait_until(main.title().mill_button().has_focus, 5.0)
 	assert_true(main.title().visible, "l'écran titre")
-	assert_true(main.title().mill_button().has_focus(), "« Aller au moulin » a le focus")
-	assert_null(main.round_scene, "aucune tournée ne part seule")
+	assert_true(main.title().mill_button().has_focus(), "« Le moulin » a le focus")
+	assert_false(main.is_playing(), "aucune tournée ne part seule")
