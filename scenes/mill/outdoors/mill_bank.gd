@@ -31,6 +31,7 @@ var for_sale: Node3D
 var bottle: Node3D
 var cabin: Cabin
 var flock: BirdFlock
+var enclosure: Enclosure
 
 var _around_the_island: StaticBody3D
 
@@ -43,6 +44,8 @@ func _init(mill_works: MillWorks, mill_story: MillStory, ink: ShaderMaterial) ->
 
 func _ready() -> void:
 	_lay_the_ground()
+	enclosure = Enclosure.around(MillPlan.enclosure, MillRelief.height_at, MillPlan.distance_to_river, MillRelief.RIVER_LEVEL)
+	add_child(enclosure)
 	add_child(waters)
 	_stand_the_house()
 	_build_the_race_and_the_wheel()
@@ -88,14 +91,6 @@ func _lay_the_ground() -> void:
 	land.mesh = MillRelief.sculpted().mesh
 	land.material_override = ground.material()
 	add_child(land)
-	var inside: Rect2 = MillPlan.edges
-	var fences: Array[CollisionShape3D] = []
-	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-		var fence: CollisionShape3D = Solids.box(Vector3(1.0 if side.x != 0.0 else 80.0, 30.0, 1.0 if side.y != 0.0 else 80.0))
-		var middle: Vector2 = inside.get_center() + side * inside.size * 0.5
-		fence.position = Vector3(middle.x, 0.0, middle.y)
-		fences.append(fence)
-	Solids.furniture(self, fences)
 
 
 func _stand_the_house() -> void:

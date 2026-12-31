@@ -46,6 +46,7 @@ func of_kind(kind: StringName) -> Curiosity:
 func _process(_delta: float) -> void:
 	of_kind(&"word_4").is_open = _works.is_meadow_dry()
 	of_kind(&"crank").is_open = not _story.has(&"crank")
+	of_kind(&"field_gate").is_open = not _scene.bank.enclosure.gates[0].is_open()
 	of_kind(&"swing").is_open = _scene.bank.swing.rider == null
 
 
@@ -73,6 +74,7 @@ func _on_the_bank(bank: MillBank) -> void:
 	_written("word_4", bank.cabin, Vector3(0.35, 0.0, -0.4)).low()
 	_written("word_5", self, Vector3(bank.bottle.position.x, 0.0, bank.bottle.position.z), -0.2)
 	_written("apple_tree", self, bank.at("apple_tree").origin + Vector3(0.7, 0.0, -0.5), -0.2)
+	_add(&"field_gate", bank.enclosure.gates[0], Vector3(1.9, 0.0, 0.0), 0.5).heard(&"knock").reacting(func(_by: Postman) -> void: bank.enclosure.gates[0].rattle())
 	_add(&"boat", bank.boat, Vector3.ZERO, 1.6).reacting(_scene.board_the_boat).after_the_others()
 	_add(&"swing", bank.swing, Vector3.ZERO).reacting(bank.swing.carry)
 	_add(&"washing_line", bank.washing, Vector3.ZERO, 0.6).heard(&"rustle").reacting(func(_by: Postman) -> void: bank.washing.flap())

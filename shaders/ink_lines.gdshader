@@ -6,9 +6,11 @@ const int MOST_WATERS = 3;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler2D normal_texture : hint_normal_roughness_texture, filter_nearest, repeat_disable;
 uniform vec4 ink_color : source_color = vec4(0.290, 0.231, 0.196, 1.0);
-uniform float ink_opacity : hint_range(0.0, 1.0) = 0.75;
+uniform float ink_opacity : hint_range(0.0, 1.0) = 0.62;
 uniform float line_width_px = 1.4;
-uniform float hand_tremble_px = 1.2;
+uniform float hand_tremble_px = 1.8;
+uniform vec4 paper_color : source_color = vec4(0.984, 0.965, 0.922, 1.0);
+uniform float reserved_white = 0.8;
 uniform float faded_from = 14.0;
 uniform float faded_at = 60.0;
 uniform vec4 water_bounds[MOST_WATERS];
@@ -79,6 +81,9 @@ void fragment() {
 	float far = 1.0 - smoothstep(faded_from, faded_at, nearest) * 0.8;
 	bool drawn = is_already_drawn_in_ink(uv, here) || is_already_drawn_in_ink(uv - dx, left) || is_already_drawn_in_ink(uv + dx, right)
 			|| is_already_drawn_in_ink(uv - dy, up) || is_already_drawn_in_ink(uv + dy, down);
-	ALBEDO = ink_color.rgb;
-	ALPHA = clamp(max(silhouette, crease) * pen_pressure, 0.0, 1.0) * ink_opacity * far * (drawn || is_under_water(uv, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX) ? 0.0 : 1.0);
+	float wet = drawn || is_under_water(uv, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX) ? 0.0 : 1.0;
+	float is_left_unpainted = smoothstep(0.56, 0.64, vnoise(at * 0.013 + 40.0)) * silhouette;
+	float line = clamp(max(silhouette, crease) * pen_pressure, 0.0, 1.0) * ink_opacity * far;
+	ALBEDO = mix(ink_color.rgb, paper_color.rgb, is_left_unpainted);
+	ALPHA = mix(line, reserved_white * far, is_left_unpainted) * wet;
 }

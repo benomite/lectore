@@ -10,6 +10,7 @@ const ROUNDED_CORNERS: float = 1.8
 static var map: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MAP_PATH))
 static var bounds: Rect2 = _area(map["bounds"])
 static var edges: Rect2 = _area(map["edges"])
+static var enclosure: Array[PackedVector2Array] = walls(map["enclosure"])
 static var square: Array[Vector3] = spots(map["square"])
 static var pond: Rect2 = _area(map["pond"])
 static var river: RiverCourse = RiverCourse.new(map["river"], crossings_of_kind(RiverCrossing.BRIDGE))
@@ -56,6 +57,13 @@ static func points(written: Array) -> PackedVector2Array:
 	for spot: Array in written:
 		line.append(Vector2(spot[0], spot[1]))
 	return line
+
+
+static func walls(written: Array) -> Array[PackedVector2Array]:
+	var read: Array[PackedVector2Array] = []
+	for wall: Array in written:
+		read.append(points(wall))
+	return read
 
 
 static func spots(written: Array) -> Array[Vector3]:

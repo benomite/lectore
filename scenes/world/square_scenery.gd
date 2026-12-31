@@ -1,7 +1,6 @@
 class_name SquareScenery
 extends Node3D
 
-const VILLAGE_EDGES: StringName = &"Edges"
 
 const FOUNTAIN_MODEL: PackedScene = preload("res://assets/models/meshy/fontaine.glb")
 const FOUNTAIN_POSITION: Vector3 = Vector3(-6.5, 0.0, 3.4)
@@ -117,8 +116,6 @@ static func _plots_of(houses: Array[Vector4], enlarged: float) -> Array[Building
 static func footprints(place: Node3D) -> Array[Rect2]:
 	var taken: Array[Rect2] = []
 	for solid: Node in place.find_children("*", "StaticBody3D", true, false):
-		if solid.name == VILLAGE_EDGES:
-			continue
 		for shape: Node in solid.find_children("*", "CollisionShape3D", false, false):
 			var box: BoxShape3D = (shape as CollisionShape3D).shape as BoxShape3D
 			if box != null:

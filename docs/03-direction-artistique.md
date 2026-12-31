@@ -64,7 +64,7 @@ Le rendu technique est détaillé dans [04](04-architecture-godot.md#rendu-aquar
 - Un plan sans angle droit (`data/village_map.json`, lu par `VillagePlan`) : place aux bords arrondis, rues courbes, rivière qui serpente, maisons tournées chacune à sa façon.
 - Jamais d'image plate debout dans le village. Deux exceptions qui sont plates dans la vraie vie : les fanions de la fête et la peinture posée sur le chevalet des énigmes (`MagicEasel`). Les fleurs des prés sont des touffes de trois plans croisés.
 - Les exercices se jouent devant la vraie maison livrée (`Doorstep`), jamais dans un décor à part.
-- Effet aquarelle en post-traitement **du seul monde 3D** (grain papier, bords mouillés, quantification douce de la palette).
+- Effet aquarelle en post-traitement **du seul monde 3D** (touches de pinceau, auréoles, bords séchés, granulation dans les creux du papier).
 - Tous les textes sont dessinés **après** et **par-dessus** ce post-traitement.
 
 ## Génération des images

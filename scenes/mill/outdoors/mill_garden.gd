@@ -90,7 +90,7 @@ func _shore_spots() -> Array[Vector3]:
 func _wheat_field() -> Array[Vector3]:
 	var spots: Array[Vector3] = []
 	for i: int in WHEAT_COUNT:
-		var spot: Vector2 = Vector2(-4.5 + (i % 50) * 0.62, 19.5 + (i / 50) * 0.75) + Vector2(_chance.randf_range(-0.15, 0.15), _chance.randf_range(-0.12, 0.12))
+		var spot: Vector2 = Vector2(-4.5 + (i % 50) * 0.62, 22.6 + (i / 50) * 0.75) + Vector2(_chance.randf_range(-0.15, 0.15), _chance.randf_range(-0.12, 0.12))
 		spots.append(MillRelief.on_ground(spot))
 	return spots
 
@@ -108,7 +108,7 @@ func _plant_the_countryside() -> void:
 
 
 func _is_free(spot: Vector2) -> bool:
-	return ground.distance_to_path(spot) > CLEAR_OF_PATHS and MillPlan.distance_to_water(spot) > 0.5 and not MillPlan.house_plot().grow(0.4).has_point(spot) \
+	return ground.distance_to_path(spot) > CLEAR_OF_PATHS and MillPlan.distance_to_line(spot, MillPlan.enclosure[0]) > 0.4 and MillPlan.distance_to_water(spot) > 0.5 and not MillPlan.house_plot().grow(0.4).has_point(spot) \
 			and MillPlan.distance_to_line(spot, MillPlan.headrace) > 1.2
 
 

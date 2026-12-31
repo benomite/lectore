@@ -227,7 +227,7 @@ func _look_for_trouble(mill: MillScene, delta: float) -> void:
 			nearby[thing.kind] = true
 	if not here.is_finite():
 		_complain("the postman is nowhere")
-	if not inside and not MillPlan.edges.grow(0.6).has_point(spot):
+	if not inside and not MillPlan.is_in_the_meadow(spot) and not mill._is_crossing:
 		_complain("out of the map", here)
 	if walker.controlled and not is_carried and not walker.swimming and not mill._is_crossing:
 		var ground: float = walker.walk_height.call(spot)

@@ -52,7 +52,7 @@ func test_post_office_is_the_tallest_building_and_keeps_its_props() -> void:
 	assert_true(office.get_node("Postbox") is PaintedModel and office.get_node("Parcel") is PaintedModel, "elle garde sa boîte et son colis")
 
 
-const PAINTED_BY_THEIR_SHADER: Array[StringName] = [&"Ground", &"InkLines", &"River", &"PondWater", &"Paper"]
+const PAINTED_BY_THEIR_SHADER: Array[StringName] = [&"Ground", &"InkLines", &"PigmentLayer", &"River", &"PondWater", &"Paper"]
 
 
 func test_no_flat_colored_placeholder_is_drawn() -> void:
@@ -89,7 +89,7 @@ func test_the_mailbox_and_the_parcel_have_a_real_depth() -> void:
 func test_no_flat_picture_stands_in_the_village() -> void:
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh: MeshInstance3D = node as MeshInstance3D
-		if mesh.name == &"InkLines" or not mesh.mesh is QuadMesh:
+		if mesh.name in PAINTED_BY_THEIR_SHADER or not mesh.mesh is QuadMesh:
 			continue
 		var material: ShaderMaterial = mesh.mesh.surface_get_material(0) as ShaderMaterial
 		assert_false(material != null and material.shader == PaintedGroup.CARD_SHADER, "%s est une image plate" % mesh.get_path())

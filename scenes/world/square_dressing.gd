@@ -13,15 +13,16 @@ var light: MovingLight
 var garden: VillageGarden
 var ground: VillageGround
 var water: VillageWater
+var enclosure: Enclosure
 
 
 func _enter_tree() -> void:
 	_stand_the_houses()
 	_seat_the_path_decor()
-	_fence_the_village()
 
 
 func _ready() -> void:
+	_wall_the_village_in()
 	_paint_ground()
 	_fill_the_water()
 	KitModel.paint_scene_models(self)
@@ -46,11 +47,9 @@ func _seat_the_path_decor() -> void:
 		piece.position = VillageRelief.on_ground(Vector3(piece.position.x, 0.0, piece.position.z))
 
 
-func _fence_the_village() -> void:
-	var inside: Rect2 = VillagePlan.edges
-	var middle: Vector2 = inside.get_center()
-	for fence: Array in [["North", middle.x, inside.position.y], ["South", middle.x, inside.end.y], ["West", inside.position.x, middle.y], ["East", inside.end.x, middle.y]]:
-		(get_node("Edges/%s" % fence[0]) as Node3D).position = Vector3(fence[1], 1.0, fence[2])
+func _wall_the_village_in() -> void:
+	enclosure = Enclosure.around(VillagePlan.enclosure, VillageRelief.height_at, VillagePlan.river.distance_to, VillageRelief.RIVER_LEVEL)
+	add_child(enclosure)
 
 
 func _paint_ground() -> void:

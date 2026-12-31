@@ -23,6 +23,7 @@
 [ext_resource type="Shader" path="res://shaders/painted_sky.gdshader" id="30_sky"]
 [ext_resource type="Texture2D" path="res://assets/art/decors/ciel_v1.png" id="31_sky_painting"]
 [ext_resource type="Shader" path="res://shaders/ink_lines.gdshader" id="32_ink"]
+[ext_resource type="Shader" path="res://shaders/pigment_layer.gdshader" id="33_pigment"]
 
 [sub_resource type="ShaderMaterial" id="Mat_sky"]
 shader = ExtResource("30_sky")
@@ -30,6 +31,14 @@ shader_parameter/painting = ExtResource("31_sky_painting")
 
 [sub_resource type="Sky" id="Sky"]
 sky_material = SubResource("Mat_sky")
+
+[sub_resource type="ShaderMaterial" id="Mat_pigment"]
+render_priority = 90
+shader = ExtResource("33_pigment")
+
+[sub_resource type="QuadMesh" id="Mesh_pigment"]
+material = SubResource("Mat_pigment")
+size = Vector2(2, 2)
 
 [sub_resource type="ShaderMaterial" id="Mat_ink"]
 render_priority = 100
@@ -55,12 +64,6 @@ fog_depth_begin = 8.0
 fog_depth_end = 160.0
 fog_sky_affect = 0.0
 
-[sub_resource type="BoxShape3D" id="Shape_long_edge"]
-size = Vector3(110, 30, 1)
-
-[sub_resource type="BoxShape3D" id="Shape_short_edge"]
-size = Vector3(1, 30, 80)
-
 [sub_resource type="BoxShape3D" id="Shape_village_zone"]
 size = Vector3(140, 50, 110)
 
@@ -78,21 +81,6 @@ shadow_enabled = true
 shadow_blur = 2.5
 
 [node name="Ground" type="MeshInstance3D" parent="."]
-
-[node name="Edges" type="StaticBody3D" parent="."]
-collision_layer = 4
-
-[node name="North" type="CollisionShape3D" parent="Edges"]
-shape = SubResource("Shape_long_edge")
-
-[node name="South" type="CollisionShape3D" parent="Edges"]
-shape = SubResource("Shape_long_edge")
-
-[node name="West" type="CollisionShape3D" parent="Edges"]
-shape = SubResource("Shape_short_edge")
-
-[node name="East" type="CollisionShape3D" parent="Edges"]
-shape = SubResource("Shape_short_edge")
 
 [node name="PostOffice" parent="." instance=ExtResource("2_building")]
 model = ExtResource("16_post_office")
@@ -257,3 +245,8 @@ target = NodePath("../Postman")
 extra_cull_margin = 16384.0
 cast_shadow = 0
 mesh = SubResource("Mesh_ink")
+
+[node name="PigmentLayer" type="MeshInstance3D" parent="Camera"]
+extra_cull_margin = 16384.0
+cast_shadow = 0
+mesh = SubResource("Mesh_pigment")

@@ -40,6 +40,9 @@ func _ready() -> void:
 	if _clips == null:
 		_body = StandingBody.of(model, figure)
 		add_child(_body)
+	var face: CrispFace = CrispFace.of(height, skeleton())
+	if face.get_parent() == null:
+		add_child(face)
 
 
 func _process(delta: float) -> void:
@@ -110,7 +113,7 @@ func _nod_while_talking(delta: float) -> void:
 
 
 func skeleton() -> Skeleton3D:
-	return figure.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	return figure.find_child("*Skeleton3D*", true, false) as Skeleton3D
 
 
 func look_toward(spot: Vector3) -> void:

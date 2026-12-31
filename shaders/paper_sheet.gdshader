@@ -65,7 +65,7 @@ void fragment() {
 	line *= smoothstep(0.12, 0.3, vnoise(vec2(along * 9.0, at.y * 30.0))) * away_from_the_words;
 	paint = mix(paint, wash_color.rgb, line);
 	ALBEDO = vec3(1.0);
-	ROUGHNESS = 1.0;
+	ROUGHNESS = 0.5;
 	SPECULAR = 0.0;
 }
 

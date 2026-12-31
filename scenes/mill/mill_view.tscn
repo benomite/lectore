@@ -7,6 +7,7 @@
 [ext_resource type="Shader" path="res://shaders/painted_sky.gdshader" id="30_sky"]
 [ext_resource type="Texture2D" path="res://assets/art/decors/ciel_v1.png" id="31_sky_painting"]
 [ext_resource type="Shader" path="res://shaders/ink_lines.gdshader" id="32_ink"]
+[ext_resource type="Shader" path="res://shaders/pigment_layer.gdshader" id="33_pigment"]
 
 [sub_resource type="ShaderMaterial" id="Mat_post"]
 shader = ExtResource("1_post")
@@ -24,6 +25,14 @@ shader = ExtResource("32_ink")
 
 [sub_resource type="QuadMesh" id="Mesh_ink"]
 material = SubResource("Mat_ink")
+size = Vector2(2, 2)
+
+[sub_resource type="ShaderMaterial" id="Mat_pigment"]
+render_priority = 90
+shader = ExtResource("33_pigment")
+
+[sub_resource type="QuadMesh" id="Mesh_pigment"]
+material = SubResource("Mat_pigment")
 size = Vector2(2, 2)
 
 [sub_resource type="Environment" id="Env"]
@@ -57,7 +66,7 @@ script = ExtResource("2_crisp")
 [node name="World" type="SubViewport" parent="."]
 own_world_3d = true
 handle_input_locally = false
-msaa_3d = 2
+msaa_3d = 1
 size = Vector2i(1920, 1080)
 render_target_update_mode = 4
 
@@ -84,3 +93,8 @@ script = ExtResource("4_camera")
 extra_cull_margin = 16384.0
 cast_shadow = 0
 mesh = SubResource("Mesh_ink")
+
+[node name="PigmentLayer" type="MeshInstance3D" parent="World/Camera"]
+extra_cull_margin = 16384.0
+cast_shadow = 0
+mesh = SubResource("Mesh_pigment")

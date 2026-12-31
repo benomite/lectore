@@ -1,48 +1,36 @@
 shader_type canvas_item;
-// Post-traitement aquarelle du SEUL monde 3D (ADR 0002).
-// Posé sur le SubViewportContainer qui affiche le SubViewport 3D. Les mots écrits sur les feuilles du
-// village (`sheet_corners`, voir CrispWords) en ressortent intacts, au pixel près (invariant n°3).
-// Une seule passe. Coût : 9 lectures de texture (1 + 8 Sobel, réutilisées pour la bavure et l'effacement du détail),
-// 6 fbm de 3 octaves (bavure x2, lavis, nappes, flaques, papier) = 18 vnoise ; la palette ajoute 4 distances.
 
-uniform vec4 paper_color : source_color = vec4(0.969, 0.941, 0.882, 1.0);
-uniform vec4 edge_color : source_color = vec4(0.290, 0.231, 0.196, 1.0); // sépia
+const int SPOKES = 16;
+const int RINGS = 3;
 
-// Palette du carnet (docs/03) : ocre, sauge, terracotta, bleu doux.
-uniform vec4 palette_ochre : source_color = vec4(0.914, 0.725, 0.431, 1.0);
-uniform vec4 palette_sage : source_color = vec4(0.655, 0.769, 0.478, 1.0);
-uniform vec4 palette_terracotta : source_color = vec4(0.851, 0.510, 0.420, 1.0);
-uniform vec4 palette_blue : source_color = vec4(0.498, 0.655, 0.788, 1.0);
-uniform float palette_mix = 0.3;     // 0 = couleurs d'origine, 1 = collées à la palette (le papier est épargné)
+uniform vec4 paper_color : source_color = vec4(0.984, 0.965, 0.922, 1.0);
+uniform vec4 cool_shadow : source_color = vec4(0.53, 0.60, 0.86, 1.0);
 
-uniform float bleed_px = 3.0;          // amplitude des bavures de forme (pixels)
-uniform float bleed_scale = 0.012;     // taille des ondulations des bavures
-uniform float wet_bleed = 0.3;       // bords humides : la couleur coule au-delà du trait (0 = net)
-uniform float edge_strength = 0.3;    // assombrissement des bords de formes
-uniform float edge_width_px = 2.0;
-uniform float quantize_levels = 12.0;  // paliers par canal
-uniform float quantize_mix = 0.05;     // 0 = aucune quantification, 1 = franche
-uniform float wash_variation = 0.07;   // grands lavis : l'aplat varie en larges nappes de teinte et de clarté
-uniform float wash_scale = 0.004;      // taille des nappes
-uniform float detail_soften = 0.6;     // le détail fin des textures s'efface dans les aplats (0 = intact)
-uniform float edge_threshold = 0.45;   // seuls les vrais contours de formes comptent, pas les joints des textures
-uniform float wash = 0.02;             // lavis : le pigment est dilué, le papier transparaît
-uniform float pool_edge = 0.25;       // pigment qui s'accumule le long des bords
-uniform float pool_flat = 0.03;       // pigment qui se dépose en flaques dans les aplats
-uniform float pool_scale = 0.012;      // taille des flaques
-uniform float grain_strength = 0.05;  // grain du papier
-uniform float grain_scale = 0.9;
-uniform float pigment_strength = 1.22;
-uniform vec4 pigment_pivot : source_color = vec4(0.95, 0.94, 0.90, 1.0);
-uniform float grain_pigment = 0.6;     // le pigment se loge dans le creux du grain (0 = grain uniforme)
+uniform float tremble_px = 3.2;
+uniform float tremble_scale = 0.014;
+uniform float brush_px = 6.0;
+uniform float brush_firmness = 700.0;
+uniform float fine_detail = 0.14;
+
+uniform float dilution = 0.88;
+uniform float freshness = 1.32;
+uniform float shadow_glaze = 0.34;
+
+uniform float dried_edge_px = 7.0;
+uniform float dried_edge = 3.6;
+uniform float granulation = 0.42;
+uniform float paper_relief = 0.055;
 
 global uniform vec4 daylight_on_words : source_color;
 uniform int sheet_count = 0;
+uniform int painted_sheet_count = 0;
 uniform vec2 sheet_corners[128];
+uniform int face_count = 0;
+uniform vec3 faces[16];
 uniform vec4 sheet_paper : source_color = vec4(0.961, 0.910, 0.800, 1.0);
 uniform vec4 sheet_ink : source_color = vec4(0.141, 0.110, 0.090, 1.0);
 
-bool is_on_a_sheet(vec2 at) {
+int sheet_under(vec2 at) {
 	for (int sheet = 0; sheet < sheet_count; sheet++) {
 		vec2 last = sheet_corners[sheet * 4 + 3];
 		int right_turns = 0;
@@ -54,10 +42,10 @@ bool is_on_a_sheet(vec2 at) {
 			last = next;
 		}
 		if (right_turns == 4 || right_turns == 0) {
-			return true;
+			return sheet;
 		}
 	}
-	return false;
+	return -1;
 }
 
 bool is_ink_or_paper(vec3 color) {
@@ -97,86 +85,93 @@ float luma(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));
 }
 
-float palette_weight(vec3 c, vec3 tone) {
-	float d = distance(c, tone);
-	return exp(-d * d * 30.0);
+vec3 with_pigment(vec3 color, float load) {
+	return clamp(color - (color - color * color) * (load - 1.0), 0.0, 1.0);
 }
 
-vec3 soft_palette(vec3 c) {
-	float wo = palette_weight(c, palette_ochre.rgb);
-	float ws = palette_weight(c, palette_sage.rgb);
-	float wt = palette_weight(c, palette_terracotta.rgb);
-	float wb = palette_weight(c, palette_blue.rgb);
-	float total = wo + ws + wt + wb;
-	vec3 tone = (palette_ochre.rgb * wo + palette_sage.rgb * ws + palette_terracotta.rgb * wt + palette_blue.rgb * wb) / max(total, 0.0001);
-	return mix(c, tone, clamp(total, 0.0, 1.0));
+float nearness_to_a_face(vec2 at) {
+	float near = 0.0;
+	for (int i = 0; i < face_count; i++) {
+		near = max(near, 1.0 - smoothstep(0.75, 1.25, distance(at, faces[i].xy) / faces[i].z));
+	}
+	return near;
+}
+
+vec3 brushed(sampler2D world, vec2 uv, vec2 reach) {
+	vec3 middle = texture(world, uv).rgb;
+	vec3 total[SPOKES];
+	vec3 squares[SPOKES];
+	for (int spoke = 0; spoke < SPOKES; spoke++) {
+		float turn = TAU * float(spoke) / float(SPOKES);
+		vec2 way = vec2(cos(turn), sin(turn)) * reach;
+		float shorter = spoke % 2 == 0 ? 1.0 : 0.84;
+		total[spoke] = vec3(0.0);
+		squares[spoke] = vec3(0.0);
+		for (int ring = 1; ring <= RINGS; ring++) {
+			vec3 seen = texture(world, uv + way * shorter * float(ring) / float(RINGS)).rgb;
+			total[spoke] += seen;
+			squares[spoke] += seen * seen;
+		}
+	}
+	vec3 laid = vec3(0.0);
+	float weights = 0.0;
+	float samples = float(RINGS * 3 + 1);
+	for (int spoke = 0; spoke < SPOKES; spoke += 2) {
+		int before = (spoke + SPOKES - 1) % SPOKES;
+		vec3 mean = (middle + total[before] + total[spoke] + total[spoke + 1]) / samples;
+		vec3 mean_square = (middle * middle + squares[before] + squares[spoke] + squares[spoke + 1]) / samples;
+		float unevenness = dot(max(mean_square - mean * mean, vec3(0.0)), vec3(1.0));
+		float weight = 1.0 / pow(1.0 + unevenness * brush_firmness, 4.0);
+		laid += mean * weight;
+		weights += weight;
+	}
+	return laid / weights;
+}
+
+float wetness_around(sampler2D world, vec2 uv, vec2 reach) {
+	float sum = 0.0;
+	for (int i = 0; i < 8; i++) {
+		float turn = TAU * float(i) / 8.0 + 0.3;
+		sum += luma(texture(world, uv + vec2(cos(turn), sin(turn)) * reach * (i % 2 == 0 ? 1.0 : 0.55)).rgb);
+	}
+	return sum / 8.0;
+}
+
+float paper_height(vec2 p) {
+	return vnoise(p * 0.42) * 0.45 + vnoise(p * 0.95 + 19.0) * 0.35 + hash(p) * 0.2;
 }
 
 void fragment() {
 	vec2 px = TEXTURE_PIXEL_SIZE;
-	vec2 p = UV / px; // coordonnées en pixels
+	vec2 p = UV / px;
+	int sheet = sheet_under(p);
+	float written = sheet >= 0 ? 1.0 : 0.0;
+	float careful = max(written, nearness_to_a_face(p));
 
-	// 1. Bavures de forme : distorsion de l'image par un bruit basse fréquence.
-	vec2 n = vec2(fbm(p * bleed_scale), fbm(p * bleed_scale + vec2(37.0, 11.0))) - 0.5;
-	vec2 uv = UV + n * 2.0 * bleed_px * px;
-	vec3 c = texture(TEXTURE, uv).rgb;
+	vec2 hand = vec2(fbm(p * tremble_scale), fbm(p * tremble_scale + vec2(37.0, 11.0))) - 0.5;
+	hand += (vec2(vnoise(p * 0.11), vnoise(p * 0.11 + 53.0)) - 0.5) * 0.35;
+	vec2 uv = UV + hand * 2.0 * tremble_px * (1.0 - careful) * px;
 
-	// 2. Voisinage (8 lectures) : Sobel sur la luminance pour les bords, moyenne des couleurs pour la bavure humide.
-	vec2 e = px * edge_width_px;
-	vec3 ctl = texture(TEXTURE, uv + vec2(-e.x, -e.y)).rgb;
-	vec3 ct = texture(TEXTURE, uv + vec2(0.0, -e.y)).rgb;
-	vec3 ctr = texture(TEXTURE, uv + vec2(e.x, -e.y)).rgb;
-	vec3 cl = texture(TEXTURE, uv + vec2(-e.x, 0.0)).rgb;
-	vec3 cr = texture(TEXTURE, uv + vec2(e.x, 0.0)).rgb;
-	vec3 cbl = texture(TEXTURE, uv + vec2(-e.x, e.y)).rgb;
-	vec3 cb = texture(TEXTURE, uv + vec2(0.0, e.y)).rgb;
-	vec3 cbr = texture(TEXTURE, uv + vec2(e.x, e.y)).rgb;
-	float tl = luma(ctl), t = luma(ct), tr = luma(ctr), l = luma(cl);
-	float r = luma(cr), bl = luma(cbl), b = luma(cb), br = luma(cbr);
-	float gx = -tl - 2.0 * l - bl + tr + 2.0 * r + br;
-	float gy = -tl - 2.0 * t - tr + bl + 2.0 * b + br;
-	float edge = smoothstep(edge_threshold, edge_threshold + 0.8, length(vec2(gx, gy)));
-	float irregular = 0.5 + 0.5 * vnoise(p * 0.05);
-	edge *= irregular; // le bord est irrégulier : jamais un contour épais et régulier
+	vec3 untouched = texture(TEXTURE, uv).rgb;
+	vec3 color = mix(brushed(TEXTURE, uv, px * brush_px), untouched, mix(fine_detail, 0.9, careful));
+	float light = luma(color);
 
-	// 3. Bords humides : près d'un bord, la couleur coule vers celle de ses voisins.
-	vec3 around = (ctl + ct + ctr + cl + cr + cbl + cb + cbr) * 0.125;
-	float wet = smoothstep(edge_threshold, edge_threshold + 0.6, length(vec2(gx, gy))) * (0.6 + 0.4 * irregular);
-	c = mix(c, mix(c, around, 0.85), wet * wet_bleed);
-	float flat_zone = 1.0 - smoothstep(0.0, edge_threshold, length(vec2(gx, gy)));
-	c = mix(c, around, detail_soften * flat_zone);
+	float shade = 1.0 - smoothstep(0.12, 0.62, light);
+	color = mix(color, (color + 0.10) * cool_shadow.rgb * 1.45, shade * shadow_glaze * (1.0 - careful));
+	color = mix(vec3(luma(color)), color, freshness);
+	color = 1.0 - (1.0 - color) * dilution;
 
-	// 4. Quantification douce, puis attraction vers la palette (le papier clair et les noirs sont épargnés).
-	vec3 q = floor(c * quantize_levels + 0.5) / quantize_levels;
-	c = mix(c, q, quantize_mix);
-	float inked = smoothstep(0.06, 0.28, distance(c, paper_color.rgb));
-	c = mix(c, soft_palette(c), palette_mix * inked);
+	float pooled = clamp((wetness_around(TEXTURE, uv, px * dried_edge_px) - light) * dried_edge, -0.45, 1.3);
+	float height = paper_height(p);
+	float pigment = 1.0 - luma(color);
+	float load = 1.0 + pooled * (0.45 + 1.1 * vnoise(p * 0.02 + 7.0));
+	load += (0.5 - height) * granulation * smoothstep(0.02, 0.5, pigment) * (1.0 - 0.6 * smoothstep(0.55, 0.85, pigment)) * 2.0;
+	color = with_pigment(color, mix(load, 1.0, careful * 0.7));
 
-	// 5. Lavis, puis pigment : flaques dans les aplats, accumulation foncée le long des bords.
-	float blotch = fbm(p * 0.006 + vec2(5.0, 9.0));
-	float sheet = fbm(p * wash_scale + vec2(13.0, 29.0)) - 0.5;
-	c *= 1.0 + sheet * 2.0 * wash_variation;
-	c = mix(c, c * vec3(1.04, 1.0, 0.94), smoothstep(-0.2, 0.2, sheet) * wash_variation * 3.0);
-	c = mix(c, paper_color.rgb, wash * (0.4 + blotch));
-	float pool = fbm(p * pool_scale + vec2(71.0, 3.0));
-	float flat_area = flat_zone;
-	c *= 1.0 - pool_flat * flat_area * smoothstep(0.4, 0.75, pool) * inked;
-	// Au bord le pigment se concentre : plus foncé et plus saturé, teinté sépia.
-	vec3 pooled = c * c * edge_color.rgb * 2.2;
-	c = mix(c, pooled, clamp(edge * pool_edge + edge * edge_strength * 0.5, 0.0, 1.0));
+	color *= paper_color.rgb;
+	color *= 1.0 + (height - 0.5) * paper_relief;
+	color = mix(color, untouched, written * 0.75);
 
-	// 6. Grain du papier : multiplicatif, plus marqué là où il y a du pigment (granulation).
-	vec2 gp = p * grain_scale;
-	float fibre = vnoise(gp * vec2(0.35, 1.6));
-	float g = fbm(gp) * 0.6 + hash(p) * 0.1 + fibre * 0.3;
-	float depth = mix(1.0, 1.0 - luma(c), grain_pigment);
-	c *= 1.0 + (g - 0.5) * 2.0 * grain_strength * (0.55 + depth);
-	c = mix(c, c * paper_color.rgb / vec3(0.9), 0.2);
-
-	c = pigment_pivot.rgb + (c - pigment_pivot.rgb) * pigment_strength;
-	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
-	vec3 untouched = texture(TEXTURE, UV).rgb;
-	if (is_on_a_sheet(p) && is_ink_or_paper(untouched)) {
-		COLOR.rgb = untouched;
-	}
+	bool is_painted_paper = sheet >= 0 && sheet < painted_sheet_count && is_ink_or_paper(untouched);
+	COLOR = vec4(is_painted_paper ? untouched : clamp(color, 0.0, 1.0), 1.0);
 }

@@ -61,13 +61,7 @@ func gap_to_the_aim(aim_from_center: Vector2) -> float:
 
 
 func corners_on_screen(camera: Camera3D) -> PackedVector2Array:
-	var corners := PackedVector2Array()
-	for corner: Vector2 in [Vector2(-0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, -0.5), Vector2(-0.5, -0.5)]:
-		var point: Vector3 = global_transform * Vector3(sheet.x * corner.x, sheet.y * corner.y, 0.0)
-		if camera.is_position_behind(point):
-			return PackedVector2Array()
-		corners.append(camera.unproject_position(point))
-	return corners
+	return CrispWords.corners_of(self, sheet, camera)
 
 
 func _paper() -> MeshInstance3D:

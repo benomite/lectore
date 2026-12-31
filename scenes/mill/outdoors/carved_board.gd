@@ -40,6 +40,11 @@ func _ready() -> void:
 	face.material_override = _carved_wood(grain)
 	add_child(face)
 	_chisel_the_letters(face.material_override)
+	add_to_group(CrispWords.CARVED)
+
+
+func corners_on_screen(camera: Camera3D) -> PackedVector2Array:
+	return CrispWords.corners_of(self, Vector2(size.x, size.y), camera)
 
 
 func room_the_words_take() -> Vector2:

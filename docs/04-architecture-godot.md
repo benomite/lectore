@@ -95,13 +95,15 @@ func start(request: ExerciseRequest) -> void:
 
 L'écran-titre est dans `scenes/title/` : `TitleScreen` écrit les mots, `BarePaper` est la feuille qui laisse voir le tableau. **Le tableau est le lieu lui-même** : `main.gd` prépare `MillScene` et `RoundScene` derrière la feuille blanche (`waits_on_the_title`), `LivingPainting` en accroche un et endort l'autre, et le clic le réveille (`wake`). Il n'y a donc rien à charger au moment d'entrer. Chaque lieu a son propre `World3D`.
 
+**Aucun mur invisible** : ce qui arrête le facteur se voit. Le bord de chaque lieu est un muret (`scenes/world/nature/enclosure/`), avec une barrière sur chaque route et une clôture en travers de la rivière ; son tracé est `enclosure` dans la carte du lieu.
+
 `scenes/mill/` est un lieu complet et indépendant du village ; `MillScene` (`mill.gd`) l'assemble.
 
 | Dossier ou fichier | Rôle |
 |---|---|
 | `works/` | la mécanique : `MillWorks` (logique pure de l'eau, de la roue, du rouet et du panier, testée seule), vannes, roue |
 | `land/` | plan, relief, sol et eaux, tirés de `data/mill/map.json` |
-| `outdoors/`, `indoors/` | ce qui se voit et se touche dehors et dedans |
+| `outdoors/`, `indoors/` | ce qui se voit et se touche dehors et dedans ; `outdoors/boat/` : la barque, ses rames et le corps du rameur |
 | `reading/` | les papiers et la page qu'on lit |
 | `bag/` | la besace : le carnet et les objets trouvés, qu'on en sort à la main |
 | `threshold/` | la porte qu'on pousse et qu'on franchit |
@@ -125,7 +127,7 @@ Approche de départ, à valider par un spike ([08](08-feuille-de-route.md), tâc
 
 1. Géométrie low-poly, matériaux non éclairés ou toon (`shading_mode = unshaded` ou lumière en paliers) avec textures peintes.
 2. Ombres teintées bleu-violet (couleur d'ombre stylisée plutôt que noire).
-3. Post-traitement du rendu 3D via `CompositorEffect` (ou quad plein écran) : grain papier (texture), assombrissement des bords de formes (edge darkening), légère distorsion par bruit (bavures), quantification douce vers la palette.
+3. Post-traitement du rendu 3D par un shader sur le conteneur de la vue : touches de pinceau, bords séchés, granulation dans les creux du papier, plus une couche d’auréoles accrochée au monde ([ADR 0002](decisions/0002-rendu-aquarelle.md))
 4. UI et textes de l'écran dans des `CanvasLayer`, rendus après : jamais affectés. Les mots du village sont laissés intacts par le filtre.
 
 Critère du spike : une maison + le bureau de poste, lisibles et « peints » à 60 i/s sur une machine modeste (Mac Apple Silicon d'entrée de gamme, PC avec iGPU récent).

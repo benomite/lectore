@@ -86,7 +86,7 @@ func test_the_whole_story_can_be_played_from_the_first_word_to_the_last_letter()
 	watch_signals(_mill)
 	_mill.postman().global_position = MillRelief.on_ground(MillPlan.spot("mailbox"))
 	await wait_process_frames(2)
-	_mill.postman().global_position = Vector3(-7.0, 0.0, MillScene.BEYOND_THE_BRIDGE + 0.5)
+	_mill.postman().global_position = Vector3(-7.0, 0.0, MillScene.THROUGH_THE_GATE + 0.5)
 	await wait_seconds(2.5 + MillScene.FAR_BELL_SECONDS + 0.8)
 	assert_signal_emitted(_mill, "left")
 	assert_has(Sound.played, &"far_bell", "someone far down the river answers")
@@ -342,11 +342,10 @@ func test_whoever_comes_back_once_the_story_is_over_can_stay_as_long_as_they_lik
 	_mill.postman().global_position = MillRelief.on_ground(MillPlan.spot("arrival"))
 	await wait_process_frames(3)
 	assert_true(_mill.is_free(), "arriver n'est pas repartir")
-	_mill.postman().global_position = MillRelief.on_ground(MillPlan.spot("mailbox") + Vector2(0.0, 1.0))
+	assert_true(_mill.bank.enclosure.gates[0].is_open(), "la barrière s'ouvre sur la route du village")
+	_mill.postman().global_position = MillRelief.on_ground(Vector2(-7.0, MillScene.THROUGH_THE_GATE + 0.3))
 	await wait_process_frames(3)
-	_mill.postman().global_position = MillRelief.on_ground(MillPlan.spot("arrival"))
-	await wait_process_frames(3)
-	assert_false(_mill.is_free(), "repasser le pont ramène au village")
+	assert_false(_mill.is_free(), "passer la barrière ramène au village")
 
 
 func test_the_rower_always_steps_out_clear_of_the_hull() -> void:

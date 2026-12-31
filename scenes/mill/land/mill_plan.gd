@@ -6,7 +6,7 @@ const RIVER_BENDS: int = 5
 
 static var map: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MAP_PATH))
 static var bounds: Rect2 = _area(map["bounds"])
-static var edges: Rect2 = _area(map["edges"])
+static var enclosure: Array[PackedVector2Array] = VillagePlan.walls(map["enclosure"])
 static var bridge: RiverCrossing = RiverCrossing.new(map["bridge"])
 static var river: RiverCourse = RiverCourse.new(map["river"], [bridge])
 static var tailrace: PackedVector2Array = VillagePlan.curved(VillagePlan.points(map["tailrace"]), RIVER_BENDS)
@@ -55,6 +55,10 @@ static func distance_to_pond(at: Vector2) -> float:
 
 static func distance_to_island(at: Vector2) -> float:
 	return at.distance_to(Vector2(island.x, island.y)) - island.z
+
+
+static func is_in_the_meadow(at: Vector2) -> bool:
+	return Geometry2D.is_point_in_polygon(at, Enclosure.outline(enclosure))
 
 
 static func distance_to_footbridge(at: Vector2) -> float:

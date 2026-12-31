@@ -93,6 +93,8 @@ func _let_the_furniture_answer(scenery: SquareScenery) -> void:
 	for spot: Vector3 in scenery.lanterns.spots:
 		var lantern: Curiosity = add(Curiosity.of(&"lantern"), self, spot)
 		lantern.reacting(_switch_lantern.bind(lantern))
+	for gate: FieldGate in (_square as SquareDressing).enclosure.gates:
+		add(Curiosity.of(&"field_gate", 0.5).heard(&"knock").reacting(func(_postman: Postman) -> void: gate.rattle()), gate, Vector3(1.9, 0.0, 0.0))
 	add(Curiosity.of(&"stall", 1.0).reacting(_jiggle.bind(scenery.stall)), scenery.stall)
 
 

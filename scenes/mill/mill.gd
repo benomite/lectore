@@ -9,7 +9,7 @@ const PUSHES_THE_DOOR_FOR: float = 0.22
 const BENDS_FOR: float = 0.7
 const FAR_BELL_SECONDS: float = 5.0
 const FADE_COLOR: Color = Color("#F7F0E1")
-const BEYOND_THE_BRIDGE: float = 15.5
+const THROUGH_THE_GATE: float = 21.0
 const ARRIVAL_YAW: float = 0.12
 const RIVER_CARRIES: float = 14.0
 const WHEEL_CARRIES: float = 18.0
@@ -39,7 +39,6 @@ var _beside_louise_for: float = 0.0
 var _letter: LetterInHand
 var _is_crossing: bool = false
 var _pushes_the_door_since: float = 0.0
-var _has_been_at_the_mill: bool = false
 var _fade: ColorRect
 var _bag_tag: BagTag
 var _ducks: PondDucks
@@ -107,17 +106,22 @@ func _process(delta: float) -> void:
 	_let_louise_exclaim(walker)
 	_let_louise_reach_for_the_letter(walker, delta)
 	_hold_the_letters()
+	_open_the_way_home()
 	_look_at_what_is_at_hand()
 	_let_the_door_give_way(walker, delta)
 	_frame(Vector2(walker.x, walker.z))
 	_let_the_place_sound(walker)
-	if _goes_back_over_the_bridge(walker) and story.has(&"reply") and is_free():
+	if _goes_out_by_the_gate(walker) and is_free():
 		leave_for_the_village()
 
 
-func _goes_back_over_the_bridge(walker: Vector3) -> bool:
-	_has_been_at_the_mill = _has_been_at_the_mill or walker.z < BEYOND_THE_BRIDGE
-	return _has_been_at_the_mill and walker.z > BEYOND_THE_BRIDGE and not MillIndoors.is_indoors(Vector2(walker.x, walker.z))
+func _goes_out_by_the_gate(walker: Vector3) -> bool:
+	return walker.z > THROUGH_THE_GATE and bank.enclosure.gates[0].is_open() and not MillIndoors.is_indoors(Vector2(walker.x, walker.z))
+
+
+func _open_the_way_home() -> void:
+	if story.has(&"reply") and not bank.enclosure.gates[0].is_open():
+		bank.enclosure.gates[0].open()
 
 
 func _unhandled_input(event: InputEvent) -> void:

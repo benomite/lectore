@@ -83,75 +83,33 @@ func test_the_filter_knows_the_colours_of_the_paper_and_the_ink() -> void:
 		assert_true(told.is_equal_approx(named[1]) or Vector3(told.r - named[1].r, told.g - named[1].g, told.b - named[1].b).length() < 0.005, named[0])
 
 
-## #171 : chaque couche du filtre (grain, bords humides, flaques de pigment, palette) est un uniform réglable.
-func test_stronger_layers_are_tunable_uniforms() -> void:
-	var view: SubViewportContainer = root.get_node("WorldView") as SubViewportContainer
-	var shader: Shader = (view.material as ShaderMaterial).shader
+func test_the_words_carved_in_the_mill_and_every_face_are_painted_with_a_fine_brush() -> void:
+	var view: CrispWords = root.get_node("WorldView") as CrispWords
+	var world: SubViewport = view.get_node("World") as SubViewport
+	var in_front: Vector3 = world.get_camera_3d().global_transform * Vector3(0.0, 0.0, -4.0)
+	var board: CarvedBoard = CarvedBoard.saying("PONT", Vector3(1.0, 0.3, 0.04), 0.14)
+	var someone: PaintedCharacter = PaintedCharacter.named(preload("res://assets/models/meshy/personnages/facteur.glb"), 1.6)
+	world.add_child(board)
+	world.add_child(someone)
+	board.global_position = in_front
+	someone.global_position = in_front + Vector3.DOWN * 1.4
+	await wait_process_frames(2)
+	var faces: PackedVector3Array = view.faces_on_screen()
+	assert_eq(view.carved_boards_on_screen().size(), 1)
+	assert_eq(faces.size(), 1)
+	assert_gt(faces[0].z, 20.0)
+	var filter: ShaderMaterial = view.material as ShaderMaterial
+	assert_eq(filter.get_shader_parameter(&"painted_sheet_count"), 1)
+	assert_eq(filter.get_shader_parameter(&"sheet_count"), 2)
+	assert_eq(filter.get_shader_parameter(&"face_count"), 1)
+
+
+func test_the_paper_the_washes_and_their_dried_edges_can_be_set_without_touching_the_code() -> void:
 	var names: Array[String] = []
-	for u: Dictionary in shader.get_shader_uniform_list():
-		names.append(str(u["name"]))
-	for wanted: String in ["grain_strength", "grain_pigment", "wet_bleed", "pool_edge", "pool_flat",
-			"palette_mix", "palette_ochre", "palette_sage", "palette_terracotta", "palette_blue"]:
-		assert_true(names.has(wanted), "uniform %s" % wanted)
-
-
-func test_paper_grain_is_subtle_and_flat_areas_hold_no_grey_blotches() -> void:
-	var view: SubViewportContainer = root.get_node("WorldView") as SubViewportContainer
-	var code: String = ((view.material as ShaderMaterial).shader).code
-	var default_pattern: RegEx = RegEx.new()
-	default_pattern.compile("uniform float (\\w+)\\s*=\\s*([0-9.]+)")
-	var defaults: Dictionary = {}
-	for found: RegExMatch in default_pattern.search_all(code):
-		defaults[found.get_string(1)] = found.get_string(2).to_float()
-	for uniform_name: String in ["grain_strength", "pool_flat"]:
-		assert_true(defaults.has(uniform_name), "%s a une valeur par défaut" % uniform_name)
-		assert_gt(defaults.get(uniform_name, 0.0), 0.0, "%s reste une couche réglable" % uniform_name)
-		assert_lte(defaults.get(uniform_name, 1.0), 0.06 if uniform_name == "grain_strength" else 0.04, "%s : discret" % uniform_name)
-
-
-## #346 : le filtre est léger (formes lisibles, lavis discret) et la palette garde des tons francs du carnet.
-func test_filter_is_light_and_palette_stays_saturated() -> void:
-	var view: SubViewportContainer = root.get_node("WorldView") as SubViewportContainer
-	var code: String = ((view.material as ShaderMaterial).shader).code
-	var floats: RegEx = RegEx.new()
-	floats.compile("uniform float (\\w+)\\s*=\\s*([0-9.]+)")
-	var defaults: Dictionary = {}
-	for found: RegExMatch in floats.search_all(code):
-		defaults[found.get_string(1)] = found.get_string(2).to_float()
-	assert_lte(defaults["wash"], 0.04, "le lavis ne délave pas la vue")
-	assert_lte(defaults["wet_bleed"], 0.35, "les formes restent nettes")
-	assert_lte(defaults["quantize_mix"], 0.2, "peu de paliers visibles")
-	var colors: RegEx = RegEx.new()
-	colors.compile("uniform vec4 palette_(\\w+) : source_color = vec4\\(([0-9.]+), ([0-9.]+), ([0-9.]+)")
-	var found_colors: Array[RegExMatch] = colors.search_all(code)
-	assert_eq(found_colors.size(), 4)
-	var validated: Dictionary = {
-		"ochre": Palette.OCHRE, "sage": Palette.LINDEN, "terracotta": Palette.TERRACOTTA, "blue": Palette.RIVER_BLUE,
-	}
-	for found: RegExMatch in found_colors:
-		var tone: Color = Color(found.get_string(2).to_float(), found.get_string(3).to_float(), found.get_string(4).to_float())
-		var reference: Color = validated[found.get_string(1)]
-		var gap: float = Vector3(tone.r - reference.r, tone.g - reference.g, tone.b - reference.b).length()
-		assert_lte(gap, 0.04, "palette_%s reste la couleur validée de docs/03" % found.get_string(1))
-
-
-## #360 : plus de mosaïque de cellules : joints de textures ignorés par les bords, palette douce, hash sans motif, larges nappes.
-func test_filter_paints_broad_washes_not_a_cell_mosaic() -> void:
-	var view: SubViewportContainer = root.get_node("WorldView") as SubViewportContainer
-	var code: String = ((view.material as ShaderMaterial).shader).code
-	var floats: RegEx = RegEx.new()
-	floats.compile("uniform float (\\w+)\\s*=\\s*([0-9.]+)")
-	var defaults: Dictionary = {}
-	for found: RegExMatch in floats.search_all(code):
-		defaults[found.get_string(1)] = found.get_string(2).to_float()
-	assert_gte(defaults["edge_threshold"], 0.4, "les joints des textures ne tracent pas de bords")
-	assert_gte(defaults["detail_soften"], 0.5, "le détail fin s'efface dans les aplats")
-	assert_gt(defaults["wash_variation"], 0.0, "les aplats varient en larges nappes")
-	assert_lt(defaults["wash_scale"], defaults["bleed_scale"], "les nappes sont plus larges que les bavures")
-	assert_gte(defaults["quantize_levels"], 10.0, "pas de paliers visibles")
-	assert_false(code.contains("nearest_palette"), "la palette attire en douceur : aucune frontière dure entre cellules")
-	assert_false(code.contains("123.34"), "le hash n'a pas de motif régulier")
-	assert_gt(defaults["grain_strength"], 0.0, "le grain du papier reste visible")
+	for told: Dictionary in ((root.get_node("WorldView") as CrispWords).material as ShaderMaterial).shader.get_shader_uniform_list():
+		names.append(str(told["name"]))
+	for wanted: String in ["brush_px", "dilution", "dried_edge", "granulation", "paper_relief", "shadow_glaze", "tremble_px"]:
+		assert_has(names, wanted)
 
 
 func test_veil_behind_exercises_lets_the_place_show() -> void:
