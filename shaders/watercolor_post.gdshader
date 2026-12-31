@@ -170,7 +170,7 @@ void fragment() {
 
 	color *= paper_color.rgb;
 	color *= 1.0 + (height - 0.5) * paper_relief;
-	color = mix(color, untouched, written * 0.75);
+	color = mix(color, untouched, written * mix(1.0, 0.7, smoothstep(0.15, 0.45, luma(untouched))));
 
 	bool is_painted_paper = sheet >= 0 && sheet < painted_sheet_count && is_ink_or_paper(untouched);
 	COLOR = vec4(is_painted_paper ? untouched : clamp(color, 0.0, 1.0), 1.0);
