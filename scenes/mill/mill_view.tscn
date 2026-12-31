@@ -10,6 +10,7 @@
 [ext_resource type="Shader" path="res://shaders/pigment_layer.gdshader" id="33_pigment"]
 
 [sub_resource type="ShaderMaterial" id="Mat_post"]
+resource_local_to_scene = true
 shader = ExtResource("1_post")
 
 [sub_resource type="ShaderMaterial" id="Mat_sky"]

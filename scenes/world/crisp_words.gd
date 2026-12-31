@@ -18,6 +18,10 @@ static func corners_of(face: Node3D, size_of_face: Vector2, camera: Camera3D) ->
 	return corners
 
 
+func _ready() -> void:
+	(material as ShaderMaterial).set_shader_parameter(&"world", _world.get_texture())
+
+
 func _process(_delta: float) -> void:
 	var painted: Array[PackedVector2Array] = sheets_on_screen()
 	var carved: Array[PackedVector2Array] = _shown_in(CARVED, MOST_SHEETS - painted.size())

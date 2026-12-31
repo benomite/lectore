@@ -3,6 +3,7 @@ shader_type canvas_item;
 const int SPOKES = 16;
 const int RINGS = 3;
 
+uniform sampler2D world : filter_linear, repeat_disable;
 uniform vec4 paper_color : source_color = vec4(0.984, 0.965, 0.922, 1.0);
 uniform vec4 cool_shadow : source_color = vec4(0.53, 0.60, 0.86, 1.0);
 
@@ -97,7 +98,7 @@ float nearness_to_a_face(vec2 at) {
 	return near;
 }
 
-vec3 brushed(sampler2D world, vec2 uv, vec2 reach) {
+vec3 brushed(vec2 uv, vec2 reach) {
 	vec3 middle = texture(world, uv).rgb;
 	vec3 total[SPOKES];
 	vec3 squares[SPOKES];
@@ -128,7 +129,7 @@ vec3 brushed(sampler2D world, vec2 uv, vec2 reach) {
 	return laid / weights;
 }
 
-float wetness_around(sampler2D world, vec2 uv, vec2 reach) {
+float wetness_around(vec2 uv, vec2 reach) {
 	float sum = 0.0;
 	for (int i = 0; i < 8; i++) {
 		float turn = TAU * float(i) / 8.0 + 0.3;
@@ -152,8 +153,8 @@ void fragment() {
 	hand += (vec2(vnoise(p * 0.11), vnoise(p * 0.11 + 53.0)) - 0.5) * 0.35;
 	vec2 uv = UV + hand * 2.0 * tremble_px * (1.0 - careful) * px;
 
-	vec3 untouched = texture(TEXTURE, uv).rgb;
-	vec3 color = mix(brushed(TEXTURE, uv, px * brush_px), untouched, mix(fine_detail, 0.9, careful));
+	vec3 untouched = texture(world, uv).rgb;
+	vec3 color = mix(brushed(uv, px * brush_px), untouched, mix(fine_detail, 0.9, careful));
 	float light = luma(color);
 
 	float shade = 1.0 - smoothstep(0.12, 0.62, light);
@@ -161,7 +162,7 @@ void fragment() {
 	color = mix(vec3(luma(color)), color, freshness);
 	color = 1.0 - (1.0 - color) * dilution;
 
-	float pooled = clamp((wetness_around(TEXTURE, uv, px * dried_edge_px) - light) * dried_edge, -0.45, 1.3);
+	float pooled = clamp((wetness_around(uv, px * dried_edge_px) - light) * dried_edge, -0.45, 1.3);
 	float height = paper_height(p);
 	float pigment = 1.0 - luma(color);
 	float load = 1.0 + pooled * (0.45 + 1.1 * vnoise(p * 0.02 + 7.0));
