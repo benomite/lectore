@@ -21,7 +21,8 @@ Benoît veut « un tout petit morceau qu'on bosse à fond », un jeu calme et po
 11. Ce qui se voit plein est plein : tout gros volume est sur la couche `WALLS`, qui arrête le facteur et la caméra. Un pas ne franchit jamais plus de 60 cm de dénivelé (`Postman.HIGHEST_STEP`).
 12. **Rien ne coupe la présence** (essai de Benoît, 2026-12-31) : on pousse la porte et on entre, on monte l'escalier marche par marche, sans fondu. Aucun objet ne porte son nom écrit : ce qui se touche se devine.
 13. L'habitante a une voix enregistrée à l'avance, une émotion par réplique (`tools/voices/record_louise.py`), et ces clips sont dans le jeu : jamais de voix de synthèse au moulin.
-14. L'histoire complète est dans un document à part, marqué « ne pas lire ».
+14. **Jouer avec le lieu donne de vrais résultats** (question de Benoît, 2026-12-31 : « est-ce qu'on est vraiment libres ? ») : cailloux, pommes, bâtons et fleurs se ramassent, se portent, se lancent là où regarde la caméra, ou se posent quand on regarde ses pieds, avec le même bouton d'action. Un caillou coule ou ricoche ; le reste flotte et suit l'eau du moment (`MillCurrents`) : par la petite vanne et le pré, ou par-dessus la roue si elle tourne, puis la rivière. Les habitants du lieu y répondent. Rien à gagner, rien d'expliqué. Une lettre ou une vanne à portée passe toujours avant le jeu.
+15. L'histoire complète est dans un document à part, marqué « ne pas lire ».
 
 ## Conséquences
 

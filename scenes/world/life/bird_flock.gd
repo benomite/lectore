@@ -80,6 +80,12 @@ func step(delta: float) -> void:
 				pass
 
 
+func startle(spot: Vector3) -> void:
+	for bird: Bird in birds:
+		if bird.state == Bird.State.LANDED and is_scary(spot, bird.global_position):
+			_take_off(bird, spot)
+
+
 ## Vrai quand `visitor` est à moins de `scare_distance` de `spot`, au sol.
 func is_scary(visitor: Vector3, spot: Vector3) -> bool:
 	if visitor == Vector3.INF:

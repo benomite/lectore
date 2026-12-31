@@ -1,5 +1,7 @@
 extends Node
 
+const LANDS_WITHIN: float = 15.0
+const DEEPEST: float = -5.0
 const WalkingMap: GDScript = preload("res://tools/mill/walking_map.gd")
 const AREAS: Dictionary = {"outside": Rect2(-25, -21, 50, 40.5), "kitchen": Rect2(295, -5, 10, 10), "loft": Rect2(295, -5, 10, 10)}
 const STAIR_FOOT: Vector2 = Vector2(MillStairs.FOOT - 0.4, -2.28)
@@ -25,6 +27,7 @@ var complaints: Dictionary = {}
 var touched: Dictionary = {}
 var nearby: Dictionary = {}
 
+var _in_the_air_for: Dictionary = {}
 var _maps: Dictionary = {}
 var _way: PackedVector2Array = []
 var _goal: Vector3 = Vector3.INF
@@ -248,10 +251,21 @@ func _look_for_trouble(mill: MillScene, delta: float) -> void:
 		_complain("the boat lost its rower", here)
 	_look_for_a_trap(mill, walker, here, delta, is_carried)
 	_look_at_the_camera(mill, here, inside)
+	_look_for_lost_things(mill, delta)
 	if mill.story.has(&"reply") and not mill.has_meta(&"counted"):
 		mill.set_meta(&"counted", true)
 		_finished += 1
 		print("FINISHED at %.0f s" % clock)
+
+
+func _look_for_lost_things(mill: MillScene, delta: float) -> void:
+	for thing: LooseThing in mill.loose.all:
+		_in_the_air_for[thing] = _in_the_air_for.get(thing, 0.0) + delta if thing.state == LooseThing.State.FLYING else 0.0
+		if _in_the_air_for[thing] > LANDS_WITHIN:
+			_in_the_air_for[thing] = 0.0
+			_complain("%s never lands" % thing.kind, thing.global_position)
+		if not thing.global_position.is_finite() or thing.global_position.y < DEEPEST:
+			_complain("%s fell out of the world" % thing.kind, thing.global_position)
 
 
 func _look_for_a_trap(mill: MillScene, walker: Postman, here: Vector3, delta: float, is_carried: bool) -> void:

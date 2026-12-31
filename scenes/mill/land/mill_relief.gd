@@ -7,6 +7,8 @@ const DAM_CREST: float = 1.7
 const DAM_FOOT: float = 5.2
 const POND_BED: float = 0.05
 const POND_BED_SLOPE: float = 2.2
+const SLUICE_CHANNEL_HALF_WIDTH: float = 0.55
+const SLUICE_CHANNEL_BANK: float = 0.7
 const ISLAND_TOP: float = 1.95
 const ISLAND_WALL: float = 0.5
 const RIVER_LEVEL: float = -0.9
@@ -87,6 +89,8 @@ static func _carved(spot: Vector2, ground: float) -> float:
 	if pond < 0.0:
 		height = lerpf(DAM_TOP, POND_BED, smoothstep(0.0, POND_BED_SLOPE, -pond))
 		height = maxf(height, lerpf(ISLAND_TOP, POND_BED, smoothstep(0.0, ISLAND_WALL, MillPlan.distance_to_island(spot))))
+		var sluice: float = MillPlan.distance_to_line(spot, MillPlan.sluice_channel) - SLUICE_CHANNEL_HALF_WIDTH
+		height = lerpf(minf(height, POND_BED), height, smoothstep(0.0, SLUICE_CHANNEL_BANK, sluice))
 	var headrace: float = MillPlan.distance_to_line(spot, MillPlan.headrace) - MillPlan.HEADRACE_HALF_WIDTH
 	if headrace < HEADRACE_BANK:
 		height = minf(height, lerpf(HEADRACE_BED, height, smoothstep(0.0, HEADRACE_BANK, headrace)))

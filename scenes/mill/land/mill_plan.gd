@@ -12,6 +12,7 @@ static var river: RiverCourse = RiverCourse.new(map["river"], [bridge])
 static var tailrace: PackedVector2Array = VillagePlan.curved(VillagePlan.points(map["tailrace"]), RIVER_BENDS)
 static var spillway: PackedVector2Array = VillagePlan.curved(VillagePlan.points(map["spillway"]), RIVER_BENDS)
 static var headrace: PackedVector2Array = VillagePlan.points(map["headrace"])
+static var sluice_channel: PackedVector2Array = VillagePlan.points(map["sluice_channel"])
 static var hollow: Vector3 = _circle(map["hollow"])
 static var island: Vector3 = _circle(map["island"])
 static var pond_circles: Array[Vector3] = VillagePlan.spots(map["pond"]["circles"])
@@ -86,6 +87,17 @@ static func distance_to_line(at: Vector2, line: PackedVector2Array) -> float:
 	for i: int in line.size() - 1:
 		nearest = minf(nearest, at.distance_to(Geometry2D.get_closest_point_to_segment(at, line[i], line[i + 1])))
 	return nearest
+
+
+static func heading_along(line: PackedVector2Array, at: Vector2) -> Vector2:
+	var nearest: float = INF
+	var heading: Vector2 = Vector2.ZERO
+	for i: int in line.size() - 1:
+		var away: float = at.distance_squared_to(Geometry2D.get_closest_point_to_segment(at, line[i], line[i + 1]))
+		if away < nearest:
+			nearest = away
+			heading = line[i].direction_to(line[i + 1])
+	return heading
 
 
 static func share_along(at: Vector2, line: PackedVector2Array) -> float:

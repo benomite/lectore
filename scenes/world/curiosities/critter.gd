@@ -14,6 +14,9 @@ const TUCKED_SECONDS: float = 3.2
 const TUCKED_SINK: float = 0.32
 const TUCK_RATE: float = 7.0
 const PEEK_RATE: float = 1.6
+const PECKS_FROM: float = 0.42
+const PECK_LEAN: float = 0.55
+const PECK_RATE: float = 6.0
 
 var roaming: float = 0.0
 var pace: float = 0.4
@@ -29,6 +32,8 @@ var _resting: float = 0.0
 var _hop_left: float = 0.0
 var _tucked_left: float = 0.0
 var _walked: float = 0.0
+var _pecks: bool = false
+var _pecked_for: float = 0.0
 var _chance: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -65,7 +70,7 @@ func advance(seconds: float) -> void:
 	var leap: float = sin(PI * _hop_left / HOP_SECONDS)
 	_tucked = lerpf(_tucked, 1.0 if is_tucked_in() else 0.0, minf(1.0, (TUCK_RATE if is_tucked_in() else PEEK_RATE) * seconds))
 	_model.position.y = leap * HOP_HEIGHT - _tucked * TUCKED_SINK * _model.height
-	_model.rotation.x = -leap * HOP_LEAN
+	_model.rotation.x = _peck(seconds) - leap * HOP_LEAN
 	if _wings != null:
 		_wings.move(seconds, BirdWings.Flight.BEATING if is_hopping() else BirdWings.Flight.FOLDED)
 	if _resting > 0.0:
@@ -79,6 +84,18 @@ func advance(seconds: float) -> void:
 func hop() -> void:
 	_hop_left = HOP_SECONDS
 	_resting = PAUSE_WHEN_PETTED
+
+
+func come_and_peck(spot: Vector3) -> void:
+	var way: Vector3 = Vector3(position.x - spot.x, 0.0, position.z - spot.z)
+	if is_hopping():
+		return
+	_goal = spot + way.normalized() * PECKS_FROM * 0.9
+	if way.length() < PECKS_FROM:
+		look_at_spot(spot)
+		_goal = position
+		_pecks = true
+	_resting = 0.0
 
 
 func tuck_in() -> void:
@@ -96,6 +113,12 @@ func is_hopping() -> bool:
 
 func look_at_spot(spot: Vector3) -> void:
 	rotation.y = atan2(spot.x - global_position.x, spot.z - global_position.z)
+
+
+func _peck(seconds: float) -> float:
+	_pecked_for = _pecked_for + seconds if _pecks else 0.0
+	_pecks = false
+	return maxf(0.0, sin(_pecked_for * PECK_RATE) * sin(_pecked_for * 1.3)) * PECK_LEAN
 
 
 func _choose_where_to_go() -> void:

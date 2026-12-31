@@ -20,6 +20,7 @@ const SWAY_SECONDS: float = 48.0
 const RIVER_FROM_AFAR: float = 0.35
 const DRAWS_NEAR_IN: float = 1.9
 const DUCKS_NEED: float = 0.9
+const DUCKS_CLEAR_THE_ISLAND_BY: float = 1.0
 
 var works: MillWorks = MillWorks.new()
 var story: MillStory = MillStory.new()
@@ -27,6 +28,8 @@ var bank: MillBank
 var indoors: MillIndoors
 var louise: Louise
 var curiosities: MillCuriosities
+var loose: LooseThings
+var hand: PlayingHand
 var front_door: FrontDoor
 var page: ReadingPage
 var bag: Satchel
@@ -147,7 +150,7 @@ func postman() -> Postman:
 
 
 func is_free() -> bool:
-	return not page.visible and not bag.visible and not _is_crossing and not bank.boat.is_stepping
+	return not page.visible and not bag.visible and not _is_crossing and not bank.boat.is_stepping and not hand.is_busy
 
 
 func act() -> void:
@@ -162,9 +165,16 @@ func act() -> void:
 	elif _postman.seated:
 		_postman.stand_up()
 	else:
-		var near: Curiosity = curiosities.at_hand(_postman.global_position)
-		if near != null:
-			near.touch(_postman)
+		_reach_out()
+
+
+func _reach_out() -> void:
+	var near: Curiosity = curiosities.at_hand(_postman.global_position)
+	var is_worth_more_than_play: bool = near != null and not near.gives_way
+	if not is_worth_more_than_play and hand.use():
+		return
+	if near != null:
+		near.touch(_postman)
 
 
 func read(text_id: String) -> void:
@@ -229,6 +239,11 @@ func talk_to_louise() -> void:
 func board_the_boat(by: Postman) -> void:
 	bank.boat.board(by)
 	story.louise_notices("boat")
+
+
+func ride_the_swing(by: Postman) -> void:
+	hand.drop()
+	bank.swing.carry(by)
 
 
 func go_in() -> void:
@@ -326,6 +341,19 @@ func _build_the_place() -> void:
 	curiosities.name = "Curiosities"
 	_world.add_child(curiosities)
 	curiosities.build(self)
+	_scatter_the_small_things()
+
+
+func _scatter_the_small_things() -> void:
+	loose = LooseThings.new(LoosePlace.new(bank.waters), _postman)
+	loose.name = "Loose"
+	_world.add_child(loose)
+	hand = PlayingHand.of(_postman, _camera, loose)
+	hand.took.connect(func(_thing: LooseThing) -> void: sound(&"pickup"))
+	var answers: LivingAnswers = LivingAnswers.around(self, loose)
+	add_child(answers)
+	_ducks.lure = answers.lure_for
+	_ducks.came_to_see.connect(sound.bind(&"quack"))
 
 
 func _hang_the_front_door() -> void:
@@ -447,10 +475,13 @@ func _hold_the_letters() -> void:
 
 func _look_at_what_is_at_hand() -> void:
 	var near: Curiosity = curiosities.at_hand(_postman.global_position) if is_free() and _postman.controlled and not _postman.seated else null
-	if near == null:
-		_postman.character().look_ahead()
-	else:
+	var small: LooseThing = hand.worth_a_look() if near == null or near.gives_way else null
+	if small != null:
+		_postman.character().look_toward(small.global_position)
+	elif near != null:
 		_postman.character().look_toward(near.global_position)
+	else:
+		_postman.character().look_ahead()
 
 
 func _frame(spot: Vector2) -> void:
@@ -486,6 +517,9 @@ func _around_the_island(share: float, when: float) -> Vector3:
 func _clear_of_the_boat(duck: Vector3, seconds: float) -> Vector3:
 	var here: Vector2 = Vector2(duck.x, duck.z)
 	var spot: Vector2 = bank.boat.let_pass(here, _island().direction_to(here), seconds)
+	var shore_of_the_island: float = MillPlan.island.z + DUCKS_CLEAR_THE_ISLAND_BY
+	if _island().distance_to(spot) < shore_of_the_island:
+		spot = _island() + (_island().direction_to(spot) + _island().direction_to(spot).orthogonal() * seconds).normalized() * shore_of_the_island
 	return Vector3(spot.x, duck.y, spot.y)
 
 

@@ -15,7 +15,7 @@ const NOTES: Dictionary = {
 	"C5": 523.25, "D5": 587.33, "E5": 659.25, "G5": 783.99, "A5": 880.00,
 }
 ## Les effets, leur nom est celui de `Sound.play_sfx`.
-const SFX: Array[StringName] = [&"step", &"pickup", &"delivered", &"right", &"wrong", &"bell", &"purr", &"splash", &"quack", &"bell_post", &"stroke", &"rustle", &"knock", &"cluck", &"croak", &"page", &"crank", &"mill_bell", &"far_bell", &"door"]
+const SFX: Array[StringName] = [&"step", &"pickup", &"delivered", &"right", &"wrong", &"bell", &"purr", &"splash", &"quack", &"bell_post", &"stroke", &"rustle", &"knock", &"cluck", &"croak", &"page", &"crank", &"mill_bell", &"far_bell", &"door", &"plop"]
 ## Les ambiances en boucle.
 const AMBIENCES: Array[StringName] = [&"river", &"birds", &"wheel"]
 ## Le ronron dure `PURR_SECONDS` et vibre à `PURR_RUMBLE_HZ`.
@@ -75,6 +75,8 @@ static func sfx(sound: StringName) -> AudioStreamWAV:
 			return _stream(_far_bell(), false)
 		&"door":
 			return _stream(_door(), false)
+		&"plop":
+			return _stream(_plop(), false)
 	return null
 
 
@@ -476,6 +478,14 @@ static func _door() -> PackedFloat32Array:
 	for groan: int in 5:
 		_mix(out, 0.16 + 0.17 * groan, _glide(118.0 + 14.0 * groan, 132.0 + 17.0 * groan, 0.2), 0.16)
 	return _normalize(_fade_edges(out), 0.3)
+
+
+static func _plop() -> PackedFloat32Array:
+	var out: PackedFloat32Array = _silence(0.4)
+	_mix(out, 0.0, _glide(210.0, 620.0, 0.09), 0.6)
+	_mix(out, 0.07, _glide(380.0, 760.0, 0.06), 0.3)
+	_mix(out, 0.0, _lowpass(_swell(0.35, 31), 0.35), 0.35)
+	return _normalize(_fade_edges(out), 0.38)
 
 
 static func _mill_bell() -> PackedFloat32Array:

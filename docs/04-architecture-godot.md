@@ -102,8 +102,9 @@ L'écran-titre est dans `scenes/title/` : `TitleScreen` écrit les mots, `BarePa
 | Dossier ou fichier | Rôle |
 |---|---|
 | `works/` | la mécanique : `MillWorks` (logique pure de l'eau, de la roue, du rouet et du panier, testée seule), vannes, roue |
-| `land/` | plan, relief, sol et eaux, tirés de `data/mill/map.json` |
+| `land/` | plan, relief, sol et eaux, tirés de `data/mill/map.json` ; `MillCurrents` dit où l'eau emporte ce qui flotte, `WaterPassage` le fait passer sous la vanne ou par la roue |
 | `outdoors/`, `indoors/` | ce qui se voit et se touche dehors et dedans ; `outdoors/boat/` : la barque, ses rames et le corps du rameur |
+| `loose/` | les petites choses qu'on ramasse et qu'on lance : `LooseThing` (vol, rebond, flottaison), `LooseThings` (celles du lieu), `PlayingHand` (la main du facteur), `LivingAnswers` (qui réagit) |
 | `reading/` | les papiers et la page qu'on lit |
 | `bag/` | la besace : le carnet et les objets trouvés, qu'on en sort à la main |
 | `threshold/` | la porte qu'on pousse et qu'on franchit |

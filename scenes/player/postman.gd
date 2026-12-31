@@ -139,6 +139,10 @@ func bend_down() -> void:
 		_bending_left = BEND_SECONDS
 
 
+func straighten_up() -> void:
+	_bending_left = 0.0
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if controlled and event.is_action_pressed(&"bell") and ring_bell():
 		get_viewport().set_input_as_handled()

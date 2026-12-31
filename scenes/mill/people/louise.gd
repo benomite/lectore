@@ -13,6 +13,7 @@ const WALK_CLIP: float = 1.41
 const LINGERS: Vector2 = Vector2(9.0, 17.0)
 const HAUNTS: Array[Vector2] = [Vector2(10.7, -6.0), Vector2(9.9, -4.2), Vector2(11.9, -4.4), Vector2(11.5, -5.9)]
 const GAZES: Array[Vector3] = [Vector3(13.2, 1.6, -13.6), Vector3(-3.4, 4.5, -2.0), Vector3(8.6, 0.6, -5.0), Vector3(18.0, 1.5, 1.4)]
+const WATCHES_FOR: float = 3.0
 const BREATHES_BETWEEN_LINES: float = 0.45
 const MOODS: Dictionary = {
 	"startled": {"bow": -0.12, "hands": 1.25, "looks_away": 0.0},
@@ -34,6 +35,8 @@ var _body: PaintedCharacter
 var _still_to_say: PackedStringArray = []
 var _mood: Dictionary = CALM
 var _breath: float = 0.0
+var _watches: Vector3 = Vector3.INF
+var _watches_for: float = 0.0
 var _spoken_for: float = 0.0
 var _haunt: int = 0
 var _lingers_for: float = LINGERS.x
@@ -63,6 +66,10 @@ func live_beside(postman: Vector3, delta: float) -> void:
 	if is_talking():
 		_act_the_line(postman, delta)
 		_sound_from_her_mouth()
+	elif _watches_for > 0.0:
+		_watches_for -= delta
+		_rest()
+		_body.look_toward(_watches)
 	elif postman.distance_to(global_position) < NOTICES_FROM:
 		_rest()
 		_body.look_toward(postman)
@@ -72,6 +79,11 @@ func live_beside(postman: Vector3, delta: float) -> void:
 		_rest()
 		_body.look_ahead()
 		_body.face(looks_at - global_position)
+
+
+func watch(spot: Vector3) -> void:
+	_watches = spot
+	_watches_for = WATCHES_FOR
 
 
 func say(lines: PackedStringArray) -> void:

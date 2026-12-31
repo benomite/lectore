@@ -12,6 +12,8 @@ const CROWN: float = 2.4
 
 var all: Array[Curiosity] = []
 
+var _animals: Dictionary = {}
+
 var _scene: MillScene
 var _works: MillWorks
 var _story: MillStory
@@ -76,7 +78,7 @@ func _on_the_bank(bank: MillBank) -> void:
 	_written("apple_tree", self, bank.at("apple_tree").origin + Vector3(0.7, 0.0, -0.5), -0.2)
 	_add(&"field_gate", bank.enclosure.gates[0], Vector3(1.9, 0.0, 0.0), 0.5).heard(&"knock").reacting(func(_by: Postman) -> void: bank.enclosure.gates[0].rattle())
 	_add(&"boat", bank.boat, Vector3.ZERO, 1.6).reacting(_scene.board_the_boat).after_the_others()
-	_add(&"swing", bank.swing, Vector3.ZERO).reacting(bank.swing.carry)
+	_add(&"swing", bank.swing, Vector3.ZERO).reacting(_scene.ride_the_swing)
 	_add(&"washing_line", bank.washing, Vector3.ZERO, 0.6).heard(&"rustle").reacting(func(_by: Postman) -> void: bank.washing.flap())
 	_add(&"well", bank.well, Vector3.ZERO, 0.6).reacting(_draw_water.bind(bank.well))
 	_add(&"door", self, FrontDoor.SILL).reacting(func(_by: Postman) -> void: _scene.go_in())
@@ -171,11 +173,28 @@ func _in_the_garden(garden: MillGarden) -> void:
 	for kind: String in TREE_SOUNDS:
 		var growth: PaintedGroup = garden.trees[kind]
 		for i: int in growth.spots.size():
-			_add(&"tree", self, growth.spots[i], 0.3).after_the_others().heard(&"rustle").reacting(func(_by: Postman) -> void: Stirring.shake(growth, i, CROWN, TREE_SOUNDS[kind]))
+			_add(&"tree", self, growth.spots[i], 0.3).after_the_others().heard(&"rustle").reacting(func(_by: Postman) -> void: shake_the_tree(kind, i))
 	for kind: String in ["Hydrangeas", "Lavender"]:
 		var flowers: PaintedGroup = garden.trees[kind]
 		for i: int in flowers.spots.size():
 			_add(&"flowers", self, flowers.spots[i], -0.4).after_the_others().low().heard(&"rustle").reacting(func(_by: Postman) -> void: Stirring.shake(flowers, i, 0.6, Stirring.PETAL_VIOLET))
+
+
+func shake_the_tree(kind: String, index: int) -> void:
+	var growth: PaintedGroup = _scene.bank.garden.trees[kind]
+	if TREE_SOUNDS[kind] == Stirring.APPLE_RED:
+		_scene.loose.drop_apples_from(growth.spots[index])
+	Stirring.shake(growth, index, CROWN, Stirring.LEAF_GREEN)
+
+
+func ring_the_mill_bell() -> void:
+	_scene.indoors.loft.ring()
+	_scene.sound(&"mill_bell")
+	_story.louise_notices("bell")
+
+
+func critters(kind: StringName) -> Array:
+	return _animals.get(kind, [])
 
 
 func _in_the_kitchen(kitchen: MillKitchen) -> void:
@@ -194,10 +213,7 @@ func _in_the_kitchen(kitchen: MillKitchen) -> void:
 func _in_the_loft(loft: MillLoft) -> void:
 	_written("word_6", loft, MillLoft.BELL_STOOL + Vector3(0.3, 0.0, 0.2), 0.2)
 	_written("loft_notebook", loft, MillLoft.DESK, 0.1)
-	_add(&"bell", loft, MillLoft.BELL_ROPE + Vector3(0.3, 0.0, 0.0)).reacting(func(_by: Postman) -> void:
-		loft.ring()
-		_scene.sound(&"mill_bell")
-		_story.louise_notices("bell"))
+	_add(&"bell", loft, MillLoft.BELL_ROPE + Vector3(0.3, 0.0, 0.0)).reacting(func(_by: Postman) -> void: ring_the_mill_bell())
 	_written("brake", loft, loft.against(&"east", MillLoft.BRAKE_PAPER_AT, 0.0, 0.3), -0.2)
 	_add(&"brake_lever", loft, MillLoft.BRAKE + Vector3(0.3, 0.0, -0.1)).reacting(func(_by: Postman) -> void:
 		_works.brake_on = not _works.brake_on
@@ -230,4 +246,5 @@ func _bring(kind: StringName, critter: Critter, at: Vector3, voice: StringName, 
 	critter.on_walkway = MillRelief.on_walkway
 	critter.position = at
 	add_child(critter)
+	_animals.get_or_add(kind, []).append(critter)
 	_add(kind, critter, Vector3.ZERO, 0.2).after_the_others().heard(voice).low().reacting(func(_by: Postman) -> void: critter.call(gesture))
