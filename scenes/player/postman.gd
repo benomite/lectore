@@ -21,6 +21,8 @@ const FLOATING_SINK: float = 1.02
 const SINKING_SPEED: float = 2.4
 const RIPPLES_EVERY: float = 0.32
 const LAZY_RIPPLES_EVERY: float = 1.3
+const LOOKS_AHEAD_AT: float = 1.6
+const STANDS_CALMLY: float = 0.22
 const BEND_START: float = 0.6
 const BEND_SECONDS: float = 1.9
 const HEAD: String = "mixamorig_Head"
@@ -65,6 +67,7 @@ var _stroll_pace: float = 0.0
 
 func _ready() -> void:
 	_standing_height = _character.figure.position.y
+	_character.calm_down(&"stand", LOOKS_AHEAD_AT, STANDS_CALMLY)
 	_bike = Bike.new()
 	_character.add_child(_bike)
 	_load.name = "Load"

@@ -125,6 +125,15 @@ func look_ahead() -> void:
 	_neck().toward(0.0)
 
 
+func calm_down(clip: StringName, composed_at: float, liveliness: float) -> void:
+	var book: AnimationLibrary = _clips.get_animation_library(&"").duplicate()
+	var calm: Animation = CalmClip.of(book.get_animation(clip), composed_at, liveliness)
+	book.remove_animation(clip)
+	book.add_animation(clip, calm)
+	_clips.remove_animation_library(&"")
+	_clips.add_animation_library(&"", book)
+
+
 func take_pose(wanted: StringName, pace: float = 1.0, from: float = 0.0) -> void:
 	if _clips == null:
 		return
