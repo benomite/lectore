@@ -287,7 +287,7 @@ func _build_the_piles() -> void:
 		add_child(shown)
 		_pile_views.append(shown)
 		if pile["open"]:
-			Craft.box(self, Vector3(1.9, 0.12, 0.9), pile["at"] + Vector3.UP * 0.05, Craft.DARK_WOOD)
+			Craft.box(self, Vector3(1.9, 0.9, 0.9), pile["at"] + Vector3.DOWN * 0.34, Craft.DARK_WOOD)
 			continue
 		shown.visible = false
 		for side: float in [-1.0, 1.0]:
