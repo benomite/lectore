@@ -30,6 +30,7 @@ var save_dir: String = "user://save"
 
 var _after_her_words: Callable = Callable()
 var _is_crossing: bool = false
+var _has_been_at_the_mill: bool = false
 var _fade: ColorRect
 var _notebook_tag: PanelContainer
 var _ducks: PondDucks
@@ -63,8 +64,13 @@ func _process(delta: float) -> void:
 	_look_at_what_is_at_hand()
 	_frame(Vector2(walker.x, walker.z))
 	_let_the_place_sound(walker)
-	if story.has(&"reply") and walker.z > BEYOND_THE_BRIDGE and not MillIndoors.is_indoors(Vector2(walker.x, walker.z)) and is_free():
+	if _goes_back_over_the_bridge(walker) and story.has(&"reply") and is_free():
 		leave_for_the_village()
+
+
+func _goes_back_over_the_bridge(walker: Vector3) -> bool:
+	_has_been_at_the_mill = _has_been_at_the_mill or walker.z < BEYOND_THE_BRIDGE
+	return _has_been_at_the_mill and walker.z > BEYOND_THE_BRIDGE and not MillIndoors.is_indoors(Vector2(walker.x, walker.z))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -236,6 +242,7 @@ func _welcome_the_postman() -> void:
 	_postman.global_position = MillRelief.on_ground(MillPlan.spot("arrival"))
 	_postman.character().face_at_once(Vector3.FORWARD)
 	_camera.target = _postman
+	_camera.surface_at = func(spot: Vector2) -> float: return MillRelief.walk_height_at(spot) + bank.waters.depth_at(spot)
 	_camera.look_from(ARRIVAL_YAW, 0.16)
 	_camera.arrive()
 

@@ -26,6 +26,7 @@ const BEND_SECONDS: float = 1.9
 const HEAD: String = "mixamorig_Head"
 const CAP_ABOVE_THE_HEAD: Vector3 = Vector3(0.0, 0.34, 0.06)
 const RISE_FROM_SEAT_PUSH: float = 0.4
+const HIGHEST_STEP: float = 0.6
 
 @export var speed: float = 3.5
 ## Faux quand un autre que le joueur le guide (scène, test) : `walk_direction` est alors fixée de dehors.
@@ -143,7 +144,9 @@ func _physics_process(delta: float) -> void:
 	var moving: bool = direction.length_squared() > 0.01
 	_bending_left = 0.0 if moving else maxf(0.0, _bending_left - delta)
 	velocity = direction * current_speed()
+	var before: Vector3 = global_position
 	move_and_slide()
+	_stay_away_from_the_cliff(before)
 	_follow_the_ground(delta, moving)
 	_take_pose(moving)
 	if moving:
@@ -151,6 +154,22 @@ func _physics_process(delta: float) -> void:
 		_count_steps(get_real_velocity().length() * delta)
 	else:
 		_walked = STRIDE * 0.5
+
+
+func _stay_away_from_the_cliff(before: Vector3) -> void:
+	if not walk_height.is_valid():
+		return
+	var after: Vector3 = global_position
+	for spot: Vector3 in [after, Vector3(after.x, after.y, before.z), Vector3(before.x, after.y, after.z)]:
+		if absf(_footing_at(spot) - _footing_at(before)) < HIGHEST_STEP:
+			global_position = spot
+			return
+	global_position = before
+
+
+func _footing_at(spot: Vector3) -> float:
+	var flat: Vector2 = Vector2(spot.x, spot.z)
+	return walk_height.call(flat) + water_depth.call(flat)
 
 
 func _hold_the_parcels(delta: float) -> void:

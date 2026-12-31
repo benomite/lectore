@@ -20,6 +20,7 @@ const UNDER_BRANCHES: Dictionary = {"distance": 2.7, "fov": 58.0}
 const INDOORS: Dictionary = {"distance": 5.2, "fov": 46.0}
 
 var target: Node3D
+var surface_at: Callable = MillRelief.walk_height_at
 var yaw: float = 0.0
 var pitch: float = 0.24
 var framing: Dictionary = WALKING
@@ -75,7 +76,7 @@ func _place(share: float) -> void:
 	_distance = free if free < _distance else lerpf(_distance, free, share)
 	var eye: Vector3 = _focus + back * _distance
 	if not MillIndoors.is_indoors(Vector2(eye.x, eye.z)):
-		eye.y = maxf(eye.y, MillRelief.walk_height_at(Vector2(eye.x, eye.z)) + ABOVE_THE_GROUND)
+		eye.y = maxf(eye.y, surface_at.call(Vector2(eye.x, eye.z)) + ABOVE_THE_GROUND)
 	global_transform = Transform3D(Basis.looking_at(_focus - eye, Vector3.UP), eye)
 
 

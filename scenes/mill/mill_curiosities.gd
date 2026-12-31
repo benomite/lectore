@@ -80,7 +80,7 @@ func _on_the_bank(bank: MillBank) -> void:
 	_add(&"well", bank.well, Vector3.ZERO, 0.6).reacting(_draw_water.bind(bank.well))
 	_add(&"door", self, _at_the_front_door()).heard(&"knock").reacting(func(_by: Postman) -> void: _scene.go_in())
 	_add(&"wheel", self, MillRelief.on_ground(MillPlan.spot("wheel")) + Vector3(1.5, 0.0, 0.0), 0.4).after_the_others().heard(&"knock")
-	_add(&"louise", _scene.louise, Vector3.ZERO, 0.9).reacting(func(_by: Postman) -> void: _scene.talk_to_louise())
+	_add(&"louise", _scene.louise, Vector3.ZERO, 0.5).reacting(func(_by: Postman) -> void: _scene.talk_to_louise())
 
 
 func _in_the_willow(bank: MillBank) -> void:

@@ -19,6 +19,7 @@ const CLEAR_OF_THE_ISLAND: float = 1.35
 const SEAT: Vector3 = Vector3(0.0, -0.12, -0.25)
 const STROKE_EVERY: float = 1.5
 const REACH_OF_A_STEP: float = 2.6
+const CLEAR_OF_THE_HULL: Array[float] = [1.7, 2.1, 2.6]
 
 signal stroked
 
@@ -79,7 +80,7 @@ func leave() -> void:
 	var ashore: Vector2 = landing()
 	rower.stand_up()
 	rower.controlled = true
-	rower.global_position = MillRelief.on_ground(ashore)
+	rower.global_position = MillRelief.on_walkway(Vector3(ashore.x, 0.0, ashore.y))
 	rower = null
 	velocity = Vector2.ZERO
 
@@ -89,7 +90,7 @@ func landing() -> Vector2:
 	var nearest: Vector2 = here + Vector2(global_basis.x.x, global_basis.x.z) * BEAM
 	var shortest: float = REACH_OF_A_STEP
 	for i: int in 32:
-		for reach: float in [1.4, 2.0, 2.6]:
+		for reach: float in CLEAR_OF_THE_HULL:
 			var around: Vector2 = here + Vector2.from_angle(TAU * i / 32) * reach
 			if reach <= shortest and MillRelief.walk_height_at(around) > works.pond_level + 0.05:
 				shortest = reach

@@ -73,6 +73,8 @@ func test_the_whole_story_can_be_played_from_the_first_word_to_the_last_letter()
 	_listen_to_louise()
 	assert_has(_mill.story.already_read, "louise_letter")
 	watch_signals(_mill)
+	_mill.postman().global_position = MillRelief.on_ground(MillPlan.spot("mailbox"))
+	await wait_process_frames(2)
 	_mill.postman().global_position = Vector3(-7.0, 0.0, MillScene.BEYOND_THE_BRIDGE + 0.5)
 	await wait_seconds(2.5 + MillScene.FAR_BELL_SECONDS + 0.8)
 	assert_signal_emitted(_mill, "left")
@@ -228,3 +230,35 @@ func test_the_ducks_swim_around_the_boat_and_never_through_it() -> void:
 	for i: int in 120:
 		var duck: Vector3 = _mill._around_the_island(0.25, i * 0.5)
 		assert_gt(Vector2(duck.x, duck.z).distance_to(landing), 1.1)
+
+
+func test_the_postman_never_drops_from_a_gate_deck_into_the_pit_behind_the_house() -> void:
+	var walker: Postman = _mill.postman()
+	var gate: Vector2 = MillPlan.spot("big_gate")
+	walker.global_position = MillRelief.on_ground(gate + Vector2(0.0, 0.6))
+	walker.controlled = false
+	walker.walk_direction = Vector3.BACK
+	await wait_physics_frames(60)
+	assert_gt(walker.global_position.y, 1.5)
+
+
+func test_whoever_comes_back_once_the_story_is_over_can_stay_as_long_as_they_like() -> void:
+	watch_signals(_mill)
+	_mill.story.note(&"reply")
+	_mill.postman().global_position = MillRelief.on_ground(MillPlan.spot("arrival"))
+	await wait_process_frames(3)
+	assert_true(_mill.is_free(), "arriver n'est pas repartir")
+	_mill.postman().global_position = MillRelief.on_ground(MillPlan.spot("mailbox") + Vector2(0.0, 1.0))
+	await wait_process_frames(3)
+	_mill.postman().global_position = MillRelief.on_ground(MillPlan.spot("arrival"))
+	await wait_process_frames(3)
+	assert_false(_mill.is_free(), "repasser le pont ramène au village")
+
+
+func test_the_rower_always_steps_out_clear_of_the_hull() -> void:
+	_mill.works.pond_level = MillWorks.POND_FULL
+	_mill.bank.boat.board(_mill.postman())
+	_mill.bank.boat.leave()
+	var ashore: Vector3 = _mill.postman().global_position
+	assert_gt(Vector2(ashore.x, ashore.z).distance_to(_mill.bank.boat._spot()), RowingBoat.LENGTH * 0.5 + 0.2)
+	assert_almost_eq(ashore.y, MillRelief.walk_height_at(Vector2(ashore.x, ashore.z)), 0.01)

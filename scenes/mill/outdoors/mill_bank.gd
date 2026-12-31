@@ -126,7 +126,11 @@ func _build_the_race_and_the_wheel() -> void:
 	wheel.name = "WaterWheel"
 	wheel.position = Vector3(middle, 0.0, MillPlan.spot("wheel").y)
 	add_child(wheel)
-	Solids.walls(self, [_filled(Vector3(middle + 0.17, 0.5, -2.7), Vector3(2.66, 3.0, 4.8)), _filled(Vector3(middle, 0.2, -6.75), Vector3(1.8, 2.5, 4.0))])
+	Solids.walls(self, [_filled(Vector3(middle + 0.17, 0.5, -2.7), Vector3(2.66, 3.0, 4.8)), _filled(Vector3(middle, 0.2, -6.75), Vector3(1.8, 2.5, 4.0)), _the_dead_end_behind_the_house()])
+
+
+static func _the_dead_end_behind_the_house() -> CollisionShape3D:
+	return _filled(Vector3(-0.1, 0.5, -5.5), Vector3(0.9, 6.0, 1.6))
 
 
 static func _filled(middle: Vector3, size: Vector3) -> CollisionShape3D:
