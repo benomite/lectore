@@ -18,6 +18,7 @@ var nod: float = 0.0
 var lean: float = 0.0
 
 var _paints: Array[ShaderMaterial] = []
+var _painted: Array[MeshInstance3D] = []
 var _chance: RandomNumberGenerator = RandomNumberGenerator.new()
 var _clock: float = 0.0
 var _side: float = 0.0
@@ -40,7 +41,19 @@ static func of(model: PackedScene, figure: Node3D) -> StandingBody:
 		paint.set_shader_parameter(&"neck", NECK_HEIGHT)
 		paint.set_shader_parameter(&"head_radius", HEAD_RADIUS_BESIDE_A_FISHING_ROD if holds_a_rod else HEAD_RADIUS)
 		body._paints.append(paint)
+		body._painted.append(mesh)
 	return body
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_take_its_paint_back()
+
+
+func _take_its_paint_back() -> void:
+	for mesh: Variant in _painted:
+		if is_instance_valid(mesh):
+			(mesh as MeshInstance3D).set_surface_override_material(0, null)
 
 
 func _process(delta: float) -> void:

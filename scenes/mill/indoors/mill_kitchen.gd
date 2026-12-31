@@ -8,6 +8,7 @@ const MANTEL: Vector3 = Vector3(-2.4, 0.0, -1.7)
 const TABLE: Vector3 = Vector3(0.7, 0.0, 0.35)
 const PANTRY: Vector3 = Vector3(-3.1, 0.0, -0.45)
 const HUNT_LIST: Vector3 = Vector3(-3.1, 0.0, 0.95)
+const FIREWOOD: Vector3 = Vector3(2.8, 0.0, -2.15)
 const LIFT_AT: float = 1.8
 const NOTES_AT: float = 0.45
 
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_build_the_hearth()
 	add_child(MillStairs.climbing())
 	block(Vector3(MillStairs.TOP - MillStairs.RAIL_FROM, WALL_HEIGHT, 0.1), Vector3((MillStairs.TOP + MillStairs.RAIL_FROM) * 0.5, 0.0, MillStairs.EDGE))
+	_stack_the_firewood()
 	shut_out_the_sky()
 	_build_the_pantry_door()
 	_frame_the_front_door()
@@ -58,6 +60,18 @@ func _edge_the_walls() -> void:
 	for side: StringName in SIDES:
 		var wide: float = SIZE.x if (SIDES[side] as Vector2).x == 0.0 else SIZE.y
 		hang(Joinery.of(Joinery.WOOD, Joinery.DARK_OAK).board(Vector3(wide, 0.2, 0.12), Vector3.ZERO).board(Vector3(wide, 0.14, 0.04), Vector3(0.0, 0.17 - WALL_HEIGHT, 0.0)).built("Edge"), side, 0.0, WALL_HEIGHT - 0.1, 0.03)
+
+
+func _stack_the_firewood() -> void:
+	var logs: Joinery = Joinery.of(Joinery.WOOD, Joinery.DARK_OAK)
+	var chance: RandomNumberGenerator = RandomNumberGenerator.new()
+	chance.seed = 7
+	for row: int in 6:
+		for log_at: int in 6 - row % 2:
+			var middle: Vector3 = Vector3(-0.5 + (log_at + row % 2 * 0.5) * 0.2, 0.1 + row * 0.17, chance.randf_range(-0.04, 0.04))
+			logs.pole(middle - Vector3(0.0, 0.0, 0.5), middle + Vector3(0.0, 0.0, 0.5), chance.randf_range(0.085, 0.1))
+	stand(logs.built("Firewood"), FIREWOOD)
+	block(Vector3(1.3, 1.1, 1.2), FIREWOOD)
 
 
 func _build_the_hearth() -> void:

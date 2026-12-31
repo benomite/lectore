@@ -473,3 +473,13 @@ func test_the_landing_opens_onto_the_whole_loft() -> void:
 		await wait_physics_frames(60)
 	assert_lt(walker.global_position.x - MillIndoors.LOFT_AT.x, 1.0)
 	assert_almost_eq(walker.global_position.y, MillStairs.RISE, 0.05)
+
+
+func test_nothing_narrows_the_way_from_the_landing_to_the_loft() -> void:
+	var walker: Postman = _mill.postman()
+	walker.controlled = false
+	for from: float in [2.5, 2.7, 2.9]:
+		walker.global_position = MillIndoors.LOFT_AT + Vector3(from, 0.0, -2.0)
+		walker.walk_direction = Vector3(-0.35, 0.0, 1.0).normalized()
+		await wait_physics_frames(110)
+		assert_gt(walker.global_position.z, -0.9, "from %s" % from)
