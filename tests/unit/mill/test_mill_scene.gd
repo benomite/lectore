@@ -275,3 +275,14 @@ func test_the_letter_passes_from_the_postman_to_louise_even_when_nobody_presses_
 	assert_true(_mill.story.has(&"letter_given"))
 	assert_false(_mill._letter.visible)
 	assert_true(_mill.louise.letter.visible)
+
+
+func test_nobody_sinks_into_the_race_wall_from_the_bank_above_it() -> void:
+	await wait_process_frames(2)
+	var walker: Postman = _mill.postman()
+	walker.controlled = false
+	for bank_spot: Vector2 in [Vector2(1.8, -8.6), Vector2(1.72, -8.6), Vector2(2.2, -6.5), Vector2(2.1, -6.3)]:
+		walker.global_position = MillRelief.on_ground(bank_spot)
+		walker.walk_direction = Vector3.RIGHT
+		await wait_physics_frames(40)
+		assert_gt(walker.global_position.x, 3.0, "sort du mur depuis %s" % bank_spot)

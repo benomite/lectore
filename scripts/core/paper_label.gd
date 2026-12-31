@@ -1,7 +1,7 @@
 class_name PaperLabel
 extends RefCounted
 
-enum Shape { LABEL, TAG, LETTER, SIGN, BUBBLE, NOTE }
+enum Shape { LABEL, TAG, LETTER, SIGN, BUBBLE, NOTE, BARE }
 
 const EDGE_WIDTH: int = 3
 const EDGE_WASH: Color = Color(0.62, 0.45, 0.28, 0.45)
@@ -27,6 +27,8 @@ static func roomy_style(shape: Shape) -> StyleBoxFlat:
 
 static func sheet(shape: Shape, wash: Color = Palette.OCHRE) -> StyleBox:
 	match shape:
+		Shape.BARE:
+			return StyleBoxEmpty.new()
 		Shape.LABEL:
 			return PaintedPlank.with_margin(Vector2(MARGIN_X, MARGIN_Y))
 		Shape.SIGN:

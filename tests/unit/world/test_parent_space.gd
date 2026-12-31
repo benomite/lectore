@@ -73,6 +73,7 @@ func _open() -> void:
 func test_title_screen_has_a_discreet_parent_entry() -> void:
 	var main: Main = MAIN.instantiate() as Main
 	main.autostart_round = false
+	(main.get_node("Title") as TitleScreen).takes_its_time = false
 	add_child_autofree(main)
 	await wait_process_frames(2)
 	var title: TitleScreen = main.title()

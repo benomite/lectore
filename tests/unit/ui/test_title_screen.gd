@@ -18,6 +18,7 @@ func before_each() -> void:
 	quits = 0
 	main = MAIN.instantiate() as Main
 	main.autostart_round = false
+	main.get_node("Title").takes_its_time = false
 	main.quitter = func() -> void: quits += 1
 	add_child_autofree(main)
 	await wait_process_frames(2)
@@ -69,12 +70,10 @@ func test_every_button_is_read_aloud_by_the_read_button() -> void:
 	assert_eq(spoken, ["Partir en tournée", "Quitter", "Espace parent"])
 
 
-func test_title_says_its_first_button_when_it_opens() -> void:
-	var title: TitleScreen = main.title()
-	title.greet = true
-	title.speaker = func(text: String) -> void: spoken.append(text)
-	title.open()
-	assert_eq(spoken, ["Aller au moulin"])
+func test_the_first_choice_can_be_heard_but_no_voice_speaks_unasked() -> void:
+	main.title().open()
+	assert_false(Speech.is_speaking())
+	assert_eq(ReadAloud.read_aloud(), "Aller au moulin")
 
 
 func test_the_mill_opens_pauses_and_gives_the_title_back() -> void:
@@ -93,15 +92,11 @@ func test_the_mill_opens_pauses_and_gives_the_title_back() -> void:
 
 func test_quit_works_with_the_gamepad() -> void:
 	var title: TitleScreen = main.title()
-	var map: Control = title.start_button().find_valid_focus_neighbor(SIDE_BOTTOM)
-	assert_eq(map, title.map_button())
-	var album: Control = map.find_valid_focus_neighbor(SIDE_RIGHT)
-	assert_eq(album, title.album_button())
-	var stamps: Control = album.find_valid_focus_neighbor(SIDE_RIGHT)
-	assert_eq(stamps, title.stamps_button())
-	var next: Control = stamps.find_valid_focus_neighbor(SIDE_RIGHT)
-	assert_eq(next, title.quit_button())
-	next.grab_focus()
+	var reached: Control = title.start_button()
+	for expected: WordLabel in [title.map_button(), title.album_button(), title.stamps_button(), title.quit_button()]:
+		reached = reached.find_valid_focus_neighbor(SIDE_BOTTOM)
+		assert_eq(reached, expected)
+	reached.grab_focus()
 	title.quit_button().gui_input.emit(_action(&"interact"))
 	assert_eq(quits, 1)
 	assert_null(main.round_scene)
@@ -112,7 +107,7 @@ func test_parent_entry_is_visible_but_discreet() -> void:
 	var parent_button: WordLabel = title.parent_button()
 	assert_true(parent_button.is_visible_in_tree())
 	assert_ne(parent_button.text, "")
-	assert_lt(parent_button.size.y, title.mill_button().size.y / 2.0)
+	assert_lt(parent_button.size.y, title.quit_button().size.y)
 	assert_eq(parent_button.modulate, Color.WHITE, "pas grisé : il a l'air disponible")
 	assert_lt(parent_button.font_size(), title.quit_button().font_size())
 	var asked: Array[bool] = [false]
@@ -122,34 +117,68 @@ func test_parent_entry_is_visible_but_discreet() -> void:
 	assert_null(main.round_scene, "l'espace parent ne lance pas de tournée")
 
 
-func test_the_title_shows_the_game_name_over_the_painted_village() -> void:
+func test_the_words_are_ink_on_bare_paper_and_never_on_the_painting() -> void:
 	var title: TitleScreen = main.title()
 	assert_eq(title.name_label().text, "Lectore")
-	var village: Control = title.village()
-	assert_true(village.is_visible_in_tree())
-	var world: SubViewport = village.get_node("WorldView/World")
-	assert_not_null(world.get_node("PostOfficeSquare"))
-	assert_eq((village.get_node("WorldView") as CanvasItem).material.shader.resource_path, "res://shaders/watercolor_post.gdshader")
-	assert_false(world.get_node("PostOfficeSquare/Postman").controlled, "le facteur du fond ne marche pas")
-	assert_eq(title.name_label().get_parent(), title, "le nom est sur son étiquette, au-dessus du village")
-	assert_gt(title.name_label().get_index(), village.get_index())
+	var paper: ShaderMaterial = title.get_node("BarePaper").material
+	assert_eq(paper.get_shader_parameter(&"paper_color"), Palette.LABEL_BG)
+	var painting_starts_at: float = title.size.x * BarePaper.MIDDLE.x - title.size.y * BarePaper.HALF_SIZE.x
+	for words: WordLabel in [title.name_label(), title.mill_button(), title.start_button(), title.map_button(), title.album_button(), title.stamps_button(), title.quit_button(), title.parent_button()]:
+		assert_true(words.get_theme_stylebox(&"panel") is StyleBoxEmpty, "pas de cadre autour de « %s »" % words.text)
+		assert_lt(words.get_global_rect().end.x, painting_starts_at, words.text)
 
 
-func test_the_title_village_exists_only_while_the_title_is_shown() -> void:
+func test_each_choice_repaints_the_place_it_leads_to() -> void:
 	var title: TitleScreen = main.title()
-	assert_not_null(title.village())
+	assert_true(title.painting() is MillPainting)
+	title.start_button().grab_focus()
+	assert_true(title.painting() is VillagePainting)
+	title.mill_button().grab_focus()
+	assert_true(title.painting() is MillPainting)
+
+
+func test_the_painted_places_never_share_one_world() -> void:
+	var title: TitleScreen = main.title()
+	title.start_button().grab_focus()
+	var worlds: Array[World3D] = []
+	for view: Node in title.find_children("World", "SubViewport", true, false):
+		worlds.append((view as SubViewport).find_world_3d())
+	assert_eq(worlds.size(), 2)
+	assert_ne(worlds[0], worlds[1])
+
+
+func test_the_postman_of_a_painting_does_not_walk() -> void:
+	main.title().start_button().grab_focus()
+	for postman: Node in main.title().find_children("Postman", "", true, false):
+		assert_false((postman as Postman).controlled)
+
+
+func test_leaving_takes_the_time_to_enter_the_painting() -> void:
+	main.title().takes_its_time = true
+	main.title().mill_button().gui_input.emit(_action(&"interact"))
+	main.title().mill_button().gui_input.emit(_action(&"interact"))
+	assert_null(main.mill_scene)
+	await wait_seconds(TitleScreen.SETS_OUT_IN + 0.4)
+	assert_not_null(main.mill_scene)
+	assert_eq(main.find_children("*", "MillScene", false, false).size(), 1, "deux appuis n'ouvrent qu'un moulin")
+
+
+func test_the_paintings_exist_only_while_the_title_is_shown() -> void:
+	var title: TitleScreen = main.title()
+	assert_not_null(title.painting())
 	title.visible = false
-	assert_null(title.village())
+	await wait_process_frames(2)
+	assert_null(title.painting())
 	assert_eq(get_tree().get_nodes_in_group(WorldText.SHEETS).size(), 0)
 	title.visible = true
-	assert_not_null(title.village())
+	assert_not_null(title.painting())
 
 
 func test_a_round_has_a_single_village_with_its_pond_sign() -> void:
 	main.start_round()
 	await wait_process_frames(2)
 	var title: TitleScreen = main.title()
-	assert_null(title.village(), "le village du titre est parti avec le titre")
+	assert_null(title.painting(), "le tableau du titre est parti avec le titre")
 	var written: Array[Node] = get_tree().get_nodes_in_group(WorldText.SHEETS)
 	assert_true(written.all(func(words: Node) -> bool: return main.round_scene.is_ancestor_of(words)))
 	var pond_sign: String = (main.round_scene.get_node("Village/WorldView/World/PostOfficeSquare/Pond") as VillagePlace).sign_text()
@@ -165,7 +194,7 @@ func test_the_menu_buttons_are_one_family_of_the_same_size_and_inside_the_screen
 		assert_eq(button.font_size(), TitleScreen.MENU_FONT_SIZE)
 		assert_gte(button.size.y, 56.0, "assez haut pour un doigt d'enfant")
 		assert_true(screen.encloses(button.get_global_rect()), button.text)
-		assert_eq(button.get_global_rect().position.y, family[0].get_global_rect().position.y, "sur une même rangée")
+		assert_eq(button.get_global_rect().position.x, family[0].get_global_rect().position.x, "dans une même colonne")
 	assert_gt(title.start_button().font_size(), TitleScreen.MENU_FONT_SIZE)
 	assert_gt(title.map_button().get_global_rect().position.x, 0.0)
 

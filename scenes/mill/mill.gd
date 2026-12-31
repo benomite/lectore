@@ -247,6 +247,7 @@ func _welcome_the_postman() -> void:
 	_postman.splashed.connect(func() -> void: Stirring.shower(bank, _postman.global_position, SplashDroplets.WATER_BLUE, true))
 	_postman.global_position = MillRelief.on_ground(MillPlan.spot("arrival"))
 	_postman.character().face_at_once(Vector3.FORWARD)
+	bank.flock.set_postman(_postman)
 	_camera.target = _postman
 	_camera.surface_at = func(spot: Vector2) -> float: return MillRelief.walk_height_at(spot) + bank.waters.depth_at(spot)
 	_camera.look_from(ARRIVAL_YAW, 0.16)

@@ -174,6 +174,7 @@ func _click() -> InputEventMouseButton:
 func _child_plays_a_round(machine: Dictionary) -> void:
 	main.close_parent_space()
 	assert_true(main.title().visible, "retour à l'écran titre")
+	main.title().takes_its_time = false
 	main.title().start_button().gui_input.emit(_click())
 	var round_scene: RoundScene = main.round_scene
 	assert_not_null(round_scene, "« Partir en tournée » lance la tournée")

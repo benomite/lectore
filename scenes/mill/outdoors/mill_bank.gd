@@ -28,6 +28,7 @@ var lamp: LanternGlow
 var for_sale: Node3D
 var bottle: Node3D
 var cabin: Cabin
+var flock: BirdFlock
 
 var _around_the_island: StaticBody3D
 
@@ -48,6 +49,7 @@ func _ready() -> void:
 	_ring_the_island_with_stones()
 	_build_the_childrens_corners()
 	_furnish_the_bank()
+	_let_the_sparrows_come()
 	_build_the_faraway_village()
 	garden = MillGarden.new(ground)
 	add_child(garden)
@@ -126,7 +128,8 @@ func _build_the_race_and_the_wheel() -> void:
 	wheel.name = "WaterWheel"
 	wheel.position = Vector3(middle, 0.0, MillPlan.spot("wheel").y)
 	add_child(wheel)
-	Solids.walls(self, [_filled(Vector3(middle + 0.17, 0.5, -2.7), Vector3(2.66, 3.0, 4.8)), _filled(Vector3(middle, 0.2, -6.75), Vector3(1.8, 2.5, 4.0)), _the_dead_end_behind_the_house()])
+	Solids.walls(self, [_filled(Vector3(middle + 0.17, 0.5, -2.7), Vector3(2.66, 3.0, 4.8)), _filled(Vector3(middle, 0.2, -6.75), Vector3(1.8, 2.5, 4.0)),
+			_filled(Vector3(middle, 1.5, -8.575), Vector3(1.8, 5.0, 0.35)), _filled(Vector3(middle, 1.5, -5.6), Vector3(1.8, 5.0, 1.7)), _the_dead_end_behind_the_house()])
 
 
 static func _the_dead_end_behind_the_house() -> CollisionShape3D:
@@ -269,6 +272,19 @@ func _furnish_the_bank() -> void:
 	_nail(cabin, RedRibbon.new(), Vector3(0.72, 1.35, 1.04))
 	for post: Dictionary in MillPlan.map["signposts"]:
 		add_child(FingerPost.planted(post))
+
+
+func _let_the_sparrows_come() -> void:
+	flock = BirdFlock.new()
+	flock.name = "Sparrows"
+	var perches: Node3D = Node3D.new()
+	perches.name = "Perches"
+	flock.add_child(perches)
+	for at_foot: Array in MillPlan.map["bird_perches"]:
+		var perch: Marker3D = Marker3D.new()
+		perch.position = MillRelief.on_ground(Vector2(at_foot[0], at_foot[1]))
+		perches.add_child(perch)
+	add_child(flock)
 
 
 static func _nail(holder: Node3D, board: Node3D, where: Vector3) -> void:

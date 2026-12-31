@@ -93,6 +93,8 @@ func start(request: ExerciseRequest) -> void:
 
 ## Le moulin
 
+L'écran-titre est dans `scenes/title/` : `TitleScreen` écrit les mots, `BarePaper` est la feuille qui laisse voir le tableau, `MillPainting` et `VillagePainting` (`LivingPainting`) sont les deux lieux, chacun dans son propre `World3D`. Ils n'existent que tant que le titre est montré.
+
 `scenes/mill/` est un lieu complet et indépendant du village ; `MillScene` (`mill.gd`) l'assemble.
 
 | Dossier ou fichier | Rôle |

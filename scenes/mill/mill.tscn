@@ -1,47 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="Shader" path="res://shaders/watercolor_post.gdshader" id="1_post"]
-[ext_resource type="Script" path="res://scenes/world/crisp_words.gd" id="2_crisp"]
-[ext_resource type="Script" path="res://scenes/mill/mill.gd" id="3_mill"]
-[ext_resource type="Script" path="res://scenes/mill/free_camera.gd" id="4_camera"]
-[ext_resource type="PackedScene" path="res://scenes/player/postman.tscn" id="5_postman"]
-[ext_resource type="Shader" path="res://shaders/painted_sky.gdshader" id="30_sky"]
-[ext_resource type="Texture2D" path="res://assets/art/decors/ciel_v1.png" id="31_sky_painting"]
-[ext_resource type="Shader" path="res://shaders/ink_lines.gdshader" id="32_ink"]
-
-[sub_resource type="ShaderMaterial" id="Mat_post"]
-shader = ExtResource("1_post")
-
-[sub_resource type="ShaderMaterial" id="Mat_sky"]
-shader = ExtResource("30_sky")
-shader_parameter/painting = ExtResource("31_sky_painting")
-
-[sub_resource type="Sky" id="Sky"]
-sky_material = SubResource("Mat_sky")
-
-[sub_resource type="ShaderMaterial" id="Mat_ink"]
-render_priority = 100
-shader = ExtResource("32_ink")
-
-[sub_resource type="QuadMesh" id="Mesh_ink"]
-material = SubResource("Mat_ink")
-size = Vector2(2, 2)
-
-[sub_resource type="Environment" id="Env"]
-background_mode = 2
-sky = SubResource("Sky")
-ambient_light_source = 2
-ambient_light_color = Color(0.560784, 0.54902, 0.768627, 1)
-ambient_light_energy = 0.9
-tonemap_mode = 0
-fog_enabled = true
-fog_light_color = Color(0.93, 0.93, 0.9, 1)
-fog_mode = 1
-fog_density = 0.8
-fog_depth_curve = 0.4
-fog_depth_begin = 16.0
-fog_depth_end = 160.0
-fog_sky_affect = 0.0
+[ext_resource type="Script" path="res://scenes/mill/mill.gd" id="1_mill"]
+[ext_resource type="PackedScene" path="res://scenes/mill/mill_view.tscn" id="2_view"]
 
 [node name="Mill" type="Control"]
 layout_mode = 3
@@ -50,46 +10,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("3_mill")
+script = ExtResource("1_mill")
 
-[node name="WorldView" type="SubViewportContainer" parent="."]
-material = SubResource("Mat_post")
+[node name="WorldView" parent="." instance=ExtResource("2_view")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-stretch = true
-script = ExtResource("2_crisp")
-
-[node name="World" type="SubViewport" parent="WorldView"]
-handle_input_locally = false
-msaa_3d = 2
-size = Vector2i(1920, 1080)
-render_target_update_mode = 4
-
-[node name="Environment" type="WorldEnvironment" parent="WorldView/World"]
-environment = SubResource("Env")
-
-[node name="Sun" type="DirectionalLight3D" parent="WorldView/World"]
-rotation_degrees = Vector3(-30, 38, 0)
-light_color = Color(1, 0.93, 0.8, 1)
-light_energy = 1.3
-shadow_enabled = true
-shadow_blur = 2.5
-directional_shadow_max_distance = 70.0
-
-[node name="Postman" parent="WorldView/World" instance=ExtResource("5_postman")]
-
-[node name="Camera" type="Camera3D" parent="WorldView/World"]
-current = true
-fov = 50.0
-far = 500.0
-script = ExtResource("4_camera")
-
-[node name="InkLines" type="MeshInstance3D" parent="WorldView/World/Camera"]
-extra_cull_margin = 16384.0
-cast_shadow = 0
-mesh = SubResource("Mesh_ink")
