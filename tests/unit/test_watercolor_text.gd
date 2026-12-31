@@ -61,6 +61,11 @@ func test_the_paint_of_the_signs_keeps_the_words_easy_to_read() -> void:
 	assert_gte(PaperLabel.contrast_ratio(Palette.TEXT, Palette.SIGN_PAINT), 12.0)
 
 
+func test_the_words_stay_easy_to_read_in_the_evening_light() -> void:
+	var evening: Color = MillDaylight.EVENING["words"]
+	assert_gte(PaperLabel.contrast_ratio(Palette.TEXT * evening, Palette.SIGN_PAINT * evening), 12.0)
+
+
 func test_the_filter_is_told_where_every_sheet_is_so_that_it_leaves_the_words_alone() -> void:
 	var view: CrispWords = root.get_node("WorldView") as CrispWords
 	var sheets: Array[PackedVector2Array] = view.sheets_on_screen()

@@ -14,6 +14,8 @@ L'[ADR 0002](0002-rendu-aquarelle.md) affichait les textes du village dans une c
 
 4. (2026-12-30, demande de Benoît : « les textes sont toujours pas dans le reste de la DA ») Sur les planches, la feuille blanche devient une peinture à la chaux crème `#F5E8CC` (`Palette.SIGN_PAINT`), opaque, aux bords de coups de brosse. Ses nuances vont du crème vers l'encre, jamais vers une autre couleur : le filtre reconnaît toujours les mots. L'étiquette d'un colis suit la même règle.
 
+5. (2026-12-31, demande de Benoît : « les textes je les trouve toujours pas bien intégrés ») La peinture n'est plus une bande collée sur la planche : elle en épouse la forme, pointe de flèche comprise, s'écaille le long du fil du bois et porte un filet terracotta. Elle reçoit l'ombre portée et la couleur du jour (`daylight_on_words`, global partagé avec le filtre, qui reconnaît donc encore l'encre et la peinture le soir). Les écailles et le filet s'arrêtent autour des mots. Les lettres sont en Andika grasse, comme sur une vraie enseigne.
+
 ## Conséquences
 
 - L'invariant n°3 tient : aucune lettre n'est déformée, bavée ni granulée.

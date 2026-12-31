@@ -12,6 +12,8 @@ const SECONDS_BEFORE_FOLLOWING: float = 1.4
 const SMOOTH: float = 9.0
 const COMES_BACK: float = 2.2
 const NEAREST: float = 0.9
+const FAR_AT_FIRST: float = 9.0
+const DRAWS_NEAR: float = 0.75
 const ABOVE_THE_GROUND: float = 0.35
 const EYE_ROOM: float = 0.22
 const WALKING: Dictionary = {"distance": 5.6, "fov": 50.0}
@@ -28,6 +30,7 @@ var is_held: bool = false
 
 var _focus: Vector3
 var _distance: float = 5.6
+var _farther: float = 0.0
 var _since_turned: float = 10.0
 
 
@@ -38,9 +41,14 @@ func look_from(heading: float, tilt: float) -> void:
 
 func arrive() -> void:
 	_focus = _wanted_focus()
-	_distance = framing["distance"]
+	_distance = framing["distance"] + _farther
 	fov = framing["fov"]
 	_place(1.0)
+
+
+func arrive_from_afar() -> void:
+	_farther = FAR_AT_FIRST
+	arrive()
 
 
 func turn(by: Vector2) -> void:
@@ -61,6 +69,7 @@ func _physics_process(delta: float) -> void:
 	turn(_stick() * STICK_TURN * delta)
 	if _since_turned > SECONDS_BEFORE_FOLLOWING:
 		yaw = wrapf(yaw - Postman.input_vector().x * FOLLOWS_THE_WALK * delta, -PI, PI)
+	_farther *= exp(-DRAWS_NEAR * delta)
 	_focus = _focus.lerp(_wanted_focus(), 1.0 - exp(-SMOOTH * delta))
 	fov = lerpf(fov, framing["fov"], 1.0 - exp(-COMES_BACK * delta))
 	_place(1.0 - exp(-COMES_BACK * delta))
@@ -72,7 +81,7 @@ func _wanted_focus() -> Vector3:
 
 func _place(share: float) -> void:
 	var back: Vector3 = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
-	var free: float = _free_length(back, framing["distance"])
+	var free: float = _free_length(back, framing["distance"] + _farther)
 	_distance = free if free < _distance else lerpf(_distance, free, share)
 	var eye: Vector3 = _focus + back * _distance
 	if not MillIndoors.is_indoors(Vector2(eye.x, eye.z)):

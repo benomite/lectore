@@ -3,11 +3,11 @@ extends Node
 
 const MORNING: Dictionary = {
 	"height": -30.0, "heading": 38.0, "sun": Color(1.0, 0.93, 0.8), "strength": 1.3,
-	"shade": Color(0.56, 0.55, 0.77), "haze": Color(0.93, 0.93, 0.9), "sky": Color(1.0, 1.0, 1.0),
+	"shade": Color(0.56, 0.55, 0.77), "haze": Color(0.93, 0.93, 0.9), "sky": Color(1.0, 1.0, 1.0), "words": Color(1.0, 1.0, 1.0),
 }
 const EVENING: Dictionary = {
 	"height": -18.0, "heading": 58.0, "sun": Color(1.0, 0.76, 0.5), "strength": 1.45,
-	"shade": Color(0.6, 0.5, 0.74), "haze": Color(1.0, 0.84, 0.68), "sky": Color(1.0, 0.86, 0.72),
+	"shade": Color(0.6, 0.5, 0.74), "haze": Color(1.0, 0.84, 0.68), "sky": Color(1.0, 0.86, 0.72), "words": Color(1.0, 0.94, 0.8),
 }
 const AFTERNOON: float = 0.45
 const WORDS: Array[String] = ["word_1", "word_2", "word_3", "word_4", "word_5", "word_6"]
@@ -33,6 +33,10 @@ func _process(delta: float) -> void:
 	_shine()
 
 
+func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set(WorldText.DAYLIGHT, MORNING["words"])
+
+
 func hour_of_the_story() -> float:
 	if story.has(&"last_word"):
 		return 1.0
@@ -46,6 +50,7 @@ func _shine() -> void:
 	_sun.light_energy = _between("strength")
 	_environment.ambient_light_color = _between("shade")
 	_environment.fog_light_color = _between("haze")
+	RenderingServer.global_shader_parameter_set(WorldText.DAYLIGHT, _between("words"))
 	(_environment.sky.sky_material as ShaderMaterial).set_shader_parameter(&"daylight", _between("sky"))
 
 

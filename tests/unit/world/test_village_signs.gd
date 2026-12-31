@@ -130,8 +130,8 @@ func test_every_word_fits_on_its_sheet_and_every_sheet_on_its_board() -> void:
 		var letters: Vector2 = sign_text.letters_size()
 		assert_lte(letters.x, sign_text.sheet.x, "« %s » tient dans la largeur" % sign_text.text)
 		assert_lte(letters.y, sign_text.sheet.y, "« %s » tient sur une ligne" % sign_text.text)
-		assert_lt(sign_text.sheet.x, board.x)
-		assert_lt(sign_text.sheet.y, board.y)
+		var painted: Vector3 = (sign_text.get_node("Paper") as MeshInstance3D).mesh.get_aabb().size
+		assert_almost_eq(Vector2(painted.x, painted.y), Vector2(board.x, board.y), Vector2.ONE * 0.001, "la peinture épouse la planche")
 
 
 func test_every_sign_of_the_village_is_the_same_wood_with_the_same_writing() -> void:

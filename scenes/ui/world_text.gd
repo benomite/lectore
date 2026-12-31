@@ -1,8 +1,5 @@
 class_name WorldText
 extends Node3D
-## Texte « dans le monde » (enseigne, panneau) : une vraie feuille de papier posée sur la planche, avec ses
-## lettres. Elle suit la perspective, et un arbre ou le facteur la cache comme le reste du décor. Le filtre
-## aquarelle laisse ses mots intacts (`CrispWords`, invariant n°3), et le bouton de lecture la lit.
 
 const SHEETS: StringName = &"world_text_sheets"
 const PAPER: Shader = preload("res://shaders/paper_sheet.gdshader")
@@ -11,6 +8,8 @@ const FONT_SIZE: int = 96
 const LETTERS_FORWARD: float = 0.004
 const MARGIN: Vector2 = Vector2(0.05, 0.03)
 const LINE_SPACING: float = -14.0
+const LETTERS: Font = preload("res://assets/fonts/Andika-Bold.ttf")
+const DAYLIGHT: StringName = &"daylight_on_words"
 const LOOK_ACROSS: Array[float] = [-0.45, 0.0, 0.45]
 const SEEN_FROM_THE_SIDE: float = 0.4
 
@@ -20,11 +19,13 @@ const SEEN_FROM_THE_SIDE: float = 0.4
 		if _letters != null:
 			_letters.text = value
 
-## Ce que le bouton de lecture dit quand ce n'est pas le texte affiché (« → Le Pain » se lit « Le Pain »).
 @export var spoken_text: String = ""
 
 @export var letter_height: float = LETTER_HEIGHT
 @export var sheet: Vector2 = Vector2(2.1, 0.56)
+
+var face: Mesh
+var arrow_point: float = 0.0
 
 var aimable: bool = true
 
@@ -34,9 +35,9 @@ var _letters: Label3D
 func _ready() -> void:
 	add_to_group(SHEETS)
 	add_to_group(WordLabel.TARGET_GROUP)
-	add_child(_paper())
 	_letters = _written_letters()
 	add_child(_letters)
+	add_child(_paper())
 
 
 func read_text() -> String:
@@ -70,27 +71,38 @@ func corners_on_screen(camera: Camera3D) -> PackedVector2Array:
 
 
 func _paper() -> MeshInstance3D:
-	var quad := QuadMesh.new()
-	quad.size = sheet
 	var paper := ShaderMaterial.new()
 	paper.shader = PAPER
 	paper.set_shader_parameter(&"paper_color", Palette.SIGN_PAINT)
-	paper.set_shader_parameter(&"wash_color", Palette.OCHRE)
+	paper.set_shader_parameter(&"wash_color", Palette.TERRACOTTA)
 	paper.set_shader_parameter(&"ink_color", Palette.TEXT)
 	paper.set_shader_parameter(&"sheet", sheet)
+	paper.set_shader_parameter(&"words", _room_for_the_words())
+	paper.set_shader_parameter(&"arrow_point", arrow_point)
+	paper.set_shader_parameter(&"seed", float(hash(text) % 97))
 	var page := MeshInstance3D.new()
 	page.name = "Paper"
-	page.mesh = quad
+	page.mesh = face if face != null else _flat_sheet()
 	page.material_override = paper
 	page.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return page
+
+
+func _room_for_the_words() -> Vector2:
+	return LETTERS.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, _letters.width, FONT_SIZE) * _letters.pixel_size
+
+
+func _flat_sheet() -> QuadMesh:
+	var quad := QuadMesh.new()
+	quad.size = sheet
+	return quad
 
 
 func _written_letters() -> Label3D:
 	var letters := Label3D.new()
 	letters.name = "Letters"
 	letters.text = text
-	letters.font = ThemeDB.get_project_theme().default_font
+	letters.font = LETTERS
 	letters.font_size = FONT_SIZE
 	letters.pixel_size = letter_height / FONT_SIZE
 	letters.width = (sheet.x - 2.0 * MARGIN.x) / letters.pixel_size

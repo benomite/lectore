@@ -36,6 +36,7 @@ uniform float pigment_strength = 1.22;
 uniform vec4 pigment_pivot : source_color = vec4(0.95, 0.94, 0.90, 1.0);
 uniform float grain_pigment = 0.6;     // le pigment se loge dans le creux du grain (0 = grain uniforme)
 
+global uniform vec4 daylight_on_words : source_color;
 uniform int sheet_count = 0;
 uniform vec2 sheet_corners[128];
 uniform vec4 sheet_paper : source_color = vec4(0.961, 0.910, 0.800, 1.0);
@@ -60,8 +61,9 @@ bool is_on_a_sheet(vec2 at) {
 }
 
 bool is_ink_or_paper(vec3 color) {
-	vec3 from_ink = color - sheet_ink.rgb;
-	vec3 to_paper = sheet_paper.rgb - sheet_ink.rgb;
+	vec3 ink = sheet_ink.rgb * daylight_on_words.rgb;
+	vec3 from_ink = color - ink;
+	vec3 to_paper = sheet_paper.rgb * daylight_on_words.rgb - ink;
 	float along = clamp(dot(from_ink, to_paper) / dot(to_paper, to_paper), 0.0, 1.0);
 	return distance(from_ink, to_paper * along) < 0.05;
 }

@@ -262,3 +262,16 @@ func test_the_rower_always_steps_out_clear_of_the_hull() -> void:
 	var ashore: Vector3 = _mill.postman().global_position
 	assert_gt(Vector2(ashore.x, ashore.z).distance_to(_mill.bank.boat._spot()), RowingBoat.LENGTH * 0.5 + 0.2)
 	assert_almost_eq(ashore.y, MillRelief.walk_height_at(Vector2(ashore.x, ashore.z)), 0.01)
+
+
+func test_the_letter_passes_from_the_postman_to_louise_even_when_nobody_presses_a_button() -> void:
+	await wait_process_frames(2)
+	assert_true(_mill._letter.visible)
+	assert_false(_mill.louise.letter.visible)
+	_mill.story.note(&"greeted")
+	_mill.postman().global_position = _mill.louise.position + Vector3(0.0, 0.0, 1.2)
+	_mill._let_louise_reach_for_the_letter(_mill.postman().global_position, MillScene.LOUISE_WAITS_FOR_THE_LETTER + 0.1)
+	_mill._hold_the_letters()
+	assert_true(_mill.story.has(&"letter_given"))
+	assert_false(_mill._letter.visible)
+	assert_true(_mill.louise.letter.visible)

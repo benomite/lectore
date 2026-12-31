@@ -2,7 +2,7 @@ class_name FingerPost
 extends Node3D
 
 const FINGER: Vector3 = Vector3(1.35, 0.3, 0.045)
-const LETTERS: float = 0.15
+const LETTERS: float = 0.165
 const LOWEST: float = 1.6
 const APART: float = 0.36
 const POST_RADIUS: float = 0.075

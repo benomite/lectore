@@ -13,7 +13,6 @@ const BOARD: Vector3 = Vector3(2.4, 0.68, 0.08)
 const BOARD_HEIGHTS: Array[float] = [0.95, 1.7, 2.45]
 const PLANKS: Texture2D = preload("res://assets/art/faces/wall_wood_v1.png")
 const HONEY_WOOD: Color = Color(1.0, 0.76, 0.56)
-const WOOD_AROUND_THE_PAPER: float = 0.12
 const NAILED_BY_HAND: float = 0.022
 const PAPER_FORWARD: float = 0.006
 const POST_TOP_MARGIN: float = 0.5
@@ -97,7 +96,9 @@ static func written_board(board_name: String, size: Vector3, text: String, spoke
 	words.name = board_name
 	words.text = text
 	words.spoken_text = spoken_text
-	words.sheet = Vector2(size.x, size.y) - Vector2.ONE * WOOD_AROUND_THE_PAPER
+	words.sheet = Vector2(size.x, size.y)
+	words.face = SignPlank.front(size, pointing, hash(board_name))
+	words.arrow_point = SignPlank.POINT * pointing
 	words.position.z = size.z * 0.5 + PAPER_FORWARD
 	board.add_child(words)
 	return board

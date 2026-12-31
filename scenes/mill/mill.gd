@@ -14,7 +14,9 @@ const BEYOND_THE_BRIDGE: float = 15.5
 const ARRIVAL_YAW: float = 0.12
 const RIVER_CARRIES: float = 14.0
 const WHEEL_CARRIES: float = 18.0
-const LOUISE_CALLS_FROM: float = 5.0
+const LOUISE_CALLS_FROM: float = 6.5
+const LOUISE_WAITS_FOR_THE_LETTER: float = 2.5
+const THE_PLACE_APPEARS_IN: float = 2.2
 const DUCKS_NEED: float = 0.9
 const DUCKS_KEEP_AWAY: float = 1.5
 const WIDEST_ROUND: float = 5.1
@@ -29,6 +31,8 @@ var page: ReadingPage
 var save_dir: String = "user://save"
 
 var _after_her_words: Callable = Callable()
+var _beside_louise_for: float = 0.0
+var _letter: LetterInHand
 var _is_crossing: bool = false
 var _has_been_at_the_mill: bool = false
 var _fade: ColorRect
@@ -61,6 +65,8 @@ func _process(delta: float) -> void:
 	_ducks.visible = works.pond_level > DUCKS_NEED
 	_ducks.position.y = works.pond_level
 	_let_louise_exclaim(walker)
+	_let_louise_reach_for_the_letter(walker, delta)
+	_hold_the_letters()
 	_look_at_what_is_at_hand()
 	_frame(Vector2(walker.x, walker.z))
 	_let_the_place_sound(walker)
@@ -244,7 +250,8 @@ func _welcome_the_postman() -> void:
 	_camera.target = _postman
 	_camera.surface_at = func(spot: Vector2) -> float: return MillRelief.walk_height_at(spot) + bank.waters.depth_at(spot)
 	_camera.look_from(ARRIVAL_YAW, 0.16)
-	_camera.arrive()
+	_camera.arrive_from_afar()
+	_letter = LetterInHand.held_by(_postman.character())
 
 
 func _lay_the_papers() -> void:
@@ -257,10 +264,11 @@ func _lay_the_papers() -> void:
 	add_child(_notebook_tag)
 	_fade = ColorRect.new()
 	_fade.name = "Fade"
-	_fade.color = Color(FADE_COLOR, 0.0)
+	_fade.color = FADE_COLOR
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_fade)
+	create_tween().tween_property(_fade, "color:a", 0.0, THE_PLACE_APPEARS_IN)
 
 
 func _open(written: Array[Dictionary], first: int = 0) -> void:
@@ -297,6 +305,19 @@ func _let_louise_exclaim(walker: Vector3) -> void:
 	elif story.has_something_to_exclaim() and louise.hears(walker) and not louise.is_talking() and is_free():
 		louise.say([story.exclaims()])
 		keep()
+
+
+func _let_louise_reach_for_the_letter(walker: Vector3, delta: float) -> void:
+	var is_offered: bool = story.has_met_louise() and not story.has(&"letter_given") and not louise.is_talking() and is_free() and _postman.controlled
+	var is_beside_her: bool = curiosities.of_kind(&"louise").is_at_hand(walker)
+	_beside_louise_for = _beside_louise_for + delta if is_offered and is_beside_her else 0.0
+	if _beside_louise_for > LOUISE_WAITS_FOR_THE_LETTER:
+		talk_to_louise()
+
+
+func _hold_the_letters() -> void:
+	_letter.visible = not story.has(&"letter_given") or story.has(&"reply")
+	louise.letter.visible = story.has(&"letter_given")
 
 
 func _look_at_what_is_at_hand() -> void:

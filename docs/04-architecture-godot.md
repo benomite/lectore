@@ -45,7 +45,7 @@ lectore/
 │   └── exercises/                # base Exercise, request/result
 ├── shaders/                      # aquarelle, papier
 ├── tests/                        # tests GUT (miroir de scripts/)
-└── tools/                        # scripts hors jeu (Python) : post-traitement images, voix
+└── tools/                        # scripts hors jeu (Python) : post-traitement images, voix ; tools/mill/monkey.gd (Godot) joue au hasard et relève les pièges : `--headless --fixed-fps 60 -s tools/mill/monkey.gd -- <graine> <secondes>`
 ```
 
 Les données **utilisateur** (liste hebdo saisie, progression, sauvegarde, cache audio généré) vivent dans `user://` (dossier utilisateur Godot), **jamais** dans `res://`.

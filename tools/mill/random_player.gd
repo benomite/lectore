@@ -13,6 +13,7 @@ const STUCK_AFTER: float = 9.0
 const LOCKED_AFTER: float = 6.0
 const PUSHED_OUT_AFTER: float = 0.3
 const BODY: float = 0.2
+const FARTHEST_EYE: float = 16.0
 
 var chance: RandomNumberGenerator = RandomNumberGenerator.new()
 var game: Main
@@ -262,7 +263,7 @@ func _look_at_the_camera(mill: MillScene, here: Vector3, inside: bool) -> void:
 		_complain("the camera is under the ground", here)
 	if not inside and not mill._is_crossing and eye.y < mill.works.pond_level and MillPlan.distance_to_pond(Vector2(eye.x, eye.z)) < -0.3:
 		_complain("the camera is under the pond", here)
-	if not mill._is_crossing and eye.distance_to(here) > 12.0:
+	if not mill._is_crossing and eye.distance_to(here) > FARTHEST_EYE:
 		_complain("the camera left the postman", here)
 
 

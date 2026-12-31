@@ -10,6 +10,7 @@ const CHEST: float = 1.2
 
 var looks_at: Vector3
 var speech: Node
+var letter: LetterInHand
 
 var _body: PaintedCharacter
 var _still_to_say: PackedStringArray = []
@@ -19,6 +20,7 @@ func _ready() -> void:
 	_body = PaintedCharacter.named(MODEL, HEIGHT)
 	add_child(_body)
 	_body.take_pose(&"stand")
+	letter = LetterInHand.held_by(_body)
 	_body.face_at_once(looks_at - global_position)
 	Solids.furniture(self, [Solids.post(0.32)])
 

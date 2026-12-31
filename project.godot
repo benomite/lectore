@@ -103,3 +103,10 @@ pause={
 
 renderer/rendering_method="forward_plus"
 textures/vram_compression/import_etc2_astc=true
+
+[shader_globals]
+
+daylight_on_words={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}

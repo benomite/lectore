@@ -19,6 +19,15 @@ static func cut(size: Vector3, pointing: int, grain: int) -> ArrayMesh:
 	return plank.commit()
 
 
+static func front(size: Vector3, pointing: int, grain: int) -> ArrayMesh:
+	var chance: RandomNumberGenerator = RandomNumberGenerator.new()
+	chance.seed = grain
+	var face: SurfaceTool = SurfaceTool.new()
+	face.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_face(face, _outline(size, pointing, chance), 0.0, 1.0)
+	return face.commit()
+
+
 static func _outline(size: Vector3, pointing: int, chance: RandomNumberGenerator) -> PackedVector2Array:
 	var half: Vector2 = Vector2(size.x, size.y) * 0.5
 	var outline: PackedVector2Array = PackedVector2Array()
