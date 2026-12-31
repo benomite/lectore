@@ -14,7 +14,10 @@ const BEYOND_THE_BRIDGE: float = 15.5
 const ARRIVAL_YAW: float = 0.12
 const RIVER_CARRIES: float = 14.0
 const WHEEL_CARRIES: float = 18.0
+const LOUISE_CALLS_FROM: float = 5.0
 const DUCKS_NEED: float = 0.9
+const DUCKS_KEEP_AWAY: float = 1.5
+const WIDEST_ROUND: float = 5.1
 
 var works: MillWorks = MillWorks.new()
 var story: MillStory = MillStory.new()
@@ -124,7 +127,7 @@ func open_the_notebook() -> void:
 func talk_to_louise() -> void:
 	var had_the_letter: bool = story.has(&"letter_given")
 	var had_replied: bool = story.has(&"reply")
-	louise.say(story.louise_answers())
+	louise.say(story.louise_answers(works))
 	if not had_the_letter:
 		_after_her_words = read.bind("noe_letter")
 	elif story.has(&"reply") and not had_replied:
@@ -206,8 +209,10 @@ func _build_the_place() -> void:
 	louise = Louise.new()
 	louise.name = "Louise"
 	louise.speech = Speech
-	louise.position = MillRelief.on_ground(MillPlan.spot("louise"))
-	louise.looks_at_the_pond = Vector3(MillPlan.island.x, 0.0, MillPlan.island.y)
+	if story.has(&"letter_given"):
+		_send_louise_to_the_pond()
+	else:
+		louise.stand_at(MillRelief.on_ground(MillPlan.spot("louise_waits")), MillRelief.on_ground(MillPlan.spot("arrival")))
 	_world.add_child(louise)
 	_ducks = PondDucks.new()
 	_ducks.name = "Ducks"
@@ -217,6 +222,10 @@ func _build_the_place() -> void:
 	curiosities.name = "Curiosities"
 	_world.add_child(curiosities)
 	curiosities.build(self)
+
+
+func _send_louise_to_the_pond() -> void:
+	louise.stand_at(MillRelief.on_ground(MillPlan.spot("louise")), Vector3(MillPlan.island.x, 0.0, MillPlan.island.y))
 
 
 func _welcome_the_postman() -> void:
@@ -276,6 +285,8 @@ func _let_louise_exclaim(walker: Vector3) -> void:
 	if _after_her_words.is_valid():
 		if not louise.is_talking() and is_free():
 			_hear_the_end()
+	elif not story.has_met_louise() and walker.distance_to(louise.position) < LOUISE_CALLS_FROM:
+		louise.say([story.louise_greets()])
 	elif story.has_something_to_exclaim() and louise.hears(walker) and not louise.is_talking() and is_free():
 		louise.say([story.exclaims()])
 		keep()
@@ -320,6 +331,8 @@ func _cross_to(where: Vector3, facing: Vector3) -> void:
 	passage.tween_property(_fade, "color:a", 1.0, FADE_SECONDS)
 	passage.tween_callback(func() -> void:
 		_postman.global_position = where
+		if story.has(&"letter_given"):
+			_send_louise_to_the_pond()
 		_postman.character().face_at_once(facing)
 		_frame(Vector2(where.x, where.z))
 		_camera.look_from(0.0, 0.42 if MillIndoors.is_indoors(Vector2(where.x, where.z)) else 0.2)
@@ -330,7 +343,15 @@ func _cross_to(where: Vector3, facing: Vector3) -> void:
 		_postman.controlled = true)
 
 
-static func _around_the_island(share: float, when: float) -> Vector3:
+func _around_the_island(share: float, when: float) -> Vector3:
 	var turn: float = share * TAU + when * 0.12
-	var reach: float = MillPlan.island.z + 1.7 + share * 0.5
-	return Vector3(MillPlan.island.x + cos(turn) * reach, 0.0, MillPlan.island.y + sin(turn) * reach)
+	var island: Vector2 = Vector2(MillPlan.island.x, MillPlan.island.y)
+	var spot: Vector2 = island + Vector2.from_angle(turn) * _clear_of_the_boat(turn, MillPlan.island.z + 1.7 + share * 0.5)
+	return Vector3(spot.x, 0.0, spot.y)
+
+
+func _clear_of_the_boat(turn: float, reach: float) -> float:
+	var boat: Vector2 = Vector2(bank.boat.position.x - MillPlan.island.x, bank.boat.position.z - MillPlan.island.y)
+	var is_on_the_way: float = 1.0 - smoothstep(0.4, 1.0, absf(angle_difference(turn, boat.angle())))
+	is_on_the_way *= 1.0 - smoothstep(reach + 1.2, reach + 2.0, boat.length())
+	return lerpf(reach, clampf(boat.length() + DUCKS_KEEP_AWAY, reach, WIDEST_ROUND), is_on_the_way)

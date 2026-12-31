@@ -3,7 +3,7 @@ extends Node3D
 
 const MODEL: PackedScene = preload("res://assets/models/meshy/animaux/canard.glb")
 const HEIGHT: float = 0.8
-const LEGS_UNDER_WATER: float = 0.26
+const LEGS_UNDER_WATER: float = 0.32
 const COUNT: int = 4
 const SWIM_SPEED: float = 0.35
 const LARGEST_ROUND: Vector2 = Vector2(5.4, 2.0)

@@ -53,31 +53,31 @@
     "word_1": {
       "hand": "jeanne",
       "pages": [
-        "Mot n° 1\n\nMes amours,\n\nCet été, on joue. J'ai caché des mots tout autour du moulin. Chaque mot dit où dort le suivant.\n\nLe deuxième est dans le ventre du vieux saule.\n\nMaman"
+        "Mot n° 1\n\nMes amours,\n\nCet été, on joue. J'ai caché des mots tout autour du moulin. Chaque mot dit où dort le suivant. Cherchez mes rubans rouges.\n\nLe deuxième est dans le ventre du vieux saule, le grand arbre qui pleure à côté du pont.\n\nMaman"
       ]
     },
     "word_2": {
       "hand": "jeanne",
       "pages": [
-        "Mot n° 2\n\nBravo !\n\nC'est ici que Noé range ses trésors. Ne le grondez pas. La manivelle de Papa est là aussi, et Papa la cherche depuis lundi.\n\nLe troisième mot est sous Papa, quand il fait la sieste."
+        "Mot n° 2\n\nBravo !\n\nC'est ici que Noé range ses trésors. Ne le grondez pas. La manivelle de Papa est là aussi, et Papa la cherche depuis lundi.\n\nLe troisième mot est sous le banc de la sieste, au bord de l'étang. C'est là que Papa dort tous les après-midi. Il dit qu'il réfléchit."
       ]
     },
     "word_3": {
       "hand": "jeanne",
       "pages": [
-        "Mot n° 3\n\nAsseyez-vous.\n\nNe dites plus rien. Comptez les bruits. Moi, ce matin, j'en ai compté onze.\n\nLe quatrième mot est dans la cabane. Quand le pré est sous l'eau, il faut fermer la petite vanne et attendre un peu."
+        "Mot n° 3\n\nAsseyez-vous.\n\nNe dites plus rien. Comptez les bruits. Moi, ce matin, j'en ai compté onze.\n\nLe quatrième mot est dans votre cabane, en bas, dans le pré. Quand le pré est sous l'eau, prenez la manivelle, fermez la petite vanne et attendez un peu."
       ]
     },
     "word_4": {
       "hand": "jeanne",
       "pages": [
-        "Mot n° 4\n\nVotre cabane penche. C'est la plus belle maison du monde.\n\nJ'y ai dormi cette nuit, entre vous deux. Vous ne vous êtes pas réveillés. J'ai entendu la chouette et vos deux souffles.\n\nLe cinquième mot est sur l'île. Prenez la barque. Elle penche aussi."
+        "Mot n° 4\n\nVotre cabane penche. C'est la plus belle maison du monde.\n\nJ'y ai dormi cette nuit, entre vous deux. Vous ne vous êtes pas réveillés. J'ai entendu la chouette et vos deux souffles.\n\nLe cinquième mot est sur l'île, au milieu de l'étang. Prenez la barque, au bout du ponton. Elle penche aussi."
       ]
     },
     "word_5": {
       "hand": "jeanne",
       "pages": [
-        "Mot n° 5\n\nRetournez-vous.\n\nD'ici, on voit toute notre vie. La fenêtre. Le banc. Le linge. La fumée. Papa qui fait semblant de travailler.\n\nRegardez longtemps. Il n'y a rien d'autre à faire ici.\n\nLe sixième mot dort sous la cloche, tout en haut du moulin."
+        "Mot n° 5\n\nRetournez-vous.\n\nD'ici, on voit toute notre vie. La fenêtre. Le banc. Le linge. La fumée. Papa qui fait semblant de travailler.\n\nRegardez longtemps. Il n'y a rien d'autre à faire ici.\n\nLe sixième mot dort sous la cloche, tout en haut du moulin. L'escalier est dans la cuisine."
       ]
     },
     "word_6": {
@@ -169,6 +169,18 @@
   "louise": {
     "surprise": "Un facteur ! Il n'y a plus de courrier ici depuis vingt ans.",
     "no_glasses": "C'est mon frère. Je n'ai pas mes lunettes. Lisez-la, vous.",
+    "go_word_1": "Ma mère cachait des mots. Le premier est dans la cuisine, sur la cheminée. Cherchez les rubans rouges.",
+    "go_word_2": "Le vieux saule, c'est le grand arbre qui pleure, à côté du pont.",
+    "go_word_3": "Le banc de la sieste ? C'est celui-là, au bord de l'étang. Mon père y ronflait.",
+    "go_crank": "La manivelle ? Noé cachait tous ses trésors dans le vieux saule.",
+    "go_small_gate": "La cabane est sous l'eau. Il faut fermer la petite vanne, juste là.",
+    "go_word_4": "La cabane est en bas, dans le pré. Baissez la tête en entrant.",
+    "go_word_5": "Pour l'île, il faut de l'eau dans l'étang. Et la barque, au bout du ponton.",
+    "go_word_6": "La cloche est tout en haut du moulin. Nous, on n'avait pas le droit d'y monter.",
+    "go_loft_notebook": "Mon père avait un cahier, là-haut. Il écrivait tout.",
+    "go_wheel": "Pour lancer la roue, mon père suivait la planche du frein. Dans l'ordre.",
+    "go_gear": "La roue tourne, et le panier ne bouge pas ? Regardez le grand rouet.",
+    "go_basket": "Écoutez. Le panier monte. Allez voir au grenier.",
     "walk_around": "Le moulin est vendu jeudi. Promenez-vous. Il n'y a plus rien à casser.",
     "hidden_words": "Ma mère cachait des mots. On en a trouvé cinq.",
     "stopped_playing": "Après, on n'a plus eu envie de jouer.",

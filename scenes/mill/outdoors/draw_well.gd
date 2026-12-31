@@ -36,7 +36,7 @@ func _ready() -> void:
 	_cog.rotation = Vector3(0.7, 0.4, 0.5)
 	_bucket.add_child(_cog)
 	add_child(_bucket)
-	Solids.furniture(self, [Solids.post(0.95)])
+	Solids.walls(self, [Solids.post(0.95)])
 
 
 func _process(delta: float) -> void:

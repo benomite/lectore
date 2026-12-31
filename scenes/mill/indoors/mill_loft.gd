@@ -111,7 +111,11 @@ func _hang_the_bell() -> void:
 	word.position.y = 0.535
 	word.rotation.y = 0.25
 	stool.add_child(word)
+	var ribbon: RedRibbon = RedRibbon.new()
+	ribbon.position = Vector3(0.0, 0.5, 0.2)
+	stool.add_child(ribbon)
 	stand(stool, Vector3(BELL.x - 0.1, 0.0, BELL.z))
+	block(Vector3(1.3, 1.0, 0.4), Vector3(BELL.x, 0.0, BELL.z - 0.05))
 	hang(MillBank.carved("BellRule", Vector3(1.0, 0.32, 0.04), "LA CLOCHE", 0.13), &"north", -0.2, 1.35, 0.04)
 
 
@@ -150,7 +154,7 @@ func _build_the_gears_and_the_brake() -> void:
 	_missing_cog = cog()
 	_missing_cog.position.z = GEAR_RADIUS + 0.15
 	_gear.add_child(_missing_cog)
-	stand(_gear, GEAR)
+	stand(_gear, GEAR, 0.0, &"east")
 	_drive_the_basket()
 	block(Vector3(0.8, 2.0, 1.6), Vector3(GEAR.x, 0.0, GEAR.z))
 	_lever = Node3D.new()
@@ -159,6 +163,7 @@ func _build_the_gears_and_the_brake() -> void:
 	_lever.add_child(Joinery.of(Joinery.WOOD, Color(0.95, 0.4, 0.32)).pole(Vector3(0.0, 1.12, 0.0), Vector3(0.0, 1.36, 0.0), 0.055).built("Grip"))
 	stand(_lever, BRAKE + Vector3(0.45, 0.0, 0.1))
 	stand(Joinery.of(Joinery.PLASTER, Joinery.IRON).board(Vector3(0.3, 0.14, 0.5), Vector3(0.0, 0.07, 0.0)).built("BrakeFoot"), BRAKE + Vector3(0.45, 0.0, 0.1))
+	block(Vector3(0.3, 1.3, 0.5), BRAKE + Vector3(0.45, 0.0, 0.1))
 	hang(MillBank.carved("BrakeName", Vector3(0.8, 0.28, 0.04), "LE FREIN", 0.12), &"east", 0.86, 1.5, 0.04)
 
 
@@ -169,8 +174,8 @@ func _drive_the_basket() -> void:
 	for i: int in 8:
 		drum.board(COG_SIZE, Vector3(0.0, 0.0, 0.2).rotated(Vector3.RIGHT, TAU * i / 8), Vector3(TAU * i / 8, 0.0, 0.0))
 	_drum = drum.built("Drum")
-	stand(_drum, from)
-	stand(Joinery.of(Joinery.PLASTER, Color(0.75, 0.62, 0.45)).pole(from + Vector3(0.0, 0.1, 0.1), Vector3(GEAR.x, 2.75, LIFT_AT), 0.014).built("LiftRope"), Vector3.ZERO)
+	stand(_drum, from, 0.0, &"east")
+	stand(Joinery.of(Joinery.PLASTER, Color(0.75, 0.62, 0.45)).pole(from + Vector3(0.0, 0.1, 0.1), Vector3(GEAR.x, 2.75, LIFT_AT), 0.014).built("LiftRope"), Vector3.ZERO, 0.0, &"east")
 	hang(MillBank.carved("GearName", Vector3(1.2, 0.28, 0.04), "LE GRAND ROUET", 0.11), &"north", 2.35, 1.42, 0.04)
 
 

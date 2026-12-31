@@ -22,7 +22,7 @@ La nostalgie heureuse : c'est fini, c'est très triste, et quelle joie de l'avoi
 
 ## Aujourd'hui
 
-Louise a 75 ans. Elle est sur la digue, devant l'étang vide. Le moulin est vendu jeudi. Le facteur lui apporte une lettre de Noé : « Est-ce que tu te souviens de sa voix ? »
+Louise a 75 ans. Elle attend près du pont ; une fois la lettre remise, on la retrouve sur la digue, devant l'étang vide. Le moulin est vendu jeudi. Le facteur lui apporte une lettre de Noé : « Est-ce que tu te souviens de sa voix ? »
 
 Elle dit qu'elle n'a pas ses lunettes. C'est faux : elle n'a pas le courage de lire. À la fin, elle lit le dernier mot toute seule.
 

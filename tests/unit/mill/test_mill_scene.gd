@@ -163,3 +163,68 @@ func test_the_day_grows_late_as_the_words_are_found() -> void:
 	assert_between(daylight.hour_of_the_story(), 0.01, MillDaylight.AFTERNOON)
 	_mill.story.note(&"last_word")
 	assert_eq(daylight.hour_of_the_story(), 1.0)
+
+
+func test_louise_tells_the_way_to_the_next_word_whoever_is_lost() -> void:
+	_listen_to_louise()
+	assert_true(_mill.story.has_something_to_exclaim(), "once her letter is read she speaks of the first word by herself")
+	_mill.story.exclaims()
+	for step: Array in [["word_1", "go_word_1"], ["word_2", "go_word_2"], ["word_3", "go_word_3"]]:
+		assert_eq(_mill.story.the_way_on(_mill.works), step[1])
+		_mill.story.read(step[0])
+	assert_eq(_mill.story.the_way_on(_mill.works), "go_crank")
+	_mill.story.note(&"crank")
+	assert_eq(_mill.story.the_way_on(_mill.works), "go_small_gate")
+	_mill.works.small_gate_open = false
+	_wait(LONG_ENOUGH)
+	for step: Array in [["word_4", "go_word_4"], ["word_5", "go_word_5"], ["word_6", "go_word_6"], ["loft_notebook", "go_loft_notebook"]]:
+		assert_eq(_mill.story.the_way_on(_mill.works), step[1])
+		_mill.story.read(step[0])
+	assert_eq(_mill.story.the_way_on(_mill.works), "go_wheel")
+
+
+func test_louise_meets_the_postman_at_the_bridge_then_goes_back_to_the_pond_behind_his_back() -> void:
+	assert_lt(_mill.louise.position.distance_to(MillRelief.on_ground(MillPlan.bridge.middle)), 7.0)
+	_listen_to_louise()
+	_mill.go_in()
+	await wait_seconds(MillScene.FADE_SECONDS * 2.0 + 0.2)
+	assert_eq(_mill.louise.position, MillRelief.on_ground(MillPlan.spot("louise")))
+
+
+func test_nobody_walks_through_the_bridge_parapets_the_race_or_the_sluice() -> void:
+	await wait_physics_frames(2)
+	var body: SphereShape3D = SphereShape3D.new()
+	body.radius = 0.3
+	var standing: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	standing.shape = body
+	standing.collision_mask = Solids.WALLS | Solids.FURNITURE
+	var space: PhysicsDirectSpaceState3D = _mill.get_node("WorldView/World").find_world_3d().direct_space_state
+	for spot: Vector3 in [Vector3(-8.5, 0.6, 11.0), Vector3(-5.5, 0.6, 11.0), Vector3(1.87, 1.0, -6.7), Vector3(13.0, 0.8, -5.5)]:
+		standing.transform.origin = spot
+		assert_false(space.intersect_shape(standing).is_empty(), str(spot))
+	standing.transform.origin = Vector3(-7.0, 1.0, 11.0)
+	assert_true(space.intersect_shape(standing).is_empty(), "the bridge itself is open")
+
+
+func test_every_footbridge_over_the_stream_rests_on_both_banks() -> void:
+	for deck: Dictionary in MillPlan.map["footbridges"]:
+		if deck.has("stands_on"):
+			for end: float in [-1.0, 1.0]:
+				var bank: float = MillRelief.height_at(Vector2(deck["at"][0] + end * deck["half_size"][0], deck["at"][1]))
+				assert_almost_eq(bank, float(deck["top"]), 0.25)
+
+
+func test_louise_calls_out_once_when_a_postman_comes_over_the_bridge() -> void:
+	_mill._let_louise_exclaim(_mill.louise.position + Vector3(0.0, 0.0, 12.0))
+	assert_false(_mill.story.has_met_louise())
+	_mill._let_louise_exclaim(_mill.louise.position + Vector3(0.0, 0.0, 3.0))
+	assert_true(_mill.story.has_met_louise())
+	assert_eq(_mill.story.louise_answers(_mill.works), PackedStringArray([MillStory.spoken["no_glasses"]]))
+
+
+func test_the_ducks_swim_around_the_boat_and_never_through_it() -> void:
+	var landing: Vector2 = Vector2(MillPlan.island.x, MillPlan.island.y) + Vector2(-2.7, 2.5)
+	_mill.bank.boat.position = Vector3(landing.x, 0.0, landing.y)
+	for i: int in 120:
+		var duck: Vector3 = _mill._around_the_island(0.25, i * 0.5)
+		assert_gt(Vector2(duck.x, duck.z).distance_to(landing), 1.1)

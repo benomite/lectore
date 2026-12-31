@@ -78,6 +78,8 @@ func _build_the_hearth() -> void:
 	var word: Node3D = pin_a_paper(&"north", MANTEL.x + 0.35, 1.66, Vector2(0.26, 0.34), Palette.TERRACOTTA)
 	word.position.z += 0.5
 	word.rotate_object_local(Vector3.RIGHT, -0.25)
+	var ribbon: Node3D = hang(RedRibbon.new(), &"north", MANTEL.x + 0.35, 1.42, 0.95)
+	ribbon.scale = Vector3.ONE * 0.8
 	var jars: Joinery = Joinery.of(Joinery.PLASTER, Color(0.62, 0.8, 0.95))
 	for i: int in 3:
 		jars.pole(Vector3(-0.8 + i * 0.27, 1.49, 0.5), Vector3(-0.8 + i * 0.27, 1.74 - i * 0.04, 0.5), 0.1, 0.07)
@@ -156,6 +158,7 @@ func _lay_the_table() -> void:
 	for place: Vector3 in [Vector3(-0.4, -0.85, 0.0), Vector3(0.5, -0.85, 0.0), Vector3(-0.4, 0.88, PI), Vector3(0.5, 0.9, PI)]:
 		var chair: Node3D = _chair()
 		chairs.append(stand(chair, TABLE + Vector3(place.x, 0.0, place.y), place.z + 0.08 * chairs.size()))
+		Solids.furniture(chair, [Solids.box(Vector3(0.42, 0.95, 0.42))])
 
 
 static func _bowls(spots: Array[Vector3]) -> Joinery:

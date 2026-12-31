@@ -13,7 +13,7 @@ const SMOOTH: float = 9.0
 const COMES_BACK: float = 2.2
 const NEAREST: float = 0.9
 const ABOVE_THE_GROUND: float = 0.35
-const SKIN: float = 0.25
+const EYE_ROOM: float = 0.22
 const WALKING: Dictionary = {"distance": 5.6, "fov": 50.0}
 const CONTEMPLATING: Dictionary = {"distance": 8.5, "fov": 46.0}
 const UNDER_BRANCHES: Dictionary = {"distance": 2.7, "fov": 58.0}
@@ -80,9 +80,24 @@ func _place(share: float) -> void:
 
 
 func _free_length(back: Vector3, wanted: float) -> float:
-	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(_focus, _focus + back * (wanted + SKIN), Solids.WALLS | Solids.FOLIAGE)
+	return maxf(NEAREST, minf(_length_before_a_wall(back, wanted), _length_before_the_leaves(back, wanted)))
+
+
+func _length_before_a_wall(back: Vector3, wanted: float) -> float:
+	var eye: SphereShape3D = SphereShape3D.new()
+	eye.radius = EYE_ROOM
+	var path: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	path.shape = eye
+	path.transform.origin = _focus
+	path.motion = back * wanted
+	path.collision_mask = Solids.WALLS
+	return wanted * get_world_3d().direct_space_state.cast_motion(path)[0]
+
+
+func _length_before_the_leaves(back: Vector3, wanted: float) -> float:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(_focus, _focus + back * (wanted + EYE_ROOM), Solids.FOLIAGE)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
-	return wanted if hit.is_empty() else maxf(NEAREST, _focus.distance_to(hit["position"]) - SKIN)
+	return wanted if hit.is_empty() else _focus.distance_to(hit["position"]) - EYE_ROOM
 
 
 static func _stick() -> Vector2:

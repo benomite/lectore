@@ -16,7 +16,9 @@ Benoît veut « un tout petit morceau qu'on bosse à fond », un jeu calme et po
 6. Le joueur tourne la caméra (souris ou stick droit). Dans le village, elle reste guidée.
 7. **Le moulin est le premier chapitre** (« ok donc le moulin c'est le tuto ») : il apprend la règle du jeu sans la dire (lire, comprendre, réparer, voir le lieu revivre), sa petite histoire est complète, et il laisse une question ouverte vers la zone suivante.
 8. Le jour avance avec l'histoire (`MillDaylight`), jamais avec une horloge : personne n'est pressé.
-9. L'histoire complète est dans un document à part, marqué « ne pas lire ».
+9. **On guide sans sortir du monde** (essai des enfants, 2026-12-31 : « ils ont pas trop compris où ils devaient aller ») : chaque mot nomme clairement le lieu du suivant, des poteaux fléchés le montrent, un ruban rouge marque chaque cachette, et l'habitante, quand on lui parle, dit le prochain pas (`MillStory.the_way_on`). Ni flèche à l'écran, ni liste d'objectifs.
+10. Ce qui se voit plein est plein : tout gros volume est sur la couche `WALLS`, qui arrête le facteur et la caméra.
+11. L'histoire complète est dans un document à part, marqué « ne pas lire ».
 
 ## Conséquences
 

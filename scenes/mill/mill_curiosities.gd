@@ -80,7 +80,7 @@ func _on_the_bank(bank: MillBank) -> void:
 	_add(&"well", bank.well, Vector3.ZERO, 0.6).reacting(_draw_water.bind(bank.well))
 	_add(&"door", self, _at_the_front_door()).heard(&"knock").reacting(func(_by: Postman) -> void: _scene.go_in())
 	_add(&"wheel", self, MillRelief.on_ground(MillPlan.spot("wheel")) + Vector3(1.5, 0.0, 0.0), 0.4).after_the_others().heard(&"knock")
-	_add(&"louise", _scene.louise, Vector3.ZERO, 0.5).reacting(func(_by: Postman) -> void: _scene.talk_to_louise())
+	_add(&"louise", _scene.louise, Vector3.ZERO, 0.9).reacting(func(_by: Postman) -> void: _scene.talk_to_louise())
 
 
 func _in_the_willow(bank: MillBank) -> void:
@@ -94,6 +94,10 @@ func _in_the_willow(bank: MillBank) -> void:
 	paper.position = Vector3(-0.04, 0.6, 0.57)
 	paper.rotation.x = 1.25
 	hollow.add_child(paper)
+	var ribbon: RedRibbon = RedRibbon.new()
+	ribbon.position = Vector3(-0.1, 1.3, 0.4)
+	ribbon.scale = Vector3.ONE * 1.5
+	hollow.add_child(ribbon)
 	var crank: Node3D = Sluice.crank()
 	crank.position = Vector3(0.45, 0.12, 0.65)
 	crank.rotation = Vector3(-1.2, 0.5, 0.0)
@@ -112,9 +116,14 @@ func _around_the_bench(bank: MillBank) -> void:
 	var paper: Node3D = WrittenPaper.of(Vector2(0.28, 0.34), Palette.TERRACOTTA)
 	paper.transform = bench.translated_local(Vector3(0.75, 0.06, 0.15))
 	add_child(paper)
-	var plate: MeshInstance3D = Joinery.of(Joinery.PLASTER, Joinery.CREAM).board(Vector3(0.4, 0.14, 0.02), Vector3.ZERO).built("Plate")
-	plate.transform = bench.translated_local(Vector3(-0.35, 0.74, -0.12))
-	add_child(plate)
+	for face: float in [0.0, PI]:
+		var name_board: MeshInstance3D = MillBank.carved("BenchName", Vector3(1.75, 0.28, 0.03), "BANC DE LA SIESTE", 0.115)
+		name_board.transform = bench.translated_local(Vector3(0.0, 0.98, -0.2)) * Transform3D(Basis(Vector3.UP, face), Vector3.ZERO)
+		name_board.translate_object_local(Vector3(0.0, 0.0, 0.016))
+		add_child(name_board)
+	var ribbon: RedRibbon = RedRibbon.new()
+	ribbon.transform = bench.translated_local(Vector3(0.75, 0.6, -0.3)) * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+	add_child(ribbon)
 	_written("word_3", self, bench.translated_local(Vector3(0.95, 0.0, 0.3)).origin, -0.35).low()
 	_written("bench", self, bench.translated_local(Vector3(-0.95, 0.0, 0.3)).origin, -0.35)
 	_add(&"seat", self, seat.origin, -0.2).reacting(func(by: Postman) -> void: by.sit_on(seat))
@@ -175,13 +184,13 @@ func _in_the_kitchen(kitchen: MillKitchen) -> void:
 	_add(&"stairs_up", kitchen, MillKitchen.STAIRS_FOOT, 0.1).heard(&"step").reacting(func(_by: Postman) -> void: _scene.go_up())
 	_add(&"pot", kitchen, MillKitchen.MANTEL + Vector3(-0.5, 0.0, 0.2)).heard(&"bell_post").reacting(func(_by: Postman) -> void: Stirring.jiggle(kitchen.pot))
 	for chair: Node3D in kitchen.chairs:
-		_add(&"chair", chair, Vector3(0.0, 0.0, 0.0), -0.7).reacting(func(by: Postman) -> void: by.sit_on(chair.global_transform.translated_local(Vector3(0.0, 0.0, 0.05))))
+		_add(&"chair", chair, Vector3(0.0, 0.0, -0.35), -0.7).reacting(func(by: Postman) -> void: by.sit_on(chair.global_transform.translated_local(Vector3(0.0, 0.0, 0.05))))
 
 
 func _in_the_loft(loft: MillLoft) -> void:
-	_written("word_6", loft, MillLoft.BELL_STOOL + Vector3(0.3, 0.0, 0.2), -0.1)
+	_written("word_6", loft, MillLoft.BELL_STOOL + Vector3(0.3, 0.0, 0.2), 0.2)
 	_written("loft_notebook", loft, MillLoft.DESK, 0.1)
-	_read_then_handle("bell", loft, MillLoft.BELL_ROPE, func(_by: Postman) -> void:
+	_read_then_handle("bell", loft, MillLoft.BELL_ROPE + Vector3(0.3, 0.0, 0.0), func(_by: Postman) -> void:
 		loft.ring()
 		_scene.sound(&"mill_bell")
 		_story.louise_notices("bell"))
@@ -217,7 +226,7 @@ func _bring(kind: StringName, critter: Critter, at: Vector3, voice: StringName, 
 	critter.on_walkway = MillRelief.on_walkway
 	critter.position = at
 	add_child(critter)
-	_add(kind, critter, Vector3.ZERO, 0.2).heard(voice).low().reacting(func(_by: Postman) -> void: critter.call(gesture))
+	_add(kind, critter, Vector3.ZERO, 0.2).after_the_others().heard(voice).low().reacting(func(_by: Postman) -> void: critter.call(gesture))
 
 
 static func _at_the_front_door() -> Vector3:

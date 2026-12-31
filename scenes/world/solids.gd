@@ -38,6 +38,10 @@ static func furniture(owner: Node3D, shapes: Array[CollisionShape3D]) -> StaticB
 	return _body(owner, shapes, FURNITURE)
 
 
+static func walls(owner: Node3D, shapes: Array[CollisionShape3D]) -> StaticBody3D:
+	return _body(owner, shapes, WALLS)
+
+
 static func passer_by(owner: Node3D, radius: float) -> StaticBody3D:
 	return _body(owner, [post(radius)], PASSERS_BY)
 

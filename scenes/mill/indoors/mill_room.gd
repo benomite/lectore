@@ -6,6 +6,7 @@ const SIDES: Dictionary = {&"north": Vector2(0, -1), &"south": Vector2(0, 1), &"
 const FLOOR_BOARDS: Texture2D = preload("res://assets/art/faces/wall_wood_v1.png")
 const DARKNESS: Color = Color("#4B3A33")
 const DARKNESS_SIZE: float = 34.0
+const DEEPEST_PIECE: float = 1.05
 const DAYLIGHT: Color = Color("#FFF3CF")
 const WARM_LIGHT: Color = Color(1.0, 0.84, 0.62)
 
@@ -26,7 +27,7 @@ func _process(_delta: float) -> void:
 		return
 	var eye: Vector3 = to_local(camera.global_position)
 	for side: StringName in SIDES:
-		(walls[side] as Node3D).visible = Vector2(eye.x, eye.z).dot(SIDES[side]) < _reach(side)
+		(walls[side] as Node3D).visible = Vector2(eye.x, eye.z).dot(SIDES[side]) < _reach(side) - DEEPEST_PIECE
 
 
 func raise(wall_height: float, painting: Texture2D, tint: Color) -> void:
@@ -59,10 +60,10 @@ func hang(piece: Node3D, side: StringName, along: float, height: float, away: fl
 	return piece
 
 
-func stand(piece: Node3D, at: Vector3, turn: float = 0.0) -> Node3D:
+func stand(piece: Node3D, at: Vector3, turn: float = 0.0, beside: StringName = &"") -> Node3D:
 	piece.position = at
 	piece.rotation.y = turn
-	add_child(piece)
+	(walls.get(beside, self) as Node3D).add_child(piece)
 	return piece
 
 

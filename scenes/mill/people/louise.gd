@@ -8,7 +8,7 @@ const VOICE: String = "louise"
 const VOICE_CARRIES: float = 14.0
 const CHEST: float = 1.2
 
-var looks_at_the_pond: Vector3
+var looks_at: Vector3
 var speech: Node
 
 var _body: PaintedCharacter
@@ -19,8 +19,15 @@ func _ready() -> void:
 	_body = PaintedCharacter.named(MODEL, HEIGHT)
 	add_child(_body)
 	_body.take_pose(&"stand")
-	_body.face_at_once(looks_at_the_pond - global_position)
+	_body.face_at_once(looks_at - global_position)
 	Solids.furniture(self, [Solids.post(0.32)])
+
+
+func stand_at(spot: Vector3, facing: Vector3) -> void:
+	position = spot
+	looks_at = facing
+	if _body != null:
+		_body.face_at_once(facing - spot)
 
 
 func live_beside(postman: Vector3, delta: float) -> void:
@@ -34,7 +41,7 @@ func live_beside(postman: Vector3, delta: float) -> void:
 		_body.look_toward(postman)
 	else:
 		_body.look_ahead()
-		_body.face(looks_at_the_pond - global_position)
+		_body.face(looks_at - global_position)
 
 
 func say(lines: PackedStringArray) -> void:

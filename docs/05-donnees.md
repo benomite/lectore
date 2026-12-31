@@ -198,7 +198,7 @@ Après un changement, repeindre le plan et la carte du jeu : `python3 tools/vill
 
 ## Le moulin
 
-- `data/mill/map.json` : le plan du lieu, en mètres (x vers l'est, z vers le sud). `tools/mill/draw_map.py` en tire `docs/plans/moulin.png`.
+- `data/mill/map.json` : le plan du lieu, en mètres (x vers l'est, z vers le sud). `tools/mill/draw_map.py` en tire `docs/plans/moulin.png`. `signposts` y place les poteaux fléchés : chaque flèche a son mot et le point vers lequel elle se tourne.
 - `data/mill/texts.json` : `texts` contient chaque écrit (`hand`, la main qui écrit, et `pages`), `louise` les répliques dites à voix haute. Changer une réplique demande de régénérer sa voix (`tools/voices/voice_cache.py`). ⚠️ Ce fichier raconte l'histoire.
 
 ## Croissance du village

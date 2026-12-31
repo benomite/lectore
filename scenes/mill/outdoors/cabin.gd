@@ -11,6 +11,7 @@ var guest: Node3D
 
 var _roof: Node3D
 var _walls: Dictionary = {}
+var _body: StaticBody3D
 
 
 func _ready() -> void:
@@ -41,14 +42,16 @@ func _ready() -> void:
 	_roof = roof.built("Roof")
 	add_child(_roof)
 	add_child(Joinery.of(Joinery.PLASTER, Color(0.8, 0.45, 0.4)).board(Vector3(1.0, 0.09, 0.62), Vector3(-0.35, FLOOR + 0.07, -0.45)).built("Blanket"))
-	Solids.furniture(self, [_wall(Vector3(SIZE.x, 2.0, 0.12), Vector3(0.0, 1.0, -SIZE.z * 0.5)),
-		_wall(Vector3(0.12, 2.0, SIZE.z), Vector3(-SIZE.x * 0.5, 1.0, 0.0)), _wall(Vector3(0.12, 2.0, SIZE.z), Vector3(SIZE.x * 0.5, 1.0, 0.0))])
+	_body = Solids.walls(self, [_wall(Vector3(SIZE.x, 2.0, 0.12), Vector3(0.0, 1.0, -SIZE.z * 0.5)),
+		_wall(Vector3(0.12, 2.0, SIZE.z), Vector3(-SIZE.x * 0.5, 1.0, 0.0)), _wall(Vector3(0.12, 2.0, SIZE.z), Vector3(SIZE.x * 0.5, 1.0, 0.0)),
+		_wall(Vector3(SIZE.x + 0.4, 0.9, SIZE.z + 0.5), Vector3(0.0, SIZE.y + 0.45, 0.0))])
 
 
 func _process(_delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	var is_visited: bool = camera != null and guest != null and shelters(guest.global_position)
 	_roof.visible = not is_visited
+	_body.collision_layer = Solids.FURNITURE if is_visited else Solids.WALLS
 	for side: StringName in SIDES:
 		_walls[side].visible = not is_visited or to_local(camera.global_position).dot(SIDES[side]) < absf(SIZE.dot(SIDES[side])) * 0.5
 

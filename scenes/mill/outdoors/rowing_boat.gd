@@ -26,6 +26,7 @@ var works: MillWorks
 var rower: Postman
 var velocity: Vector2 = Vector2.ZERO
 
+var _body: StaticBody3D
 var _oars: Array[Node3D] = []
 var _time: float = 0.0
 var _rowing: float = 0.0
@@ -47,11 +48,13 @@ func _ready() -> void:
 				.board(Vector3(0.42, 0.03, 0.16), Vector3(side * 1.2, -0.47, 0.0), Vector3(0.0, 0.0, -side * 0.36)).built("Oar"))
 		add_child(oar)
 		_oars.append(oar)
+	_body = Solids.furniture(self, [Solids.box(Vector3(BEAM * 0.8, 1.2, LENGTH * 0.85))])
 	_settle(0.0)
 
 
 func _physics_process(delta: float) -> void:
 	_time += delta
+	_body.collision_layer = 0 if is_boarded() else Solids.FURNITURE
 	if is_boarded():
 		_row(delta)
 	_settle(delta)

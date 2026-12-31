@@ -12,6 +12,7 @@ const ISLAND_WALL: float = 0.5
 const RIVER_LEVEL: float = -0.9
 const RIVER_BED: float = 1.1
 const BANK_WIDTH: float = 1.8
+const BANKS_WIDEN: float = 0.45
 const HEADRACE_BED: float = 0.95
 const HEADRACE_BANK: float = 0.6
 const HOLLOW_BED: float = -0.75
@@ -69,11 +70,15 @@ static func _countryside(spot: Vector2) -> float:
 		var away: float = spot.distance_squared_to(Vector2(mound.x, mound.y)) / (mound.z * mound.z)
 		if away < 1.0:
 			height += mound.w * (1.0 - away) * (1.0 - away)
-	height += maxf(spot.distance_to(spot.clamp(MillPlan.bounds.position, MillPlan.bounds.end)), 0.0) * COUNTRYSIDE_RISE
+	height += _beyond_the_place(spot) * COUNTRYSIDE_RISE
 	var from_the_house: float = spot.distance_to(spot.clamp(MillPlan.house_plot().position, MillPlan.house_plot().end))
 	height = lerpf(YARD, height, smoothstep(LEVEL_AROUND_THE_HOUSE, LEVEL_AROUND_THE_HOUSE + ROLLS_OVER, from_the_house))
 	var dam: float = DAM_TOP * (1.0 - smoothstep(DAM_CREST, DAM_FOOT, MillPlan.distance_to_pond(spot)))
 	return maxf(height, dam) if dam > 0.0 else height
+
+
+static func _beyond_the_place(spot: Vector2) -> float:
+	return spot.distance_to(spot.clamp(MillPlan.bounds.position, MillPlan.bounds.end))
 
 
 static func _carved(spot: Vector2, ground: float) -> float:
@@ -92,7 +97,8 @@ static func _carved(spot: Vector2, ground: float) -> float:
 	if channel < SPILLWAY_BANK and pond > 0.6:
 		height = minf(height, lerpf(spillway_level_at(spot) - SPILLWAY_BED, height, smoothstep(-0.5, SPILLWAY_BANK, channel)))
 	var river: float = MillPlan.distance_to_river(spot)
-	if river < BANK_WIDTH:
-		height = minf(height, lerpf(RIVER_LEVEL + 0.05, height, smoothstep(0.0, BANK_WIDTH, river)))
+	var bank: float = BANK_WIDTH + _beyond_the_place(spot) * BANKS_WIDEN
+	if river < bank:
+		height = minf(height, lerpf(RIVER_LEVEL + 0.05, height, smoothstep(0.0, bank, river)))
 		height -= RIVER_BED * smoothstep(0.0, 1.0, -river)
 	return height
