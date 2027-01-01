@@ -33,6 +33,7 @@ uniform float wash : hint_range(0.0, 1.0) = 0.0;
 uniform float desaturate : hint_range(0.0, 1.0) = 0.0;
 
 uniform bool painted_on_the_model = false;
+uniform bool painted_along_the_grain = false;
 
 uniform float sway_time = 0.0;
 uniform float strength = 0.0;
@@ -78,7 +79,7 @@ vec3 triplanar(vec3 p, vec3 n) {
 }
 
 void fragment() {
-	vec3 painted = triplanar(painted_pos, normalize(painted_normal));
+	vec3 painted = painted_along_the_grain ? texture(painting, UV / tile_size).rgb : triplanar(painted_pos, normalize(painted_normal));
 	vec3 paint = mix(painted, vec3(dot(painted, vec3(0.299, 0.587, 0.114))), desaturate) * tint.rgb;
 	ALBEDO = mix(paint, wash_color.rgb, wash);
 	ROUGHNESS = 1.0;

@@ -7,11 +7,11 @@ uniform sampler2D world : filter_linear, repeat_disable;
 uniform vec4 paper_color : source_color = vec4(0.984, 0.965, 0.922, 1.0);
 uniform vec4 cool_shadow : source_color = vec4(0.53, 0.60, 0.86, 1.0);
 
-uniform float tremble_px = 3.2;
+uniform float tremble_px = 2.6;
 uniform float tremble_scale = 0.014;
-uniform float brush_px = 7.0;
-uniform float brush_firmness = 1600.0;
-uniform float fine_detail = 0.06;
+uniform float brush_px = 4.5;
+uniform float brush_firmness = 900.0;
+uniform float fine_detail = 0.3;
 
 uniform float dilution = 0.985;
 uniform float freshness = 1.22;
@@ -21,7 +21,7 @@ uniform float dried_edge_px = 2.6;
 uniform float dried_edge = 6.5;
 uniform float paper_reserve = 0.6;
 uniform float depth_of_tone = 0.42;
-uniform float granulation = 0.36;
+uniform float granulation = 0.24;
 uniform float paper_relief = 0.055;
 
 global uniform vec4 daylight_on_words : source_color;
@@ -149,7 +149,7 @@ float wetness_around(vec2 uv, vec2 reach) {
 }
 
 float paper_height(vec2 p) {
-	return vnoise(p * 0.21) * 0.5 + vnoise(p * 0.47 + 19.0) * 0.4 + hash(p) * 0.1;
+	return vnoise(p * 0.5) * 0.45 + vnoise(p * 1.1 + 19.0) * 0.35 + hash(p) * 0.2;
 }
 
 void fragment() {
@@ -177,7 +177,7 @@ void fragment() {
 	float height = paper_height(p);
 	float pigment = 1.0 - luma(color);
 	float load = 1.0 + pooled * (0.45 + 1.1 * vnoise(p * 0.02 + 7.0));
-	load += (0.5 - height) * granulation * smoothstep(0.22, 0.6, pigment) * 2.0;
+	load += (0.5 - height) * granulation * smoothstep(0.22, 0.6, pigment) * (1.0 - 0.75 * smoothstep(0.6, 0.85, pigment)) * 2.0;
 	color = with_pigment(color, mix(load, 1.0, careful * 0.7));
 
 	color *= paper_color.rgb;

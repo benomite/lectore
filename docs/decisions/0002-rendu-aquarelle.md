@@ -12,7 +12,7 @@ Méthode retenue, en trois couches :
 
 1. **Monde 3D dans un `SubViewport`**, affiché par un `SubViewportContainer`. Géométrie simple (boîtes, prismes, plan), éclairage stylisé : un soleil chaud venant de la gauche, **ambiance bleu-violet** (`ambient_light_color`) qui teinte les ombres, tonemap linéaire, fond couleur papier.
 2. **Textures peintes** (images générées, sans lettre) : le sol est un plan texturé ; les façades sont des quads portant l'aquarelle, dont le fond papier est détaché par `shaders/painted_cutout.gdshader` (alpha par distance à la couleur papier), posés devant une boîte de volume qui porte les ombres.
-3. **Une couche de pigment posée sur le monde** (`shaders/pigment_layer.gdshader`, un quad devant la caméra, comme les traits d'encre) : de larges auréoles d'eau, avec leur bord séché. Elles sont accrochées à la matière (position dans le monde retrouvée par la profondeur) : elles ne glissent pas quand la caméra bouge, et leur taille suit la distance. Dans un même lavis, les pigments se séparent par endroits vers le chaud ou vers le froid (`warm_pigment`, `cool_pigment`, `pigments_part`). L'ombre portée est une couleur, choisie par matière (`shadow_color`) : bleu-vert sur l'herbe et les feuilles, violette sur la pierre et le bois.
+3. **Une couche de pigment posée sur le monde** (`shaders/pigment_layer.gdshader`, un quad devant la caméra, comme les traits d'encre) : de larges auréoles d'eau, avec leur bord séché. Elles sont accrochées à la matière (position dans le monde retrouvée par la profondeur) : elles ne glissent pas quand la caméra bouge, et leur taille suit la distance. Dans un même lavis, les pigments se séparent par endroits vers le chaud ou vers le froid (`warm_pigment`, `cool_pigment`, `pigments_part`). L'ombre portée est une couleur, choisie par matière (`shadow_color`) : bleu-vert sur l'herbe et les feuilles, violette sur la pierre et le bois. Les veines d'une pièce de bois suivent sa longueur (`Joinery`, `painted_along_the_grain`) : peintes en travers, elles donnaient un bois tamponné à l'éponge.
 4. **Post-traitement par un shader `canvas_item` posé sur le `SubViewportContainer`** (`shaders/watercolor_post.gdshader`) : le détail des textures devient des touches, le pigment s'accumule au bord des lavis et dans les creux du papier. Tout est procédural : aucun asset de plus.
 5. *(Pour les textes du village, remplacé par l'[ADR 0004](0004-mots-poses-dans-le-decor.md).)* **Tous les textes hors du pipeline** : `WordLabel` (étiquette de papier `#FFFBF0`, texte `#241C17`, coins arrondis, ombre douce) dans un `CanvasLayer` au-dessus du conteneur. Un `WorldText` (Node3D) ne dessine rien lui-même : il **projette** sa position 3D à l'écran (`Camera3D.unproject_position`) et déplace un `WordLabel` dans la couche UI. Ni `Label3D`, ni shader, ni grain sur le texte.
 
@@ -27,6 +27,8 @@ Méthode retenue, en trois couches :
    | Étendue des tons | les sombres descendent, les clairs redeviennent le blanc du papier : l'image ne reste pas dans les tons moyens | `depth_of_tone`, `paper_reserve` |
    | Bord séché | la couleur se densifie du côté sombre d'une frontière | `dried_edge`, `dried_edge_px` |
    | Granulation | le pigment se dépose dans les creux du papier | `granulation`, `paper_relief` |
+
+   Le pinceau reste fin (`brush_px` sous 5) et le grain du papier plus petit qu'une touche : au-delà, les sombres se marbrent et les bords bavent.
 
    Le pigment ne s'ajoute pas comme du noir : `with_pigment` assombrit et sature la couleur ensemble, comme une seconde couche d'aquarelle.
 
