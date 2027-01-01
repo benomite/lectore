@@ -113,14 +113,6 @@ L'écran-titre est dans `scenes/title/` : `TitleScreen` écrit les mots, `BarePa
 | `mill_curiosities.gd` | la liste de tout ce qui répond quand on le touche |
 | `mill_daylight.gd`, `free_camera.gd` | la lumière qui avance avec l'histoire, la caméra que le joueur tourne |
 
-`scenes/mechanisms/` est un **essai à part** du système de construction, pas encore relié au jeu ; on l'ouvre avec `.claude/brigade/godot.sh --path . res://scenes/mechanisms/yard/building_yard.tscn`.
-
-| Dossier | Ce qu'il tient |
-|---|---|
-| `machine/` | les règles du mouvement, sans image : `Machine` (qui tourne, à quelle vitesse, ce qui pèse trop), `MachineJoints` (bouts d'axes et dents), `MachineRope`, `PullPoint` |
-| `building/` | les pièces et la main : `PartShapes`, `BuildingPiece`, `RopeLine`, `PencilSketch` (où la pièce irait), `BuildingHand` (prendre, poser, nouer) |
-| `yard/` | la cour d'essai (`BuildingYard`), décrite par `data/mechanisms/yard.json`, et ce que le mouvement anime (`workings/`) |
-
 ## Voix et colis dans le monde
 
 [ADR 0005](decisions/0005-voix-et-colis-dans-le-monde.md).
@@ -170,3 +162,16 @@ Formats détaillés : [05](05-donnees.md).
 - Un script par scène, nommé comme la scène.
 - Pas de chemins `res://` en dur hors des registres et des autoloads : utiliser des `@export` ou des constantes centralisées.
 - Textes visibles par le joueur : toujours issus des données, jamais littéraux dans le code (sauf debug).
+
+## L'essai du ruisseau (`scenes/brook/`)
+
+Une scène à part, `scenes/brook/brook_scene.tscn`, pour éprouver la construction avec l'eau avant de la faire entrer au moulin. Le moulin n'en dépend pas.
+
+| Dossier | Rôle |
+|---|---|
+| `water/` | `FlowingWater` calcule l'eau sur une grille (niveau, profondeur, courant) ; `BrookSurface` la peint, avec le sol. |
+| `land/` | `BrookPlan` lit `data/brook/place.json` ; `MovingGround` est le sol qu'on creuse, avec ses pierres ; `BrookLand` plante le décor. |
+| `hands/` | `BrookHand` : un seul bouton prend une pierre ou une motte de terre, puis la pose. |
+| `life/` | Ce qui répond à l'eau : roue et cloche, poissons, feuilles, fleurs. |
+
+Rien n'est scripté : la roue, les poissons et les fleurs ne lisent que `depth_at` et `current_at`.

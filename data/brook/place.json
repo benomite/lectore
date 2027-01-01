@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "corner": [-13.5, -15.0], "columns": 90, "rows": 100, "cell": 0.3,
+  "slope": 0.055,
+  "spring": 0.5,
+  "brook": {"line": [[3.0, -17.0], [2.2, -11.0], [3.2, -6.0], [4.6, -1.0], [3.9, 4.0], [4.6, 9.0], [3.6, 17.0]], "half_width": 0.75, "deep": 0.62},
+  "old_bed": {"line": [[2.9, -7.2], [-0.6, -7.6], [-4.4, -5.0], [-6.4, -0.5], [-6.0, 4.0], [-3.4, 8.2], [0.6, 10.0], [4.5, 10.4]], "half_width": 0.6, "deep": 0.46},
+  "plug": [1.1, -7.55, 0.95, 0.3],
+  "pond": {"at": [9.0, 2.6], "reach": 2.3, "raised": 0.42, "deep": 0.62, "brim": 0.12},
+  "wheel": [-6.5, 1.0],
+  "board": [9.3, 2.2],
+  "board_words": "L'eau garde la place.\nRien n'est perdu.",
+  "notebook": [0.4, 3.6],
+  "notebook_pages": [
+    "Autrefois, le ruisseau passait devant la roue.\n\nIl a changé d'avis une nuit d'orage. La terre a bouché l'ancien lit, et depuis, la roue attend.",
+    "L'eau va toujours au plus bas. Elle ne monte que si on la retient.\n\nTrois pierres ne l'arrêtent pas. Dix pierres, elle réfléchit.",
+    "Les poissons aiment l'eau profonde qui ne court pas.\n\nIl y en avait tant, derrière le vieux barrage, qu'on les comptait pour s'endormir."
+  ],
+  "arrival": [0.4, 6.6],
+  "walls": [[[2.0, 13.6], [12.4, 13.4], [12.6, 0.0], [12.4, -13.4], [0.0, -13.7], [-12.4, -13.4], [-12.6, 0.0], [-12.4, 13.4], [-0.4, 13.6]]],
+  "fallen_dam": [[2.55, -5.3], [4.05, -5.5], [4.3, -4.9]],
+  "spade": [1.0, -6.5],
+  "stones": [[1.2, -4.6], [0.7, -4.1], [1.5, -3.9], [0.9, -3.4], [1.9, -4.5], [0.2, -4.7], [1.4, -3.1], [6.4, -4.4], [6.9, -3.8], [6.3, -3.5], [7.2, -4.7], [1.9, 0.6], [2.3, 1.3], [1.5, 1.2], [-3.3, 1.5], [-3.9, 1.0]],
+  "trees": {"Willows": [[7.4, -8.4], [-9.4, -6.0]], "Lindens": [[-9.6, 8.8]], "AppleTrees": [[10.6, 9.2]], "Poplars": [[-14.5, -3.0], [-14.8, 2.0], [14.6, -7.0], [14.9, -1.0], [-5.0, -16.5], [9.0, -16.8]]}
+}

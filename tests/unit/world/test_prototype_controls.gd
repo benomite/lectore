@@ -7,7 +7,7 @@ const PROTOTYPE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"mov
 ## `cancel` (effacer) n'est lu que par la machine à écrire de la grande livraison (#70) : elle l'introduit
 ## en jeu, avec le bouton « Effacer » à l'écran. Aucun autre fichier ne doit le lire.
 const CANCEL_READERS: Array[String] = [
-	"res://scenes/mechanisms/yard/building_yard.gd",
+	"res://scenes/brook/brook_scene.gd",
 	"res://scenes/exercises/typewriter/typewriter.gd",
 ]
 ## `bell` (la sonnette) est introduit en jeu par Léon avec le vélo (#306) : seuls le facteur (il sonne), la

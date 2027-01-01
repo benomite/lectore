@@ -76,6 +76,10 @@ func lean(index: int, angle: float) -> void:
 	multimesh.set_instance_transform(index, _stands[index] * Transform3D(Basis(Vector3.BACK, angle), Vector3.ZERO) * _placed)
 
 
+func grow_to(index: int, share: float) -> void:
+	multimesh.set_instance_transform(index, _stands[index] * Transform3D(Basis.from_scale(Vector3.ONE * maxf(share, 0.001)), Vector3.ZERO) * _placed)
+
+
 static func _tuft(painting: Texture2D, height: float, wind_reach: float) -> ArrayMesh:
 	var blade: QuadMesh = card(painting, height, wind_reach)
 	var surface: SurfaceTool = SurfaceTool.new()
