@@ -5,7 +5,7 @@ uniform sampler2D painting : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D carving : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 groove_color : source_color = vec4(0.14, 0.11, 0.09, 1.0);
-uniform vec4 shadow_color : source_color = vec4(0.74, 0.71, 0.86, 1.0);
+uniform vec4 shadow_color : source_color = vec4(0.68, 0.63, 0.85, 1.0);
 uniform vec2 board = vec2(1.0);
 uniform float tile_size = 1.4;
 uniform float seed = 0.0;

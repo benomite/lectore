@@ -25,10 +25,10 @@ const STICK_WAKE: float = 0.5
 
 ## Nom du bouton de chaque action, par manette, tel qu'il est imprimé (et lu à voix haute).
 const GLYPHS: Dictionary = {
-	XBOX: {&"move": "stick gauche", &"interact": "A", &"read_aloud": "Y", &"cancel": "B", &"bell": "X", &"map": "Vue", &"pause": "Menu"},
-	SWITCH_PRO: {&"move": "stick gauche", &"interact": "B", &"read_aloud": "X", &"cancel": "A", &"bell": "Y", &"map": "−", &"pause": "+"},
-	DUALSENSE: {&"move": "stick gauche", &"interact": "Croix", &"read_aloud": "Triangle", &"cancel": "Rond", &"bell": "Carré", &"map": "Créer", &"pause": "Options"},
-	KEYBOARD: {&"move": "ZQSD / flèches", &"interact": "Espace", &"read_aloud": "R", &"cancel": "Échap", &"bell": "B", &"map": "Tab", &"pause": "Échap"},
+	XBOX: {&"move": "stick gauche", &"interact": "A", &"read_aloud": "Y", &"cancel": "B", &"bell": "X", &"map": "Vue", &"change_tool": "RB", &"pause": "Menu"},
+	SWITCH_PRO: {&"move": "stick gauche", &"interact": "B", &"read_aloud": "X", &"cancel": "A", &"bell": "Y", &"map": "−", &"change_tool": "R", &"pause": "+"},
+	DUALSENSE: {&"move": "stick gauche", &"interact": "Croix", &"read_aloud": "Triangle", &"cancel": "Rond", &"bell": "Carré", &"map": "Créer", &"change_tool": "R1", &"pause": "Options"},
+	KEYBOARD: {&"move": "ZQSD / flèches", &"interact": "Espace", &"read_aloud": "R", &"cancel": "Échap", &"bell": "B", &"map": "Tab", &"change_tool": "E", &"pause": "Échap"},
 }
 
 ## Profil de l'appareil dont l'enfant se sert en ce moment.

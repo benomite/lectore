@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 
 uniform sampler2D painting : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform vec4 shadow_color : source_color = vec4(0.70, 0.72, 0.86, 1.0);
+uniform vec4 shadow_color : source_color = vec4(0.54, 0.67, 0.78, 1.0);
 uniform float sun_strength = 1.12;
 uniform float strength = 0.0;
 uniform float rustle = 0.025;

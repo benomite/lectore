@@ -6,6 +6,9 @@ uniform sampler2D normal_texture : hint_normal_roughness_texture, filter_nearest
 uniform float blooms_per_view = 3.6;
 uniform float bloom_depth = 0.30;
 uniform float dried_rim = 0.20;
+uniform vec3 warm_pigment = vec3(1.08, 0.97, 0.84);
+uniform vec3 cool_pigment = vec3(0.86, 0.95, 1.10);
+uniform float pigments_part = 0.85;
 uniform float faded_from = 60.0;
 uniform float faded_at = 160.0;
 
@@ -42,6 +45,11 @@ float bloom(vec3 spot) {
 	return 1.0 - bloom_depth * (1.0 - smoothstep(0.28, 0.66, water)) - dried_rim * rim * dried_here;
 }
 
+vec3 pigment_parted(vec3 spot) {
+	float drift = smoothstep(0.30, 0.70, vnoise(spot * 0.55 + 71.0) * 0.65 + vnoise(spot * 1.7 + 5.0) * 0.35);
+	return mix(vec3(1.0), mix(cool_pigment, warm_pigment, drift), pigments_part);
+}
+
 bool is_written_on(vec2 uv) {
 	return abs(texture(normal_texture, uv).w - 0.25) < 0.05;
 }
@@ -52,12 +60,15 @@ void fragment() {
 	view.xyz /= view.w;
 	float seen_from = -view.z;
 	float layer = 1.0;
+	vec3 tint = vec3(1.0);
 	if (depth > 0.0 && seen_from < faded_at && !is_written_on(SCREEN_UV)) {
 		vec3 spot = (INV_VIEW_MATRIX * vec4(view.xyz, 1.0)).xyz;
 		float octave = log2(max(seen_from, 0.5) / blooms_per_view);
 		float near_size = exp2(-floor(octave));
 		layer = mix(bloom(spot * near_size), bloom(spot * near_size * 0.5), smoothstep(0.0, 1.0, fract(octave)));
+		tint = mix(pigment_parted(spot * near_size), pigment_parted(spot * near_size * 0.5), smoothstep(0.0, 1.0, fract(octave)));
+		tint = mix(tint, vec3(1.0), smoothstep(faded_from, faded_at, seen_from));
 		layer = mix(layer, 1.0, smoothstep(faded_from, faded_at, seen_from));
 	}
-	ALBEDO = mix(vec3(layer), vec3(layer) * vec3(1.02, 1.0, 1.03), 0.5);
+	ALBEDO = layer * tint;
 }

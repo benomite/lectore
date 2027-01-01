@@ -10,7 +10,7 @@ uniform vec4 paper : source_color = vec4(0.985, 0.965, 0.91, 1.0);
 uniform vec4 dry_earth : source_color = vec4(0.80, 0.68, 0.48, 1.0);
 uniform vec4 wet_earth : source_color = vec4(0.58, 0.50, 0.37, 1.0);
 uniform vec4 pencil : source_color = vec4(0.290, 0.231, 0.196, 1.0);
-uniform vec4 shadow_color : source_color = vec4(0.74, 0.71, 0.86, 1.0);
+uniform vec4 shadow_color : source_color = vec4(0.57, 0.66, 0.80, 1.0);
 uniform float sun_strength = 1.05;
 
 varying vec3 world_pos;

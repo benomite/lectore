@@ -5,9 +5,9 @@ const int MOST_WATERS = 3;
 
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler2D normal_texture : hint_normal_roughness_texture, filter_nearest, repeat_disable;
-uniform vec4 ink_color : source_color = vec4(0.290, 0.231, 0.196, 1.0);
-uniform float ink_opacity : hint_range(0.0, 1.0) = 0.62;
-uniform float line_width_px = 1.4;
+uniform vec4 ink_color : source_color = vec4(0.20, 0.15, 0.16, 1.0);
+uniform float ink_opacity : hint_range(0.0, 1.0) = 0.9;
+uniform float line_width_px = 2.1;
 uniform float hand_tremble_px = 1.8;
 uniform vec4 paper_color : source_color = vec4(0.984, 0.965, 0.922, 1.0);
 uniform float reserved_white = 0.8;
@@ -77,7 +77,7 @@ void fragment() {
 	float silhouette = smoothstep(0.025, 0.07, jump);
 	float fold = 2.0 - dot(normal_at(uv - dx), normal_at(uv + dx)) - dot(normal_at(uv - dy), normal_at(uv + dy));
 	float crease = smoothstep(0.35, 1.1, fold) * 0.6;
-	float pen_pressure = 0.45 + 0.75 * vnoise(at * 0.03 + 77.0);
+	float pen_pressure = 0.25 + 1.05 * smoothstep(0.2, 0.8, vnoise(at * 0.022 + 77.0));
 	float far = 1.0 - smoothstep(faded_from, faded_at, nearest) * 0.8;
 	bool drawn = is_already_drawn_in_ink(uv, here) || is_already_drawn_in_ink(uv - dx, left) || is_already_drawn_in_ink(uv + dx, right)
 			|| is_already_drawn_in_ink(uv - dy, up) || is_already_drawn_in_ink(uv + dy, down);

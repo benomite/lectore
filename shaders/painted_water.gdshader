@@ -11,7 +11,7 @@ uniform vec2 current = vec2(0.0, 0.36);
 uniform vec4 paper : source_color = vec4(0.985, 0.965, 0.91, 1.0);
 uniform vec4 water_deep : source_color = vec4(0.36, 0.60, 0.76, 1.0);
 uniform vec4 water_light : source_color = vec4(0.74, 0.88, 0.92, 1.0);
-uniform vec4 shadow_color : source_color = vec4(0.74, 0.71, 0.86, 1.0);
+uniform vec4 shadow_color : source_color = vec4(0.58, 0.68, 0.88, 1.0);
 uniform float sun_strength = 1.05;
 
 varying vec3 world_pos;

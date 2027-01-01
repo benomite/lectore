@@ -9,17 +9,19 @@ uniform vec4 cool_shadow : source_color = vec4(0.53, 0.60, 0.86, 1.0);
 
 uniform float tremble_px = 3.2;
 uniform float tremble_scale = 0.014;
-uniform float brush_px = 6.0;
-uniform float brush_firmness = 700.0;
-uniform float fine_detail = 0.14;
+uniform float brush_px = 7.0;
+uniform float brush_firmness = 1600.0;
+uniform float fine_detail = 0.06;
 
-uniform float dilution = 0.88;
-uniform float freshness = 1.32;
-uniform float shadow_glaze = 0.34;
+uniform float dilution = 0.985;
+uniform float freshness = 1.22;
+uniform float shadow_glaze = 0.16;
 
-uniform float dried_edge_px = 7.0;
-uniform float dried_edge = 3.6;
-uniform float granulation = 0.42;
+uniform float dried_edge_px = 2.6;
+uniform float dried_edge = 6.5;
+uniform float paper_reserve = 0.6;
+uniform float depth_of_tone = 0.42;
+uniform float granulation = 0.36;
 uniform float paper_relief = 0.055;
 
 global uniform vec4 daylight_on_words : source_color;
@@ -90,6 +92,14 @@ vec3 with_pigment(vec3 color, float load) {
 	return clamp(color - (color - color * color) * (load - 1.0), 0.0, 1.0);
 }
 
+vec3 with_full_range(vec3 color) {
+	float light = luma(color);
+	float dark_side = light * light * (3.0 - 2.0 * light);
+	float wanted = mix(light, dark_side, depth_of_tone);
+	wanted = mix(wanted, 1.0, smoothstep(0.74, 0.96, light) * paper_reserve);
+	return clamp(color * wanted / max(light, 0.001), 0.0, 1.0);
+}
+
 float nearness_to_a_face(vec2 at) {
 	float near = 0.0;
 	for (int i = 0; i < face_count; i++) {
@@ -139,7 +149,7 @@ float wetness_around(vec2 uv, vec2 reach) {
 }
 
 float paper_height(vec2 p) {
-	return vnoise(p * 0.42) * 0.45 + vnoise(p * 0.95 + 19.0) * 0.35 + hash(p) * 0.2;
+	return vnoise(p * 0.21) * 0.5 + vnoise(p * 0.47 + 19.0) * 0.4 + hash(p) * 0.1;
 }
 
 void fragment() {
@@ -161,12 +171,13 @@ void fragment() {
 	color = mix(color, (color + 0.10) * cool_shadow.rgb * 1.45, shade * shadow_glaze * (1.0 - careful));
 	color = mix(vec3(luma(color)), color, freshness);
 	color = 1.0 - (1.0 - color) * dilution;
+	color = mix(with_full_range(color), color, careful * 0.5);
 
-	float pooled = clamp((wetness_around(uv, px * dried_edge_px) - light) * dried_edge, -0.45, 1.3);
+	float pooled = clamp((wetness_around(uv, px * dried_edge_px) - light) * dried_edge, -0.8, 1.6);
 	float height = paper_height(p);
 	float pigment = 1.0 - luma(color);
 	float load = 1.0 + pooled * (0.45 + 1.1 * vnoise(p * 0.02 + 7.0));
-	load += (0.5 - height) * granulation * smoothstep(0.02, 0.5, pigment) * (1.0 - 0.6 * smoothstep(0.55, 0.85, pigment)) * 2.0;
+	load += (0.5 - height) * granulation * smoothstep(0.22, 0.6, pigment) * 2.0;
 	color = with_pigment(color, mix(load, 1.0, careful * 0.7));
 
 	color *= paper_color.rgb;

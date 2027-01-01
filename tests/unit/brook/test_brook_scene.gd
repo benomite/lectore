@@ -173,3 +173,15 @@ func test_the_notebook_opens_and_gives_him_back_his_legs_once_closed() -> void:
 func test_the_wheel_waits_while_its_bed_is_dry() -> void:
 	await wait_seconds(0.5)
 	assert_eq(_scene.wheel.speed, 0.0)
+
+
+func test_the_notes_name_the_buttons_of_what_he_holds_a_mouse_or_a_pad() -> void:
+	var profile_before: StringName = InputHints.profile
+	InputHints.profile = InputHints.KEYBOARD
+	assert_string_contains(BrookScene.spade_note(), "Clic gauche")
+	assert_string_contains(BrookScene.leaving_note(), "Échap")
+	InputHints.profile = InputHints.XBOX
+	assert_string_contains(BrookScene.spade_note(), "A : je creuse")
+	assert_string_contains(BrookScene.spade_note(), "RB : je la range")
+	assert_string_contains(BrookScene.leaving_note(), "B encore une fois")
+	InputHints.profile = profile_before

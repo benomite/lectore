@@ -6,8 +6,8 @@ const ARRIVAL_TILT: float = 0.3
 const WHEEL_CARRIES: float = 13.0
 const BROOK_CARRIES: float = 9.0
 const BELL_CARRIES: float = 18.0
-const SPADE_NOTE: String = "Clic gauche : je creuse, puis je vide ma pelle.\n\nClic droit : je la range sur mon dos, ou je la reprends."
-const LEAVING_NOTE: String = "On s'arrête là ?\n\nÉchap encore une fois pour quitter."
+const SPADE_NOTE: String = "%s : je creuse, puis je vide ma pelle.\n\n%s : je la range sur mon dos, ou je la reprends."
+const LEAVING_NOTE: String = "On s'arrête là ?\n\n%s encore une fois pour quitter."
 
 var ground: MovingGround = MovingGround.new()
 var surface: BrookSurface
@@ -27,6 +27,16 @@ var _is_leaving: bool = false
 @onready var _world: SubViewport = $WorldView/World
 @onready var _postman: Postman = $WorldView/World/Postman
 @onready var _camera: FreeCamera = $WorldView/World/Camera
+
+
+static func spade_note() -> String:
+	if InputHints.is_gamepad():
+		return SPADE_NOTE % [InputHints.glyph(&"interact"), InputHints.glyph(&"change_tool")]
+	return SPADE_NOTE % ["Clic gauche", "Clic droit"]
+
+
+static func leaving_note() -> String:
+	return LEAVING_NOTE % InputHints.glyph(&"cancel")
 
 
 func _ready() -> void:
@@ -60,7 +70,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"change_tool") and not page.visible:
 		hand.change_tool()
 	elif event.is_action_pressed(&"cancel"):
-		_open([{"words": LEAVING_NOTE, "hand": "printed"}])
+		_open([{"words": leaving_note(), "hand": "printed"}])
 		_is_leaving = true
 
 
@@ -132,7 +142,7 @@ func _give_him_hands() -> void:
 	hand.offers.append(_offer_the_writings)
 	for offering: Callable in [rope.offers_to, saw.offers_to, wheel.offers_to, bell.hook.offer_to_be_pulled, saw.hook.offer_to_be_pulled]:
 		hand.offers.append(func(ahead: Vector2) -> Array[AtHand]: return offering.call(hand, ahead))
-	hand.took_the_spade.connect(func() -> void: _open([{"words": SPADE_NOTE, "hand": "printed"}]))
+	hand.took_the_spade.connect(func() -> void: _open([{"words": spade_note(), "hand": "printed"}]))
 	var chance: int = 0
 	for spot: Vector2 in VillagePlan.points(BrookPlan.map["fallen_dam"]) + VillagePlan.points(BrookPlan.map["stones"]):
 		hand.strew(BrookStone.shaped(chance), spot)

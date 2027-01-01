@@ -14,7 +14,7 @@ uniform float wake_seconds = 2.6;
 uniform vec4 paper : source_color = vec4(0.985, 0.965, 0.91, 1.0);
 uniform vec4 water_deep : source_color = vec4(0.30, 0.58, 0.78, 1.0);
 uniform vec4 water_light : source_color = vec4(0.64, 0.85, 0.93, 1.0);
-uniform vec4 shadow_color : source_color = vec4(0.74, 0.71, 0.86, 1.0);
+uniform vec4 shadow_color : source_color = vec4(0.58, 0.68, 0.88, 1.0);
 uniform float sun_strength = 1.05;
 
 varying vec3 world_pos;

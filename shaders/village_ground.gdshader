@@ -16,7 +16,7 @@ uniform vec4 paper : source_color = vec4(0.985, 0.965, 0.91, 1.0);
 uniform vec4 water_deep : source_color = vec4(0.45, 0.66, 0.80, 1.0);
 uniform vec4 bank : source_color = vec4(0.62, 0.66, 0.42, 1.0);
 uniform vec4 earth : source_color = vec4(0.72, 0.62, 0.42, 1.0);
-uniform vec4 shadow_color : source_color = vec4(0.74, 0.71, 0.86, 1.0);
+uniform vec4 shadow_color : source_color = vec4(0.57, 0.66, 0.80, 1.0);
 uniform float sun_strength = 1.05;
 
 varying vec3 world_pos;
