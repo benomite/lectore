@@ -10,6 +10,7 @@ const GETS_GOING: float = 0.35
 const BARELY: float = 0.03
 const AXLE_END: float = -1.5
 const BELL_AT: Vector3 = Vector3(-1.9, 2.55, 0.0)
+const FOOT: float = -2.0
 const LEVER_LIFTS: float = 0.5
 const BRONZE: Color = Color(0.93, 0.72, 0.36)
 
@@ -71,10 +72,10 @@ func _swing_the_bell() -> void:
 func _hang_the_bell() -> void:
 	var wood: Joinery = Joinery.of(Joinery.WOOD, Joinery.DARK_OAK)
 	for side: float in [-0.7, 0.7]:
-		wood.beam(Vector3(BELL_AT.x, -1.0, side), Vector3(BELL_AT.x, BELL_AT.y + 0.12, side), 0.14)
+		wood.beam(Vector3(BELL_AT.x, FOOT, side), Vector3(BELL_AT.x, BELL_AT.y + 0.12, side), 0.14)
 	wood.beam(Vector3(BELL_AT.x, BELL_AT.y + 0.12, -0.9), Vector3(BELL_AT.x, BELL_AT.y + 0.12, 0.9), 0.15)
 	for side: float in [-0.32, 0.32]:
-		wood.beam(Vector3(-1.25, -1.0, side), Vector3(-1.25, WaterWheel.AXLE_HEIGHT - 0.1, side * 0.3), 0.11)
+		wood.beam(Vector3(-1.25, FOOT, side), Vector3(-1.25, WaterWheel.AXLE_HEIGHT - 0.1, side * 0.3), 0.11)
 	wood.beam(Vector3(-1.25, WaterWheel.AXLE_HEIGHT - 0.2, -0.28), Vector3(-1.25, WaterWheel.AXLE_HEIGHT - 0.2, 0.28), 0.1)
 	add_child(wood.built("Frame"))
 	_bell.position = BELL_AT
