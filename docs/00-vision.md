@@ -53,13 +53,6 @@ Depuis le 2026-12-30, Lectore contient aussi un jeu d'exploration calme et tout 
 
 ## Direction
 
-Mise à jour le 2026-12-27, décision du chef : **avancer au plus vite vers une première vraie semaine d'apprentissage**, jouée par l'enfant, sur la conjugaison des verbes **être et avoir**. Le village en 3D est assez beau pour jouer ; la priorité passe du monde au contenu d'apprentissage.
+Mise à jour le 2027-01-01, décision de Benoît : **Lectore ne sert plus à travailler des exercices précis, c'est un jeu où la lecture a une place importante.** La semaine « être et avoir » n'est plus un objectif. Un écrit du jeu ne se fait pas lire à voix haute : s'il est trop difficile, on l'écrit mieux.
 
-### Prochains jalons
-
-1. **Semaine « être et avoir »** : la règle « être et avoir au présent » est au catalogue, jouée par plusieurs exercices différents dans les tournées (la phrase vivante, la devinette peinte, le mot envolé), avec sa voix ; le parent la choisit dans la conversation de la semaine ; trois tournées dans la semaine se jouent sans se répéter.
-2. **Première semaine jouée par l'enfant** : un build installé, une liste de 10 mots et la règle saisies par le parent, trois tournées jouées ; ses retours font la suite.
-
-### Hors périmètre
-
-À décider avec le chef ; rien n'est écarté pour l'instant.
+Le moulin porte cette direction. Ce que deviennent le village, ses tournées et leurs exercices reste à décider ; les sections ci-dessus qui en parlent décrivent ce qui existe.
