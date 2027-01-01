@@ -35,6 +35,11 @@ func test_a_small_cog_pushed_by_a_big_one_turns_three_times_faster() -> void:
 	assert_almost_eq(absf(_put(MachinePart.SMALL_COG, Vector2(0.625, 1.0)).ratio), 3.0, 0.001)
 
 
+func test_cogs_whose_teeth_visibly_touch_turn_together_even_slightly_out_of_line() -> void:
+	_put(MachinePart.SMALL_COG, Vector2(0.625, 0.0))
+	assert_ne(_put(MachinePart.BIG_COG, Vector2(0.75, 1.0)).ratio, 0.0)
+
+
 func test_cogs_at_right_angles_take_the_motion_round_a_corner() -> void:
 	_put(MachinePart.BIG_COG, Vector2(0.625, 0.0))
 	var corner: MachinePart = _put(MachinePart.BIG_COG, Vector2(1.375, 0.75), SOUTH)
@@ -128,6 +133,18 @@ func test_what_is_too_heavy_holds_the_wheel_until_a_big_cog_slows_it_down() -> v
 	_put(MachinePart.BIG_COG, Vector2(0.625, 1.0))
 	_machine.add(MachinePart.fixed(Vector2(1.25, 1.0), EAST, 2.0))
 	assert_false(_machine.is_blocked())
+
+
+func test_a_wheel_held_by_too_heavy_a_load_visibly_struggles_without_going_anywhere() -> void:
+	var shaft: MachinePart = _put(MachinePart.SHAFT, Vector2(1.5, 0.0))
+	_machine.add(MachinePart.fixed(Vector2(3.0, 0.0), EAST, 2.0))
+	_machine.advance(5.0)
+	var held_at: float = shaft.angle
+	var farthest: float = 0.0
+	for moment: int in 200:
+		_machine.advance(0.016)
+		farthest = maxf(farthest, absf(shaft.angle - held_at))
+	assert_between(farthest, 0.02, Machine.SHUDDER * 2.0)
 
 
 func test_a_ring_of_cogs_that_fight_each_other_jams_without_breaking() -> void:

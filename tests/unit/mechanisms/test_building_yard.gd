@@ -36,6 +36,19 @@ func test_pulleys_and_ropes_ring_the_same_bell_another_way() -> void:
 	await _expect_the_bell_to_ring()
 
 
+func test_the_heavy_basket_can_be_raised_with_the_parts_lying_in_the_yard() -> void:
+	await _builder.put(MachinePart.PULLEY, Vector2(-7.375, 0.0))
+	await _builder.put(MachinePart.PULLEY, Vector2(-4.0, 3.0))
+	await _builder.tie(Vector2(-7.375, 0.0), Vector2(-4.0, 3.0))
+	for middle: float in [-2.875, -0.875, 1.125, 3.125]:
+		await _builder.put(MachinePart.SHAFT, Vector2(middle, 3.0))
+	await _builder.put(MachinePart.SMALL_COG, Vector2(4.25, 3.0))
+	await _builder.put(MachinePart.BIG_COG, Vector2(4.375, 2.0))
+	watch_signals(_yard.hoist)
+	await wait_seconds(30.0)
+	assert_signal_emitted(_yard.hoist, "arrived")
+
+
 func test_a_pulley_set_down_alone_faces_the_rope_that_follows_the_walk() -> void:
 	await _builder.pick_up(MachinePart.PULLEY)
 	await _builder.aim_at(Vector2(0.0, -2.0), Vector2.UP)

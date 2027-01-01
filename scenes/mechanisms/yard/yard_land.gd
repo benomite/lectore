@@ -5,6 +5,8 @@ const GRASS_COUNT: int = 2600
 const POPPIES_COUNT: int = 110
 const CLEAR_OF_THE_WORK: float = 5.2
 const SEED: int = 1874
+const POND_STONES: int = 17
+const POND_STONE: float = 0.36
 
 
 func _ready() -> void:
@@ -14,6 +16,7 @@ func _ready() -> void:
 	_pour("Pond", Rect2(pond[0], pond[1], 0.0, 0.0).grow(pond[2] + 0.35), YardPlan.POND_LEVEL, VillageWater.STILL)
 	var wall: Array[PackedVector2Array] = [YardPlan.points(YardPlan.map["wall"])]
 	add_child(Enclosure.around(wall, YardPlan.height_at, YardPlan.distance_to_brook, YardPlan.map["brook"]["level"]))
+	_ring_the_pond_with_stones()
 	_plant()
 
 
@@ -30,7 +33,7 @@ func _lay_the_ground() -> void:
 	painted.shader = VillageGround.SHADER
 	painted.set_shader_parameter(&"grass", VillageGround.GRASS)
 	painted.set_shader_parameter(&"cobbles", preload("res://assets/art/faces/ground_path_v1.png"))
-	painted.set_shader_parameter(&"lanes", PackedVector4Array([Vector4(0.0, 12.0, 0.6, 5.5)]))
+	painted.set_shader_parameter(&"lanes", PackedVector4Array([Vector4(0.0, 14.5, 0.6, 5.5)]))
 	painted.set_shader_parameter(&"lane_half_widths", PackedFloat32Array([0.9]))
 	painted.set_shader_parameter(&"lane_ways", PackedInt32Array([0]))
 	painted.set_shader_parameter(&"lane_count", 1)
@@ -59,6 +62,15 @@ func _pour(water_name: String, area: Rect2, level: float, current: Vector2) -> v
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	water.position = Vector3(area.get_center().x, level, area.get_center().y)
 	add_child(water)
+
+
+func _ring_the_pond_with_stones() -> void:
+	var pond: Array = YardPlan.map["pond"]
+	for i: int in POND_STONES:
+		var stone: MeshInstance3D = SteppingStones.boulder(i)
+		var where: Vector2 = Vector2(pond[0], pond[1]) + Vector2.from_angle(TAU * i / POND_STONES) * (pond[2] + 0.06)
+		stone.transform = Transform3D(Basis(Vector3.UP, i * 1.7).scaled(Vector3.ONE * POND_STONE * (0.85 + 0.3 * fposmod(i * 0.618, 1.0))), Vector3(where.x, -0.04, where.y))
+		add_child(stone)
 
 
 func _plant() -> void:

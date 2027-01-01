@@ -113,6 +113,14 @@ L'écran-titre est dans `scenes/title/` : `TitleScreen` écrit les mots, `BarePa
 | `mill_curiosities.gd` | la liste de tout ce qui répond quand on le touche |
 | `mill_daylight.gd`, `free_camera.gd` | la lumière qui avance avec l'histoire, la caméra que le joueur tourne |
 
+`scenes/mechanisms/` est un **essai à part** du système de construction, pas encore relié au jeu ; on l'ouvre avec `.claude/brigade/godot.sh --path . res://scenes/mechanisms/yard/building_yard.tscn`.
+
+| Dossier | Ce qu'il tient |
+|---|---|
+| `machine/` | les règles du mouvement, sans image : `Machine` (qui tourne, à quelle vitesse, ce qui pèse trop), `MachineJoints` (bouts d'axes et dents), `MachineRope`, `PullPoint` |
+| `building/` | les pièces et la main : `PartShapes`, `BuildingPiece`, `RopeLine`, `PencilSketch` (où la pièce irait), `BuildingHand` (prendre, poser, nouer) |
+| `yard/` | la cour d'essai (`BuildingYard`), décrite par `data/mechanisms/yard.json`, et ce que le mouvement anime (`workings/`) |
+
 ## Voix et colis dans le monde
 
 [ADR 0005](decisions/0005-voix-et-colis-dans-le-monde.md).

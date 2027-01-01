@@ -9,6 +9,8 @@ const STRENGTH: float = 1.0
 const GETS_GOING: float = 0.7
 const GIVES_UP: float = 2.5
 const SLACK: float = 0.001
+const SHUDDER: float = 0.05
+const SHUDDER_PULSE: float = 11.0
 
 var wheel: MachinePart
 var parts: Array[MachinePart] = []
@@ -17,6 +19,9 @@ var points: Array[PullPoint] = []
 var strain: float = 0.0
 var is_jammed: bool = false
 var speed: float = WHEEL_SPEED
+
+var _shudder: float = 0.0
+var _seconds: float = 0.0
 
 
 func _init(wheel_axle: MachinePart) -> void:
@@ -80,14 +85,22 @@ func connect_everything() -> void:
 
 func advance(seconds: float) -> void:
 	speed = move_toward(speed, 0.0 if is_blocked() else WHEEL_SPEED, (GIVES_UP if is_blocked() else GETS_GOING) * seconds)
+	var turn: float = speed * seconds + _strain_against_the_load(seconds)
 	for part: MachinePart in parts:
-		part.angle += speed_of(part) * seconds
+		part.angle += turn * part.ratio
 	for point: PullPoint in points:
 		point.pulled = 0.0
 	for rope: MachineRope in ropes:
 		if rope.pulled != null:
 			var toward_the_point: float = MachineJoints.bearing(rope.from, rope.from.spot.direction_to(rope.pulled.spot))
 			rope.pulled.pulled = maxf(rope.pulled.pulled, 0.5 - 0.5 * cos(rope.from.angle - toward_the_point))
+
+
+func _strain_against_the_load(seconds: float) -> float:
+	_seconds += seconds
+	var before: float = _shudder
+	_shudder = SHUDDER * absf(sin(_seconds * SHUDDER_PULSE)) * (0.6 + 0.4 * sin(_seconds * 1.7)) if is_blocked() and speed == 0.0 else 0.0
+	return _shudder - before
 
 
 func places_for(kind: StringName) -> Array[MachinePart]:

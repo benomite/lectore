@@ -2,7 +2,7 @@ class_name MachineRope
 extends RefCounted
 
 const LONGEST: float = 6.5
-const MOST_ASKEW: float = 0.75
+const MOST_ASKEW: float = 0.85
 
 var from: MachinePart
 var to: MachinePart

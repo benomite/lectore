@@ -3,6 +3,7 @@ extends RefCounted
 
 const PLAY: float = 0.05
 const PLAY_AT_THE_ENDS: float = 0.15
+const PLAY_ACROSS_THE_TEETH: float = 0.15
 
 
 static func passed_on(from: MachinePart, to: MachinePart) -> float:
@@ -63,7 +64,7 @@ static func _contact(from: MachinePart, to: MachinePart) -> Array[Vector2]:
 	var gap: Vector2 = to.spot - from.spot
 	if from.axis == to.axis:
 		var side: float = gap.dot(from.across())
-		if absf(gap.dot(from.axis)) < PLAY and absf(absf(side) - from.reach() - to.reach()) < PLAY:
+		if absf(gap.dot(from.axis)) < PLAY_ACROSS_THE_TEETH and absf(absf(side) - from.reach() - to.reach()) < PLAY:
 			return [from.across() * signf(side), -from.across() * signf(side)]
 		return []
 	var out: float = gap.dot(to.axis)
