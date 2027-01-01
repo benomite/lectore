@@ -105,7 +105,7 @@ func _set_up_the_machine() -> void:
 	var where: Vector2 = YardPlan.points([YardPlan.map["wheel"]["at"]])[0]
 	wheel.position = Vector3(where.x, 0.0, where.y)
 	_world.add_child(wheel)
-	bell = PulledBell.at(YardPlan.spot("bell"))
+	bell = PulledBell.at(YardPlan.spot("belfry"))
 	swing = PulledSwing.at(YardPlan.spot("swing"))
 	hoist = BasketHoist.at(YardPlan.spot("hoist"), machine)
 	birds = FlyingBirds.at(YardPlan.spot("birds"), machine)
@@ -119,7 +119,7 @@ func _set_up_the_machine() -> void:
 	machine.set_going.connect(Sound.play_sfx.bind(&"crank"))
 	machine.stalled.connect(Sound.play_sfx.bind(&"door"))
 	_toys = [
-		_toy(&"bell", bell.position, bell.pull_by_hand.unbind(1)), _toy(&"swing", swing.position, swing.push.unbind(1)),
+		_toy(&"belfry", bell.position, bell.pull_by_hand.unbind(1)), _toy(&"swing", swing.position, swing.push.unbind(1)),
 		_toy(&"birds", birds.position + Vector3.RIGHT * 0.6, birds.push_by_hand.unbind(1)),
 	]
 
@@ -215,7 +215,7 @@ func may_stand(part: MachinePart) -> bool:
 
 
 func _stands_in_the_way(ground: Rect2) -> bool:
-	var trunks: Array[Vector2] = [YardPlan.spot("bell") + Vector2(-0.75, -0.7), YardPlan.spot("bell") + Vector2(0.75, -0.7), YardPlan.spot("notebook"), YardPlan.spot("birds") + Vector2(0.6, 0.0), YardPlan.spot("hoist") + Vector2(0.7, 0.0)]
+	var trunks: Array[Vector2] = [YardPlan.spot("belfry") + Vector2(-0.75, -0.7), YardPlan.spot("belfry") + Vector2(0.75, -0.7), YardPlan.spot("notebook"), YardPlan.spot("birds") + Vector2(0.6, 0.0), YardPlan.spot("hoist") + Vector2(0.7, 0.0)]
 	for kind: String in YardPlan.map["trees"]:
 		trunks.append_array(YardPlan.points(YardPlan.map["trees"][kind]))
 	return trunks.any(func(trunk: Vector2) -> bool: return ground.grow(0.15).has_point(trunk))

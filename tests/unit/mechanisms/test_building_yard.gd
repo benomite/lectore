@@ -21,7 +21,7 @@ func test_cogs_and_shafts_laid_by_hand_ring_the_bell_by_themselves() -> void:
 	await _builder.put(MachinePart.BIG_COG, Vector2(-4.625, -0.75))
 	await _builder.put(MachinePart.SHAFT, Vector2(-4.625, -1.9))
 	await _builder.put(MachinePart.CRANK, Vector2(-4.625, -3.0))
-	await _builder.tie(Vector2(-4.625, -3.0), YardPlan.spot("bell"))
+	await _builder.tie(Vector2(-4.625, -3.0), YardPlan.spot("belfry"))
 	await _expect_the_bell_to_ring()
 
 
@@ -32,7 +32,7 @@ func test_pulleys_and_ropes_ring_the_same_bell_another_way() -> void:
 	await _builder.put(MachinePart.SHAFT, Vector2(-4.375, -4.5))
 	await _builder.put(MachinePart.SHAFT, Vector2(-2.375, -4.5))
 	await _builder.put(MachinePart.CRANK, Vector2(-1.25, -4.5))
-	await _builder.tie(Vector2(-1.25, -4.5), YardPlan.spot("bell"))
+	await _builder.tie(Vector2(-1.25, -4.5), YardPlan.spot("belfry"))
 	await _expect_the_bell_to_ring()
 
 
