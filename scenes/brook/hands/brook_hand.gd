@@ -1,79 +1,97 @@
 class_name BrookHand
 extends Node3D
 
+signal took_the_spade
 signal took_earth(spot: Vector2)
-signal took_stone(spot: Vector2)
+signal took_piece(spot: Vector2)
 signal put_down(spot: Vector2)
-signal refused
 
 const LOOKS_AHEAD: float = 1.1
 const WORKS_BESIDE_HIM: float = 0.5
-const STONE_WITHIN: float = 0.7
+const WITHIN_REACH: float = 0.75
 const NEAREST_AIM: float = 1.1
-const FARTHEST_AIM: float = 1.9
+const FARTHEST_AIM: float = 1.5
+const A_SPADE_AWAY: float = 1.1
 const STOOPS: float = 0.32
 const CARRIES_IN: float = 0.3
+const REACHES_OUT_FOR: float = 0.45
+const EASY_TO_FIND: float = 0.6
 const HELD_AT: Vector3 = Vector3(0.0, 0.9, 0.42)
-const GRIP: float = 0.3
-const SOIL: Color = Color(0.72, 0.56, 0.38)
-const POINTS_FAINTLY: float = 0.6
-const POINTS_CLEARLY: float = 1.0
-const DIGS_NEAR_WATER: float = 1.5
 
 var ground: MovingGround
-var held: Node3D
+var spade: Spade
+var held: BrookPiece
+var rope: WheelRope
 var is_busy: bool = false
+var offers: Array[Callable] = []
 
 var _postman: Postman
 var _camera: FreeCamera
 var _surface: BrookSurface
 var _arms: HoldingArms
-var _chosen: BrookStone
+var _chosen: Node3D
+var _had_the_spade_out: bool = false
 
 
-static func of(postman: Postman, camera: FreeCamera, surface: BrookSurface) -> BrookHand:
+static func of(postman: Postman, camera: FreeCamera, surface: BrookSurface, spade_to_find: Spade) -> BrookHand:
 	var hand: BrookHand = BrookHand.new()
 	hand.name = "BrookHand"
 	hand._postman = postman
 	hand._camera = camera
 	hand._surface = surface
+	hand.spade = spade_to_find
 	hand.ground = surface.ground
 	return hand
 
 
 func _ready() -> void:
 	_arms = HoldingArms.of(_postman)
-	_arms.half_width = GRIP
+	offers.append(_offer_the_pieces)
+	offers.append(_offer_the_spade)
 
 
-func strew(stone: BrookStone, spot: Vector2) -> void:
-	add_child(stone)
-	ground.lay(stone, spot)
-	stone.position = stone.rest()
+func strew(piece: BrookPiece, spot: Vector2, turned: float = 0.0) -> void:
+	add_child(piece)
+	ground.lay(piece, spot, turned)
+	piece.transform = piece.rest()
 
 
 func use() -> void:
 	if is_busy or _postman.swimming:
 		return
-	if held != null:
-		_put_down(aim())
+	var choice: AtHand = at_hand()
+	if choice != null:
+		choice.act.call()
+	elif held != null:
+		_lay_down(aim())
+	elif rope != null:
+		drop_the_rope()
+	elif spade.is_loaded:
+		_tip_the_earth_out(aim())
+	elif spade.place == Spade.IN_HANDS and ground.can_dig(aim()):
+		_dig(aim())
+
+
+func change_tool() -> void:
+	if is_busy or not is_free():
 		return
-	var stone: BrookStone = stone_at_hand()
-	if stone != null:
-		_take_the_stone(stone)
-	elif ground.can_dig(aim()):
-		_take_earth(aim())
-	else:
-		refused.emit()
+	if spade.place == Spade.ON_HIS_BACK:
+		_draw_the_spade()
+	elif spade.place == Spade.IN_HANDS:
+		_sling_the_spade()
 
 
-func stone_at_hand() -> BrookStone:
+func is_free() -> bool:
+	return held == null and rope == null and not spade.is_loaded
+
+
+func at_hand() -> AtHand:
 	var ahead: Vector2 = just_ahead()
-	var nearest: BrookStone = null
-	for stone: BrookStone in ground.stones:
-		var is_closer: bool = nearest == null or stone.spot.distance_to(ahead) < nearest.spot.distance_to(ahead)
-		if stone.spot.distance_to(ahead) < STONE_WITHIN and is_closer and not ground.is_covered(stone):
-			nearest = stone
+	var nearest: AtHand = null
+	for offer: Callable in offers:
+		for choice: AtHand in offer.call(ahead):
+			if choice.gap < WITHIN_REACH and (nearest == null or choice.gap < nearest.gap):
+				nearest = choice
 	return nearest
 
 
@@ -82,87 +100,196 @@ func just_ahead() -> Vector2:
 
 
 func aim() -> Vector2:
+	if spade.place == Spade.IN_HANDS:
+		return _here() + _looking() * A_SPADE_AWAY
 	return _here() + _looking() * clampf(FreeCamera.LOOK_HEIGHT / maxf(tan(_camera.pitch), 0.01), NEAREST_AIM, FARTHEST_AIM)
 
 
+func take(piece: BrookPiece) -> void:
+	_begin_to_work_at(AtHand.flat(piece.global_position))
+	await _free_both_hands()
+	await _stoop_toward(piece.global_position)
+	var spot: Vector2 = AtHand.flat(piece.global_position)
+	piece.is_held = true
+	piece.shine(false)
+	if piece is Timber:
+		(piece as Timber).pull_pegs()
+	if piece in ground.pieces:
+		ground.lift(piece)
+	took_piece.emit(spot)
+	held = piece
+	_arms.hold(_arms.before_him)
+	piece.reparent(_postman.character())
+	_postman.straighten_up()
+	await _carry(piece, Transform3D(Basis.IDENTITY, HELD_AT))
+	_stand_again()
+
+
+func hand_over(there: Transform3D, receives: Callable) -> void:
+	var piece: BrookPiece = held
+	await _stoop_toward(there.origin)
+	piece.reparent(self)
+	held = null
+	_arms.let_go()
+	await _carry(piece, there)
+	receives.call(piece)
+	await _take_the_spade_up_again()
+	_stand_again()
+
+
+func reach_out_to(there: Vector3, answers: Callable) -> void:
+	_begin_to_work_at(AtHand.flat(there))
+	if spade.place != Spade.IN_HANDS:
+		_arms.hold(_arms.before_him)
+	answers.call()
+	await get_tree().create_timer(REACHES_OUT_FOR).timeout
+	if spade.place != Spade.IN_HANDS:
+		_arms.let_go()
+	_stand_again()
+
+
+func take_the_rope(found: WheelRope) -> void:
+	_begin_to_work_at(AtHand.flat(found.end()))
+	await _free_both_hands()
+	await _stoop_toward(found.end())
+	rope = found
+	rope.take(func() -> Vector3: return _postman.character().to_global(HELD_AT))
+	_arms.hold(_arms.before_him)
+	_stand_again()
+
+
+func drop_the_rope() -> void:
+	rope.lay_down(just_ahead())
+	_let_the_rope_go()
+
+
+func hook_the_rope_to(hook: RopeHook) -> void:
+	rope.hook_to(hook)
+	_let_the_rope_go()
+
+
+func _let_the_rope_go() -> void:
+	rope = null
+	_arms.let_go()
+	await _take_the_spade_up_again()
+	is_busy = false
+
+
 func _process(_delta: float) -> void:
-	var stone: BrookStone = stone_at_hand() if held == null and not is_busy else null
-	if stone != _chosen:
-		if _chosen != null:
-			_chosen.shine(false)
-		if stone != null:
-			stone.shine(true)
-		_chosen = stone
+	if rope != null and not rope.reaches(_postman.global_position):
+		drop_the_rope()
+	var choice: AtHand = at_hand() if not is_busy else null
+	var shown: Node3D = choice.shown if choice != null else null
+	if shown != _chosen:
+		if is_instance_valid(_chosen):
+			BrookPiece.shine_on(_chosen, false)
+		if shown != null:
+			BrookPiece.shine_on(shown, true)
+		_chosen = shown
 	_point_at_the_ground()
 
 
 func _point_at_the_ground() -> void:
-	var spot: Vector2 = aim()
-	var strength: float = 0.0
-	if held != null:
-		strength = POINTS_CLEARLY
-	elif _chosen == null and not is_busy and minf(BrookPlan.distance_to_water(spot), BrookPlan.distance_to_old_bed(spot)) < DIGS_NEAR_WATER and ground.can_dig(spot):
-		strength = POINTS_FAINTLY
-	_surface.point_at(spot, MovingGround.STONE_REACH if held is BrookStone else MovingGround.SPADE_REACH * 0.8, strength)
+	var works_the_ground: bool = held != null or spade.place == Spade.IN_HANDS and rope == null and (spade.is_loaded or ground.can_dig(aim()))
+	_surface.point_at(aim(), held.thick if held != null else MovingGround.SPADE_REACH * 0.8, 1.0 if works_the_ground and _chosen == null and not is_busy else 0.0)
 
 
-func _take_the_stone(stone: BrookStone) -> void:
-	await _stoop_toward(stone.position)
-	var spot: Vector2 = stone.spot
-	stone.is_held = true
-	stone.shine(false)
-	ground.lift(stone)
-	took_stone.emit(spot)
-	await _bring_up(stone)
+func _offer_the_pieces(ahead: Vector2) -> Array[AtHand]:
+	var found: Array[AtHand] = []
+	if is_free():
+		for piece: BrookPiece in ground.pieces:
+			if piece.spot.distance_to(ahead) < WITHIN_REACH * 2.0 and not ground.is_covered(piece):
+				found.append(AtHand.of(piece, piece.gap_to(ahead), take.bind(piece)))
+	return found
 
 
-func _take_earth(spot: Vector2) -> void:
-	await _stoop_toward(Vector3(spot.x, ground.height_at(spot), spot.y))
+func _offer_the_spade(ahead: Vector2) -> Array[AtHand]:
+	if spade.place != Spade.PLANTED or not is_free():
+		return []
+	return [AtHand.of(spade, AtHand.flat(spade.global_position).distance_to(ahead) * EASY_TO_FIND, _take_the_spade)]
+
+
+func _take_the_spade() -> void:
+	await _stoop_toward(spade.global_position)
+	BrookPiece.shine_on(spade, false)
+	_arms.hold(spade.grip)
+	_postman.straighten_up()
+	await spade.draw()
+	_stand_again()
+	took_the_spade.emit()
+
+
+func _draw_the_spade() -> void:
+	is_busy = true
+	_arms.hold(spade.grip)
+	await spade.draw()
+	is_busy = false
+
+
+func _sling_the_spade() -> void:
+	is_busy = true
+	await spade.sling()
+	_arms.let_go()
+	is_busy = false
+
+
+func _free_both_hands() -> void:
+	_had_the_spade_out = spade.place == Spade.IN_HANDS
+	if _had_the_spade_out:
+		await spade.sling()
+
+
+func _take_the_spade_up_again() -> void:
+	if _had_the_spade_out:
+		_had_the_spade_out = false
+		is_busy = true
+		_arms.hold(spade.grip)
+		await spade.draw()
+
+
+func _dig(spot: Vector2) -> void:
+	_begin_to_work_at(spot)
+	_postman.bend_down()
+	await spade.thrust_into(_on_the_ground(spot))
 	ground.dig(spot)
-	var clod: Node3D = _clod()
-	add_child(clod)
-	clod.position = Vector3(spot.x, ground.height_at(spot) + 0.15, spot.y)
 	took_earth.emit(spot)
-	await _bring_up(clod)
-
-
-func _put_down(spot: Vector2) -> void:
-	var there: Vector3 = Vector3(spot.x, ground.height_at(spot) + BrookStone.SITS, spot.y)
-	var thing: Node3D = held
-	if thing is BrookStone and not ground.can_heap(spot) or not BrookPlan.ground().grow(-1.0).has_point(spot):
-		refused.emit()
-		return
-	await _stoop_toward(there)
-	thing.reparent(self)
-	_arms.is_holding = false
-	held = null
-	await _carry(thing, Transform3D(Basis.IDENTITY, there)).finished
-	if thing is BrookStone:
-		(thing as BrookStone).is_held = false
-		ground.lay(thing as BrookStone, spot)
-	else:
-		thing.queue_free()
-		ground.heap(spot)
-	put_down.emit(spot)
+	_postman.straighten_up()
+	await spade.lift_the_earth()
 	_stand_again()
 
 
-func _stoop_toward(there: Vector3) -> void:
+func _tip_the_earth_out(spot: Vector2) -> void:
+	_begin_to_work_at(spot)
+	await spade.tip_out_over(_on_the_ground(spot))
+	ground.heap(spot)
+	put_down.emit(spot)
+	await spade.carry_again()
+	_stand_again()
+
+
+func _lay_down(spot: Vector2) -> void:
+	if not ground.can_heap(spot) or not BrookPlan.ground().grow(-1.0).has_point(spot):
+		return
+	var turned: float = _camera.yaw - WORKS_BESIDE_HIM
+	await hand_over(Transform3D(Basis(Vector3.UP, turned), _on_the_ground(spot) + Vector3.UP * held.sits), func(piece: BrookPiece) -> void:
+		piece.is_held = false
+		ground.lay(piece, spot, turned)
+		if piece is Timber:
+			(piece as Timber).drive_pegs()
+		put_down.emit(spot))
+
+
+func _begin_to_work_at(spot: Vector2) -> void:
 	is_busy = true
 	_postman.controlled = false
 	_postman.walk_direction = Vector3.ZERO
-	_postman.turn_to(there)
+	_postman.turn_to(_on_the_ground(spot))
+
+
+func _stoop_toward(there: Vector3) -> void:
+	_begin_to_work_at(AtHand.flat(there))
 	_postman.bend_down()
 	await get_tree().create_timer(STOOPS).timeout
-
-
-func _bring_up(thing: Node3D) -> void:
-	held = thing
-	_arms.is_holding = true
-	thing.reparent(_postman.character())
-	_postman.straighten_up()
-	await _carry(thing, Transform3D(Basis.IDENTITY, HELD_AT)).finished
-	_stand_again()
 
 
 func _stand_again() -> void:
@@ -171,28 +298,20 @@ func _stand_again() -> void:
 	is_busy = false
 
 
-func _carry(thing: Node3D, there: Transform3D) -> Tween:
+func _carry(thing: Node3D, there: Transform3D) -> void:
 	var from: Transform3D = thing.transform
 	var move: Tween = create_tween()
 	move.tween_method(func(share: float) -> void: thing.transform = from.interpolate_with(there, share), 0.0, 1.0, CARRIES_IN).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	return move
+	await move.finished
+
+
+func _on_the_ground(spot: Vector2) -> Vector3:
+	return Vector3(spot.x, ground.height_at(spot), spot.y)
 
 
 func _here() -> Vector2:
-	return Vector2(_postman.global_position.x, _postman.global_position.z)
+	return AtHand.flat(_postman.global_position)
 
 
 func _looking() -> Vector2:
 	return Vector2(-sin(_camera.yaw), -cos(_camera.yaw)).rotated(WORKS_BESIDE_HIM)
-
-
-static func _clod() -> Node3D:
-	var soil: Joinery = Joinery.of(Joinery.PLASTER, SOIL)
-	for lump: Vector4 in [Vector4(0.0, 0.0, 0.0, 0.2), Vector4(0.15, -0.02, 0.04, 0.14), Vector4(-0.15, -0.03, -0.02, 0.15), Vector4(0.03, 0.08, -0.08, 0.13), Vector4(-0.05, 0.05, 0.11, 0.12)]:
-		var ball: SphereMesh = SphereMesh.new()
-		ball.radius = lump.w
-		ball.height = lump.w * 1.6
-		ball.radial_segments = 9
-		ball.rings = 5
-		soil.piece(ball, Transform3D(Basis(Vector3.UP, lump.x * 20.0), Vector3(lump.x, lump.y, lump.z)))
-	return soil.built("Clod")

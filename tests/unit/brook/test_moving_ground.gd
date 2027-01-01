@@ -11,7 +11,8 @@ func before_each() -> void:
 
 
 func _run(seconds: float) -> void:
-	_ground.water.advance(seconds)
+	for step: int in roundi(seconds / FlowingWater.STEP):
+		_ground.live_once()
 
 
 func _wall_of_stones(across: Vector2, high: int) -> void:
@@ -21,7 +22,7 @@ func _wall_of_stones(across: Vector2, high: int) -> void:
 
 
 func after_each() -> void:
-	for stone: BrookStone in _ground.stones:
+	for stone: BrookPiece in _ground.pieces:
 		stone.free()
 
 
@@ -74,11 +75,55 @@ func test_lifting_a_stone_gives_the_bed_back_exactly() -> void:
 func test_stones_laid_side_by_side_all_rest_on_the_ground() -> void:
 	for i: int in 4:
 		_ground.lay(BrookStone.shaped(i), Vector2(i * 0.5, 0.0))
-	for stone: BrookStone in _ground.stones:
+	for stone: BrookPiece in _ground.pieces:
 		assert_lt(stone.base, 0.15)
 
 
 func test_a_stone_laid_on_another_rests_on_top_of_it() -> void:
 	for i: int in 2:
 		_ground.lay(BrookStone.shaped(i), Vector2.ZERO)
-	assert_almost_eq(_ground.stones[1].base - _ground.stones[0].base, MovingGround.STONE_TALL, 0.02)
+	assert_almost_eq(_ground.pieces[1].base - _ground.pieces[0].base, _ground.pieces[0].tall, 0.02)
+
+
+func _bed_across_the_brook() -> float:
+	var highest: float = -INF
+	for x: float in [3.9, 4.2, 4.5, 4.8]:
+		highest = maxf(highest, _ground.height_at(Vector2(x, -2.0)))
+	return highest
+
+
+func test_the_current_carries_away_an_earth_dam_but_not_a_stone_one() -> void:
+	var bare: float = _bed_across_the_brook()
+	for x: float in [3.6, 4.0, 4.4, 4.8, 5.2]:
+		for spade: int in 2:
+			_ground.heap(Vector2(x, -2.0))
+	assert_gt(_bed_across_the_brook(), bare + 0.25)
+	_run(60.0)
+	assert_lt(_bed_across_the_brook(), bare + 0.12)
+	for i: int in 4:
+		_ground.lay(BrookStone.shaped(i), Vector2(3.7 + i * 0.5, -2.0))
+	_run(30.0)
+	assert_gt(_bed_across_the_brook(), bare + 0.25)
+
+
+func test_earth_holds_still_water_back() -> void:
+	var rim: Vector2 = Vector2(6.3, 2.6)
+	_ground.dig(rim)
+	_ground.heap(rim)
+	_run(20.0)
+	assert_gt(_ground.depth_at(BrookPlan.pond), 0.3)
+
+
+func test_a_plank_across_the_old_bed_stops_its_water_and_lets_it_go_once_lifted() -> void:
+	_dig_the_old_bed_open()
+	_wall_of_stones(JUST_BELOW_THE_FORK, 2)
+	_run(60.0)
+	var plank: Timber = Timber.sawn_plank()
+	_ground.lay(plank, Vector2(-6.35, -0.8), 0.0)
+	_run(20.0)
+	var held_back: float = _ground.depth_at(Vector2(-6.35, -1.6))
+	assert_gt(held_back, _ground.depth_at(WHEEL) + 0.15)
+	_ground.lift(plank)
+	plank.free()
+	_run(20.0)
+	assert_lt(_ground.depth_at(Vector2(-6.35, -1.6)), held_back - 0.1)

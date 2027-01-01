@@ -6,6 +6,7 @@ const ARRIVAL_TILT: float = 0.3
 const WHEEL_CARRIES: float = 13.0
 const BROOK_CARRIES: float = 9.0
 const BELL_CARRIES: float = 18.0
+const SPADE_NOTE: String = "Clic gauche : je creuse, puis je vide ma pelle.\n\nClic droit : je la range sur mon dos, ou je la reprends."
 const LEAVING_NOTE: String = "On s'arrête là ?\n\nÉchap encore une fois pour quitter."
 
 var ground: MovingGround = MovingGround.new()
@@ -13,6 +14,9 @@ var surface: BrookSurface
 var land: BrookLand
 var hand: BrookHand
 var wheel: OldWheel
+var rope: WheelRope
+var saw: OldSaw
+var bell: OldBell
 var fish: BrookFish
 var flowers: ThirstyFlowers
 var page: ReadingPage
@@ -29,6 +33,7 @@ func _ready() -> void:
 	_lay_the_land()
 	_welcome_the_postman()
 	_let_things_live()
+	_set_up_the_works()
 	_give_him_hands()
 	_leave_the_notebook()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -39,12 +44,7 @@ func postman() -> Postman:
 
 
 func act() -> void:
-	if page.visible:
-		return
-	var writing: Curiosity = Curiosity.nearest(_writings, _postman.global_position) if hand.held == null else null
-	if writing != null and hand.stone_at_hand() == null:
-		writing.touch(_postman)
-	else:
+	if not page.visible:
 		hand.use()
 
 
@@ -57,6 +57,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_camera.turn_with_the_mouse((event as InputEventMouseMotion).relative)
 	elif event.is_action_pressed(&"interact") or MillScene.is_click(event):
 		act()
+	elif event.is_action_pressed(&"change_tool") and not page.visible:
+		hand.change_tool()
 	elif event.is_action_pressed(&"cancel"):
 		_open([{"words": LEAVING_NOTE, "hand": "printed"}])
 		_is_leaving = true
@@ -86,10 +88,9 @@ func _lay_the_land() -> void:
 
 
 func _welcome_the_postman() -> void:
-	var spot: Vector2 = BrookPlan.spot("arrival")
 	_postman.walk_height = ground.height_at
 	_postman.water_depth = ground.depth_at
-	_postman.global_position = Vector3(spot.x, ground.height_at(spot), spot.y)
+	_postman.global_position = _on_the_ground("arrival")
 	_postman.character().face_at_once(Vector3.FORWARD)
 	_camera.target = _postman
 	_camera.surface_at = func(where: Vector2) -> float: return ground.height_at(where) + ground.depth_at(where)
@@ -103,21 +104,57 @@ func _let_things_live() -> void:
 	flowers = ThirstyFlowers.along(ground)
 	for living: Node3D in [wheel, fish, flowers, BrookLeaves.of(ground, _postman)]:
 		_world.add_child(living)
-	wheel.struck.connect(func() -> void:
-		if wheel.global_position.distance_to(_postman.global_position) < BELL_CARRIES:
-			Sound.play_sfx(&"mill_bell"))
+
+
+func _set_up_the_works() -> void:
+	bell = OldBell.standing(_on_the_ground("bell_tower"), wheel.position)
+	saw = OldSaw.standing(_on_the_ground("saw"), BrookPlan.map["saw_turned"])
+	rope = WheelRope.from_the(wheel, ground)
+	for work: Node3D in [bell, saw, rope]:
+		_world.add_child(work)
+	rope.hooks.assign([bell.hook, saw.hook])
+	bell.struck.connect(_sound_from.bind(bell, &"mill_bell"))
+	wheel.pushed.connect(_sound_from.bind(wheel, &"crank"))
+	saw.cut.connect(_sound_from.bind(saw, &"stroke"))
+	saw.sawn.connect(_sound_from.bind(saw, &"knock"))
+
+
+func _sound_from(thing: Node3D, sound: StringName) -> void:
+	if thing.global_position.distance_to(_postman.global_position) < BELL_CARRIES:
+		Sound.play_sfx(sound)
 
 
 func _give_him_hands() -> void:
-	hand = BrookHand.of(_postman, _camera, surface)
+	var spade: Spade = Spade.planted(_postman, _on_the_ground("spade"))
+	_world.add_child(spade)
+	hand = BrookHand.of(_postman, _camera, surface, spade)
 	_world.add_child(hand)
+	hand.offers.append(_offer_the_writings)
+	for offering: Callable in [rope.offers_to, saw.offers_to, wheel.offers_to, bell.hook.offer_to_be_pulled, saw.hook.offer_to_be_pulled]:
+		hand.offers.append(func(ahead: Vector2) -> Array[AtHand]: return offering.call(hand, ahead))
+	hand.took_the_spade.connect(func() -> void: _open([{"words": SPADE_NOTE, "hand": "printed"}]))
 	var chance: int = 0
 	for spot: Vector2 in VillagePlan.points(BrookPlan.map["fallen_dam"]) + VillagePlan.points(BrookPlan.map["stones"]):
 		hand.strew(BrookStone.shaped(chance), spot)
 		chance += 1
+	for spot: Vector2 in VillagePlan.points(BrookPlan.map["logs"]):
+		hand.strew(Timber.whole_log(), spot, 0.35 * sin(spot.x * 9.0))
 	hand.took_earth.connect(_answer_at.bind(&"rustle"))
-	hand.took_stone.connect(_answer_at.bind(&"pickup"))
+	hand.took_piece.connect(_answer_at.bind(&"pickup"))
 	hand.put_down.connect(_answer_at.bind(&"knock"))
+
+
+func _offer_the_writings(ahead: Vector2) -> Array[AtHand]:
+	var found: Array[AtHand] = []
+	if hand.is_free():
+		for writing: Curiosity in _writings:
+			found.append(AtHand.of(writing.get_meta(&"shown"), AtHand.flat(writing.global_position).distance_to(ahead) - 0.2, writing.touch.bind(_postman)))
+	return found
+
+
+func _on_the_ground(place: String) -> Vector3:
+	var spot: Vector2 = BrookPlan.spot(place)
+	return Vector3(spot.x, ground.height_at(spot), spot.y)
 
 
 func _answer_at(spot: Vector2, dry_sound: StringName) -> void:
@@ -132,18 +169,17 @@ func _leave_the_notebook() -> void:
 	page = ReadingPage.new()
 	page.closed.connect(_go_on)
 	add_child(page)
-	var spot: Vector2 = BrookPlan.spot("notebook")
 	var stump: MeshInstance3D = Joinery.of(Joinery.WOOD, Joinery.OAK).pole(Vector3(0.0, -0.1, 0.0), Vector3(0.0, 0.5, 0.0), 0.36, 0.3).built("Stump")
-	stump.position = Vector3(spot.x, ground.height_at(spot), spot.y)
+	stump.position = _on_the_ground("notebook")
 	var notebook: Node3D = WrittenPaper.notebook(Palette.TERRACOTTA)
 	notebook.position.y = 0.52
 	stump.add_child(notebook)
 	_world.add_child(stump)
 	Solids.furniture(stump, [Solids.post(0.32)])
-	_write(stump.position, BrookPlan.map["notebook_pages"])
+	_write(notebook, stump.position, BrookPlan.map["notebook_pages"])
 
 
-func _write(where: Vector3, words: Array) -> void:
+func _write(shown: Node3D, where: Vector3, words: Array) -> void:
 	var pages: Array[Dictionary] = []
 	for sheet: String in words:
 		pages.append({"words": sheet, "hand": "aubin"})
@@ -151,6 +187,7 @@ func _write(where: Vector3, words: Array) -> void:
 		_open(pages)
 		return "")
 	reading.position = where
+	reading.set_meta(&"shown", shown)
 	_world.add_child(reading)
 	_writings.append(reading)
 

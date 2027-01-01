@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 	if _is_to_be_painted:
 		_paint_what_changed()
 	elif _since_the_step >= FlowingWater.STEP:
-		ground.water.flow_once()
+		ground.live_once()
 		_is_to_be_painted = true
 	_water_paint.set_shader_parameter(&"between", clampf(_since_the_step / FlowingWater.STEP, 0.0, 1.0))
 	_let_the_wakes_fade(delta)

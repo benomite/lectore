@@ -21,7 +21,6 @@ func _ready() -> void:
 	_lay_the_hills()
 	add_child(Enclosure.around(VillagePlan.walls(BrookPlan.map["walls"]), BrookPlan.height_at, BrookPlan.distance_to_brook, 0.1))
 	_sink_the_board()
-	_plant_the_spade()
 	_plant()
 
 
@@ -56,14 +55,6 @@ func _sink_the_board() -> void:
 	board = CarvedBoard.saying(BrookPlan.map["board_words"], Vector3(1.9, 0.62, 0.07), 0.15)
 	board.transform = Transform3D(Basis(Vector3.UP, 0.35) * Basis(Vector3.RIGHT, -0.95), Vector3(spot.x, ground.height_at(spot) + 0.17, spot.y))
 	add_child(board)
-
-
-func _plant_the_spade() -> void:
-	var spade: MeshInstance3D = Joinery.of(Joinery.WOOD, Joinery.OAK).pole(Vector3(0.0, 0.2, 0.0), Vector3(0.0, 1.05, 0.0), 0.022).pole(Vector3(-0.1, 1.06, 0.0), Vector3(0.1, 1.06, 0.0), 0.022).built("Spade")
-	spade.add_child(Joinery.of(Joinery.PLASTER, Joinery.IRON).board(Vector3(0.2, 0.34, 0.02), Vector3(0.0, 0.07, 0.0)).built("Blade"))
-	var spot: Vector2 = BrookPlan.spot("spade")
-	spade.transform = Transform3D(Basis.from_euler(Vector3(0.16, 0.5, 0.1)), Vector3(spot.x, ground.height_at(spot), spot.y))
-	add_child(spade)
 
 
 func _plant() -> void:

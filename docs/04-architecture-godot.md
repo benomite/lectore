@@ -170,8 +170,13 @@ Une scène à part, `scenes/brook/brook_scene.tscn`, pour éprouver la construct
 | Dossier | Rôle |
 |---|---|
 | `water/` | `FlowingWater` calcule l'eau sur une grille (niveau, profondeur, courant) ; `BrookSurface` la peint, avec le sol. |
-| `land/` | `BrookPlan` lit `data/brook/place.json` ; `MovingGround` est le sol qu'on creuse, avec ses pierres ; `BrookLand` plante le décor. |
-| `hands/` | `BrookHand` : un seul bouton prend une pierre ou une motte de terre, puis la pose. |
-| `life/` | Ce qui répond à l'eau : roue et cloche, poissons, feuilles, fleurs. |
+| `land/` | `BrookPlan` lit `data/brook/place.json` ; `MovingGround` est le sol qu'on creuse, avec les `BrookPiece` posées dessus (pierre, rondin, planche) ; `BrookLand` plante le décor. |
+| `hands/` | `BrookHand` fait agir le facteur ; `Spade` est la pelle ; `AtHand` est une chose à sa portée et ce qu'elle lui permet. |
+| `works/` | La roue, sa corde (`WheelRope`) et ce qu'elle tire par un `RopeHook` : la cloche, la scie. |
+| `life/` | Ce qui répond à l'eau : poissons, feuilles, fleurs. |
+
+- **Un outil pour chaque geste.** Mains nues, le clic prend, touche et lit ; il ne creuse que pelle en main. `change_tool` (clic droit, E, gâchette haute droite) range la pelle dans le dos ou la reprend ; un mot l'explique quand on la trouve.
+- **Chaque matière a son rôle.** La terre remuée part avec le courant ou s'affaisse sous l'eau profonde ; les pierres tiennent ; une planche fait vanne.
+- **Ajouter une machine**, c'est lui donner un `RopeHook` et l'ajouter à `WheelRope.hooks`.
 
 Rien n'est scripté : la roue, les poissons et les fleurs ne lisent que `depth_at` et `current_at`.

@@ -23,6 +23,7 @@ const PAUSE_READERS: Array[String] = [
 	"res://scenes/main/main.gd",
 	"res://scenes/ui/pause_card.gd",
 ]
+const TOOL_CHANGERS: Array[String] = ["res://scenes/brook/brook_scene.gd"]
 const MILL: String = "res://scenes/mill/"
 const CODE_DIRS: Array[String] = ["res://scenes", "res://scripts"]
 
@@ -71,6 +72,8 @@ func test_the_village_reads_no_other_button_while_the_mill_has_its_own() -> void
 					continue  # il nomme tous les boutons, sans en lire aucun
 				var code: String = FileAccess.get_file_as_string(path)
 				if action == &"cancel" and (path in CANCEL_READERS or path in PAUSE_READERS):
+					continue
+				if action == &"change_tool" and path in TOOL_CHANGERS:
 					continue
 				if action == &"pause" and path in PAUSE_READERS:
 					continue
