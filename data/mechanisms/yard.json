@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "brook": {"middle": -9.0, "half_width": 1.25, "level": -0.55, "bed": -1.15},
+  "pond": [-2.7, 0.0, 1.0],
+  "flat_within": 15.0,
+  "bounds": [-7.55, -8.2, 15.6, 17.0],
+  "wall": [[1.2, 9.6], [8.6, 9.4], [9.0, 0.0], [8.6, -9.0], [0.0, -9.4], [-11.4, -9.2], [-11.8, 0.0], [-11.4, 9.4], [-1.4, 9.6]],
+  "arrival": [0.6, 6.5],
+  "wheel": {"at": [-9.0, 0.0], "axle": [-8.0, 0.0]},
+  "bell": [-1.0, -6.0],
+  "swing": [-4.5, 5.6],
+  "hoist": [5.0, 2.0],
+  "birds": [4.5, -4.5],
+  "notebook": [3.4, 6.2],
+  "trees": {"Lindens": [[-5.6, 6.6], [7.2, -7.2]], "AppleTrees": [[7.0, 6.6]], "Poplars": [[-12.9, -7.0], [-13.2, -3.5], [-13.0, 4.0], [11.5, -5.0], [11.9, 1.0], [-4.0, -12.0], [3.0, -12.5]]},
+  "stock": [
+    ["shaft", -0.6, 4.9, 0.06], ["shaft", -0.55, 4.6, -0.04], ["shaft", -0.65, 4.3, 0.03], ["shaft", -0.5, 4.0, -0.05], ["shaft", -0.6, 3.7, 0.02],
+    ["big_cog", 1.5, 3.4, 0.4], ["big_cog", 3.2, 3.9, 1.2], ["big_cog", 2.3, 2.1, 2.0],
+    ["small_cog", 1.0, 4.6, 0.1], ["small_cog", 1.6, 4.8, 0.9],
+    ["pulley", -2.4, 4.8, 0.2], ["pulley", -2.6, 4.0, 1.1], ["pulley", -2.3, 3.2, 1.9],
+    ["crank", 0.3, 2.9, 0.5], ["crank", -0.5, 2.8, 1.4],
+    ["rope", -1.5, 3.0, 0.0], ["rope", -1.1, 2.5, 0.0], ["rope", 3.3, 2.6, 0.0], ["rope", 1.9, 1.2, 0.0]
+  ],
+  "notebook_pages": [
+    "L'axe porte le mouvement tout droit. Deux axes bout à bout n'en font qu'un.\n\nCe que je pose au bout d'un axe se met à tourner avec lui.",
+    "Deux roues dentées qui se touchent tournent chacune dans son sens.\n\nSi je les pose d'équerre, le mouvement prend un virage.",
+    "La petite roue, poussée par la grande, tourne vite, mais elle n'a plus de force.\n\nLa grande, poussée par la petite, tourne lentement. Elle soulèverait un âne.",
+    "La corde passe là où les axes ne passent pas.\n\nD'une poulie à l'autre, elle fait tourner. Accrochée à la manivelle, elle tire, puis elle lâche, puis elle tire.\n\nElle n'aime pas partir de travers."
+  ],
+  "hoist_note": "Le panier est resté par terre.\n\nJ'ai voulu aller trop vite."
+}
