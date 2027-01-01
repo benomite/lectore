@@ -101,7 +101,7 @@ func _let_things_live() -> void:
 	wheel = OldWheel.in_the(ground)
 	fish = BrookFish.of(ground, _postman)
 	flowers = ThirstyFlowers.along(ground)
-	for living: Node3D in [wheel, fish, flowers, DriftingLeaves.of(ground, _postman)]:
+	for living: Node3D in [wheel, fish, flowers, BrookLeaves.of(ground, _postman)]:
 		_world.add_child(living)
 	wheel.struck.connect(func() -> void:
 		if wheel.global_position.distance_to(_postman.global_position) < BELL_CARRIES:

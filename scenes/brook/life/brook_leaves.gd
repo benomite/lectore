@@ -1,4 +1,4 @@
-class_name DriftingLeaves
+class_name BrookLeaves
 extends Node3D
 
 const COUNT: int = 18
@@ -15,8 +15,8 @@ var _stranded: PackedFloat32Array = PackedFloat32Array()
 var _chance: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-static func of(moving: MovingGround, walker: Postman) -> DriftingLeaves:
-	var leaves: DriftingLeaves = DriftingLeaves.new()
+static func of(moving: MovingGround, walker: Postman) -> BrookLeaves:
+	var leaves: BrookLeaves = BrookLeaves.new()
 	leaves.name = "Leaves"
 	leaves.ground = moving
 	leaves.postman = walker
